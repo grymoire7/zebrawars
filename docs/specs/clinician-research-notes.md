@@ -92,7 +92,7 @@ slowly over time, and the immune response is about normal (DHR at least 20 to 30
 **B10a 20 to 30% corrected cells (Answered, approximately).** In 162 affected female carriers, a
 DHR+ value under 10% was strongly associated with infections (odds ratio 99), and under 20% still
 (odds ratio 12). Gene therapy (Kohn) reported DHR+ in more than 15% of neutrophils. Not a defined
-threshold. Wording stays hedged. Tracy notes the 20 to 30 and nearly 70 percent figures came from clinicians and a gene therapy patient's own DHR result, so the carrier data is context only.
+threshold. Wording stays hedged. Tracy notes the 20 to 30 and over 70 percent figures came from clinicians and a gene therapy patient's own DHR result, so the carrier data is context only.
 
 **B13 Burkholderia and medicine (Partial).** TMP-SMX covers Burkholderia, Serratia, Nocardia and
 Staph. Breakthrough infections are a recognised problem but are not quantified in what I found.

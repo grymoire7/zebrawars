@@ -19,16 +19,18 @@ header-includes:
 
 # Zebra Wars: questions for a clinician
 
-Prepared by: ___Tracy_Atteberry__________ Date: ________________\
+Prepared by: [\ \ Tracy Atteberry\ \ ]{.underline}  Date: ________________\
 Contact: ________________________________
 
-Thank you for looking at these. Zebra Wars is a small game that helps people with chronic granulomatous
-disease (CGD) picture what happens inside their body. We are not clinicians, so we simplified, and we
-want to know where the simplifications are fair and where they are wrong or could mislead a patient.
+Thank you for looking at these. Zebra Wars is a small game that helps people
+with chronic granulomatous disease (CGD) picture what happens inside their
+body. We are not clinicians and this is a game, so we simplified, and we'd like
+to know where the simplifications are fair and where they are wrong or could
+be misleading.
 
-**You don't need to have played the game.** Each question says what the game does, in plain words.
-Nothing in the game is meant as medical advice, and a note on the closing screen says so.
-<!-- For backlog: A disclaimer like this should be more available and a closing screen. -->
+**You don't need to have played the game.** Each question says what the game
+does, in plain words. Nothing in the game is meant as medical advice, and a
+note in the game says that.
 
 ## Answering
 
@@ -49,8 +51,7 @@ a lake day, band practice, etc.), with a daily medicine routine running in the
 background. Each choice changes the odds that a germ comes home with them.
 
 **Battle**: In the Battle phase, a fight takes place on a tissue map. The
-player moves groups/swarms of neutrophils and tells them to engulf
-germs.
+player moves swarms of neutrophils and moves them to engulf germs.
 
 **Reflect**: The week summary reflects on what happened, how things were scored,
 and why their choices mattered.
@@ -70,12 +71,12 @@ We have substituted simple words for some lab terms. This questionnaire generall
 | Leaky germ                                        | a catalase-negative organism (in the game, Streptococcus). Engulfing it kills it.                                            |
 | Sealed germ (shown with a pale ring on the board) | a catalase-positive organism (in the game, Staphylococcus aureus, Aspergillus and Burkholderia). Engulfing only contains it. |
 | Swarm                                             | a group of neutrophils the player moves                                                                                      |
-| Charges                                           | the antibacterial, antifungal and strong doses that come from taking medication                                              |
+| Charges                                           | the antibacterial, antifungal doses that come from taking medication                                                         |
 | Granuloma                                         | a blocked tile where a swarm walls off a swallowed germ                                                                      |
 | Carrying forward (on the fight's result card)     | a swallowed germ that wasn't killed and may surface later (the code calls it a reservoir)                                    |
 | Exposure                                          | the chance, shown as a percentage, that something comes home from an activity                                                |
 | Size (on a germ in a fight)                       | how much of the organism has taken hold. A larger size is a bigger germ load.                                                |
-| Game odds                                         | those percentages. They are game numbers, not real risk figures.                                                             |
+| Game odds                                         | game percentages, not real risk figures.                                                              |
 
 \newpage
 
@@ -83,7 +84,10 @@ We have substituted simple words for some lab terms. This questionnaire generall
 
 ## 1. Germs and where they come from
 
-**1.1** Each activity in a week brings a particular organism. Are these pairings reasonable? _We read that Aspergillus is the most common serious infection in CGD, and that mulch, compost, potting soil and houseplants are listed exposures (Marciano 2015; Primary Immune Foundation)._
+**1.1** Each activity in a week brings a particular organism. Are these
+pairings reasonable? _We read that Aspergillus is the most common serious
+infection in CGD, and that mulch, compost, potting soil and houseplants are
+listed exposures (Marciano 2015; Primary Immune Foundation)._
 
 | Activity                               | Organism it brings             | Reasonable? |
 | -------------------------------------- | ------------------------------ | ----------- |
@@ -131,19 +135,32 @@ and Boer 2014)._ Is that an acceptable simplification?
 | X-linked    | about 10%           | ☐           | ☐        | ☐       | ☐         |
 | p47phox     | about 25% (a guess) | ☐           | ☐        | ☐       | ☐         |
 
-**(c)** The tutorial's "before diagnosis" fight uses no residual chance for either type, so the cells can't finish the mold. For a p47phox patient with some residual activity, is that an acceptable simplification for that moment?
+<!--
+This is really a game question, I think. Our "before diagnosis" fight exists to demonstrate a point--a point
+we can't make if everything happens to go ideally. Adjusting the percenatages in this before/after demo helps
+us make that educational point. I think this question can be excluded.
+
+**(c)** The tutorial's "before diagnosis" fight uses no residual chance for
+either type, so the cells can't finish the mold. For a p47phox patient with
+some residual activity, is that an acceptable simplification for that moment?
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
+-->
 
 **2.2** Each tile has an inflammation level. It rises when swarms crowd together, when a loaded swarm stands still, near a visible germ, and where a swallowed germ has been walled off in a granuloma. High levels slow the cells and wear down tissue health each turn. Levels fade when the cause moves on. Is "when too many cells pile into one spot, inflammation rises there" a fair simplification of granuloma formation?
 
 ☐ Accurate ☐ Changes needed ☐ Not accurate ☐ Can't say
 
-**2.3** A germ that was swallowed but not killed stays hidden, can grow, and surfaces later as fever, pain or tiredness. The result card calls these germs "carrying forward". Is that a fair picture of how latent infections behave in CGD?
+**2.3** A germ that was swallowed but not killed stays hidden, can grow, and
+surfaces later as fever, pain or tiredness. The result card calls these germs
+"carried forward". Is that a fair picture of how latent infections behave in
+CGD?
 
 ☐ Accurate ☐ Changes needed ☐ Not accurate ☐ Can't say
 
-**2.4** Macrophages and monocytes are also affected in CGD. When the player fights a virus, we would like to point to parts of the immune system that still work. May we name NK cells, T cells and antibodies, and no others?
+**2.4** Macrophages and monocytes are also affected in CGD. When the player
+fights a virus, we would like to point to parts of the immune system that still
+work. May we name NK cells, T cells and antibodies, and no others?
 
 ☐ Yes ☐ Yes, and also: ________________ ☐ No, name none ☐ Can't say
 
@@ -151,61 +168,80 @@ and Boer 2014)._ Is that an acceptable simplification?
 
 ## 3. Exposures and odds
 
-**3.1** The game offers a safer version of each activity. Is each one valid? For the trip, the plan is closed shoes, no floodwater or muddy fields, and bottled water. _We read that CGD guidance advises checking with the immunology team before travel, preferring chlorinated pools to ocean or fresh water, and avoiding barns, caves and sheds (CGD Society; Primary Immune Foundation)._
+**3.1** The game offers a safer version of many activities. Is each one valid?
+For the trip, safety guidelines are closed shoes, no floodwater or muddy fields, and
+bottled water. _We read that CGD guidance advises checking with the immunology
+team before travel, preferring chlorinated pools to ocean or fresh water, and
+avoiding barns, caves and sheds (CGD Society; Primary Immune Foundation)._
 
-| Riskier version                                        | Safer version                                                         | Valid? |
-| ------------------------------------------------------ | --------------------------------------------------------------------- | ---------------------- |
-| Yard work with mulch                                   | Indoor jobs; someone else mulches | ☐ Yes ☐ No |
-| The warm, still lagoon                                 | The open beach                                                        | ☐ Yes ☐ No |
-| Green woodworking with wet wood                        | Dry wood, outdoors                                                    | ☐ Yes ☐ No |
-| Crawling under the house for a ball | Hooking the ball out with a rake                                      | ☐ Yes ☐ No |
-| A flytrap plant kept in the house                      | The flytrap kept in the garage                                        | ☐ Yes ☐ No |
-| A class trip to a warm, wet region                     | Same trip with a travel plan | ☐ Yes ☐ No |
+| Riskier version                     | Safer version                         | Valid?     |
+| ----------------------------------- | ------------------------------------- | ---------- |
+| Yard work with mulch                | Indoor jobs; someone else mulches     | ☐ Yes ☐ No |
+| The warm, still lagoon              | The open beach                        | ☐ Yes ☐ No |
+| Green woodworking with wet wood     | Dry wood, outdoors                    | ☐ Yes ☐ No |
+| Crawling under the house for a ball | Hooking the ball out with a rake      | ☐ Yes ☐ No |
+| A flytrap plant kept in the house   | The flytrap kept in the garage        | ☐ Yes ☐ No |
+| A class trip to a warm, wet region  | Same trip with some safety guidelines | ☐ Yes ☐ No |
 
-**3.2** _We read that mulch, compost, dead leaves, hay, potting soil and houseplants, still or brackish water, caves and marijuana are all on lists of exposures to avoid (CGD Society; Primary Immune Foundation; CHOP). Tell us if any of these is wrong._
+**3.2** _We read that mulch, compost, dead leaves, hay, potting soil and
+houseplants, still or brackish water, caves and marijuana are all on lists of
+exposures to avoid (CGD Society; Primary Immune Foundation; CHOP). Tell us if
+any of these is wrong._
 
-For the exposures we could not find guidance on, how much does each matter for a patient with CGD?
+For the exposures we could not find guidance on, how much does each matter for a patient?
 
-| Exposure                                           | Matters a lot | Matters a little | Doesn't matter | Can't say |
-| -------------------------------------------------- | ------------- | ---------------- | -------------- | --------- |
-| Scuba diving (for example on a vacation, on a reef) | ☐             | ☐                | ☐              | ☐         |
+| Exposure                                             | Matters a lot | Matters a little | Doesn't matter | Can't say |
+| ---------------------------------------------------- | ------------- | ---------------- | -------------- | --------- |
+| Scuba diving (for example on a vacation, on a reef)  | ☐             | ☐                | ☐              | ☐         |
 | Live trees brought indoors (for example at holidays) | ☐             | ☐                | ☐              | ☐         |
-| Reptile pets                                       | ☐             | ☐                | ☐              | ☐         |
-| A koji recipe at home (a mold grown on purpose)    | ☐             | ☐                | ☐              | ☐         |
+| Reptile pets                                         | ☐             | ☐                | ☐              | ☐         |
+| A koji recipe at home (a mold grown on purpose)      | ☐             | ☐                | ☐              | ☐         |
 
-**3.3** Each activity carries an exposure chance. They are game numbers, and a line near the week's odds says so: "These are game odds. Your medicine does not change them; it helps your cells in the fight."
+**3.3** Each activity carries an exposure chance. They are game numbers, and a
+line near the week's odds says: "These are game odds. Your medicine does not
+change them; it helps your cells in the fight."
 
-| Activity                                       | Game odds |
-| ---------------------------------------------- | --------- |
-| Yard work with mulch                           | 45%       |
-| A swim in the warm, still lagoon               | 45%       |
-| A class trip to a warm, wet region             | 45%       |
-| Green woodworking with wet wood                | 40%       |
-| Crawling under the house for a ball | 35%       |
-| A flytrap plant kept in the house              | 20%       |
-| The open beach                                 | 15%       |
-| Indoor jobs                                    | 10%       |
-| A sleepover                                    | 10%       |
-| Band practice, a crowded game night            | 5%        |
-| The safer versions of woodworking, the crawlspace, the flytrap and the trip | 2% each |
+| Activity                                                                     | Game odds |
+| ---------------------------------------------------------------------------- | --------- |
+| Yard work with mulch                                                         | 45%       |
+| A swim in the warm, still lagoon                                             | 45%       |
+| A class trip to a warm, wet region                                           | 45%       |
+| Green woodworking with wet wood                                              | 40%       |
+| Crawling under the house for a ball                                          | 35%       |
+| A flytrap plant kept in the house                                            | 20%       |
+| The open beach                                                               | 15%       |
+| Indoor jobs                                                                  | 10%       |
+| A sleepover                                                                  | 10%       |
+| Band practice, a crowded game night                                          | 5%        |
+| The safer versions of woodworking, the crawlspace, the flytrap, and the trip | 2% each   |
 
-**(a)** Is the order sensible for a patient with CGD? (The numbers are ours. The order is what matters.)
+Is the ordering sensible for a patient with CGD? (The order, not the numbers themselves.)
 
 ☐ Sensible ☐ Some should move ☐ Not sensible ☐ Can't say
+
+<!--
+Asks to predict the outcome of player testing.
 
 **(b)** Even with the label, could a patient take these percentages for real risk figures?
 
 ☐ Unlikely ☐ Possibly ☐ Likely ☐ Can't say
 
-**(c)** The new safer versions show 2%, against 10 and 15% for the earlier ones. That was picked for balance, not teaching. Would a patient read 2% as nearly safe?
+**(c)** The new safer versions show 2%, against 10 and 15% for the earlier
+ones. That was picked for balance, not teaching. Would a patient read 2% as
+nearly safe?
 
 ☐ Unlikely ☐ Possibly ☐ Likely ☐ Can't say
+-->
 
 \writeone
 
 ## 4. Fever
 
-Any fever makes a doctor visit a good move. The doctor may find it was only a virus. In that case the game shows "Just a virus", with no fight that week. The game must never teach a patient to dismiss a fever. _We read that patient guidance lists 38 C or above as a warning sign, and says to see the doctor even for minor infections (CGD Society; Primary Immune Foundation)._
+Any fever makes a doctor visit a good move. The doctor may find it was only a
+virus. In that case the game shows "Just a virus", with no fight that week. The
+game never teaches a patient to dismiss a fever. _We read that patient
+guidance lists 38 C or above as a warning sign, and says to see the doctor even
+for minor infections (CGD Society; Primary Immune Foundation)._
 
 **(a)** Is the game's picture fair?
 
@@ -224,31 +260,49 @@ Any fever makes a doctor visit a good move. The doctor may find it was only a vi
 
 **5.1 What real prophylaxis does.**
 
-**(a)** Does antibacterial or antifungal prophylaxis help phagocytes finish organisms they have already swallowed (a germ that survives inside the cell)?
+**(a)** Does antibacterial or antifungal prophylaxis help phagocytes finish
+organisms they have already swallowed (a germ that survives inside the cell)?
 
 ☐ Yes, a lot ☐ Yes, somewhat ☐ Little or not at all ☐ Can't say
 
-**(b)** In the game, a full week of antibacterial medicine lets the cells finish a small Burkholderia, as it does for Staphylococcus aureus. _We read that TMP-SMX covers Burkholderia, but that breakthrough infections are not well quantified._ Does antibacterial prophylaxis help against Burkholderia in CGD?
+**(b)** In the game, a full week of antibacterial medicine lets the cells
+finish a small Burkholderia, as it does for Staphylococcus aureus. _We read
+that TMP-SMX covers Burkholderia, but that breakthrough infections are not well
+quantified._ Does antibacterial prophylaxis help against Burkholderia in CGD?
 
 ☐ It helps ☐ It gets through ☐ Little or not at all ☐ Can't say
 
-**5.2 The game's rule.** In the game, daily medicine does not change whether a germ arrives, so the activity percentages are the same whether or not the player took it. It makes the fight easier: the starting infection is smaller, germs grow more slowly, and the player gets charges that can finish small germs. Full daily doses also add a modest boost (about 25 percentage points) to the chance that a swallowed germ dies each turn. In the tutorial we present all this as a game rule and never as fact. _We read that TMP-SMX cut non-fungal infections by about half to two thirds, with no change in fungal infections, and that itraconazole cut fungal infections (NIH review; randomized trial)._
+**5.2 The game's rule.** In the game, daily medicine does not change whether a
+germ arrives, so the activity percentages are the same whether or not the
+player took it. It makes the fight easier: the starting infection is smaller,
+germs grow more slowly, and the player gets charges that can finish small
+germs. Full daily doses also add a boost (about 25 percentage points) to
+the chance that a swallowed germ dies each turn. In the tutorial we present all
+this as a game rule and never as fact. _We read that TMP-SMX cut non-fungal
+infections by about half to two thirds, with no change in fungal infections,
+and that itraconazole cut fungal infections (NIH review; randomized trial)._
 
-**(a)** Real prophylaxis lowers the chance an exposure becomes an infection. Is the game's picture an acceptable simplification?
+**(a)** Real prophylaxis lowers the chance an exposure becomes an infection. Is
+the game's picture an acceptable simplification?
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
 
-**(b)** Each missed dose before an exposure makes the infection that takes hold one step bigger (a larger germ load). Is it fair that missed prophylaxis lets a larger infection take hold from the same exposure?
+**(b)** Each missed dose before an exposure makes the infection that takes hold
+one step bigger (a larger germ load). Is it fair that missed prophylaxis lets a
+larger infection take hold from the same exposure?
 
 ☐ Accurate ☐ Changes needed ☐ Not accurate ☐ Can't say
 
-**5.3 Names.** The game says "antibacterial" and "antifungal". It names no drugs (for example TMP-SMX, itraconazole or posaconazole) and leaves out interferon-gamma, though the standard regimen includes it.
+**5.3 Names.** The game says "antibacterial" and "antifungal". It names no
+drugs (for example TMP-SMX, itraconazole or posaconazole) and leaves out
+interferon-gamma.
 
 **(a)** Is that wording acceptable?
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
 
-**(b)** Is it safe to leave interferon-gamma out of the game?
+**(b)** Is it safe to leave interferon-gamma out of the game? (We're not sure
+if enough people are using it to warrant a special mention.)
 
 ☐ Yes ☐ No, it should be mentioned ☐ Can't say
 
@@ -256,27 +310,48 @@ Any fever makes a doctor visit a good move. The doctor may find it was only a vi
 
 ## 6. How the game tells it
 
-**6.1 A first serious lung infection.** The tutorial opens with a flashback, "Before you knew it", in the second person, which the player can skip. In the "before diagnosis" fight, the cells arrive and swallow the germs but can't finish an Aspergillus mold. The card says "Not finished". After diagnosis, the same fight ends well with medicine. We tell it as one common story, not everyone's. We chose Aspergillus in the lung, rather than Staphylococcus or Burkholderia. _We read that pneumonia, abscess and lymphadenitis are the most common serious infections, and that Aspergillus is the most common cause (Marciano 2015)._ Is that a fair picture of how CGD is often found?
+**6.1 A first serious lung infection.** The tutorial opens with a "before
+diagnosis" fight, where the cells arrive and swallow the germs but can't finish
+an Aspergillus mold. The card says "Not finished". After diagnosis, the same
+fight ends well with medicine. We tell it as one common story, not everyone's.
+We chose Aspergillus in the lung, rather than Staphylococcus or Burkholderia.
+_We read that pneumonia, abscess and lymphadenitis are the most common serious
+infections, and that Aspergillus is the most common cause (Marciano 2015)._ Is
+that a fair picture of how CGD is often found?
 
 ☐ Accurate ☐ Changes needed ☐ Not accurate ☐ Can't say
 
-**6.2 "One tool away."** At the end of the "after diagnosis" fight, the card says: "CGD takes one tool away, not your whole defence, and your medicine helps fill the gap." Macrophages and monocytes are also affected, so we make no claim about which other cells are fine.
+**6.2 "One tool away."** At the end of the "after diagnosis" fight, the card
+says: "CGD takes one tool away, not your whole defence, and your medicine helps
+fill the gap." Macrophages and monocytes are also affected, so we make no claim
+about which other cells are fine.
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
 
-**6.3 "Still sick."** Before diagnosis the tutorial ends with: "Infection: not finished. Your body is still sick." The next card goes straight on to: "The doctors helped your body clear it, and ran some tests. The missing tool had a name: CGD." Is "still sick" fair and not frightening wording for that moment?
+**6.3 "Still sick."** Before diagnosis the tutorial ends with: "Infection: not
+finished. Your body is still sick." The next card goes straight on to: "The
+doctors helped your body clear it, and ran some tests. The missing tool had a
+name: CGD." Is "still sick" fair and not frightening wording for that moment?
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
 
-**6.4 The overall message.** The game's message is that choices change the chance of an infection but not the outcome. After a careful week that still ends in a hard fight, it says: "Your plan and your routine were strong. Some fights are just hard." The score still rewards lowering the odds, and the odds visibly move.
+**6.4 The overall message.** The game's message is that choices change the
+chance of an infection but not the outcome. After a careful week that still
+ends in a hard fight, it says: "Your plan and your routine were strong. Some
+fights are just hard." The score still rewards lowering the odds, and the odds
+visibly move.
 
-**(a)** Is that the right message for teenagers?
+Is that the right message for teenagers?
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
+
+<!--
+Asks to predict the outcome of player testing.
 
 **(b)** Could it make precautions feel pointless?
 
 ☐ Unlikely ☐ Possibly ☐ Likely ☐ Can't say
+-->
 
 \writeone
 
@@ -328,7 +403,9 @@ Burkholderia. _We read that Serratia and Nocardia are also common causes
 
 ☐ Serratia ☐ Nocardia ☐ Granulibacter ☐ Chromobacterium ☐ Aspergillus nidulans (bone) ☐ None ☐ Can't say
 
-**8.2** A future rare "surprise" fight would be clearly framed as uncommon, for example an infection of the spine or lower brain. How rare are infections at sites like these?
+**8.2** A future rare "surprise" fight would be clearly framed as uncommon, for
+example an infection of the spine or lower brain. How rare are infections at
+sites like these for CGD patients?
 
 ☐ Very rare ☐ Uncommon ☐ Not rare ☐ Can't say
 
@@ -337,8 +414,8 @@ Burkholderia. _We read that Serratia and Nocardia are also common causes
 ## 9. The closing screen
 
 After the summer, the game offers a short, hopeful screen called "What comes
-next". It is marked "Draft: pending clinical review", and we can switch it off.
-This is its entire text:
+next". It is marked "Draft", and we can switch it off if needed. This is its
+entire text:
 
 > Bone marrow transplant and gene therapy are real options for CGD. They keep
 > changing, and the choice is made together with your care team.
@@ -351,12 +428,15 @@ This is its entire text:
 >
 > Gene therapy does not have to correct every cell. In early results, roughly
 > 20 to 30 percent corrected cells looked like enough, and one recent patient
-> reached nearly 70 percent.
+> reached over 70 percent.
 >
 > This is information, not medical advice. Your care team knows your situation,
 > so talk with them about anything here.
 
-**9.1** After a successful bone marrow transplant or gene therapy, is each statement accurate? _We read that transplant gives durable resolution of CGD symptoms and less prophylaxis by 3 to 5 years, but found no rule for when prophylaxis stops (published cohorts)._
+**9.1** After a successful bone marrow transplant or gene therapy, is each
+statement accurate? _We read that transplant gives durable resolution of CGD
+symptoms and less prophylaxis by 3 to 5 years, but found no rule for when
+prophylaxis stops (published cohorts)._
 
 | Statement                                 | Accurate?                                          |
 | ----------------------------------------- | -------------------------------------------------- |
@@ -364,11 +444,14 @@ This is its entire text:
 | Restrictions ease to what anyone else has | ☐ Accurate ☐ Not always ☐ Not accurate ☐ Can't say |
 | The immune response is about normal       | ☐ Accurate ☐ Not always ☐ Not accurate ☐ Can't say |
 
-**9.2** Are the 20 to 30 percent and nearly 70 percent figures in the screen's text safe to use in the game? (They come from clinicians and from one patient's lab result.)
+**9.2** Are the 20 to 30 percent and over 70 percent figures in the screen's
+text safe to use in the game?
 
 ☐ Yes ☐ Yes, with hedged wording ☐ No ☐ Can't say
 
-**9.3** Is "The conditioning process can be arduous, the recovery long and filled with side effects, and it looks different for each person" an honest, fair summary of conditioning and recovery?
+**9.3** Is "The conditioning process can be arduous, the recovery long and
+filled with side effects, and it looks different for each person" an honest,
+fair summary of conditioning and recovery?
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
 
@@ -455,7 +538,7 @@ WORKING ASSUMPTIONS (the game's behaviour until answered)
 8.2 Rare surprise battle, clearly framed as uncommon. Framing options (was B1b) cut as game design.
 9.1 As stated by the user. Patient-side (2026-11-16): prophylaxis is discontinued, restrictions ease slowly
   over time, and the immune response is about normal (DHR at least 20 to 30 percent).
-9.2 Use as stated, with hedged wording. The 20 to 30 and nearly 70 percent figures came from clinicians and an
+9.2 Use as stated, with hedged wording. The 20 to 30 and over 70 percent figures came from clinicians and an
   actual DHR result from a gene therapy patient (Tracy, 2026-11-17). The carrier study in the research notes is
   context only and is not asked about. The question is a cheap publish check and can be cut.
 9.3 Short, honest summary. The screen text was changed 2026-11-17 to "The conditioning process can be arduous, the
