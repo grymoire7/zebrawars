@@ -94,6 +94,7 @@ export function createMenu(root: HTMLElement): Menu {
       "min-height:44px;min-width:44px;padding:0 16px;font:inherit;font-weight:700;",
   );
   tab.type = "button";
+  tab.className = "zw-btn";
   root.append(backdrop, tab);
   const setCollapsed = (collapsed: boolean) => {
     backdrop.style.display = collapsed ? "none" : "flex";
@@ -116,7 +117,10 @@ export function createMenu(root: HTMLElement): Menu {
             (primary ? "font-weight:700;" : ""),
       label,
     );
-    if (sceneOn) b.className = "zs-btn" + (primary ? " zs-primary" : "");
+    b.className =
+      "zw-btn" +
+      (primary ? " zw-btn--go" : "") +
+      (sceneOn ? " zs-btn" + (primary ? " zs-primary" : "") : "");
     b.type = "button";
     b.addEventListener("click", () => {
       const line = onClick();
@@ -156,11 +160,15 @@ export function createMenu(root: HTMLElement): Menu {
           ? ""
           : "min-height:44px;padding:10px 16px;font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;",
       );
-      if (sceneOn)
-        b.className =
-          "zs-btn" +
-          (it.primary ? " zs-primary" : "") +
-          (it.small ? " zs-small" : "");
+      b.className =
+        "zw-btn" +
+        (it.primary ? " zw-btn--go" : "") +
+        (it.small ? " zw-btn--quiet" : "") +
+        (sceneOn
+          ? " zs-btn" +
+            (it.primary ? " zs-primary" : "") +
+            (it.small ? " zs-small" : "")
+          : "");
       b.type = "button";
       text(b);
       const run = it.onClick;

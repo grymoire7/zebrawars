@@ -43,6 +43,7 @@ export function createBroughtStrip(
   title.style.cssText = "flex:1;font-size:14px;";
   const close = document.createElement("button");
   close.type = "button";
+  close.className = "zw-btn";
   close.textContent = "Got it";
   close.style.cssText = "min-height:44px;min-width:44px;padding:0 12px;";
   close.addEventListener("click", onDismiss);

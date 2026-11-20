@@ -170,6 +170,7 @@ export function createOutcomeOverlay(
   const button = (text: string, onClick: () => void, primary = false) => {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "zw-btn" + (primary ? " zw-btn--go" : "");
     b.textContent = text;
     b.style.cssText =
       "min-height:44px;min-width:44px;padding:0 16px;font:inherit;flex:1 1 auto;" +

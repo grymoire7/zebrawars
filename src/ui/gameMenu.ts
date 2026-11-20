@@ -81,6 +81,7 @@ function checkRow(label: string, on: boolean, change: (v: boolean) => void) {
 function button(label: string, css: string, onClick: () => void) {
   const b = document.createElement("button");
   b.type = "button";
+  b.className = "zw-btn";
   b.textContent = label;
   b.style.cssText = `min-height:44px;min-width:44px;padding:0 16px;${css}`;
   b.addEventListener("click", onClick);
@@ -101,13 +102,14 @@ export function createGameMenu(
 ): GameMenu {
   const trigger = document.createElement("button");
   trigger.type = "button";
+  trigger.className = "zw-btn";
   trigger.setAttribute("aria-label", "Menu");
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
   trigger.style.cssText =
     "position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));" +
     "min-width:44px;min-height:44px;padding:0 12px;box-sizing:border-box;pointer-events:auto;" +
-    "background:color-mix(in srgb,var(--zw-raised) 88%,transparent);cursor:pointer;z-index:3;" +
+    "z-index:3;" +
     "display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;";
   const icon = text("div", "font-size:20px;line-height:1;", "☰");
   icon.setAttribute("aria-hidden", "true");

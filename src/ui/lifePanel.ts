@@ -320,6 +320,9 @@ export function createLifePanel(
     "min-height:44px;flex:1 1 0;font-size:14px;font-weight:600;",
     "banner-play-on",
   );
+  for (const b of [playBtn, battleBtn, againBtn])
+    b.className = "zw-btn zw-btn--go";
+  for (const b of [playDayBtn, bookBtn, playOnBtn]) b.className = "zw-btn";
   mounts.bar.append(bannerBox, playBtn, playDayBtn, battleBtn, againBtn);
 
   const activeKey = () =>

@@ -165,6 +165,7 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
   }
   const close = document.createElement("button");
   close.type = "button";
+  close.className = "zw-btn zw-btn--go";
   close.textContent = "Got it";
   close.style.cssText =
     "min-height:44px;min-width:44px;padding:0 16px;font-weight:700;align-self:stretch;";

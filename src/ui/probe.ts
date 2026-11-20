@@ -48,6 +48,7 @@ export function createProbe(root: HTMLElement): Probe {
   const choiceBtns = CHOICES.map((c) => {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "zw-btn";
     b.textContent = c;
     b.style.cssText = "min-height:44px;padding:0 12px;text-align:left;";
     b.addEventListener("click", () => {
@@ -58,6 +59,7 @@ export function createProbe(root: HTMLElement): Probe {
   });
   const skip = document.createElement("button");
   skip.type = "button";
+  skip.className = "zw-btn zw-btn--quiet";
   skip.textContent = "Skip";
   skip.style.cssText = "min-height:44px;padding:0 12px;opacity:0.8;";
   skip.addEventListener("click", () => finish(null));

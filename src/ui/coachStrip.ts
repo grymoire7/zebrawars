@@ -18,7 +18,7 @@ export function createCoachStrip(
   text.className = "zw-coach-text";
   const got = document.createElement("button");
   got.type = "button";
-  got.className = "zw-coach-got";
+  got.className = "zw-btn zw-coach-got";
   got.textContent = "Got it";
   let shown: CoachMark | null = null;
   got.addEventListener("click", () => {

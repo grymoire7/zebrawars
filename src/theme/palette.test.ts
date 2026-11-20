@@ -51,6 +51,16 @@ describe("palette", () => {
     }
   }
 
+  it("button ink on the pale face meets 4.5:1 at both ends of the gradient", () => {
+    expect(contrast("btn-ink", "btn-face")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("btn-ink", "btn-face-low")).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("white on the go button meets 4.5:1 at both ends of the gradient", () => {
+    expect(contrast("white", "btn-go")).toBeGreaterThanOrEqual(4.5);
+    expect(contrast("white", "btn-go-low")).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("incoming ring meets 3:1 on bg and on the dark halo", () => {
     expect(contrast("incoming", "bg")).toBeGreaterThanOrEqual(3);
     expect(contrast("incoming", "mark-halo")).toBeGreaterThanOrEqual(3);

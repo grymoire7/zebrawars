@@ -141,6 +141,7 @@ export function createInterlude(root: HTMLElement): Interlude {
       for (const b of m.buttons) {
         const btn = document.createElement("button");
         btn.type = "button";
+        btn.className = "zw-btn" + (b.primary ? " zw-btn--go" : "");
         btn.textContent = b.label;
         btn.style.cssText =
           "min-height:44px;min-width:44px;padding:0 16px;font:inherit;flex:1 1 auto;" +

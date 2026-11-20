@@ -190,6 +190,7 @@ export function createHud(
   const button = (text: string, onClick: () => void, css = "") => {
     const b = document.createElement("button");
     b.type = "button";
+    b.className = "zw-btn";
     b.textContent = text;
     b.style.cssText = "min-height:44px;min-width:44px;padding:0 14px;" + css;
     b.addEventListener("click", onClick);
@@ -295,7 +296,7 @@ export function createHud(
     handlers.onEndTurn,
     "min-height:52px;flex:3 1 0;min-width:0;",
   );
-  endTurn.className = "zw-endturn zw-b-go";
+  endTurn.className = "zw-btn zw-btn--go zw-endturn";
   endTurn.style.fontWeight = "700";
   endTurn.style.display = "flex";
   endTurn.style.flexDirection = "column";
@@ -509,6 +510,7 @@ export function createHud(
         "text-align:left;flex-wrap:wrap;",
     ) as HTMLButtonElement;
     pick.type = "button";
+    pick.className = "zw-btn";
     pick.setAttribute("aria-pressed", String(o.selected));
     pick.append(el("strong", "", o.swarmId), chip(o.label, o.hasOrder));
     pick.addEventListener("click", () => handlers.onSelect(o.swarmId));

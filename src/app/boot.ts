@@ -23,6 +23,7 @@ function showNoWebgl() {
   p.textContent = NO_WEBGL.body;
   const b = document.createElement("button");
   b.type = "button";
+  b.className = "zw-btn zw-btn--go";
   b.textContent = NO_WEBGL.reload;
   b.style.cssText =
     "min-height:44px;min-width:44px;padding:0 16px;font:inherit;font-weight:700;align-self:flex-start;cursor:pointer;";
