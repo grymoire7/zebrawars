@@ -185,8 +185,7 @@ avoiding barns, caves and sheds (CGD Society; Primary Immune Foundation)._
 
 **3.2** _We read that mulch, compost, dead leaves, hay, potting soil and
 houseplants, still or brackish water, caves and marijuana are all on lists of
-exposures to avoid (CGD Society; Primary Immune Foundation; CHOP). Tell us if
-any of these is wrong._
+exposures to avoid (CGD Society; Primary Immune Foundation; CHOP)._
 
 For the exposures we could not find guidance on, how much does each matter for a patient?
 
