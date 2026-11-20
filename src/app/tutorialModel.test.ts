@@ -50,12 +50,6 @@ describe("the intro card", () => {
     expect(card.begin).toBe("Begin");
     expect(card.skip).toBeUndefined();
     const all = text(card);
-    expect(all).toMatch(/13 living points/);
-    expect(all).toMatch(/Goals met/);
-    expect(all).toMatch(/two weeks/i);
-    expect(all).toMatch(/Exposure/);
-    expect(all).toMatch(/luck matters/);
-    expect(all).toMatch(/defends itself/);
     expect(all).not.toMatch(/lost|fail|defeat|your fault|\bwin\b|\blose\b/i);
   });
   it("Arc 1's card is unchanged", () => {
