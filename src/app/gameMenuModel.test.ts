@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   escapeAction,
-  leaveNote,
+  FINISHED_NOTE,
   menuItems,
   startOverConfirm,
   trapIndex,
@@ -40,15 +40,10 @@ describe("whereLines in the tutorial", () => {
   });
 });
 
-describe("leaveNote", () => {
-  it("says a summer is kept", () => {
-    expect(leaveNote("summer")).toMatch(/Your summer waits/);
-  });
-  it("does not promise a finished summer waits", () => {
-    expect(leaveNote("summer", true)).toMatch(/finished/);
-  });
-  it("says a single fight is not kept", () => {
-    expect(leaveNote("tutorial")).toMatch(/not kept/);
+describe("FINISHED_NOTE", () => {
+  it("says the score is saved, and does not promise the summer waits", () => {
+    expect(FINISHED_NOTE).toMatch(/score is saved/);
+    expect(FINISHED_NOTE).not.toMatch(/waits/);
   });
 });
 

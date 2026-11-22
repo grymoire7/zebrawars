@@ -26,8 +26,8 @@ import {
 export interface GameMenuOptions {
   /** Under the title; `line` also describes the dialog. */
   readonly where: { readonly line: string; readonly sub: string };
-  /** A small line under the two leave items: what leaving keeps or loses. */
-  readonly leaveNote: string;
+  /** A small line under the leave items, when there is something to say (a finished summer). */
+  readonly leaveNote?: string;
   readonly arc: ArcId;
   /** The items to offer, asked each time the menu opens (a fight that has ended drops one). */
   readonly items: () => readonly MenuItem[];
@@ -148,11 +148,13 @@ export function createGameMenu(
     opts.where.sub,
   );
 
-  const note = text(
-    "p",
-    "margin:0;line-height:1.4;opacity:0.85;font-size:14px;",
-    opts.leaveNote,
-  );
+  const note = opts.leaveNote
+    ? text(
+        "p",
+        "margin:0;line-height:1.4;opacity:0.85;font-size:14px;",
+        opts.leaveNote,
+      )
+    : null;
   const list = document.createElement("div");
   list.style.cssText = "display:flex;flex-direction:column;gap:8px;";
 
@@ -174,7 +176,7 @@ export function createGameMenu(
           opts.on[item]();
         }),
       );
-      if (item === "changeCharacter") rows.push(note);
+      if (item === "changeCharacter" && note) rows.push(note);
     }
     rows.push(...facilitatorRows());
     list.replaceChildren(...rows);

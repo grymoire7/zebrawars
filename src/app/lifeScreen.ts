@@ -34,12 +34,7 @@ import {
   symptomText,
   weekOpening,
 } from "./campaignModel";
-import {
-  escapeAction,
-  leaveNote,
-  menuItems,
-  whereLines,
-} from "./gameMenuModel";
+import { escapeAction, menuItems, whereLines } from "./gameMenuModel";
 import { backAction } from "./navGuardModel";
 import type { Run } from "./run";
 import {
@@ -147,7 +142,6 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
             cycles: run.campaign().cycles,
           },
         }),
-        leaveNote: leaveNote(run.arc),
         arc: run.arc,
         items: () =>
           menuItems({ arc: run.arc, screen: "life", fightOver: false }),

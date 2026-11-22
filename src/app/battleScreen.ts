@@ -53,12 +53,7 @@ import {
   type TutorialPart,
 } from "./tutorialModel";
 import { incomingKey, nextArrival } from "./arrivalModel";
-import {
-  escapeAction,
-  leaveNote,
-  menuItems,
-  whereLines,
-} from "./gameMenuModel";
+import { escapeAction, menuItems, whereLines } from "./gameMenuModel";
 import { backAction } from "./navGuardModel";
 import { arcById, type ArcId, type VariantId } from "./arcs";
 import { createStatusStrip } from "../ui/statusStrip";
@@ -204,7 +199,6 @@ export function mountBattle(
         where: whereLines(
           arcEnd?.part && !run ? { ...inPlay, part: arcEnd.part } : inPlay,
         ),
-        leaveNote: leaveNote(inPlay.arc),
         arc: inPlay.arc,
         items: () =>
           menuItems({

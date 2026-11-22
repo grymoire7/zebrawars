@@ -21,7 +21,7 @@ import { arcById } from "./arcs";
 import { weekLine } from "./campaignModel";
 import {
   escapeAction,
-  leaveNote,
+  FINISHED_NOTE,
   menuItems,
   whereLines,
 } from "./gameMenuModel";
@@ -71,7 +71,7 @@ export function mountInterlude(
       variant: run.variant,
       week: { cycle: c.cycle, cycles: c.cycles },
     }),
-    leaveNote: leaveNote(run.arc, kind !== "quiet"),
+    leaveNote: kind !== "quiet" ? FINISHED_NOTE : undefined,
     arc: run.arc,
     items: () =>
       menuItems({ arc: run.arc, screen: "interlude", fightOver: false }),
