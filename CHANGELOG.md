@@ -7,6 +7,30 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-21
+
+### Added
+
+- One shared button look across the game: a light-blue face with a darker lip, a deep-blue
+  version for the main action, and a quiet outline for minor ones. Buttons lift slightly on
+  hover and sink when pressed, and look the same on the title, menus, dialogs, panels and the
+  battle bar.
+
+### Changed
+
+- The title and arc-card primary buttons, and the corner menu button, now use the shared look.
+- The battle bar's medicine charge buttons are now mint, to match the medicine colour elsewhere.
+- The text on the "A first summer" intro card is reworded.
+
+### Removed
+
+- The note under the in-game menu's leave items is gone, apart from the one that says a finished
+  summer's score is saved. The other notes repeated what the menu already shows.
+
+### Fixed
+
+- The Begin button on an arc card turned dark grey with black text on hover and was hard to read.
+
 ## [0.4.0] - 2026-11-18
 
 ### Added
