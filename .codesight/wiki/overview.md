@@ -6,9 +6,9 @@
 
 ## Scale
 
-61 library files
+62 library files
 
-**Libraries:** 61 files — see [libraries.md](./libraries.md)
+**Libraries:** 62 files — see [libraries.md](./libraries.md)
 
 ## High-Impact Files
 
@@ -22,4 +22,4 @@ Changes to these files have the widest blast radius across the codebase:
 - `src/sim/battle/intents.ts` — imported by **18** files
 
 ---
-_Back to [index.md](./index.md) · Generated 2026-11-22_
+_Back to [index.md](./index.md) · Generated 2026-11-25_

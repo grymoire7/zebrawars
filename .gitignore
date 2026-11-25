@@ -7,3 +7,5 @@ docs/internal/
 node_modules/
 dist/
 docs/**/*.pdf
+**/__pycache__/
+

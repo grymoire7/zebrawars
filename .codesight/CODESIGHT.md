@@ -2,14 +2,18 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 61 lib files | 0 env vars | 0 middleware | 0% test coverage
-> **Token savings:** this file is ~4,900 tokens. Without it, AI exploration would cost ~25,000 tokens. **Saves ~20,100 tokens per conversation.**
-> **Last scanned:** 2026-11-22 02:00 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 62 lib files | 0 env vars | 0 middleware | 0% test coverage
+> **Token savings:** this file is ~4,900 tokens. Without it, AI exploration would cost ~25,200 tokens. **Saves ~20,300 tokens per conversation.**
+> **Last scanned:** 2026-11-25 00:12 — re-run after significant changes
 
 ---
 
 # Libraries
 
+- `docs/specs/build-clinician-form.py`
+  - function underscore_field: (match) -> str
+  - function convert: (text) -> str
+  - function main: () -> int
 - `src/render/auraView.ts` — function createAuraView: (scene, extent) => AuraView, interface AuraView
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView

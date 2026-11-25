@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**61 library files** across 4 modules
+**62 library files** across 5 modules
 
 ## Sim (25 files)
 
@@ -72,6 +72,10 @@
 - `src/render/scene.ts` — createScene, SceneContext
 - `src/render/telegraphView.ts` — createTelegraphView, TelegraphView
 - `src/render/motion.ts` — calm
+
+## Docs (1 files)
+
+- `docs/specs/build-clinician-form.py` — underscore_field, convert, main
 
 ## Theme (1 files)
 

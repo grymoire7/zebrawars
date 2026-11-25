@@ -19,8 +19,9 @@ header-includes:
 
 # Zebra Wars: questions for a clinician
 
-Prepared by: [\ \ Tracy Atteberry\ \ ]{.underline}  Date: ________________\
-Contact: ________________________________
+Prepared by: [\ \ Tracy Atteberry\ \ ]{.underline}\
+Answered by: ______________________  Date: ________________\
+Return email: tracy@magicbydesign.com
 
 Thank you for looking at these. Zebra Wars is a small game that helps people
 with chronic granulomatous disease (CGD) picture what happens inside their
@@ -39,7 +40,7 @@ note in the game says that.
 - **Part 2**: future need (if you have time)
 - **"We read"**: we found it in published sources and are asking for confirmation
 - **"Can't say"**: is a great and useful answer
-- **Notes**: Write notes anywhere on anything. We'll read them.
+- **Notes**: Write/annotate notes anywhere on anything. We'll read them.
 
 ## About the game
 
@@ -459,6 +460,10 @@ team, without implying that patients should wait or that living with CGD now is
 second best. Does the screen above strike that tone?
 
 ☐ Acceptable ☐ Acceptable with changes ☐ Not acceptable ☐ Can't say
+
+\writeone
+
+## 10. Additional comments?
 
 \writeone
 
