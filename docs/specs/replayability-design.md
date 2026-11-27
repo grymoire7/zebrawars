@@ -311,8 +311,9 @@ Cheap first, bigger second.
 8. **Which variants go on the list, and what are their parameters?** Needs a clinician, but only when
    a variant beyond XL and AR is added. Working assumption: ship XL and AR, add rarer variants one at a
    time as parameter guidance arrives, and start with whichever the patient testers ask for. The AR
-   value in `residualByVariant` is itself a working assumption and stays flagged in
-   `clinician-brief-nih.md`.
+   value in `residualByVariant` is itself a working assumption, and the delivered clinician brief
+   already asks about it (2.1b). The brief is closed to new items while it awaits a response, so
+   anything new here waits for the next contact with a clinician.
 9. **What are the hand-band thresholds?** How far below the goal the all-smarter plan must fall, and
    the risk ceiling for the plan that reaches it. Working assumption: derive both from the current
    week 1 and week 2 numbers, then check them against the enumeration.
