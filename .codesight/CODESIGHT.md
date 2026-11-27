@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 64 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,000 tokens. Without it, AI exploration would cost ~26,000 tokens. **Saves ~21,000 tokens per conversation.**
-> **Last scanned:** 2026-11-27 02:41 — re-run after significant changes
+> **Last scanned:** 2026-11-27 02:49 — re-run after significant changes
 
 ---
 
@@ -370,7 +370,7 @@
 - `src/sim/pathogens.ts` — imported by **24** files
 - `src/sim/scenarios.ts` — imported by **20** files
 - `src/sim/battle/setup.ts` — imported by **20** files
-- `src/sim/life/types.ts` — imported by **19** files
+- `src/sim/life/types.ts` — imported by **20** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/theme/palette.ts` — imported by **18** files
 - `src/sim/board.ts` — imported by **18** files
@@ -393,7 +393,7 @@
 - `src/sim/pathogens.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/coachModel.ts`, `src/app/info.ts`, `src/app/lifeModel.ts` +19 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +15 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
-- `src/sim/life/types.ts` ← `src/app/lifeModel.test.ts`, `src/app/run.ts`, `src/app/summaryModel.test.ts`, `src/app/summaryModel.ts`, `src/sim/campaign.test.ts` +14 more
+- `src/sim/life/types.ts` ← `src/app/lifeModel.test.ts`, `src/app/main.ts`, `src/app/run.ts`, `src/app/summaryModel.test.ts`, `src/app/summaryModel.ts` +15 more
 - `src/sim/battle/intents.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/controller.ts`, `src/app/info.test.ts` +13 more
 - `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeModel.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +13 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/render/boardView.ts`, `src/render/orderView.ts`, `src/sim/battle/arrivals.test.ts` +13 more

@@ -10,7 +10,7 @@ import {
 } from "../sim/campaign";
 import { createLife } from "../sim/life/calendar";
 import type { CarriedReservoir } from "../sim/life/loadout";
-import type { LifeState, LifeStep } from "../sim/life/types";
+import type { EventId, LifeState, LifeStep } from "../sim/life/types";
 import {
   appendEntry,
   createSessionLog,
@@ -40,6 +40,8 @@ export interface RunOptions {
   readonly week?: number;
   /** Debug start: the goal target (?goal=N), in place of PARAMS.life.goalTarget. */
   readonly goalTarget?: number;
+  /** Debug start: the first week's life event (?event=), null for none; omitted draws by seed. */
+  readonly event?: EventId | null;
   /** ?mode=life: the calendar on its own, its battle a separate debug screen. */
   readonly standalone?: boolean;
   readonly now?: () => number;
@@ -93,6 +95,7 @@ export function createRun(opts: RunOptions): Run {
     reservoirs: opts.reservoirs,
     energy: opts.energy,
     goalTarget: opts.goalTarget,
+    event: opts.event,
   });
   let campaign = first.state;
   if (opts.med !== undefined || opts.week !== undefined) {
@@ -105,6 +108,7 @@ export function createRun(opts: RunOptions): Run {
         energy: opts.energy,
         doses: opts.med === undefined ? undefined : dosesForMed(opts.med),
         goalTarget: opts.goalTarget,
+        event: opts.event,
       }),
     };
   }

@@ -9,6 +9,7 @@ import {
   unplaceCard,
 } from "../sim/life/calendar";
 import { cardDef } from "../sim/life/cards";
+import { eventDef } from "../sim/life/events";
 import type {
   BattleReason,
   CardId,
@@ -66,6 +67,7 @@ export function friendlyProblem(problem: string): string {
     return "The trip leaves in the evening";
   if (problem.startsWith("the trip leaves on the evening of day "))
     return `The trip leaves on the evening of day ${problem.slice(problem.lastIndexOf(" ") + 1)}`;
+  if (problem.startsWith("that slot is taken by ")) return problem;
   if (problem.startsWith("a sleepover needs"))
     return "A sleepover needs an evening with a day after it";
   const done = /is already on day (\d+)/.exec(problem);
@@ -192,9 +194,19 @@ export function lifeBeats(events: readonly LifeEvent[]): string[] {
           e.cause === "friction"
             ? "That dose is missed."
             : e.cause === "slipped"
-              ? "Game night ran late; the evening pills slipped."
+              ? e.because === "event"
+                ? "It was a hectic day, and the pills slipped."
+                : "Game night ran late; the evening pills slipped."
               : "Today's dose is missed.",
         );
+        break;
+      case "WeekEvent": {
+        const def = eventDef(e.event);
+        out.push(`${def.title}. ${def.text}`);
+        break;
+      }
+      case "SlotBlocked":
+        out.push(`${eventDef(e.event).title} took that slot.`);
         break;
       case "CardPlayed":
         out.push(`${labelOf(e.card)}.`);
@@ -766,11 +778,17 @@ export function lifeStatusModel(
   // The chance a full window of doses is taken: nil once a dose is already lost.
   const fullChance =
     doses < window ? 0 : week.doseRisks.reduce((p, r) => p * (1 - r.chance), 1);
-  const medNotes = week.doseRisks.map((r) =>
-    r.kind === "sleepover"
-      ? `Day ${r.day + 1}: ${Math.round(r.chance * 100)}% the pills get left at home after the sleepover.`
-      : `Day ${r.day + 1}: late night, ${Math.round(r.chance * 100)}% the pills slip. "Game night, home by 11" removes it.`,
-  );
+  const medNotes = week.doseRisks.map((r) => {
+    const pct = Math.round(r.chance * 100);
+    if (r.kind === "event" && life.event) {
+      const { title, slip } = eventDef(life.event);
+      const slot = slip?.restSlot === 0 ? "morning" : "evening";
+      return `Day ${r.day + 1}: ${title}, ${pct}% the pills slip. Resting that ${slot} keeps them on routine.`;
+    }
+    return r.kind === "sleepover"
+      ? `Day ${r.day + 1}: ${pct}% the pills get left at home after the sleepover.`
+      : `Day ${r.day + 1}: late night, ${pct}% the pills slip. "Game night, home by 11" removes it.`;
+  });
   const medCell: StatusCell = {
     id: "medication",
     label: "Medication",

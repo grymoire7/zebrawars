@@ -12,6 +12,8 @@ import { mountBattle } from "./battleScreen";
 import { mountInterlude } from "./interludeScreen";
 import { mountLife } from "./lifeScreen";
 import { parseGoal, parseReservoirs } from "./campaignModel";
+import { EVENT_IDS } from "../sim/life/events";
+import type { EventId } from "../sim/life/types";
 import { createRun, type Run } from "./run";
 import { afterPart, type PartAReadings } from "./tutorialModel";
 import { arcById, type ArcId, type VariantId } from "./arcs";
@@ -75,7 +77,9 @@ function newRun(
     raw !== null && Number.isFinite(Number(raw)) ? Number(raw) : null;
   const med = q.has("med") ? Number(q.get("med")) : NaN;
   const week = Number(q.get("week"));
+  const event = q.get("event");
   return createRun({
+    event: event === "none" ? null : parseEvent(event),
     week: Number.isInteger(week) && week >= 1 ? week : undefined,
     seed: seed ?? fromUrl ?? PARAMS.defaultSeed,
     reservoirs: parseReservoirs(q.get("reservoirs")),
@@ -85,6 +89,11 @@ function newRun(
     arc,
     standalone,
   });
+}
+
+/** ?event=: a known event id, or undefined (an unknown value leaves the drawn event). */
+function parseEvent(raw: string | null): EventId | undefined {
+  return EVENT_IDS.find((id) => id === raw);
 }
 
 // Back during play. Play screens (those with a game menu) sit on one extra history entry, the

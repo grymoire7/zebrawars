@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { advanceDay } from "../sim/life/calendar";
 import { parseSessionLog } from "../sim/sessionLog";
+import { eventFor } from "../sim/life/events";
 import { createRun } from "./run";
 
 describe("createRun", () => {
@@ -27,6 +28,20 @@ describe("createRun", () => {
     const life = run.campaign().life;
     expect(life.reservoirs.length).toBe(1);
     expect(life.medLevel).toBeCloseTo(0.67, 1);
+  });
+
+  it("starts week 1 with the debug event, or none, and otherwise draws by seed", () => {
+    expect(
+      createRun({ seed: 1, event: "stomachBug" }).campaign().life.event,
+    ).toBe("stomachBug");
+    expect(
+      createRun({ seed: 1, event: null }).campaign().life.event,
+    ).toBeNull();
+    // Left alone, the draw is by seed and week (week 1 here, week 2 is drawn the same way).
+    expect(createRun({ seed: 1 }).campaign().life.event).toBe(eventFor(1, 1));
+    expect(createRun({ seed: 1, week: 2 }).campaign().life.event).toBe(
+      eventFor(1, 2),
+    );
   });
 
   it("logs turns and probes with the campaign's cycle", () => {

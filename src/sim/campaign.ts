@@ -16,6 +16,7 @@ import {
 import type {
   BattleReason,
   DoctorVisit,
+  EventId,
   LifeEvent,
   LifeState,
   LifeStep,
@@ -156,6 +157,8 @@ export interface CampaignOptions {
   readonly energy?: number;
   /** Debug override of the goal target (?goal=N); later weeks inherit it. */
   readonly goalTarget?: number;
+  /** First week only: its life event (null for none); omitted draws by seed. */
+  readonly event?: EventId | null;
 }
 
 const lifeEvents = (events: readonly LifeEvent[]): CampaignEvent[] =>
@@ -188,6 +191,7 @@ export function createCampaign(opts: CampaignOptions): CampaignStep {
       reservoirs: opts.reservoirs?.slice(0, C.carry.maxReservoirs),
       energy: opts.energy,
       goalTarget: opts.goalTarget,
+      event: opts.event,
     }),
     loadout: null,
     battleKind: null,

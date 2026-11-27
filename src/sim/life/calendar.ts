@@ -722,7 +722,7 @@ export interface DoseForecast {
   readonly cause: Dose["cause"];
   /**
    * What could still break this day's dose (a late-night card in its evening; an overnight card the
-   * evening before). The forecast still counts the dose as taken: the rolls are only made when the
+   * evening before; the week's event). The forecast still counts the dose as taken: the rolls are only made when the
    * day is played, and are never shown.
    */
   readonly risks: readonly DoseRisk[];

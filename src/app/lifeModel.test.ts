@@ -190,6 +190,41 @@ describe("lifeBeats and weekSummary", () => {
   });
 });
 
+describe("lifeBeats for the life event", () => {
+  it("says what the week's event is", () => {
+    expect(lifeBeats([{ type: "WeekEvent", event: "examReview" }])).toEqual([
+      "Exam review. Day 3 morning is taken up by exam review. Plan around it.",
+    ]);
+  });
+  it("says a blocked slot is taken, not rested", () => {
+    expect(
+      lifeBeats([
+        { type: "SlotBlocked", day: 2, slot: 0, event: "examReview" },
+      ]),
+    ).toEqual(["Exam review took that slot."]);
+  });
+  it("says why the pills slipped, without blame", () => {
+    expect(
+      lifeBeats([
+        { type: "MedsSkipped", day: 1, cause: "slipped", because: "event" },
+      ]),
+    ).toEqual(["It was a hectic day, and the pills slipped."]);
+    expect(
+      lifeBeats([
+        { type: "MedsSkipped", day: 2, cause: "slipped", because: "lateNight" },
+      ]),
+    ).toEqual(["Game night ran late; the evening pills slipped."]);
+    expect(
+      lifeBeats([{ type: "MedsSkipped", day: 2, cause: "slipped" }]),
+    ).toEqual(["Game night ran late; the evening pills slipped."]);
+  });
+  it("passes a taken-slot problem through", () => {
+    expect(friendlyProblem("that slot is taken by Exam review")).toBe(
+      "that slot is taken by Exam review",
+    );
+  });
+});
+
 describe("pending pick", () => {
   it("activity first, then a slot, places it", () => {
     const a = tapActivity(NO_PENDING, "dinner");

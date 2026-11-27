@@ -10,6 +10,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 ### Added
 
 - The arc picker now says the game's settings have been adjusted for the variant you chose.
+- Each week now has a life event (exam review, family dinner, stomach bug or busy night) that blocks a
+  slot, costs energy or puts the day's pills at risk.
 
 ## [0.5.0] - 2026-11-21
 

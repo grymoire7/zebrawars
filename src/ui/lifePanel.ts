@@ -51,6 +51,8 @@ export interface LifeSlotModel {
   readonly today: boolean;
   /** Chosen first, waiting for an activity. */
   readonly pending: boolean;
+  /** The week's event title when it takes this slot, else null. */
+  readonly blocked: string | null;
   /** While an activity is picked: can it go here, and why not. */
   readonly target: { readonly ok: boolean; readonly reason: string } | null;
 }
@@ -104,6 +106,8 @@ export interface LifePanelModel {
   } | null;
   /** A lost skirmish's aftermath: flavor, not a symptom. */
   readonly aftermath: { readonly title: string; readonly text: string } | null;
+  /** The week's life event: flavor, shown above the calendar; null when the week has none. */
+  readonly event: { readonly title: string; readonly text: string } | null;
   /** The button that ends a finished week: the battle, or on to the next beat. */
   readonly endLabel: string;
   /** Standalone debug entry only: replan the same week. */
@@ -193,6 +197,12 @@ export function createLifePanel(
       "display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:var(--zw-text);",
   );
   aftermathBox.setAttribute("role", "status");
+  const eventBox = el(
+    "div",
+    "background:var(--zw-info-bg);border:1px solid var(--zw-swarm-loaded);border-radius:6px;padding:8px 10px;" +
+      "display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:var(--zw-text);",
+  );
+  eventBox.setAttribute("role", "status");
   const handBox = el("div", "display:flex;flex-direction:column;gap:8px;");
   const beatsBox = el("details", PANEL) as HTMLDetailsElement;
   beatsBox.open = true;
@@ -274,7 +284,15 @@ export function createLifePanel(
   keyBody.firstElementChild?.append(keyTip.button);
   key.append(keyBody);
 
-  mounts.scroll.append(aftermathBox, feelBox, calBox, handBox, beatsBox, key);
+  mounts.scroll.append(
+    aftermathBox,
+    eventBox,
+    feelBox,
+    calBox,
+    handBox,
+    beatsBox,
+    key,
+  );
 
   const playBtn = button(
     "",
@@ -430,6 +448,8 @@ export function createLifePanel(
             ),
             el("span", "opacity:0.8;", `+${s.card.points} pts`),
           );
+        } else if (s.blocked) {
+          b.append(el("span", "font-weight:600;", s.blocked));
         } else if (s.pending) {
           b.append(el("span", "font-weight:700;", "Chosen"));
         } else {
@@ -438,11 +458,11 @@ export function createLifePanel(
         if (blocked && s.target) {
           b.append(el("span", "color:var(--zw-goal);", s.target.reason));
         }
-        b.disabled = s.played || blocked;
+        b.disabled = s.played || blocked || s.blocked !== null;
         b.setAttribute("aria-pressed", String(s.pending));
         b.setAttribute(
           "aria-label",
-          `${name}: ${s.card ? s.card.label : "rest"}` +
+          `${name}: ${s.card ? s.card.label : (s.blocked ?? "rest")}` +
             (s.pending ? ", chosen, now pick an activity" : "") +
             (s.played ? ", played" : "") +
             (blocked && s.target ? `, ${s.target.reason}` : "") +
@@ -611,6 +631,15 @@ export function createLifePanel(
   return {
     update(m) {
       const focus = activeKey();
+      eventBox.style.display = m.event ? "flex" : "none";
+      eventBox.replaceChildren(
+        ...(m.event
+          ? [
+              el("div", "font-weight:600;", m.event.title),
+              el("div", "font-size:12px;opacity:0.9;", m.event.text),
+            ]
+          : []),
+      );
       aftermathBox.style.display = m.aftermath ? "flex" : "none";
       aftermathBox.replaceChildren(
         ...(m.aftermath

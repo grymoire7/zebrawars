@@ -6,9 +6,11 @@ import {
   setDose,
   unplaceCard,
   weekOver,
+  blockedBy,
 } from "../sim/life/calendar";
 import { doctorPreview } from "../sim/life/body";
 import { cardDef, versionsOf } from "../sim/life/cards";
+import { eventDef } from "../sim/life/events";
 import { battleDue, loadoutFromLife } from "../sim/life/loadout";
 import { cardPreview } from "../sim/life/preview";
 import type {
@@ -254,6 +256,9 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
             : null,
           played,
           today: day === life.day,
+          blocked: ((id) => (id ? eventDef(id).title : null))(
+            blockedBy(life, day, slot),
+          ),
           pending: pending.slot?.day === day && pending.slot.slot === slot,
           target,
         };
@@ -362,6 +367,9 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
               note: bookNote,
             }
           : null,
+      event: life.event
+        ? { title: eventDef(life.event).title, text: eventDef(life.event).text }
+        : null,
       endLabel: due.due ? end.button : run.standalone ? "" : end.button,
       aftermath:
         life.aftermath && life.day === 0
