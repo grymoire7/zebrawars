@@ -117,21 +117,53 @@ describe("event deck", () => {
       event: "examReview",
     });
     expect(withEvent.s.rng).toEqual(without.s.rng);
-    expect(withEvent.s.goal.points).toBe(0);
+    // The same slot is a rest without the event, and nothing at all with it.
+    const rested = (events: LifeEvent[]) =>
+      events.some((e) => e.type === "Rested" && e.day === 2 && e.slot === 0);
+    expect(rested(without.events)).toBe(true);
+    expect(rested(withEvent.events)).toBe(false);
+  });
+  it("skips a card planted straight into a blocked slot, as if the event took it", () => {
+    const base = createLife({ seed: 1, event: "examReview" });
+    // placeCard refuses this, so write the plan directly.
+    const planted: LifeState = {
+      ...base,
+      plan: base.plan.map((row, d) =>
+        row.map((p, slot) =>
+          d === 2 && slot === 0 ? { card: "band" as const } : p,
+        ),
+      ),
+    };
+    let s = planted;
+    const events: LifeEvent[] = [];
+    while (!weekOver(s)) {
+      const r = advanceDay(s);
+      s = r.state;
+      events.push(...r.events);
+    }
+    expect(events.some((e) => e.type === "SlotBlocked" && e.day === 2)).toBe(
+      true,
+    );
+    expect(
+      events.some(
+        (e) => e.type === "CardPlayed" && e.day === 2 && e.slot === 0,
+      ),
+    ).toBe(false);
   });
   it("leaves every hand card a legal slot under every event", () => {
     for (const event of EVENT_IDS)
-      for (const week of [1, 2]) {
-        const life = createLife({ seed: 1, week, event });
-        for (const base of life.hand) {
-          const ok = [0, 1, 2].some((d) =>
-            [0, 1].some(
-              (s) => placementProblems(life, d, s, base).length === 0,
-            ),
-          );
-          expect(ok, `${event} week ${week} ${base}`).toBe(true);
+      for (const week of [1, 2])
+        for (let seed = 1; seed <= 20; seed++) {
+          const life = createLife({ seed, week, event });
+          for (const base of life.hand) {
+            const ok = [0, 1, 2].some((d) =>
+              [0, 1].some(
+                (s) => placementProblems(life, d, s, base).length === 0,
+              ),
+            );
+            expect(ok, `${event} week ${week} seed ${seed} ${base}`).toBe(true);
+          }
         }
-      }
   });
   it("drops energy by 1 as day 2 starts", () => {
     // Day 1 is two rests: 5, 6, 6. Day 2 then starts with the drop: 6 to 5.
@@ -161,9 +193,15 @@ describe("event deck", () => {
       const step = advanceDay(s);
       s = step.state;
       // The drop is never clamped: the plan kept energy high enough to take it whole.
-      for (const e of step.events)
-        if (e.type === "EnergyChanged" && e.from > e.to && day === 0)
-          expect(e.to).toBe(e.from - 1);
+      const started = step.events.findIndex(
+        (e) => e.type === "DayStarted" && e.day === 1,
+      );
+      if (day === 0) {
+        expect(started, "day 2 starts in day 1's step").toBeGreaterThan(-1);
+        const drop = step.events[started + 1];
+        expect(drop.type).toBe("EnergyChanged");
+        if (drop.type === "EnergyChanged") expect(drop.to).toBe(drop.from - 1);
+      } else expect(started).toBe(-1);
       // A day ends where the plan said (the next day's drop lands as that day starts).
       const drop = day === 0 ? 1 : 0;
       expect(s.energy, `end of day ${day + 1}`).toBe(plan[day].at(-1)! - drop);
@@ -210,12 +248,64 @@ describe("an event's risk to the day's pills", () => {
       because: "event",
     });
   });
+  it("lets a tie go to the late night", () => {
+    // The bug (50%) and game night (50%) on day 2: the late night is named.
+    let life = createLife({ seed: 1, event: "stomachBug" });
+    life = placeCard(life, 1, 0, "band").state;
+    life = placeCard(life, 1, 1, "game").state;
+    expect(slipChanceFor(life, 1)).toBe(0.5);
+    expect(slipCause(life, 1)).toBe("lateNight");
+  });
+  it("does not risk another day's pills", () => {
+    // A card in day 1's morning is not the stomach bug's rest slot on day 2.
+    let life = createLife({ seed: 1, event: "stomachBug" });
+    life = placeCard(life, 0, 0, "band").state;
+    expect(slipChanceFor(life, 0)).toBeNull();
+    expect(slipCause(life, 0)).toBeNull();
+    expect(slipChanceFor(life, 2)).toBeNull();
+  });
   it("lists the event risk in the dose forecast", () => {
     let life = createLife({ seed: 1, event: "busyNight" });
     life = placeCard(life, 1, 1, "sleepover").state;
     const day = medForecast(life).find((f) => f.day === 1);
     expect(day, "a forecast for day 2").toBeDefined();
     expect(day!.risks).toContainEqual({ kind: "event", chance: 0.3 });
+  });
+});
+
+describe("the event words and rest slots", () => {
+  const WORDS: Record<EventId, [string, string, number | null]> = {
+    examReview: [
+      "Exam review",
+      "Day 3 morning is taken up by exam review. Plan around it.",
+      null,
+    ],
+    stomachBug: [
+      "Stomach bug",
+      "A stomach bug on day 2: you start that day with 1 less energy, and the day's routine is shaky unless you rest that morning.",
+      0,
+    ],
+    familyDinner: [
+      "Family dinner",
+      "Day 1 evening is a family dinner. Plan around it.",
+      null,
+    ],
+    busyNight: [
+      "Busy night at home",
+      "Day 2 evening is hectic at home, and the usual pill reminder may get missed unless you keep the evening quiet.",
+      1,
+    ],
+  };
+  it("pins every event's title, text and rest slot", () => {
+    for (const id of EVENT_IDS) {
+      const def = eventDef(id);
+      const [title, text, restSlot] = WORDS[id];
+      expect([def.title, def.text, def.slip?.restSlot ?? null], id).toEqual([
+        title,
+        text,
+        restSlot,
+      ]);
+    }
   });
 });
 

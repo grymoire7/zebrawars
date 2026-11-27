@@ -38,13 +38,16 @@ describe("the event deck", () => {
   for (const event of EVENT_IDS)
     for (const week of [1, 2] as const) {
       it(`lets some plan reach the goal in week ${week} with ${event}`, () => {
-        const plans = enumeratePlans(
-          createLife({ seed: 1, week, event }),
-          handFor(week),
-        );
-        expect(Math.max(...plans.map((p) => p.points))).toBeGreaterThanOrEqual(
-          PARAMS.life.goalTarget,
-        );
+        for (const seed of [1, 2, 3]) {
+          const plans = enumeratePlans(
+            createLife({ seed, week, event }),
+            handFor(week),
+          );
+          expect(
+            Math.max(...plans.map((p) => p.points)),
+            `seed ${seed}`,
+          ).toBeGreaterThanOrEqual(PARAMS.life.goalTarget);
+        }
       });
     }
 
