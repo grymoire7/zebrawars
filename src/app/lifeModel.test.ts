@@ -1008,6 +1008,16 @@ describe("the event's own wording in the day's beats", () => {
     ).toEqual([]);
   });
 
+  it("names day 2 for the drop, though day 1's step is what ends with it", () => {
+    // advanceDay for day 1 ends by starting day 2, so the screen files its lines under "Day 1".
+    const life = createLife({ event: "stomachBug", seed: 1 });
+    const lines = dayBeatLines(life, advanceDay(life).events);
+    const drop = lines.filter((l) => l.includes("less energy"));
+    expect(drop).toHaveLength(1);
+    expect(drop[0]).toContain("day 2");
+    expect(drop[0]).not.toContain("day 1");
+  });
+
   it("is what the screen shows: dayBeatLines reads the week's event from the state", () => {
     const life = createLife({ event: "stomachBug", seed: 1 });
     expect(dayBeatLines(life, [slipped])[0]).toContain("stomach bug");

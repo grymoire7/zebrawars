@@ -219,10 +219,14 @@ export function lifeBeats(
         break;
       case "EnergyChanged":
         // Only the day's start drop gets a line; a card's cost is shown elsewhere.
-        if (event && events[i - 1]?.type === "DayStarted" && e.to < e.from) {
-          out.push(
-            `${eventDef(event).title}: you start the day with ${e.from - e.to} less energy.`,
-          );
+        {
+          // Name the day: the step that ends with this drop is filed under the day before it.
+          const started = events[i - 1];
+          if (event && started?.type === "DayStarted" && e.to < e.from) {
+            out.push(
+              `${eventDef(event).title}: day ${started.day + 1} starts with ${e.from - e.to} less energy.`,
+            );
+          }
         }
         break;
       case "WeekEvent": {
