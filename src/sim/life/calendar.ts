@@ -17,7 +17,7 @@ import {
   placementCost,
 } from "./cards";
 import type { CarriedReservoir } from "./loadout";
-import { eventFor } from "./events";
+import { eventDef, eventFor } from "./events";
 import { medLevelOf, preWeekDoses, streakOf } from "./meds";
 import type { BattleKind } from "../types";
 import type {
@@ -167,6 +167,19 @@ export function findPlaced(
   return null;
 }
 
+/** The event that takes this slot, if any. */
+export function blockedBy(
+  life: LifeState,
+  day: number,
+  slot: number,
+): EventId | null {
+  if (!life.event) return null;
+  const taken = eventDef(life.event).blocks.some(
+    (b) => b.day === day && b.slot === slot,
+  );
+  return taken ? life.event : null;
+}
+
 /** Energy a planned slot costs: the card's, or the doctor's for that day. */
 export function slotCost(life: LifeState, day: number, p: Placement): number {
   return cardDef(p.card).doctor ? doctorCost(life, day) : placementCost(p.card);
@@ -175,7 +188,7 @@ export function slotCost(life: LifeState, day: number, p: Placement): number {
 /**
  * Energy after each remaining slot, in play order, starting from the current energy: a card costs
  * slotCost, a rest refunds PARAMS.life.restEnergy up to maxEnergy. The doctor's viral refund is
- * not counted (nobody knows yet). Index [d][s] is relative to `life.day`.
+ * not counted (nobody knows yet). A slot an event blocks changes nothing. Index [d][s] is relative to `life.day`.
  */
 export function energyPlan(
   life: LifeState,
@@ -185,7 +198,8 @@ export function energyPlan(
   const out: number[][] = [];
   for (let day = life.day; day < L.days; day++) {
     out.push(
-      plan[day].map((p) => {
+      plan[day].map((p, slot) => {
+        if (blockedBy(life, day, slot)) return e;
         e = p
           ? Math.min(L.maxEnergy, e - slotCost(life, day, p))
           : Math.min(L.maxEnergy, e + L.restEnergy);
@@ -241,6 +255,10 @@ export function placementProblems(
   const at = findPlaced(life, card);
   if (at && (at.day !== day || at.slot !== slot)) {
     problems.push(`${def.base} is already on day ${at.day + 1}`);
+  }
+  const blocker = blockedBy(life, day, slot);
+  if (blocker) {
+    problems.push(`that slot is taken by ${eventDef(blocker).title}`);
   }
   if (def.overnight && (slot !== EVENING || day >= L.days - 1)) {
     problems.push("a sleepover needs an evening before another day");
@@ -448,7 +466,10 @@ export function advanceDay(life: LifeState): LifeStep {
     // The week rng still advances once per slot (the week-end skirmish reads it), but exposure
     // dice come from cardRoll, keyed by card, not from this draw.
     rng = rngNext(rng).rng;
-    if (!p) {
+    const blocker = blockedBy(s, day, slot);
+    if (blocker) {
+      events.push({ type: "SlotBlocked", day, slot, event: blocker });
+    } else if (!p) {
       energy = Math.min(L.maxEnergy, energy + L.restEnergy);
       events.push({ type: "Rested", day, slot });
     } else if (cardDef(p.card).doctor) {

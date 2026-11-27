@@ -72,7 +72,7 @@ describe("friendlyProblem", () => {
 
 describe("placementCheck", () => {
   it("lets a planned card move, and blocks a sleepover on the last day", () => {
-    let l = createLife({ seed: 1 });
+    let l = createLife({ event: null, seed: 1 });
     l = put(l, 0, 0, "band");
     expect(placementCheck(l, 1, 0, "band").ok).toBe(true);
     const bad = placementCheck(l, 2, 1, "sleepover");
@@ -82,7 +82,7 @@ describe("placementCheck", () => {
 });
 
 describe("placementCheck for the trip", () => {
-  const week2 = () => createLife({ seed: 1, week: 2 });
+  const week2 = () => createLife({ event: null, seed: 1, week: 2 });
   it("explains the trip on days 1 and 2's evenings in its own words", () => {
     for (const d of [0, 1]) {
       const c = placementCheck(week2(), d, 1, "trip");
@@ -117,14 +117,14 @@ describe("the Medication status cell", () => {
     lifeStatusModel(l).cells.find((c) => c.id === "medication")!;
 
   it("is green and quiet with nothing at risk", () => {
-    const c = med(createLife({ seed: 1 }));
+    const c = med(createLife({ event: null, seed: 1 }));
     expect(c.value).toBe("3/3");
     expect(c.barTone).toBe("#5be3c6");
     expect(c.explain).not.toMatch(/late night|at home/);
   });
 
   it("gives a sleepover's chance of the pills left behind, and shades the bar by it", () => {
-    const c = med(put(createLife({ seed: 1 }), 0, 1, "sleepover"));
+    const c = med(put(createLife({ event: null, seed: 1 }), 0, 1, "sleepover"));
     expect(c.explain).toContain(
       "Day 2: 30% the pills get left at home after the sleepover.",
     );
@@ -132,7 +132,7 @@ describe("the Medication status cell", () => {
     expect(c.barTone).toBe(medTone(0.7));
     // Both risks on one evening multiply: 0.7 * 0.5 = 0.35, nearly red.
     const both = put(
-      put(createLife({ seed: 1 }), 0, 1, "sleepover"),
+      put(createLife({ event: null, seed: 1 }), 0, 1, "sleepover"),
       1,
       1,
       "game",
@@ -141,14 +141,14 @@ describe("the Medication status cell", () => {
   });
 
   it("gives a late night's chance, shades the bar by it, and never says the outcome", () => {
-    const l = put(createLife({ seed: 1 }), 1, 1, "game");
+    const l = put(createLife({ event: null, seed: 1 }), 1, 1, "game");
     const c = med(l);
     expect(c.explain).toContain("Day 2: late night, 50% the pills slip.");
     expect(c.value).toBe("3/3");
     expect(c.barTone).toBe(medTone(0.5));
-    expect(med(put(createLife({ seed: 1 }), 1, 1, "gameEarly")).barTone).toBe(
-      "#5be3c6",
-    );
+    expect(
+      med(put(createLife({ event: null, seed: 1 }), 1, 1, "gameEarly")).barTone,
+    ).toBe("#5be3c6");
   });
 });
 
@@ -178,7 +178,7 @@ describe("medTone", () => {
 
 describe("lifeBeats and weekSummary", () => {
   it("narrates a day and sums the week", () => {
-    let l = createLife({ seed: 3 });
+    let l = createLife({ event: null, seed: 3 });
     l = put(l, 0, 0, "lake");
     const step = advanceDay(l);
     const lines = lifeBeats(step.events);
@@ -286,12 +286,14 @@ describe("lifeStatusModel", () => {
 
   it("has Points, Energy, Medication, Exposure and Score in order", () => {
     expect(
-      lifeStatusModel(createLife({ seed: 1 })).cells.map((c) => c.label),
+      lifeStatusModel(createLife({ event: null, seed: 1 })).cells.map(
+        (c) => c.label,
+      ),
     ).toEqual(["Points", "Energy", "Medication", "Exposure", "Score"]);
   });
 
   it("reads points earned out of the target, with planned points in the sentence", () => {
-    const fresh = createLife({ seed: 1 });
+    const fresh = createLife({ event: null, seed: 1 });
     const p = cellOf(fresh, "points");
     expect(p.value).toBe(`0/${fresh.goal.target}`);
     expect(p.state).toBe("building");
@@ -303,7 +305,7 @@ describe("lifeStatusModel", () => {
   });
 
   it("says goal met once the target is reached", () => {
-    const l = createLife({ seed: 1 });
+    const l = createLife({ event: null, seed: 1 });
     const met = {
       ...l,
       goal: { points: l.goal.target, target: l.goal.target },
@@ -312,7 +314,7 @@ describe("lifeStatusModel", () => {
   });
 
   it("shows energy now and after the plan in words", () => {
-    const fresh = createLife({ seed: 1 });
+    const fresh = createLife({ event: null, seed: 1 });
     const e = cellOf(fresh, "energy");
     expect(e.value).toBe(`${fresh.energy}/6`);
     expect(e.state).toBe("plenty");
@@ -322,14 +324,14 @@ describe("lifeStatusModel", () => {
   });
 
   it("shows doses and charges for the planned medication level", () => {
-    const m = cellOf(createLife({ seed: 1 }), "medication");
+    const m = cellOf(createLife({ event: null, seed: 1 }), "medication");
     expect(m.value).toBe("3/3");
     expect(m.state).toBe("full");
     expect(m.explain).toContain("antifungal");
   });
 
   it("shows planned Choices and the earlier total", () => {
-    const l = createLife({ seed: 1 });
+    const l = createLife({ event: null, seed: 1 });
     expect(cellOf(l, "score").value).toBe("90");
     expect(cellOf(l, "score").state).toBe("planned");
     const later = lifeStatusModel(l, 315).cells.find((c) => c.id === "score")!;
@@ -338,7 +340,7 @@ describe("lifeStatusModel", () => {
 });
 
 describe("weekOdds", () => {
-  const fresh = () => createLife({ seed: 1 });
+  const fresh = () => createLife({ event: null, seed: 1 });
   const roll = (chance: number, landed = false) => ({
     day: 0,
     slot: 0,
@@ -474,7 +476,7 @@ describe("weekOdds", () => {
 });
 
 describe("weekOddsWith and exposureShift", () => {
-  const fresh = () => createLife({ seed: 1 });
+  const fresh = () => createLife({ event: null, seed: 1 });
 
   it("rises when a risky card is added", () => {
     const l = put(fresh(), 0, 0, "yard");
@@ -607,7 +609,7 @@ describe("weekPlayStops", () => {
   };
 
   it("plays a quiet week to the end in one go", () => {
-    const { life, days } = playWeek(createLife({ seed: 1 }));
+    const { life, days } = playWeek(createLife({ event: null, seed: 1 }));
     if (life.symptoms.length === 0) expect(days).toEqual([0, 1, 2]);
     expect(life.day).toBeGreaterThanOrEqual(1);
   });
@@ -669,8 +671,8 @@ describe("stopBanner", () => {
 describe("earliestDoctorSlot", () => {
   it("is the first empty slot from today once the doctor is in hand", () => {
     const l = {
-      ...createLife({ seed: 1 }),
-      hand: [...createLife({ seed: 1 }).hand, "doctor" as const],
+      ...createLife({ event: null, seed: 1 }),
+      hand: [...createLife({ event: null, seed: 1 }).hand, "doctor" as const],
     };
     const filled = put(l, 0, 0, "band");
     expect(earliestDoctorSlot(filled)).toEqual({ day: 0, slot: 1 });
@@ -683,10 +685,10 @@ describe("game night in the UI model", () => {
       lifeBeats([{ type: "MedsSkipped", day: 1, cause: "slipped" }]),
     ).toEqual(["Game night ran late; the evening pills slipped."]);
     let seed = 1;
-    let l = put(createLife({ seed }), 1, 1, "game");
+    let l = put(createLife({ event: null, seed }), 1, 1, "game");
     while (slipRoll(seed, 1, 1) >= 0.5) {
       seed++;
-      l = put(createLife({ seed }), 1, 1, "game");
+      l = put(createLife({ event: null, seed }), 1, 1, "game");
     }
     l = advanceDay(advanceDay(l).state).state;
     expect(l.doses.find((d) => d.week === 1 && d.day === 1)).toMatchObject({
@@ -696,7 +698,12 @@ describe("game night in the UI model", () => {
   });
 
   it("refuses game night in the daytime with a clear message", () => {
-    const c = placementCheck(createLife({ seed: 1 }), 1, 0, "game");
+    const c = placementCheck(
+      createLife({ event: null, seed: 1 }),
+      1,
+      0,
+      "game",
+    );
     expect(c.ok).toBe(false);
     expect(c.reasons[0]).toBe("Game night is only in the evening");
   });
@@ -704,7 +711,10 @@ describe("game night in the UI model", () => {
 
 describe("energy hint", () => {
   const fill = (...xs: [number, number, Parameters<typeof placeCard>[3]][]) =>
-    xs.reduce((l, [d, s, c]) => put(l, d, s, c), createLife({ seed: 1 }));
+    xs.reduce(
+      (l, [d, s, c]) => put(l, d, s, c),
+      createLife({ event: null, seed: 1 }),
+    );
 
   it("names the cheapest card to drop for the plan to fit", () => {
     // 5 energy: yard (2), sleepover packed (2), band (1) and game night (1) leave no room, and no free slot suits the lake.
@@ -729,12 +739,12 @@ describe("energy hint", () => {
   });
 
   it("falls back to a plain line when nothing single helps", () => {
-    const l = createLife({ seed: 1, energy: 0 });
+    const l = createLife({ event: null, seed: 1, energy: 0 });
     expect(energyAdvice(l, 0, 0, "lake")).toMatch(/^Not enough energy\./);
   });
 
   it("with the full hand, the plan really does not fit and each refusal says what to drop", () => {
-    let l = createLife({ seed: 1 });
+    let l = createLife({ event: null, seed: 1 });
     const order: [number, number, Parameters<typeof placeCard>[3]][] = [
       [0, 0, "yard"],
       [0, 1, "sleepover"],
@@ -800,7 +810,7 @@ describe("luckLine", () => {
     );
   });
   it("reads its band from weekOdds, so the text and the meter agree", () => {
-    const l = createLife({ seed: 1 });
+    const l = createLife({ event: null, seed: 1 });
     const rolled = {
       ...l,
       day: 1,

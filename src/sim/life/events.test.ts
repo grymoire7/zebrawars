@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { createLife, weekStartEvents } from "./calendar";
+import {
+  advanceDay,
+  blockedBy,
+  createLife,
+  energyPlan,
+  placeCard,
+  placementProblems,
+  weekOver,
+  weekStartEvents,
+} from "./calendar";
+import { PARAMS } from "../params";
 import { EVENT_IDS, eventDef, eventFor } from "./events";
+import type { EventId, LifeEvent } from "./types";
 
 describe("event deck", () => {
   it("draws the same event for the same seed and week", () => {
@@ -41,5 +52,59 @@ describe("event deck", () => {
       event: "stomachBug",
     });
     expect(weekStartEvents(createLife({ seed: 3, event: null }))).toEqual([]);
+  });
+  it("refuses a card in a blocked slot", () => {
+    const life = createLife({ seed: 1, event: "examReview" });
+    expect(blockedBy(life, 2, 0)).toBe("examReview");
+    expect(blockedBy(life, 2, 1)).toBeNull();
+    expect(placementProblems(life, 2, 0, "band").join()).toContain(
+      "Exam review",
+    );
+    expect(placementProblems(life, 2, 1, "band")).toEqual([]);
+  });
+  it("gives no energy for a blocked slot, unlike a rest", () => {
+    // A card on day 2's evening brings energy below the maximum, so a refund would show.
+    const place = (event: EventId | null) =>
+      placeCard(createLife({ seed: 1, event }), 1, 1, "yard").state;
+    const blocked = energyPlan(place("examReview"));
+    const open = energyPlan(place(null));
+    expect(blocked[2][0]).toBe(blocked[1][1]);
+    expect(open[2][0]).toBe(open[1][1] + PARAMS.life.restEnergy);
+  });
+  it("plays a blocked slot as neither a rest nor a card, and keeps the rng stream", () => {
+    const play = (event: EventId | null) => {
+      let s = createLife({ seed: 1, event });
+      const events: LifeEvent[] = [];
+      while (!weekOver(s)) {
+        const r = advanceDay(s);
+        s = r.state;
+        events.push(...r.events);
+      }
+      return { s, events };
+    };
+    const withEvent = play("examReview");
+    const without = play(null);
+    expect(withEvent.events).toContainEqual({
+      type: "SlotBlocked",
+      day: 2,
+      slot: 0,
+      event: "examReview",
+    });
+    expect(withEvent.s.rng).toEqual(without.s.rng);
+    expect(withEvent.s.goal.points).toBe(0);
+  });
+  it("leaves every hand card a legal slot under every event", () => {
+    for (const event of EVENT_IDS)
+      for (const week of [1, 2]) {
+        const life = createLife({ seed: 1, week, event });
+        for (const base of life.hand) {
+          const ok = [0, 1, 2].some((d) =>
+            [0, 1].some(
+              (s) => placementProblems(life, d, s, base).length === 0,
+            ),
+          );
+          expect(ok, `${event} week ${week} ${base}`).toBe(true);
+        }
+      }
   });
 });

@@ -94,10 +94,9 @@ describe("cards", () => {
     expect(cardDef("yard").exposure.kinds).toEqual(["aspergillus"]);
     expect(cardDef("lake").exposure.kinds).toEqual(["strep", "staph"]);
     expect(cardDef("beach").exposure.kinds).toEqual(["strep"]);
-    expect(cardPreview(createLife({ seed: 1 }), "lake").kinds).toEqual([
-      "strep",
-      "staph",
-    ]);
+    expect(
+      cardPreview(createLife({ event: null, seed: 1 }), "lake").kinds,
+    ).toEqual(["strep", "staph"]);
     for (const id of CARD_IDS.filter((c) => c !== "doctor")) {
       const d = cardDef(id);
       expect(d.exposure.chance).toBeGreaterThan(0);
@@ -154,7 +153,7 @@ describe("cards", () => {
   });
 
   it("still plays a week-2 life that was saved with the week-1 hand", () => {
-    const life = createLife({ seed: 3, week: 2 });
+    const life = createLife({ event: null, seed: 3, week: 2 });
     const old = { ...life, hand: handFor(1) };
     expect(() => finish(placeCard(old, 0, 0, "yard").state)).not.toThrow();
   });
@@ -163,7 +162,7 @@ describe("cards", () => {
     let seed = 1;
     while (cardRoll(seed, 2, "trip") >= cardDef("trip").exposure.chance) seed++;
     const life = finish(
-      placeCard(createLife({ seed, week: 2 }), 2, 1, "trip").state,
+      placeCard(createLife({ event: null, seed, week: 2 }), 2, 1, "trip").state,
     );
     const loadout = loadoutFromLife(life);
     expect(loadout.exposures.some((p) => p.kind === "burkholderia")).toBe(true);
@@ -177,7 +176,7 @@ describe("cards", () => {
 });
 
 describe("calendar rules", () => {
-  const life = createLife({ seed: 1 });
+  const life = createLife({ event: null, seed: 1 });
 
   it("starts a week at day 0 with the hand, empty slots and full meds", () => {
     expect(life.day).toBe(0);
@@ -285,7 +284,7 @@ describe("meds", () => {
   });
 
   it("takes the dose by default when the day ends untapped", () => {
-    const s = advanceDay(createLife({ seed: 2 })).state;
+    const s = advanceDay(createLife({ event: null, seed: 2 })).state;
     expect(s.doses.at(-1)).toMatchObject({
       day: 0,
       taken: true,
@@ -295,7 +294,7 @@ describe("meds", () => {
   });
 
   it("dims the aura on a skip, keeps it dim while the miss is in the window, then recovers", () => {
-    let s = createLife({ seed: 2 });
+    let s = createLife({ event: null, seed: 2 });
     const r = skipMeds(s);
     expect(r.events).toContainEqual({
       type: "MedLevelChanged",
@@ -313,13 +312,17 @@ describe("meds", () => {
     expect(s.streak).toBe(2);
     // Next week's first dose pushes the miss out of the window.
     const next = advanceDay(
-      createLife({ seed: 2, week: 2, doses: s.doses }),
+      createLife({ event: null, seed: 2, week: 2, doses: s.doses }),
     ).state;
     expect(next.medLevel).toBe(1);
   });
 
   it("lets a skip be undone by tapping take the same day", () => {
-    const s = run(createLife({ seed: 2 }), skipMeds, takeMeds).state;
+    const s = run(
+      createLife({ event: null, seed: 2 }),
+      skipMeds,
+      takeMeds,
+    ).state;
     expect(s.medLevel).toBe(1);
     expect(todayDose(s)?.cause).toBe("tapped");
     expect(s.doses.filter((d) => d.week === 1)).toHaveLength(1);
@@ -330,7 +333,7 @@ describe("setDose, the per-day toggle", () => {
   const forecast = (s: LifeState) => medForecast(s).map((f) => f.taken);
 
   it("toggles any unplayed day both ways, as often as wanted", () => {
-    let s = createLife({ seed: 2 });
+    let s = createLife({ event: null, seed: 2 });
     s = setDose(s, 2, false).state;
     expect(forecast(s)).toEqual([true, true, false]);
     expect(exposurePreview(s).medLevel).toBeCloseTo(2 / 3);
@@ -347,7 +350,7 @@ describe("setDose, the per-day toggle", () => {
   });
 
   it("changes today's dose at once and back again", () => {
-    let s = setDose(createLife({ seed: 2 }), 0, false).state;
+    let s = setDose(createLife({ event: null, seed: 2 }), 0, false).state;
     expect(s.medLevel).toBeCloseTo(2 / 3);
     s = setDose(s, 0, true).state;
     expect(s.medLevel).toBe(1);
@@ -355,7 +358,7 @@ describe("setDose, the per-day toggle", () => {
   });
 
   it("plays a planned skip on its day and an untouched day as taken", () => {
-    let s = setDose(createLife({ seed: 2 }), 1, false).state;
+    let s = setDose(createLife({ event: null, seed: 2 }), 1, false).state;
     const r = advanceDay(s);
     expect(r.events).toContainEqual({
       type: "MedsTaken",
@@ -382,14 +385,19 @@ describe("setDose, the per-day toggle", () => {
   });
 
   it("refuses played days, other weeks and a finished week", () => {
-    const s = advanceDay(createLife({ seed: 2 })).state;
+    const s = advanceDay(createLife({ event: null, seed: 2 })).state;
     expect(() => setDose(s, 0, false)).toThrow(/played/);
     expect(() => setDose(s, 3, false)).toThrow(/no such day/);
     expect(() => setDose(finish(s), 1, false)).toThrow(/over/);
   });
 
   it("locks today's dose once the pills were left behind", () => {
-    let s = placeCard(createLife({ seed: FORGOT }), 0, 1, "sleepover").state;
+    let s = placeCard(
+      createLife({ event: null, seed: FORGOT }),
+      0,
+      1,
+      "sleepover",
+    ).state;
     // Before the roll is made nothing is locked, and the forecast counts the dose as taken.
     setDose(s, 1, true);
     expect(forecast(s)).toEqual([true, true, true]);
@@ -400,7 +408,7 @@ describe("setDose, the per-day toggle", () => {
   });
 
   it("applies the roll over a choice made before the sleepover was planned", () => {
-    let s = setDose(createLife({ seed: FORGOT }), 1, true).state;
+    let s = setDose(createLife({ event: null, seed: FORGOT }), 1, true).state;
     s = placeCard(s, 0, 1, "sleepover").state;
     expect(forecast(s)).toEqual([true, true, true]);
     s = advanceDay(s).state;
@@ -409,7 +417,7 @@ describe("setDose, the per-day toggle", () => {
 
   it("keeps the score meds part right after toggles", () => {
     const per = P.score.perDose;
-    let s = createLife({ seed: 2 });
+    let s = createLife({ event: null, seed: 2 });
     expect(plannedChoices(s).meds).toBe(3 * per);
     s = setDose(s, 2, false).state;
     expect(plannedChoices(s).meds).toBe(2 * per);
@@ -435,7 +443,7 @@ const KEPT = seedWhere(false);
 
 describe("the sleepover friction event", () => {
   const withSleepover = (seed: number) =>
-    placeCard(createLife({ seed }), 0, 1, "sleepover").state;
+    placeCard(createLife({ event: null, seed }), 0, 1, "sleepover").state;
 
   it("shows only the chance before the day is played, never the roll", () => {
     for (const seed of [FORGOT, KEPT]) {
@@ -455,7 +463,9 @@ describe("the sleepover friction event", () => {
         medLevel: 1,
       });
     }
-    expect(cardPreview(createLife({ seed: 1 }), "sleepover").doseRisk).toEqual({
+    expect(
+      cardPreview(createLife({ event: null, seed: 1 }), "sleepover").doseRisk,
+    ).toEqual({
       chance: L.meds.slip.sleepover,
       text: "30% the pills get left at home",
     });
@@ -507,6 +517,7 @@ describe("the sleepover friction event", () => {
 describe("exposure", () => {
   it("carries a Burkholderia reservoir as a sore spot", () => {
     const life = createLife({
+      event: null,
       seed: 1,
       reservoirs: [{ kind: "burkholderia", size: 1, hidden: true }],
     });
@@ -519,7 +530,7 @@ describe("exposure", () => {
   });
 
   it("previews each card's odds, kind, size and points", () => {
-    const life = createLife({ seed: 1 });
+    const life = createLife({ event: null, seed: 1 });
     expect(cardPreview(life, "lake")).toMatchObject({
       kind: "strep",
       chance: L.cards.lake.chance,
@@ -538,7 +549,7 @@ describe("exposure", () => {
 
   it("previews the week: odds of any exposure, planned points and expected pathogens", () => {
     const s = run(
-      createLife({ seed: 1 }),
+      createLife({ event: null, seed: 1 }),
       place(0, 0, "yard"),
       place(1, 0, "beach"),
     ).state;
@@ -550,7 +561,9 @@ describe("exposure", () => {
     expect(p.points.planned).toBe(L.cards.yard.points + L.cards.beach.points);
     expect(p.expectedPathogens.aspergillus).toBeCloseTo(y);
     expect(p.pending.map((x) => x.preview.card)).toEqual(["yard", "beach"]);
-    expect(exposurePreview(createLife({ seed: 1 })).chanceBattle).toBe(0);
+    expect(
+      exposurePreview(createLife({ event: null, seed: 1 })).chanceBattle,
+    ).toBe(0);
   });
 
   it("lands as often as the preview says", () => {
@@ -560,7 +573,7 @@ describe("exposure", () => {
     let previewed = 0;
     for (let seed = 1; seed <= n; seed++) {
       const s = run(
-        createLife({ seed }),
+        createLife({ event: null, seed }),
         place(0, 0, "yard"),
         place(1, 0, "lake"),
         place(2, 1, "band"),
@@ -578,9 +591,11 @@ describe("exposure", () => {
 
   it("rolls once per slot whatever is placed, so the same seed compares choices fairly", () => {
     for (let seed = 1; seed <= 200; seed++) {
-      const risky = finish(placeCard(createLife({ seed }), 1, 0, "lake").state);
+      const risky = finish(
+        placeCard(createLife({ event: null, seed }), 1, 0, "lake").state,
+      );
       const smart = finish(
-        placeCard(createLife({ seed }), 1, 0, "beach").state,
+        placeCard(createLife({ event: null, seed }), 1, 0, "beach").state,
       );
       expect(smart.rolls[0].roll).toBe(risky.rolls[0].roll);
       // A lower chance on the same roll can only land when the risky one did.
@@ -591,7 +606,9 @@ describe("exposure", () => {
   });
 
   it("brings `count` pathogens of the card's kind and size when it lands", () => {
-    const end = finish(placeCard(createLife({ seed: 1 }), 0, 0, "lake").state);
+    const end = finish(
+      placeCard(createLife({ event: null, seed: 1 }), 0, 0, "lake").state,
+    );
     const roll = end.rolls[0];
     expect(end.exposures).toHaveLength(roll.landed ? L.cards.lake.count : 0);
     // Dice are keyed by card now, so seed 1's lake lands: both of its kinds appear.
@@ -613,7 +630,7 @@ describe("exposure", () => {
     for (const seed of [1, 2, 3, 7, 11]) {
       const rollsOf = (day: number, slot: number, card: CardId) => {
         const end = finish(
-          placeCard(createLife({ seed }), day, slot, card).state,
+          placeCard(createLife({ event: null, seed }), day, slot, card).state,
         );
         return end.rolls.filter((r) => r.card === card).map((r) => r.roll);
       };
@@ -622,7 +639,8 @@ describe("exposure", () => {
         const rolls = slots
           .filter(
             ([d, sl]) =>
-              placementProblems(createLife({ seed }), d, sl, card).length === 0,
+              placementProblems(createLife({ event: null, seed }), d, sl, card)
+                .length === 0,
           )
           .map(([d, sl]) => rollsOf(d, sl, card));
         expect(rolls.length).toBeGreaterThan(1);
@@ -630,7 +648,8 @@ describe("exposure", () => {
       }
       // The same card across weeks differs, and the version does not matter.
       const w2 = finish(
-        placeCard(createLife({ seed, week: 2 }), 0, 0, "band").state,
+        placeCard(createLife({ event: null, seed, week: 2 }), 0, 0, "band")
+          .state,
       );
       expect(w2.rolls[0].roll).not.toBe(rollsOf(0, 0, "band")[0]);
     }
@@ -646,7 +665,7 @@ describe("determinism and serialization", () => {
 
   it("survives a JSON round trip mid-week", () => {
     const s = run(
-      createLife({ seed: 9 }),
+      createLife({ event: null, seed: 9 }),
       place(0, 0, "yard"),
       place(0, 1, "sleepover"),
       place(1, 1, "lake"),
@@ -667,7 +686,7 @@ describe("determinism and serialization", () => {
 
 describe("loadoutFromLife and battleDue", () => {
   it("skirmishes when nothing lands and no reservoir is carried", () => {
-    const home = finish(createLife({ seed: 1 }));
+    const home = finish(createLife({ event: null, seed: 1 }));
     expect(battleDue(home)).toEqual({
       due: true,
       battleKind: "skirmish",
@@ -686,7 +705,7 @@ describe("loadoutFromLife and battleDue", () => {
   });
 
   it("reads as a skirmish before the dice are rolled, with the full loadout mid-week", () => {
-    const life = createLife({ seed: 1 });
+    const life = createLife({ event: null, seed: 1 });
     expect(battleDue(life)).toMatchObject({
       due: true,
       battleKind: "skirmish",
@@ -703,7 +722,7 @@ describe("loadoutFromLife and battleDue", () => {
     ];
     let checked = 0;
     for (let seed = 1; seed <= 40; seed++) {
-      const life = finish(createLife({ seed, reservoirs }));
+      const life = finish(createLife({ event: null, seed, reservoirs }));
       const flared = life.reservoirs[0].flared;
       expect(battleDue(life)).toEqual({
         due: true,
@@ -747,7 +766,9 @@ describe("loadoutFromLife and battleDue", () => {
 
   it("puts the mold from the yard where the card says", () => {
     for (let seed = 1; seed <= 50; seed++) {
-      const life = finish(placeCard(createLife({ seed }), 0, 0, "yard").state);
+      const life = finish(
+        placeCard(createLife({ event: null, seed }), 0, 0, "yard").state,
+      );
       if (life.exposures.length === 0) continue;
       expect(loadoutFromLife(life).exposures).toEqual([
         {
@@ -765,14 +786,14 @@ describe("loadoutFromLife and battleDue", () => {
 describe("game night at Alex's", () => {
   const G = P.life.meds.slip.lateNight;
   const withGame = (seed: number, card: CardId, day = 1, slot = 1) =>
-    placeCard(createLife({ seed }), day, slot, card).state;
+    placeCard(createLife({ event: null, seed }), day, slot, card).state;
   const lastDose = (l: LifeState, day: number) =>
     l.doses.find((d) => d.week === l.week && d.day === day)!;
 
   it("deals five cards to both weeks, game night evening only", () => {
     expect(handFor(1)).toHaveLength(5);
     expect(handFor(2)).toHaveLength(5);
-    const life = createLife({ seed: 1 });
+    const life = createLife({ event: null, seed: 1 });
     expect(life.hand).toContain("game");
     for (const card of ["game", "gameEarly"] as const) {
       const p = placementProblems(life, 1, 0, card);
@@ -794,7 +815,7 @@ describe("game night at Alex's", () => {
   });
 
   it("puts the dose risk on the card preview", () => {
-    const life = createLife({ seed: 1 });
+    const life = createLife({ event: null, seed: 1 });
     expect(cardPreview(life, "game").doseRisk).toEqual({
       chance: 0.5,
       text: "late night: 50% the pills slip",
@@ -841,7 +862,7 @@ describe("game night at Alex's", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const early = finish(withGame(seed, "gameEarly"));
       expect(early.doses.filter((d) => d.cause === "slipped")).toEqual([]);
-      const none = finish(createLife({ seed }));
+      const none = finish(createLife({ event: null, seed }));
       expect(none.doses.filter((d) => d.cause === "slipped")).toEqual([]);
     }
   });
@@ -883,7 +904,12 @@ describe("game night at Alex's", () => {
   });
 
   it("lists both risks on a day with a sleepover before and a late night after", () => {
-    let l = placeCard(createLife({ seed: 3 }), 0, 1, "sleepover").state;
+    let l = placeCard(
+      createLife({ event: null, seed: 3 }),
+      0,
+      1,
+      "sleepover",
+    ).state;
     l = placeCard(l, 1, 1, "game").state;
     expect(medForecast(l)[1]).toMatchObject({
       taken: true,
@@ -898,7 +924,7 @@ describe("game night at Alex's", () => {
 
 describe("the trip", () => {
   const withTrip = () => ({
-    ...createLife({ seed: 1 }),
+    ...createLife({ event: null, seed: 1 }),
     hand: [...handFor(1), "trip" as const],
   });
 
@@ -930,7 +956,7 @@ describe("the trip", () => {
 
   it("rejects the trip with too little energy rather than crashing", () => {
     const s = run(
-      createLife({ seed: 1 }),
+      createLife({ event: null, seed: 1 }),
       place(0, 0, "yard"),
       place(0, 1, "lake"),
       place(1, 0, "band"),

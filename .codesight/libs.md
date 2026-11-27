@@ -156,8 +156,8 @@
   - function createLife: (opts) => LifeState
   - function weekStartEvents: (life) => LifeEvent[]
   - function findPlaced: (life, card) => void
-  - function slotCost: (life, day, p) => number
-  - _...22 more_
+  - function blockedBy: (life, day, slot) => EventId | null
+  - _...23 more_
 - `src/sim/life/cards.ts`
   - function exposureKind: (card, i) => PathogenKindId
   - function handFor: (week) => readonly HandCardId[]

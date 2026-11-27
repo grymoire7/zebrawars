@@ -84,7 +84,9 @@ function seedWithoutVirus(week = 1, from = 1): number {
 describe("staph and the lake", () => {
   it("brings a strep and a staph when the lake lands", () => {
     for (let seed = 1; seed <= 50; seed++) {
-      const life = finish(placeCard(createLife({ seed }), 1, 0, "lake").state);
+      const life = finish(
+        placeCard(createLife({ event: null, seed }), 1, 0, "lake").state,
+      );
       if (life.exposures.length === 0) continue;
       expect(life.exposures.map((e) => e.kind)).toEqual(["strep", "staph"]);
       const battle = battleFromLoadout(loadoutFromLife(life));
@@ -98,7 +100,7 @@ describe("staph and the lake", () => {
 describe("symptoms", () => {
   it("shows a size-2 mold as a fever on day 0 and puts the doctor in hand", () => {
     const seed = seedWithoutVirus();
-    const life = createLife({ seed, reservoirs: [MOLD2] });
+    const life = createLife({ event: null, seed, reservoirs: [MOLD2] });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
     expect(life.hand).toContain("doctor");
     expect(life.reservoirs[0]).toMatchObject({ symptomDay: 0, flared: false });
@@ -107,7 +109,7 @@ describe("symptoms", () => {
 
   it("shows a size-1 staph as a sore spot on day 1, not before", () => {
     const seed = seedWithoutVirus();
-    const life = createLife({ seed, reservoirs: [STAPH1] });
+    const life = createLife({ event: null, seed, reservoirs: [STAPH1] });
     expect(life.symptoms).toEqual([]);
     expect(life.hand).not.toContain("doctor");
     expect(placementProblems(life, 0, 0, "doctor")).toContain(
@@ -124,6 +126,7 @@ describe("symptoms", () => {
   it("starts the week tired when the carried total is big enough", () => {
     const seed = seedWithoutVirus();
     const life = createLife({
+      event: null,
       seed,
       energy: 6,
       reservoirs: [MOLD2, { kind: "staph", size: 2, hidden: true }],
@@ -142,7 +145,7 @@ describe("symptoms", () => {
       const day = viralFeverDay(seed, 1);
       if (day === null) continue;
       viral++;
-      const { state } = eventsOf(createLife({ seed }));
+      const { state } = eventsOf(createLife({ event: null, seed }));
       expect(state.symptoms).toEqual([{ kind: "lowFever", day }]);
     }
     expect(viral / 400).toBeCloseTo(C.symptoms.viralChance, 1);
@@ -153,7 +156,7 @@ describe("growth and flares", () => {
   it("grows an untreated reservoir once, at the end of its early window", () => {
     const seed = seedWithoutVirus();
     const { state, events } = eventsOf(
-      createLife({ seed, reservoirs: [MOLD2] }),
+      createLife({ event: null, seed, reservoirs: [MOLD2] }),
     );
     const grew = events.filter((e) => e.type === "ReservoirGrew");
     expect(grew).toEqual([
@@ -180,7 +183,9 @@ describe("growth and flares", () => {
     let flared = 0;
     const N = 600;
     for (let seed = 1; seed <= N; seed++) {
-      const life = finish(createLife({ seed, reservoirs: [MOLD2] }));
+      const life = finish(
+        createLife({ event: null, seed, reservoirs: [MOLD2] }),
+      );
       const r = life.reservoirs[0];
       if (r.flared) flared++;
       expect(battleDue(life).battleKind).toBe(r.flared ? "full" : "skirmish");
@@ -195,7 +200,12 @@ describe("growth and flares", () => {
 
 describe("the doctor", () => {
   const seed = seedWithoutVirus();
-  const start = createLife({ seed, energy: 4, reservoirs: [MOLD2] });
+  const start = createLife({
+    event: null,
+    seed,
+    energy: 4,
+    reservoirs: [MOLD2],
+  });
 
   it("is early and restful within the window, late and dearer after it", () => {
     expect(doctorPreview(start, 0)).toMatchObject({
@@ -249,7 +259,7 @@ describe("the doctor", () => {
   it("viral: says so, gives energy back and still calls a skirmish", () => {
     let s = 1;
     while (viralFeverDay(s, 1) !== 0) s++;
-    const life = createLife({ seed: s, energy: 3 });
+    const life = createLife({ event: null, seed: s, energy: 3 });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
     const r = advanceDay(placeCard(life, 0, 0, "doctor").state);
     const visit = r.events.find((e) => e.type === "DoctorVisited");
@@ -447,8 +457,8 @@ describe("campaign transitions", () => {
   }, 20_000);
 
   it("rolls different dice in week 2 than in week 1", () => {
-    const a = createLife({ seed: 5, week: 1 });
-    const b = createLife({ seed: 5, week: 2 });
+    const a = createLife({ event: null, seed: 5, week: 1 });
+    const b = createLife({ event: null, seed: 5, week: 2 });
     expect(a.rng).not.toEqual(b.rng);
   });
 });
