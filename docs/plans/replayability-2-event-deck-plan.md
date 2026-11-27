@@ -404,7 +404,7 @@ Add a test (in `events.solvability.test.ts`) that runs each bot in `LIFE_BOTS` f
 
 Run: `mise exec -- npx vitest run src/sim/life/balance.test.ts src/sim/campaign.balance.test.ts src/sim/score.balance.test.ts src/sim/battleDepth.balance.test.ts --silent=false`
 
-Target (open question 9.9, working assumption): over 300 seeds, both weeks, the smarter bot meets the 13-point goal in 60 to 90 percent of weeks, and the risky bot in at least 50 percent. Before events the smarter bot met it in about 95 percent. If a rate is outside the band, change the magnitudes in `PARAMS.life.events` (the energy drop, the slip chances), never the deck or the thresholds. When the rates are inside the band, update the assertions in those four files to the measured values with the same tolerance they already use.
+Target (shipped; the original 60 to 90 percent band for the smarter bot was withdrawn): the goal counts life points only, so an adaptive bot stays near 95 percent by solvability, and its goal rate cannot measure the deck. Instead, over 300 seeds, both weeks: (1) every event stays solvable; (2) a fixed-shape plan (the forgetful bot, plus a memorised best plan replayed in both weeks) misses the goal in at least 25 percent of seeds while the adaptive smarter bot meets it in at least 85 percent; (3) the risky bot meets it in at least 50 percent. If a criterion fails, change the magnitudes in `PARAMS.life.events` (the energy drop, the slip chances), never the deck or the thresholds. When all hold, update the assertions in those four files to the measured values with the same tolerance they already use.
 Expected: all four files PASS.
 
 - [ ] **Step 6: Run the full check**
