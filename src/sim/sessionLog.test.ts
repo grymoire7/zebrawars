@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { createCampaign } from "./campaign";
+import {
+  createSessionLog,
+  entriesFor,
+  exportSessionLog,
+  parseSessionLog,
+} from "./sessionLog";
+
+describe("the session log and the week's life event", () => {
+  it("logs the week's event when the week starts", () => {
+    const step = createCampaign({ seed: 1, event: "stomachBug" });
+    const entries = entriesFor(step, 5);
+    expect(entries).toContainEqual({
+      t: 5,
+      cycle: 1,
+      type: "event",
+      event: "stomachBug",
+    });
+  });
+
+  it("logs no event entry for a week with none", () => {
+    const step = createCampaign({ seed: 1, event: null });
+    expect(entriesFor(step, 5).some((e) => e.type === "event")).toBe(false);
+  });
+
+  it("logs why a dose slipped", () => {
+    const base = createCampaign({ seed: 1, event: null });
+    const skipped = (because?: "lateNight" | "event") => ({
+      state: base.state,
+      events: [
+        {
+          type: "Life" as const,
+          event: {
+            type: "MedsSkipped" as const,
+            day: 1,
+            cause: "slipped" as const,
+            ...(because ? { because } : {}),
+          },
+        },
+      ],
+    });
+    const meds = (because?: "lateNight" | "event") =>
+      entriesFor(skipped(because), 1).find((e) => e.type === "meds");
+    expect(meds("event")).toMatchObject({ cause: "slipped", because: "event" });
+    expect(meds("lateNight")).toMatchObject({ because: "lateNight" });
+    expect(meds()).not.toHaveProperty("because");
+  });
+
+  it("still loads a log written before these fields existed", () => {
+    const old = exportSessionLog({
+      ...createSessionLog(3, 2),
+      entries: [
+        { t: 0, type: "session", seed: 3, cycles: 2 },
+        { t: 1, cycle: 1, type: "weekStarted", energy: 5 },
+        {
+          t: 2,
+          cycle: 1,
+          type: "meds",
+          day: 0,
+          taken: false,
+          cause: "slipped",
+        },
+      ],
+    });
+    const log = parseSessionLog(old);
+    expect(log.entries).toHaveLength(3);
+    expect(exportSessionLog(log)).toBe(old);
+  });
+});

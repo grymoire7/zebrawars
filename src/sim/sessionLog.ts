@@ -4,6 +4,7 @@ import type {
   CardId,
   Dose,
   DoctorTiming,
+  EventId,
   Symptom,
 } from "./life/types";
 import type { PathogenKindId } from "./pathogens";
@@ -42,6 +43,13 @@ export type SessionEntry =
       readonly day: number;
       readonly taken: boolean;
       readonly cause: Dose["cause"];
+      /** Why a slipped dose slipped; absent in older logs and for other causes. */
+      readonly because?: "lateNight" | "event";
+    })
+  | (InCycle & {
+      /** The week's life event, logged once when the week starts. */
+      readonly type: "event";
+      readonly event: EventId;
     })
   | (InCycle & {
       readonly type: "friction";
@@ -132,6 +140,7 @@ const TYPES: readonly SessionEntryType[] = [
   "weekStarted",
   "card",
   "meds",
+  "event",
   "friction",
   "symptom",
   "aftermath",
@@ -192,7 +201,12 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
             day: v.day,
             taken: v.type === "MedsTaken",
             cause: v.cause,
+            ...(v.type === "MedsSkipped" && v.because
+              ? { because: v.because }
+              : {}),
           });
+        } else if (v.type === "WeekEvent") {
+          out.push({ t, cycle, type: "event", event: v.event });
         } else if (v.type === "FrictionEvent") {
           out.push({ t, cycle, type: "friction", day: v.day, card: v.card });
         } else if (v.type === "SymptomAppeared") {

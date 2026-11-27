@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 64 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,000 tokens. Without it, AI exploration would cost ~26,000 tokens. **Saves ~21,000 tokens per conversation.**
-> **Last scanned:** 2026-11-27 03:35 — re-run after significant changes
+> **Last scanned:** 2026-11-27 03:37 — re-run after significant changes
 
 ---
 
@@ -375,12 +375,12 @@
 - `src/theme/palette.ts` — imported by **18** files
 - `src/sim/board.ts` — imported by **18** files
 - `src/sim/rng.ts` — imported by **18** files
+- `src/sim/campaign.ts` — imported by **16** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/life/loadout.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files
 - `src/sim/validate.ts` — imported by **16** files
 - `src/app/arcs.ts` — imported by **15** files
-- `src/sim/campaign.ts` — imported by **15** files
 - `src/sim/organisms.ts` — imported by **15** files
 - `src/sim/life/cards.ts` — imported by **15** files
 - `src/sim/life/calendar.ts` — imported by **13** files
@@ -404,7 +404,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 56 test files found
+> 57 test files found
 
 ---
 
