@@ -32,7 +32,7 @@ Five factors, from general game design:
 | Fair failure | No game over. Choices and luck are shown separately (see the outcomes-not-blame decision). | Good |
 | Variety between runs | Hands are authored: week 1 and week 2 are always the same five cards. Seeds change the dice, not the decisions. Nine activities, four organisms, one board. | **Weak** |
 | Mastery curve | Smart bot meets the week goal in about 95% of weeks. A smart week is nearly solved. | **Weak** |
-| Reasons to return | A best-score line. No unlocks, no shared seed, no harder mode. | **Weak** |
+| Reasons to return | A best-score line. No unlocks, no harder mode. | **Weak** |
 | Disease variants | XL and AR differ by one parameter today (the residual kill chance, `residualByVariant`). Parameters-only is the intended approach (6.1). The gap is that the picker offers two variants and says nothing about being tailored. | **Thin** |
 | Content depth | Two arcs ship (one is a single-use tutorial). The pitch lists seven. | **Weak** |
 
@@ -144,7 +144,7 @@ of the summer pool, because 6.6 counts them as that arc's content.
 With about six cards per role, five roles give 6^5 = 7,776 hands from about 30 cards. The tutorial
 arc has no hands and is unaffected.
 
-**The draw must be deterministic and portable.** A shared seed (6.7) only works if it reproduces the
+**The draw must be deterministic and portable.** A seed code (6.7) only works if it reproduces the
 week for anyone.
 
 - The hand is a pure function of (seed, week, draw version, arc). The profile never changes which
@@ -252,18 +252,25 @@ items). The next arc should be chosen partly by which has the fewest open clinic
 
 Cheap first, bigger second.
 
-- **Shareable seed.** A short code or URL that reproduces a hand and event. "Try my week." It works
-  because the draw is a pure function of the seed (6.2), and it needs no server. The code carries the
-  seed and draw version only, never a variant or any profile.
 - **Daily or weekly seed.** The same seed for everyone that day, local only, no leaderboard. It gives a
   reason to open the game again without a streak that punishes absence.
 - **Unlocks that widen options, not power.** Completing an arc could add cards to the pool. Progress
   is stored locally and is never required to play. Today nothing carries between summers, so this is
   also the only thing that gives a second summer any memory of the first.
 - **Harder modes.** A smaller energy budget, a tougher goal, a stricter clock. Cheap because they are
-  parameters.
+  parameters. Measured in plan 3: a goal of 14 leaves week 2 unsolvable under three events, so the
+  levers are energy and the fight clock.
 - **Hidden content.** Rare events and rare-site surprise battles, framed as uncommon (already adopted
   in the pitch).
+
+**A seed code is tooling, not a reason to return.** A short code or URL that reproduces a hand, an
+event and the dice (the draw is a pure function of the seed, 6.2, so it costs almost nothing once the
+draw exists). Its value is for demos (reset to a known week), debugging, and issue reports ("seed
+4812" shows what a tester saw; the session log already records the seed). The social use, "try my
+week", is unproven for this audience: people with a rare disease seldom know others with the same
+one. Family, caregivers, clinicians and a facilitator replaying a tester's week are possible users,
+and nobody has asked for it, so it is not counted toward retention. The code carries the seed and
+draw version only, never a variant, a difficulty or any profile.
 
 ## 7. Constraints
 
@@ -333,7 +340,8 @@ Cheap first, bigger second.
 Order and dependencies only. Hours and slices belong in the plan.
 
 0. Run the patient session (B9), and ask the two testers whether they would keep playing and what
-   would bring them back. It has no build dependency and tells us which of the steps below matter.
+   would bring them back, and whether anyone would want to replay a week with family or a clinician.
+   It has no build dependency and tells us which of the steps below matter.
 1. Turn the title-screen picker into a profile (6.1): the same single question, with parameters
    behind each answer and a line acknowledging the tailoring. Small, and it does nothing for
    retention by itself.
@@ -342,7 +350,7 @@ Order and dependencies only. Hours and slices belong in the plan.
 3. Add the life-event deck (6.4). It works with the authored hands, it is the fix for the easy week
    that the beta plan already names, and the later hand enumeration needs it in place.
 4. Grow the card pool toward the 6.3 target, tag it by role, and build the slot-role draw with the
-   banded, enumerated hands and the shareable seed (6.2, 6.7), all together. Tagging the existing nine
+   banded, enumerated hands and the seed code (6.2, 6.7), all together. Tagging the existing nine
    cards alone leaves pools of one or two cards, so it ships nothing a player would notice.
 5. Build the next arc with a new map and objective (6.5, 6.6).
 6. Revisit tuning with patient data from repeat plays, then decide on a daily seed and unlocks.
