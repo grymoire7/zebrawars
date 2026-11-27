@@ -1,4 +1,6 @@
 import type { Campaign } from "../sim/campaign";
+import { EVENT_IDS } from "../sim/life/events";
+import type { EventId } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import { listBest, type BestEntry } from "./bestScores";
 import {
@@ -238,6 +240,12 @@ export const isDebugStart = (params: URLSearchParams): boolean =>
 
 const parseVariant = (raw: string | null): VariantId | null =>
   raw === "xl" || raw === "ar" ? raw : null;
+
+/** ?event=: a known event id, "none" for no event (null), or undefined to leave the drawn event. */
+export function parseEvent(raw: string | null): EventId | null | undefined {
+  if (raw === "none") return null;
+  return EVENT_IDS.find((id) => id === raw);
+}
 
 /**
  * Where the page starts. The old debug URLs (?mode, ?seed, reservoirs, med, goal and the loadout

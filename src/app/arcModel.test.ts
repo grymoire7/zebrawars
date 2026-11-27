@@ -14,6 +14,7 @@ import {
   pickerChoices,
   variantChoices,
   VARIANT_ACK,
+  parseEvent,
 } from "./arcModel";
 import type { BestEntry } from "./bestScores";
 import { createRun } from "./run";
@@ -300,5 +301,15 @@ describe("isDebugStart", () => {
       "facilitator=1&arc=2",
     ])
       expect(isDebugStart(q(s))).toBe(false);
+  });
+});
+
+describe("parseEvent", () => {
+  it("reads a known event id, none as no event, and leaves anything else to the draw", () => {
+    expect(parseEvent("stomachBug")).toBe("stomachBug");
+    expect(parseEvent("none")).toBeNull();
+    expect(parseEvent("nope")).toBeUndefined();
+    expect(parseEvent("")).toBeUndefined();
+    expect(parseEvent(null)).toBeUndefined();
   });
 });

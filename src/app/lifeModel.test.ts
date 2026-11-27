@@ -33,6 +33,8 @@ import {
   medTone,
   earlyHomeCardLine,
   dayBeatLines,
+  blockedTitle,
+  eventBanner,
 } from "./lifeModel";
 
 const put = (
@@ -1011,5 +1013,23 @@ describe("the event's own wording in the day's beats", () => {
     expect(dayBeatLines(life, [slipped])[0]).toContain("stomach bug");
     const busy = createLife({ event: "busyNight", seed: 1 });
     expect(dayBeatLines(busy, [slipped])[0]).toContain("hectic");
+  });
+});
+
+describe("the event on the life screen", () => {
+  it("names the event only for the slot it takes", () => {
+    const dinner = createLife({ event: "familyDinner", seed: 1 });
+    expect(blockedTitle(dinner, 0, 1)).toBe("Family dinner");
+    expect(blockedTitle(dinner, 0, 0)).toBeNull();
+    expect(blockedTitle(dinner, 1, 1)).toBeNull();
+    expect(blockedTitle(createLife({ event: null, seed: 1 }), 0, 1)).toBeNull();
+  });
+
+  it("shows the week's event as a title and text, or nothing", () => {
+    expect(eventBanner(createLife({ event: "stomachBug", seed: 1 }))).toEqual({
+      title: "Stomach bug",
+      text: expect.stringContaining("1 less energy"),
+    });
+    expect(eventBanner(createLife({ event: null, seed: 1 }))).toBeNull();
   });
 });

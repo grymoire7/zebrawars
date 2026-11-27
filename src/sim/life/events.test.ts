@@ -254,6 +254,20 @@ describe("the energy plan and the days it predicts", () => {
   });
 });
 
+describe("the game night card face", () => {
+  it("can keep its fixed late-night percentage: no event's chance is larger", () => {
+    // The card face prints the late night's chance. If an event ever beat it, the larger chance wins
+    // in the sim (slipChanceFor) and the face would understate the risk.
+    for (const id of EVENT_IDS) {
+      const slip = eventDef(id).slip;
+      if (slip)
+        expect(slip.chance, id).toBeLessThanOrEqual(
+          PARAMS.life.meds.slip.lateNight,
+        );
+    }
+  });
+});
+
 describe("an event's pill line", () => {
   it("exists exactly for the events that can slip the pills", () => {
     for (const id of EVENT_IDS) {

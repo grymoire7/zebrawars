@@ -6,6 +6,7 @@ import {
   energyPlan,
   findPlaced,
   placementProblems,
+  blockedBy,
   slipWithoutLateNight,
   unplaceCard,
 } from "../sim/life/calendar";
@@ -738,6 +739,25 @@ export const medDoses = (level: number) =>
 
 const energyWord = (energy: number) =>
   energy >= 4 ? "plenty" : energy >= 2 ? "some" : "low";
+
+/** The week's event title when it takes this slot, else null. */
+export function blockedTitle(
+  life: LifeState,
+  day: number,
+  slot: number,
+): string | null {
+  const id = blockedBy(life, day, slot);
+  return id ? eventDef(id).title : null;
+}
+
+/** The week's event as the banner above the calendar shows it, or null when the week has none. */
+export function eventBanner(
+  life: LifeState,
+): { title: string; text: string } | null {
+  if (!life.event) return null;
+  const { title, text } = eventDef(life.event);
+  return { title, text };
+}
 
 /** The week's event and its chance on `day` once the late night is gone, or null when none remains. */
 function eventRiskLeft(
