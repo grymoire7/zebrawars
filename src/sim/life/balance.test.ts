@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BOTS, playBattle, SUPPORT_BOTS } from "../battle/bots";
 import { battleFromLoadout } from "../battle/setup";
 import type { BattleGrade, BattleOutcome, BattleState } from "../types";
-import { bestPlacements, LIFE_BOTS, playWeek } from "./bots";
+import { bestPlacements, LIFE_BOTS, playWeek, type LifeBot } from "./bots";
 import { createLife } from "./calendar";
 import { cardDef, handFor } from "./cards";
 import { battleDue, loadoutFromLife } from "./loadout";
@@ -60,7 +60,7 @@ function bestPlay(start: BattleState, seed: number): BattleOutcome {
   return key(b) > key(a) ? b : a;
 }
 
-function survey(name: string, week: number): Row {
+function survey(bot: LifeBot, week: number): Row {
   const row: Row = {
     points: 0,
     goal: 0,
@@ -77,7 +77,7 @@ function survey(name: string, week: number): Row {
     tissueLost: 0,
   };
   for (let seed = 1; seed <= SEEDS; seed++) {
-    const life = playWeek(LIFE_BOTS[name], seed, week);
+    const life = playWeek(bot, seed, week);
     row.points += life.goal.points / SEEDS;
     if (life.goal.points >= life.goal.target) row.goal += 1 / SEEDS;
     row.pathogens += life.exposures.length / SEEDS;
@@ -123,7 +123,7 @@ function printTable(title: string, rows: Record<string, Row>): void {
 
 const surveyAll = (week: number) =>
   Object.fromEntries(
-    Object.keys(LIFE_BOTS).map((n) => [n, survey(n, week)]),
+    Object.keys(LIFE_BOTS).map((n) => [n, survey(LIFE_BOTS[n], week)]),
   ) as Record<string, Row>;
 
 describe("life strategies into battle", () => {
@@ -177,12 +177,19 @@ describe("life strategies into battle", () => {
 
 describe("week 2 strategies into battle", () => {
   const rows = surveyAll(2);
+  /** The smarter bot's own plan with every dose skipped: only the doses differ from smarter. */
+  const samePlanSkipMeds = survey(
+    (roll, life) => ({ ...LIFE_BOTS.smarter(roll, life), skipMeds: true }),
+    2,
+  );
   const life = createLife({ seed: 1, week: 2 });
   const points = (cards: readonly { card: Parameters<typeof cardDef>[0] }[]) =>
     cards.reduce((n, p) => n + cardDef(p.card).points, 0);
 
   it("prints the table", () => {
-    printTable("week 2", rows);
+    // smarterSkipMeds plays its own all-smarter plan, so its row is a different plan, not only
+    // skipped doses; sameNoMeds is the smarter plan with every dose skipped.
+    printTable("week 2", { ...rows, sameNoMeds: samePlanSkipMeds });
   });
 
   it("lets the best plan reach the goal in at least 90% of weeks", () => {
@@ -246,9 +253,18 @@ describe("week 2 strategies into battle", () => {
     expect(share(rows.risky, "skirmish")).toBeGreaterThan(0.1);
   });
 
+  // Like for like: events change which plan a bot picks (under three of the four, week 2 leaves
+  // only riskier 13-point plans, so smarter battles more than the all-smarter smarterSkipMeds), so
+  // the dose effect is measured on the smarter bot's own plan, seeds and events, doses taken against
+  // skipped. The two bots' rows stay in the printed table.
   it("makes skipped doses visibly worsen the same week's battles", () => {
     expect(rows.smarterSkipMeds.med).toBe(0);
+    expect(samePlanSkipMeds.med).toBe(0);
     expect(rows.riskySkipMeds.score).toBeLessThan(rows.risky.score);
-    expect(rows.smarterSkipMeds.score).toBeLessThan(rows.smarter.score);
+    // Measured: score 1.46 against 2.04, tissue lost 6.4 against 2.9.
+    expect(samePlanSkipMeds.score).toBeLessThan(rows.smarter.score - 0.3);
+    expect(samePlanSkipMeds.tissueLost).toBeGreaterThan(
+      rows.smarter.tissueLost + 2,
+    );
   });
 });
