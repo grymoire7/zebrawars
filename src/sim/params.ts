@@ -540,7 +540,7 @@ export const PARAMS = {
    * weight or tuning that moves the measured ranges changes, so best scores stay comparable.
    */
   score: {
-    version: 4,
+    version: 5,
     perPoint: 10,
     perDodgedPercent: 0.7,
     goal: 40,

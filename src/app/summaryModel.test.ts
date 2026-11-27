@@ -14,7 +14,7 @@ import {
 } from "./summaryModel";
 
 const week: WeekScore = {
-  version: 4,
+  version: 5,
   choices: {
     living: 120,
     dodged: 65,

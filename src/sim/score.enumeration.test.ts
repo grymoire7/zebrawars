@@ -13,7 +13,7 @@ import { plannedChoices } from "./score";
 
 // Week-phase design section 5: every legal plan of the five-card week-1 hand (each card used at
 // most once, either version, any slot, sleepover packed or not), scored by plannedChoices. Checks
-// the claims the design makes about the Score v4 landscape.
+// the claims the design makes about the Score v4 landscape, which Score v5 keeps for a week with no event.
 
 const HAND = handFor(1);
 
@@ -22,7 +22,7 @@ const goal = PARAMS.life.goalTarget;
 const best = Math.max(...plans.map((p) => p.choices));
 const top = plans.filter((p) => p.choices === best);
 
-describe("week 1 plan landscape (Score v4)", () => {
+describe("week 1 plan landscape (no event)", () => {
   it("prints the numbers", () => {
     const met = plans.filter((p) => p.points >= goal).length;
     const near = plans.filter((p) => p.choices >= 0.9 * best).length;
