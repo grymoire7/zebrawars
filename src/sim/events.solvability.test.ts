@@ -38,6 +38,8 @@ describe("the event deck", () => {
   for (const event of EVENT_IDS)
     for (const week of [1, 2] as const) {
       it(`lets some plan reach the goal in week ${week} with ${event}`, () => {
+        // The hand is a function of the week today, so these seeds repeat one case; they are here
+        // for the draw (spec 6.2), when a seed will change the hand.
         for (const seed of [1, 2, 3]) {
           const plans = enumeratePlans(
             createLife({ seed, week, event }),

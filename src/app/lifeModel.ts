@@ -211,8 +211,7 @@ export function lifeBeats(
             ? "That dose is missed."
             : e.cause === "slipped"
               ? e.because === "event"
-                ? ((event && eventDef(event).slipLine) ??
-                  "It was a hectic day, and the pills slipped.")
+                ? (eventDef(event ?? "busyNight").slipLine ?? "")
                 : "Game night ran late; the evening pills slipped."
               : "Today's dose is missed.",
         );

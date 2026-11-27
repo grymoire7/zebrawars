@@ -61,6 +61,7 @@ describe("event deck", () => {
     expect(b.event).toBeNull();
   });
   it("acts on energy and pills only from day 2 on", () => {
+    // Days in PARAMS are 0-based, so day >= 1 is day 2 or later on screen.
     for (const id of EVENT_IDS) {
       const d = eventDef(id);
       if (d.energy) expect(d.energy.day).toBeGreaterThanOrEqual(1);
@@ -151,6 +152,8 @@ describe("event deck", () => {
     ).toBe(false);
   });
   it("leaves every hand card a legal slot under every event", () => {
+    // The hand is a function of the week today, so the seeds repeat one case; they are here for
+    // the draw (spec 6.2), when a seed will change the hand.
     for (const event of EVENT_IDS)
       for (const week of [1, 2])
         for (let seed = 1; seed <= 20; seed++) {
@@ -339,7 +342,11 @@ describe("the energy plan and the days it predicts", () => {
     // createLife applies no start-of-week drop, so a day-0 drop would silently do nothing.
     for (const id of EVENT_IDS) {
       const drop = eventDef(id).energy;
-      if (drop) expect(drop.day, id).toBeGreaterThanOrEqual(1);
+      if (drop)
+        expect(
+          drop.day,
+          `${id}: createLife must apply a day-0 drop before an event can have one`,
+        ).toBeGreaterThanOrEqual(1);
     }
   });
 });
@@ -351,9 +358,10 @@ describe("the game night card face", () => {
     for (const id of EVENT_IDS) {
       const slip = eventDef(id).slip;
       if (slip)
-        expect(slip.chance, id).toBeLessThanOrEqual(
-          PARAMS.life.meds.slip.lateNight,
-        );
+        expect(
+          slip.chance,
+          `${id}: the game night card face (sim/life/preview.ts) must use slipChanceFor`,
+        ).toBeLessThanOrEqual(PARAMS.life.meds.slip.lateNight);
     }
   });
 });

@@ -219,6 +219,10 @@ Events and the hand band (6.2) interact, because an event moves the points a han
 offline enumeration has to cover hands with events, which is a reason to build events before the
 draw.
 
+The event deck's balance does not use an adaptive bot's goal rate, which stays near 95% by
+solvability. It uses solvability, a fixed-shape plan's miss rate and the risky bot's goal rate. The
+hand band (9.9) should not repeat the adaptive-rate measure either.
+
 ### 6.5 Battle variety
 
 Battle variety has to come from content the sim already handles well, within the clinical limits in
@@ -317,8 +321,6 @@ Cheap first, bigger second.
 9. **What are the hand-band thresholds?** How far below the goal the all-smarter plan must fall, and
    the risk ceiling for the plan that reaches it. Working assumption: derive both from the current
    week 1 and week 2 numbers, then check them against the enumeration.
-   Do not set the band from an adaptive bot's goal rate: it stays near 95% by solvability, which
-   is why the event deck's balance uses solvability and a fixed-shape plan's miss rate instead.
 10. **How do existing best scores migrate?** Working assumption: existing entries become draw version
     0 and are never compared with drawn runs.
 11. **Does the draw replace week 1 and week 2 for new players?** See 9.3. Working assumption: no, only

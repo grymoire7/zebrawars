@@ -47,6 +47,29 @@ describe("the session log and the week's life event", () => {
     expect(meds()).not.toHaveProperty("because");
   });
 
+  it("loads a log that carries the new entry and field", () => {
+    const text = exportSessionLog({
+      ...createSessionLog(3, 2),
+      entries: [
+        { t: 0, type: "session", seed: 3, cycles: 2 },
+        { t: 1, cycle: 1, type: "event", event: "busyNight" },
+        {
+          t: 2,
+          cycle: 1,
+          type: "meds",
+          day: 1,
+          taken: false,
+          cause: "slipped",
+          because: "event",
+        },
+      ],
+    });
+    expect(parseSessionLog(text).entries.map((e) => e.type)).toEqual([
+      "session",
+      "event",
+      "meds",
+    ]);
+  });
   it("still loads a log written before these fields existed", () => {
     const old = exportSessionLog({
       ...createSessionLog(3, 2),
