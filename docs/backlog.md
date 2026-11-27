@@ -78,4 +78,3 @@ came from.
 - Task 4: the `HARDER_LINE` test asserts the literal draft string.
 - Task 4: no test that the two screens call `restartRequest`.
 - Task 5: the standard item's full byte-identity is not asserted on a populated list.
-- Task 5: no comment that the harder item's `to` carries no part or `introSeen` on purpose.
