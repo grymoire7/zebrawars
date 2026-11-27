@@ -15,6 +15,9 @@ import {
   variantChoices,
   VARIANT_ACK,
   parseEvent,
+  parseDifficulty,
+  HARDER_LINE,
+  runBestId,
 } from "./arcModel";
 import type { BestEntry } from "./bestScores";
 import { createRun } from "./run";
@@ -323,5 +326,80 @@ describe("parseEvent", () => {
     expect(parseEvent("nope")).toBeUndefined();
     expect(parseEvent("")).toBeUndefined();
     expect(parseEvent(null)).toBeUndefined();
+  });
+});
+
+describe("parseDifficulty", () => {
+  it("reads harder only", () => {
+    expect(parseDifficulty("harder")).toBe("harder");
+    for (const raw of ["standard", "Harder", "", "nope", null])
+      expect(parseDifficulty(raw)).toBeUndefined();
+  });
+  it("is a debug lever that leaves the start alone", () => {
+    expect(isDebugStart(q("difficulty=harder"))).toBe(true);
+    expect(parseStart(q("difficulty=harder&arc=2&variant=ar"))).toEqual({
+      kind: "arc",
+      arc: "summer",
+      variant: "ar",
+    });
+    expect(parseStart(q("difficulty=harder"))).toEqual({ kind: "debug" });
+  });
+});
+
+describe("the difficulty through the screens", () => {
+  it("carries it into Replay, New game and nothing else", () => {
+    const b = completeButtons("summer", "xl", 7, () => 99, "harder");
+    expect(b.find((x) => x.label === "Replay")?.to).toEqual({
+      mode: "arcPlay",
+      arc: "summer",
+      variant: "xl",
+      seed: 7,
+      difficulty: "harder",
+    });
+    expect(b.find((x) => x.label === "New game")?.to).toEqual({
+      mode: "arcPlay",
+      arc: "summer",
+      variant: "xl",
+      seed: 99,
+      difficulty: "harder",
+    });
+    expect(b.find((x) => x.label === "Choose another arc")?.to).toEqual({
+      mode: "arcs",
+      variant: "xl",
+    });
+  });
+  it("carries none without one", () => {
+    for (const x of completeButtons("summer", "xl", 7, () => 99))
+      expect(x.to).not.toHaveProperty("difficulty");
+  });
+  it("never gives the tutorial arc a difficulty", () => {
+    for (const x of completeButtons(
+      "tutorial",
+      "xl",
+      undefined,
+      () => 1,
+      "harder",
+    ))
+      expect(x.to).not.toHaveProperty("difficulty");
+  });
+  it("names a harder summer in the held line, and only then", () => {
+    const std = createRun({ seed: 3, now: () => 0 }).campaign();
+    const hard = createRun({
+      seed: 3,
+      difficulty: "harder",
+      now: () => 0,
+    }).campaign();
+    expect(heldLine(std, "xl")).toBe("Week 1 of 2, day 1 · CGD, X-linked");
+    expect(heldLine(hard, "xl")).toBe(
+      `Week 1 of 2, day 1 · CGD, X-linked · ${HARDER_LINE}`,
+    );
+    expect(HARDER_LINE).toBe("Harder summer");
+  });
+  it("records a harder run under the harder id and a standard one unchanged", () => {
+    const std = { arc: "summer", variant: "xl", seed: 4 } as const;
+    expect(runBestId(std, 5)).toBe("5|summer|xl|4");
+    expect(runBestId({ ...std, difficulty: "harder" }, 5)).toBe(
+      "5|summer|xl|4|harder",
+    );
   });
 });

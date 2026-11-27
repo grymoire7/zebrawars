@@ -127,6 +127,9 @@ function modelFor(
           part: partAfterIntro(button),
           // Arc 2 plays the seed the intro was opened with, and does not show the card again.
           ...(req.seed !== undefined ? { seed: req.seed } : {}),
+          ...(req.difficulty !== undefined
+            ? { difficulty: req.difficulty }
+            : {}),
           introSeen: true,
         });
       return {

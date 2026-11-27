@@ -23,6 +23,7 @@ import type { BattleState, Order, SupportOrder } from "../sim/types";
 import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
+import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 
 /** Facilitator switches, shared by every screen of a page session. */
 export const settings = { brought: true, probe: false };
@@ -32,6 +33,8 @@ export interface RunOptions {
   /** Which arc and CGD variant this run belongs to (best scores key on them); default summer, xl. */
   readonly arc?: ArcId;
   readonly variant?: VariantId;
+  /** Omitted = standard. Only the campaign arc offers a harder summer. */
+  readonly difficulty?: DifficultyId;
   readonly reservoirs?: readonly CarriedReservoir[];
   /** Debug start: the first week's med level, 0..1. */
   readonly med?: number;
@@ -67,6 +70,7 @@ export interface Run {
   readonly seed: number;
   readonly arc: ArcId;
   readonly variant: VariantId;
+  readonly difficulty: DifficultyId;
   campaign(): Campaign;
   /** Events of the latest step (a fresh week's opening symptoms, for one). */
   lastEvents(): readonly CampaignEvent[];
@@ -96,6 +100,7 @@ export function createRun(opts: RunOptions): Run {
     energy: opts.energy,
     goalTarget: opts.goalTarget,
     event: opts.event,
+    difficulty: opts.difficulty,
   });
   let campaign = first.state;
   if (opts.med !== undefined || opts.week !== undefined) {
@@ -114,7 +119,7 @@ export function createRun(opts: RunOptions): Run {
   }
   let events: readonly CampaignEvent[] = first.events;
   let log = logStep(
-    createSessionLog(opts.seed, campaign.cycles, 0),
+    createSessionLog(opts.seed, campaign.cycles, 0, difficultyOf(campaign)),
     { state: campaign, events: first.events },
     0,
   );
@@ -132,6 +137,7 @@ export function createRun(opts: RunOptions): Run {
     seed: opts.seed,
     arc: opts.arc ?? "summer",
     variant,
+    difficulty: difficultyOf(first.state),
     campaign: () => campaign,
     lastEvents: () => events,
     log: () => log,

@@ -2,8 +2,8 @@ import type { Campaign } from "../sim/campaign";
 import { EVENT_IDS } from "../sim/life/events";
 import type { EventId } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
-import type { DifficultyId } from "../sim/difficulty";
-import { idDifficulty, listBest, type BestEntry } from "./bestScores";
+import { difficultyOf, type DifficultyId } from "../sim/difficulty";
+import { bestId, idDifficulty, listBest, type BestEntry } from "./bestScores";
 import {
   ARCS,
   VARIANTS,
@@ -89,6 +89,9 @@ export function arcChoices(
   });
 }
 
+/** The held line's closing note for a harder summer (draft copy). */
+export const HARDER_LINE = "Harder summer";
+
 /** Where a held summer is, in plain words: the week and day, or what is waiting. */
 export function heldLine(c: Campaign, variant: VariantId): string {
   const week = `Week ${c.cycle} of ${c.cycles}`;
@@ -104,7 +107,8 @@ export function heldLine(c: Campaign, variant: VariantId): string {
   } else {
     where = `${week}, after the week's fight`;
   }
-  return `${where} · ${variantById(variant).label}`;
+  const harder = difficultyOf(c) === "harder" ? ` · ${HARDER_LINE}` : "";
+  return `${where} · ${variantById(variant).label}${harder}`;
 }
 
 export const CONTINUE_LABEL = "Continue your summer";
@@ -178,7 +182,13 @@ export const completeButtons = (
   variant: VariantId,
   seed?: number,
   randomSeed: () => number = () => Math.floor(Math.random() * 1_000_000),
+  difficulty?: DifficultyId,
 ): CompleteButton[] => {
+  // Only the campaign arc has a harder summer; the tutorial arc never carries one.
+  const carry =
+    difficulty !== undefined && arcById(arc).play.kind === "campaign"
+      ? { difficulty }
+      : {};
   // A tutorial arc leads straight into the next one, so that is its primary button.
   const next =
     arcById(arc).play.kind === "tutorial"
@@ -199,14 +209,14 @@ export const completeButtons = (
       primary: !next,
       to:
         seed === undefined
-          ? { mode: "arcPlay", arc, variant }
-          : { mode: "arcPlay", arc, variant, seed },
+          ? { mode: "arcPlay", arc, variant, ...carry }
+          : { mode: "arcPlay", arc, variant, seed, ...carry },
     },
     ...(arcById(arc).play.kind === "campaign"
       ? [
           {
             label: "New game",
-            to: { mode: "arcPlay", arc, variant, seed: randomSeed() },
+            to: { mode: "arcPlay", arc, variant, seed: randomSeed(), ...carry },
           } as CompleteButton,
         ]
       : []),
@@ -240,6 +250,7 @@ const DEBUG_KEYS = [
   "doctor",
   "residual",
   "week",
+  "difficulty",
 ];
 
 /** A developer start: the URL carries a debug lever (?mode, ?seed, ?med and the rest). */
@@ -253,6 +264,30 @@ const parseVariant = (raw: string | null): VariantId | null =>
 export function parseEvent(raw: string | null): EventId | null | undefined {
   if (raw === "none") return null;
   return EVENT_IDS.find((id) => id === raw);
+}
+
+/** ?difficulty=: "harder" for a harder summer (debug); anything else is standard (undefined). */
+export function parseDifficulty(raw: string | null): DifficultyId | undefined {
+  return raw === "harder" ? "harder" : undefined;
+}
+
+/** The best-score id a finished run records under (harder runs get their own). */
+export function runBestId(
+  run: {
+    readonly arc: string;
+    readonly variant: string;
+    readonly seed: number;
+    readonly difficulty?: DifficultyId;
+  },
+  scoreVersion: number,
+): string {
+  return bestId({
+    scoreVersion,
+    arc: run.arc,
+    variant: run.variant,
+    seed: run.seed,
+    difficulty: run.difficulty,
+  });
 }
 
 /**

@@ -233,7 +233,7 @@
   - function campaignScore: (weeks) => CampaignScore
   - _...4 more_
 - `src/sim/sessionLog.ts`
-  - function createSessionLog: (seed, cycles, t) => SessionLog
+  - function createSessionLog: (seed, cycles, t, difficulty) => SessionLog
   - function appendEntry: (log, entry) => SessionLog
   - function entriesFor: (step, t) => SessionEntry[]
   - function logStep: (log, step, t) => SessionLog

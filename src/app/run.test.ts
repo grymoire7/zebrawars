@@ -61,3 +61,19 @@ describe("createRun", () => {
     expect(last.map((e) => e.type)).toEqual(["turn", "probe"]);
   });
 });
+
+describe("createRun difficulty", () => {
+  it("builds a harder campaign and says so", () => {
+    const run = createRun({ seed: 2, difficulty: "harder" });
+    expect(run.difficulty).toBe("harder");
+    expect(run.campaign().difficulty).toBe("harder");
+    const first = parseSessionLog(run.exportJson()).entries[0];
+    expect(first).toMatchObject({ type: "session", difficulty: "harder" });
+  });
+  it("is standard by default, with nothing about it in the log", () => {
+    const run = createRun({ seed: 2 });
+    expect(run.difficulty).toBe("standard");
+    expect(run.campaign().difficulty).toBeUndefined();
+    expect(run.exportJson()).not.toContain("difficulty");
+  });
+});

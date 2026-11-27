@@ -1,3 +1,4 @@
+import type { DifficultyId } from "./difficulty";
 import type { CampaignStep, CampaignSummary } from "./campaign";
 import type {
   BattleReason,
@@ -29,6 +30,8 @@ export type SessionEntry =
       readonly type: "session";
       readonly seed: number;
       readonly cycles: number;
+      /** Omitted for a standard summer, so standard logs read as they always did. */
+      readonly difficulty?: DifficultyId;
     })
   | (InCycle & { readonly type: "weekStarted"; readonly energy: number })
   | (InCycle & {
@@ -159,8 +162,13 @@ export function createSessionLog(
   seed: number,
   cycles: number,
   t = 0,
+  difficulty: DifficultyId = "standard",
 ): SessionLog {
-  return { schema: 1, entries: [{ t, type: "session", seed, cycles }] };
+  const harder = difficulty === "standard" ? {} : { difficulty };
+  return {
+    schema: 1,
+    entries: [{ t, type: "session", seed, cycles, ...harder }],
+  };
 }
 
 /** Appends one entry. Throws if time runs backwards, so a log always replays in order. */

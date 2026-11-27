@@ -14,8 +14,8 @@ import {
 } from "./epilogue";
 import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import { createInterlude, type InterludeModel } from "../ui/interlude";
-import { bestId, recordRun, type RecordResult } from "./bestScores";
-import { completeButtons } from "./arcModel";
+import { recordRun, type RecordResult } from "./bestScores";
+import { completeButtons, runBestId } from "./arcModel";
 import { scoreCard, summerEnding } from "./summaryModel";
 import { arcById } from "./arcs";
 import { weekLine } from "./campaignModel";
@@ -37,12 +37,10 @@ function recordOnce(run: Run, total: number, choices: number, outcome: number) {
   const done = recorded.get(run);
   if (done) return done;
   const c = run.campaign();
-  const id = bestId({
-    scoreVersion: c.history[0]?.score.version ?? PARAMS.score.version,
-    arc: run.arc,
-    variant: run.variant,
-    seed: run.seed,
-  });
+  const id = runBestId(
+    run,
+    c.history[0]?.score.version ?? PARAMS.score.version,
+  );
   const rec = recordRun(id, { total, choices, outcome });
   recorded.set(run, rec);
   return rec;
@@ -204,7 +202,13 @@ export function mountInterlude(
         rec.stored && rec.entry !== null,
       ),
       buttons: [
-        ...completeButtons(run.arc, run.variant, run.seed).map((b, i) => ({
+        ...completeButtons(
+          run.arc,
+          run.variant,
+          run.seed,
+          undefined,
+          run.difficulty === "harder" ? "harder" : undefined,
+        ).map((b, i) => ({
           label: b.label,
           primary: i === 0,
           onClick: () => env.go(b.to),

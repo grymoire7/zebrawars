@@ -91,3 +91,31 @@ describe("the session log and the week's life event", () => {
     expect(exportSessionLog(log)).toBe(old);
   });
 });
+
+describe("the session entry's difficulty", () => {
+  it("is omitted for standard and kept for harder", () => {
+    expect(createSessionLog(3, 2).entries[0]).toEqual({
+      t: 0,
+      type: "session",
+      seed: 3,
+      cycles: 2,
+    });
+    expect(createSessionLog(3, 2, 0, "standard").entries[0]).not.toHaveProperty(
+      "difficulty",
+    );
+    expect(createSessionLog(3, 2, 0, "harder").entries[0]).toEqual({
+      t: 0,
+      type: "session",
+      seed: 3,
+      cycles: 2,
+      difficulty: "harder",
+    });
+  });
+  it("still loads a log written before it existed, and one with it", () => {
+    const old =
+      '{"schema":1,"entries":[{"t":0,"type":"session","seed":3,"cycles":2}]}';
+    expect(parseSessionLog(old).entries).toHaveLength(1);
+    const log = createSessionLog(3, 2, 0, "harder");
+    expect(parseSessionLog(exportSessionLog(log))).toEqual(log);
+  });
+});

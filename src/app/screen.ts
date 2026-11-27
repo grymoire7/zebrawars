@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 import type { BattleState } from "../sim/types";
+import type { DifficultyId } from "../sim/difficulty";
 import type { ArcId, VariantId } from "./arcs";
 import type { Run } from "./run";
 import type { TutorialPart } from "./tutorialModel";
@@ -55,6 +56,8 @@ export type ScreenRequest =
       readonly mode: "arcPlay";
       arc: ArcId;
       variant: VariantId;
+      /** The campaign arc only: absent is standard. */
+      difficulty?: DifficultyId;
       /** A given seed (Replay); absent, the run's own. */
       seed?: number;
       /** Arc 1 only: play this part now. Absent, the arc opens with its intro card. */
@@ -62,7 +65,13 @@ export type ScreenRequest =
       /** Arc 2 only: the intro card has been seen (Begin, or a restart). Absent, the arc opens with it. */
       introSeen?: boolean;
     }
-  | { readonly mode: "arcIntro"; arc: ArcId; variant: VariantId; seed?: number }
+  | {
+      readonly mode: "arcIntro";
+      arc: ArcId;
+      variant: VariantId;
+      seed?: number;
+      difficulty?: DifficultyId;
+    }
   | { readonly mode: "continue" }
   | { readonly mode: "arcComplete"; arc: ArcId; variant: VariantId };
 

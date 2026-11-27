@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createScene } from "../render/scene";
 import { battleFromLoadout } from "../sim/battle/setup";
 import { PARAMS } from "../sim/params";
+import type { DifficultyId } from "../sim/difficulty";
 import {
   DEFAULT_SCENARIO,
   defaultSeedFor,
@@ -18,7 +19,12 @@ import { arcById, type ArcId, type VariantId } from "./arcs";
 import { initFacilitator } from "./facilitator";
 import { epilogue, initEpilogue } from "./epilogue";
 import { mountMenu } from "./menuScreens";
-import { parseEvent, parseStart, resumeTarget } from "./arcModel";
+import {
+  parseDifficulty,
+  parseEvent,
+  parseStart,
+  resumeTarget,
+} from "./arcModel";
 import { clearHeld, heldRun, holdRun } from "./heldRun";
 import {
   DEFAULT_OPTIONS,
@@ -68,6 +74,7 @@ function newRun(
   seed?: number,
   variant?: VariantId,
   arc?: ArcId,
+  difficulty?: DifficultyId,
 ): Run {
   const q = new URLSearchParams(window.location.search);
   const raw = q.get("seed");
@@ -84,6 +91,7 @@ function newRun(
     goalTarget: parseGoal(q.get("goal")),
     variant: variant ?? urlVariant(q),
     arc,
+    difficulty: difficulty ?? parseDifficulty(q.get("difficulty")),
     standalone,
   });
 }
@@ -209,9 +217,10 @@ function mount(req: ScreenRequest) {
           arc: arc.id,
           variant: req.variant,
           seed: req.seed,
+          difficulty: req.difficulty,
         });
       // Arc play held for Continue; a new summer replaces the one held.
-      const run = newRun(false, req.seed, req.variant, arc.id);
+      const run = newRun(false, req.seed, req.variant, arc.id, req.difficulty);
       holdRun(run);
       screen = mountLife(env, run);
       return;
