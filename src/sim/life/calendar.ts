@@ -188,7 +188,8 @@ export function slotCost(life: LifeState, day: number, p: Placement): number {
 /**
  * Energy after each remaining slot, in play order, starting from the current energy: a card costs
  * slotCost, a rest refunds PARAMS.life.restEnergy up to maxEnergy. The doctor's viral refund is
- * not counted (nobody knows yet). A slot an event blocks changes nothing. Index [d][s] is relative to `life.day`.
+ * not counted (nobody knows yet). A slot an event blocks changes nothing; an event's energy drop
+ * lands as its day starts. Index [d][s] is relative to `life.day`.
  */
 export function energyPlan(
   life: LifeState,
@@ -196,7 +197,12 @@ export function energyPlan(
 ): number[][] {
   let e = life.energy;
   const out: number[][] = [];
+  const drop = life.event ? eventDef(life.event).energy : null;
   for (let day = life.day; day < L.days; day++) {
+    // The current day's drop is already in life.energy.
+    if (drop && drop.day === day && day > life.day) {
+      e = Math.max(0, e + drop.delta);
+    }
     out.push(
       plan[day].map((p, slot) => {
         if (blockedBy(life, day, slot)) return e;
@@ -600,6 +606,12 @@ export function advanceDay(life: LifeState): LifeStep {
     return { state: s, events };
   }
   events.push({ type: "DayStarted", day: s.day });
+  const drop = s.event ? eventDef(s.event).energy : null;
+  if (drop && drop.day === s.day) {
+    const to = Math.max(0, s.energy + drop.delta);
+    events.push({ type: "EnergyChanged", from: s.energy, to });
+    s = { ...s, energy: to };
+  }
   const today = scheduledSymptoms(s.seed, s.week, s.reservoirs).filter(
     (x) => x.day === s.day && !s.symptoms.some((y) => y.kind === x.kind),
   );

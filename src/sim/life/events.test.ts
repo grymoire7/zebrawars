@@ -11,7 +11,23 @@ import {
 } from "./calendar";
 import { PARAMS } from "../params";
 import { EVENT_IDS, eventDef, eventFor } from "./events";
-import type { EventId, LifeEvent } from "./types";
+import type { EventId, LifeEvent, LifeState } from "./types";
+
+/** Places each hand card, in order, in the first slot placementProblems allows. */
+function fillWeek(start: LifeState): LifeState {
+  let life = start;
+  for (const card of start.hand) {
+    let placed = false;
+    for (let day = 0; day < PARAMS.life.days && !placed; day++)
+      for (let slot = 0; slot < PARAMS.life.slotsPerDay && !placed; slot++) {
+        if (placementProblems(life, day, slot, card).length === 0) {
+          life = placeCard(life, day, slot, card).state;
+          placed = true;
+        }
+      }
+  }
+  return life;
+}
 
 describe("event deck", () => {
   it("draws the same event for the same seed and week", () => {
@@ -106,5 +122,29 @@ describe("event deck", () => {
           expect(ok, `${event} week ${week} ${base}`).toBe(true);
         }
       }
+  });
+  it("drops energy by 1 as day 2 starts", () => {
+    // Day 1 is two rests: 5, 6, 6. Day 2 then starts with the drop: 6 to 5.
+    const withEvent = advanceDay(createLife({ seed: 1, event: "stomachBug" }));
+    const open = advanceDay(createLife({ seed: 1, event: null }));
+    expect(withEvent.events).toContainEqual({
+      type: "EnergyChanged",
+      from: 6,
+      to: 5,
+    });
+    expect(withEvent.state.energy).toBe(open.state.energy - 1);
+  });
+  it("counts the drop in the energy plan, so placement and play agree", () => {
+    const place = (event: EventId | null) =>
+      placeCard(createLife({ seed: 1, event }), 0, 0, "yard").state;
+    expect(energyPlan(place("stomachBug"))[1][0]).toBe(
+      energyPlan(place(null))[1][0] - 1,
+    );
+  });
+  it("never plays a plan its energy check allowed into negative energy", () => {
+    // Fill the week with every card that fits; each placementProblems said "no problems".
+    let s = fillWeek(createLife({ seed: 1, event: "stomachBug" }));
+    while (!weekOver(s)) s = advanceDay(s).state;
+    expect(s.energy).toBeGreaterThanOrEqual(0);
   });
 });
