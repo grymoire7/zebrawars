@@ -1,13 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { enumeratePlans } from "./enumerate";
-import { bestPlacements, LIFE_BOTS, playWeek } from "./life/bots";
-import { blockedBy, createLife, weekOver } from "./life/calendar";
+import { bestPlacements, LIFE_BOTS, placeFitting, playWeek } from "./life/bots";
+import { advanceDay, blockedBy, createLife, weekOver } from "./life/calendar";
 import { handFor } from "./life/cards";
 import { EVENT_IDS } from "./life/events";
+import type { EventId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 
 // No event may leave a week's hand without a plan that meets the goal, and every bot must play a
-// whole week under every event without placing a card where the event sits.
+// whole week under every event without placing a card where the event sits. A memorised plan
+// should stop working (spec 6.4), while a player who plans around the event still meets the goal.
+
+const SEEDS = 300;
+
+/** Share of fresh weeks (seeds 1..SEEDS) that meet the goal; `event` as playWeek's. */
+function goalRate(
+  play: (seed: number, event?: EventId | null) => LifeState,
+  event?: EventId | null,
+): number {
+  let met = 0;
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const life = play(seed, event);
+    if (life.goal.points >= life.goal.target) met++;
+  }
+  return met / SEEDS;
+}
+
+/** The best plan for a week with no event, played unchanged under the week's event. */
+function memorised(seed: number, week: number, event?: EventId | null) {
+  const plan = bestPlacements(createLife({ seed, week, event: null }));
+  let life = placeFitting(createLife({ seed, week, event }), plan);
+  while (!weekOver(life)) life = advanceDay(life).state;
+  return life;
+}
 
 describe("the event deck", () => {
   for (const event of EVENT_IDS)
@@ -51,6 +76,31 @@ describe("the event deck", () => {
             `${event} week ${week}`,
           ).toBeNull();
       }
+    }
+  });
+
+  // Measured (300 seeds): the fixed week-1 shape (forgetful, the SLOTS shape) meets the goal in
+  // 100% of weeks with no event and 75% with the drawn events (every family dinner week misses);
+  // the memorised best plan 75% in week 1 and 25% in week 2 (100% with no event); the adaptive
+  // smarter bot 100% in both weeks.
+  it("breaks a memorised plan but not a player who plans around the event", () => {
+    const fixed = (seed: number, event?: EventId | null) =>
+      playWeek(LIFE_BOTS.forgetful, seed, 1, event);
+    expect(1 - goalRate(fixed)).toBeGreaterThanOrEqual(0.25);
+    expect(goalRate(fixed, null) - goalRate(fixed)).toBeGreaterThanOrEqual(
+      0.25,
+    );
+    for (const week of [1, 2] as const) {
+      const remembered = (seed: number, event?: EventId | null) =>
+        memorised(seed, week, event);
+      expect(goalRate(remembered, null), `week ${week}`).toBe(1);
+      expect(1 - goalRate(remembered), `week ${week}`).toBeGreaterThanOrEqual(
+        0.25,
+      );
+      expect(
+        goalRate((seed) => playWeek(LIFE_BOTS.smarter, seed, week)),
+        `week ${week}`,
+      ).toBeGreaterThanOrEqual(0.85);
     }
   });
 });
