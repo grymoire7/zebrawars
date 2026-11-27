@@ -2,7 +2,8 @@ import type { Campaign } from "../sim/campaign";
 import { EVENT_IDS } from "../sim/life/events";
 import type { EventId } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
-import { listBest, type BestEntry } from "./bestScores";
+import type { DifficultyId } from "../sim/difficulty";
+import { idDifficulty, listBest, type BestEntry } from "./bestScores";
 import {
   ARCS,
   VARIANTS,
@@ -49,10 +50,13 @@ export const variantChoices = (): MenuChoice[] =>
 export function bestsText(
   arc: ArcId,
   variant: VariantId,
-  entries: readonly { id: string; entry: BestEntry }[] = listBest(variant),
+  entries?: readonly { id: string; entry: BestEntry }[],
   max = 3,
+  difficulty: DifficultyId = "standard",
 ): string[] {
-  const mine = entries.filter(({ id }) => id.split("|")[1] === arc);
+  const mine = (entries ?? listBest(variant, difficulty)).filter(
+    ({ id }) => id.split("|")[1] === arc && idDifficulty(id) === difficulty,
+  );
   if (mine.length === 0) return [];
   return mine.slice(0, max).map(({ entry }) => {
     return `${entry.total} points (Choices ${entry.choices}, Outcome ${entry.outcome})`;
@@ -64,10 +68,13 @@ const NO_BESTS = "No score yet. Finish the two weeks to set one.";
 export function arcChoices(
   variant: VariantId,
   entries?: readonly { id: string; entry: BestEntry }[],
+  difficulty: DifficultyId = "standard",
 ): MenuChoice[] {
   return ARCS.map((a) => {
     const bests =
-      a.play.kind === "campaign" ? bestsText(a.id, variant, entries) : null;
+      a.play.kind === "campaign"
+        ? bestsText(a.id, variant, entries, 3, difficulty)
+        : null;
     return {
       label: `Arc ${a.number}: ${a.title}`,
       sub: a.blurb,
@@ -123,9 +130,10 @@ export function pickerChoices(
   variant: VariantId,
   held: { campaign: Campaign; variant: VariantId } | null,
   entries?: readonly { id: string; entry: BestEntry }[],
+  difficulty: DifficultyId = "standard",
 ): MenuChoice[] {
   const cont = continueChoice(held);
-  return [...(cont ? [cont] : []), ...arcChoices(variant, entries)];
+  return [...(cont ? [cont] : []), ...arcChoices(variant, entries, difficulty)];
 }
 
 /** Which screen picks a held summer up: the campaign's own mode decides. */

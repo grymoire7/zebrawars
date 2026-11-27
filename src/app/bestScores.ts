@@ -43,15 +43,23 @@ export interface RecordResult {
   readonly stored: boolean;
 }
 
+import type { DifficultyId } from "../sim/difficulty";
+
 export interface BestKey {
   readonly scoreVersion: number;
   readonly arc: string;
   readonly variant: string;
   readonly seed: number;
+  /** Absent means standard; only harder adds a suffix, so saved standard ids stay valid. */
+  readonly difficulty?: DifficultyId;
 }
 
 export const bestId = (k: BestKey) =>
-  `${k.scoreVersion}|${k.arc}|${k.variant}|${k.seed}`;
+  `${k.scoreVersion}|${k.arc}|${k.variant}|${k.seed}${k.difficulty === "harder" ? "|harder" : ""}`;
+
+/** The difficulty an id was saved under; ids without the suffix are standard. */
+export const idDifficulty = (id: string): DifficultyId =>
+  id.split("|")[4] === "harder" ? "harder" : "standard";
 
 /** The browser's storage, looked up on use because even reading the property can throw. */
 function browserStorage(): BestStorage | null {
@@ -151,13 +159,16 @@ export function recordRun(
   return { entry, previous, newBestTotal, newBestChoices, stored: true };
 }
 
-/** Saved entries for one variant, best first (the title/hub in B3 shows these). */
+/** Saved entries for one variant and difficulty, best first (the title/hub in B3 shows these). */
 export function listBest(
   variant: string,
+  difficulty: DifficultyId = "standard",
   storage: BestStorage | null = browserStorage(),
 ): { id: string; entry: BestEntry }[] {
   return Object.entries(loadBest(storage))
-    .filter(([id]) => id.split("|")[2] === variant)
+    .filter(
+      ([id]) => id.split("|")[2] === variant && idDifficulty(id) === difficulty,
+    )
     .map(([id, entry]) => ({ id, entry }))
     .sort((a, b) => b.entry.total - a.entry.total);
 }

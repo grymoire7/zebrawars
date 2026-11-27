@@ -110,8 +110,8 @@ describe("recordRun", () => {
     expect(recordRun(ar, run(300, 100), s).previous).toBeNull();
     expect(readBest(id, s)?.total).toBe(600);
     expect(readBest(other, s)?.total).toBe(400);
-    expect(listBest("xl", s).map((e) => e.id)).toEqual([id, other]);
-    expect(listBest("ar", s)).toHaveLength(1);
+    expect(listBest("xl", "standard", s).map((e) => e.id)).toEqual([id, other]);
+    expect(listBest("ar", "standard", s)).toHaveLength(1);
   });
 
   it("keeps at most 50 entries, dropping the oldest", () => {
@@ -150,11 +150,36 @@ describe("recordRun", () => {
       entry: null,
       newBestTotal: false,
     });
-    expect(listBest("xl", throwing)).toEqual([]);
+    expect(listBest("xl", "standard", throwing)).toEqual([]);
   });
 
   it("copes with no storage at all", () => {
     expect(recordRun(id, run(500, 300), null).stored).toBe(false);
     expect(readBest(id, null)).toBeNull();
+  });
+});
+
+describe("difficulty in the best id", () => {
+  const key = { scoreVersion: 5, arc: "summer", variant: "xl", seed: 3 };
+  it("leaves the standard id byte-identical and suffixes harder", () => {
+    expect(bestId(key)).toBe("5|summer|xl|3");
+    expect(bestId({ ...key, difficulty: "standard" })).toBe("5|summer|xl|3");
+    expect(bestId({ ...key, difficulty: "harder" })).toBe(
+      "5|summer|xl|3|harder",
+    );
+  });
+  it("lists each difficulty apart, old entries counting as standard", () => {
+    const s = fake();
+    const std = bestId(key);
+    const hard = bestId({ ...key, difficulty: "harder" });
+    recordRun(std, run(600, 300), s);
+    recordRun(hard, run(400, 200), s);
+    expect(readBest(std, s)?.total).toBe(600);
+    expect(readBest(hard, s)?.total).toBe(400);
+    const ids = (d?: "standard" | "harder") =>
+      listBest("xl", d, s).map((e) => e.id);
+    expect(ids("harder")).toEqual([hard]);
+    expect(ids("standard")).toEqual([std]);
+    expect(ids(undefined)).toEqual([std]);
   });
 });
