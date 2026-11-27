@@ -9,6 +9,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The arc picker now offers "Arc 2: Summer, harder": the first week starts with one less energy and
+  the full fight is one turn shorter. It keeps its own best scores, and Continue says "Harder summer"
+  for a harder run in progress.
 - The arc picker now says the game's settings have been adjusted for the variant you chose.
 - Each week now has a life event (exam review, family dinner, stomach bug or busy night) that blocks a
   slot, costs energy or puts the day's pills at risk.

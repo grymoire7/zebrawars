@@ -42,3 +42,36 @@ came from.
   the week's event now applies. One was fixed in `9536448`; others may remain.
 - Session logs gained an `event` entry type. A reader older than that change rejects it; nothing in
   the repo reads logs elsewhere. Keep `schema: 1` unless a reader appears.
+
+## Harder summer (from plan 3)
+
+### Needs a decision or new evidence
+
+- **The harder-mode copy is a draft awaiting Tracy's wording.** See `src/app/arcs.ts` and
+  `HARDER_LINE` in `src/app/arcModel.ts`.
+- **Should the Arc 2 intro card mention the harder mode?** Today it shows the standard text.
+- **Is the harder summer too hard?** The thoughtful bot clears only about 72% of full fights (week 1
+  about 67%). Either soften the fight, or bring back the week-2 recovery lever with an energy floor
+  (289 of 300 harder week 2s start at the cap of 6 today, so it changes little).
+- **Further tiers.** An easier one, or a third harder one.
+
+### Needs a real device
+
+- Look at the narrow phone layout of the arc picker with the extra item.
+- See the title's Continue line for a held harder run.
+- Play a full harder week through to the fight.
+
+### Test and code hygiene
+
+- Task 1: the cap on recovery is not tested with a harder campaign at high energy.
+- Task 1: the recovery test checks only the preview (`nextCycle` reads `carryPreview`).
+- Task 1: no clamp or comment for large `startEnergyLess` deltas.
+- Task 3: the `DifficultyId` import sits mid-file in `bestScores.ts`; move it to the top.
+- Task 3: the default `listBest` path in `bestsText` is untested (needs a localStorage stub).
+- Task 3: no test of the 50-entry cap with mixed difficulties.
+- Task 4: the `HARDER_LINE` test asserts the literal draft string.
+- Task 4: no test that the two screens call `restartRequest`.
+- Task 5: the picker test's `to` assertions use `toEqual`, so a `seed: undefined` would pass; use
+  `toStrictEqual`.
+- Task 5: the standard item's full byte-identity is not asserted on a populated list.
+- Task 5: no comment that the harder item's `to` carries no part or `introSeen` on purpose.

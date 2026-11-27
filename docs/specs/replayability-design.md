@@ -258,8 +258,14 @@ Cheap first, bigger second.
   is stored locally and is never required to play. Today nothing carries between summers, so this is
   also the only thing that gives a second summer any memory of the first.
 - **Harder modes.** A smaller energy budget, a tougher goal, a stricter clock. Cheap because they are
-  parameters. Measured in plan 3: a goal of 14 leaves week 2 unsolvable under three events, so the
-  levers are energy and the fight clock.
+  parameters. Built in plan 3 as one parameter set on the summer arc: week 1 starts with 1 less
+  energy (4, not 5) and the full fight lasts 1 turn fewer (5, not 6; skirmishes keep 4). A tougher
+  goal was ruled out: a goal of 14 leaves week 2 with no winning plan under three of the four events.
+  A third lever, less energy recovered between weeks, was tried and dropped: it left 46% of week 2s
+  identical to standard and made 3.7% unwinnable under three events. In 289 of 300 harder week 2s
+  energy still starts at the cap of 6, so the mode changes week 1's energy, the fight clock, and
+  week 2 only through what the fights carry over. The thoughtful bot clears about 72% of full fights
+  (standard 96%). It is a third picker item with its own best scores.
 - **Hidden content.** Rare events and rare-site surprise battles, framed as uncommon (already adopted
   in the pitch).
 
@@ -347,6 +353,9 @@ Order and dependencies only. Hours and slices belong in the plan.
    retention by itself.
 2. Cheap levers for the battle and for return visits: a light objective for skirmishes (6.5, 9.5)
    and one harder mode as a parameter set (6.7).
+   - 2a, the harder mode: built (less energy in week 1, a one-turn shorter full fight; the
+     week-2 recovery lever was dropped).
+   - 2b, the skirmish objective: still open.
 3. Add the life-event deck (6.4). It works with the authored hands, it is the fix for the easy week
    that the beta plan already names, and the later hand enumeration needs it in place.
 4. Grow the card pool toward the 6.3 target, tag it by role, and build the slot-role draw with the
