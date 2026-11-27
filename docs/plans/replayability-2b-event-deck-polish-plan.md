@@ -56,6 +56,7 @@
   - `events.test.ts`: "every event with a slip has a slipLine, every other has null" (loop `EVENT_IDS`; `slipLine !== null` iff `slip !== null`).
   - `lifeModel.test.ts`: `lifeBeats([MedsSkipped slipped because "event"], "stomachBug")` returns one line that contains "stomach bug" and not "hectic"; the same with `"busyNight"` returns "It was a hectic day, and the pills slipped."; with no event argument it still returns the busy-night wording (the old default).
   - `lifeModel.test.ts`: `lifeBeats([DayStarted, EnergyChanged 3 to 2], "stomachBug")` includes one beat naming the stomach bug and "1 less energy". The same `EnergyChanged` without a preceding `DayStarted` (a card's cost) adds no extra beat.
+  - Wiring: the screen must pass the week's event to `lifeBeats`. `lifeScreen.ts` is draw code with no DOM test, so move the call into a pure `dayBeatLines(life: LifeState, events: readonly LifeEvent[]): string[]` in `lifeModel.ts` (it calls `lifeBeats(events, life.event)`), have the screen call that, and test it: a stomach-bug `LifeState` plus a slipped `MedsSkipped` gives the stomach-bug line. Without this the unit tests pass while the screen still says "hectic day".
 - [ ] **Step 2: Run them, confirm each fails for the right reason**
   Run: `mise exec -- npx vitest run src/app/lifeModel.test.ts src/sim/life/events.test.ts`
 - [ ] **Step 3: Implement**
@@ -107,7 +108,8 @@
 
 - [ ] **Step 1: Write failing tests**
   - `parseEvent`: a known id returns it; `"nope"`, `""` and `null` return `undefined`.
-  - The card-face line for game night on an event day: it shows the larger chance (event versus late night), the same number `slipChanceFor` returns. Find the function that builds it with `grep -n "lateNight" src/app/lifeModel.ts`.
+  - `blockedTitle(life: LifeState, day: number, slot: number): string | null` and `eventBanner(life: LifeState): { title: string; text: string } | null`: pure functions in `lifeModel.ts` replacing the inline mapping in `lifeScreen.ts` (the IIFE and the double `eventDef` call). Tests: `blockedTitle` gives "Family dinner" for day 0 evening of a family-dinner week and `null` for any other slot or a week with no event; `eventBanner` gives the stomach bug's title and text, and `null` when `life.event` is `null`.
+  - (Done already, `earlyHomeCardLine` is tested in `lifeModel.test.ts`.) The game-night card face on an event day: a test that its percentage matches `slipChanceFor`'s larger chance. Find where the card face shows a percentage with `grep -n "lateNight" src/app/lifeModel.ts`; if it prints a fixed late-night number, that is the bug to fix here.
 - [ ] **Step 2: Run, confirm fail** (the first fails only because `parseEvent` is not exported; that is fine)
 - [ ] **Step 3: Implement.** Replace the IIFE with a named local; call `eventDef` once.
 - [ ] **Step 4: `mise run check`**

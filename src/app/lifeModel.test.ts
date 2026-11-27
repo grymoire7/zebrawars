@@ -31,6 +31,7 @@ import {
   chargesText,
   medStateWord,
   medTone,
+  earlyHomeCardLine,
 } from "./lifeModel";
 
 const put = (
@@ -910,5 +911,51 @@ describe("stillHardLine", () => {
       stillHardLine("contained", "full", { band: "likely" }, 3),
     ).toBeNull();
     expect(stillHardLine("neededBackup", "full", some, 2)).toBeNull();
+  });
+});
+
+describe("earlyHomeCardLine", () => {
+  it("says the pills stay on routine when no event risks that day", () => {
+    const none = createLife({ event: null, seed: 1 });
+    expect(earlyHomeCardLine(none, 1)).toBe(
+      "No late night, the pills stay on routine",
+    );
+    // An event on another day, or with no pill risk, changes nothing.
+    const dinner = createLife({ event: "familyDinner", seed: 1 });
+    expect(earlyHomeCardLine(dinner, 1)).toBe(
+      "No late night, the pills stay on routine",
+    );
+  });
+
+  it("names the event whose risk remains on its day", () => {
+    // The bug's risk stands while day 2's morning holds a card.
+    const bug = put(createLife({ event: "stomachBug", seed: 1 }), 1, 0, "band");
+    expect(earlyHomeCardLine(bug, 1)).toBe(
+      "No late night, but Stomach bug still leaves 50% the pills slip",
+    );
+    // The busy night's risk stands while day 2's evening holds a card.
+    const busy = put(
+      createLife({ event: "busyNight", seed: 1 }),
+      1,
+      1,
+      "gameEarly",
+    );
+    expect(earlyHomeCardLine(busy, 1)).toBe(
+      "No late night, but Busy night at home still leaves 30% the pills slip",
+    );
+  });
+
+  it("drops the event's risk once its rest slot is a rest", () => {
+    const rested = createLife({ event: "stomachBug", seed: 1 });
+    expect(earlyHomeCardLine(rested, 1)).toBe(
+      "No late night, the pills stay on routine",
+    );
+  });
+
+  it("ignores the event's risk on a different day", () => {
+    const busy = createLife({ event: "busyNight", seed: 1 });
+    expect(earlyHomeCardLine(busy, 2)).toBe(
+      "No late night, the pills stay on routine",
+    );
   });
 });
