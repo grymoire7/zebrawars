@@ -141,10 +141,23 @@ describe("event deck", () => {
       energyPlan(place(null))[1][0] - 1,
     );
   });
-  it("never plays a plan its energy check allowed into negative energy", () => {
+  it("never plays a plan its energy check allowed into negative or off-plan energy", () => {
     // Fill the week with every card that fits; each placementProblems said "no problems".
-    let s = fillWeek(createLife({ seed: 1, event: "stomachBug" }));
-    while (!weekOver(s)) s = advanceDay(s).state;
-    expect(s.energy).toBeGreaterThanOrEqual(0);
+    const filled = fillWeek(createLife({ seed: 1, event: "stomachBug" }));
+    const plan = energyPlan(filled);
+    let s = filled;
+    while (!weekOver(s)) {
+      const day = s.day;
+      const step = advanceDay(s);
+      s = step.state;
+      // The drop is never clamped: the plan kept energy high enough to take it whole.
+      for (const e of step.events)
+        if (e.type === "EnergyChanged" && e.from > e.to && day === 0)
+          expect(e.to).toBe(e.from - 1);
+      // A day ends where the plan said (the next day's drop lands as that day starts).
+      const drop = day === 0 ? 1 : 0;
+      expect(s.energy, `end of day ${day + 1}`).toBe(plan[day].at(-1)! - drop);
+      expect(plan[day].every((e) => e >= 0)).toBe(true);
+    }
   });
 });
