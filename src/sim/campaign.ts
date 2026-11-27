@@ -22,6 +22,7 @@ import type {
   LifeStep,
   Symptom,
 } from "./life/types";
+import { difficultyOf, type DifficultyId } from "./difficulty";
 import { PARAMS } from "./params";
 import {
   campaignScore,
@@ -94,6 +95,8 @@ export interface Campaign {
   readonly mode: CampaignMode;
   /** Per-character residual oxidase activity, for every battle. */
   readonly residualKillChance: number;
+  /** Omitted = standard (see difficulty.ts); every lever reads it from here. */
+  readonly difficulty?: DifficultyId;
   readonly life: LifeState;
   /** The battle's loadout, from the week that just ended; null in life mode. */
   readonly loadout: Loadout | null;
@@ -159,6 +162,8 @@ export interface CampaignOptions {
   readonly goalTarget?: number;
   /** First week only: its life event (null for none); omitted draws by seed. */
   readonly event?: EventId | null;
+  /** Omitted = standard. Stored on the campaign only when it is not. */
+  readonly difficulty?: DifficultyId;
 }
 
 const lifeEvents = (events: readonly LifeEvent[]): CampaignEvent[] =>
@@ -178,6 +183,7 @@ function weekStarted(c: Campaign): CampaignEvent[] {
 }
 
 export function createCampaign(opts: CampaignOptions): CampaignStep {
+  const difficulty = difficultyOf(opts);
   const state: Campaign = {
     schema: 1,
     seed: opts.seed,
@@ -185,11 +191,14 @@ export function createCampaign(opts: CampaignOptions): CampaignStep {
     cycle: 1,
     mode: "life",
     residualKillChance: opts.residualKillChance ?? PARAMS.residualKillChance,
+    ...(difficulty === "standard" ? {} : { difficulty }),
     life: createLife({
       seed: opts.seed,
       week: 1,
       reservoirs: opts.reservoirs?.slice(0, C.carry.maxReservoirs),
-      energy: opts.energy,
+      energy:
+        opts.energy ??
+        PARAMS.life.startEnergy - PARAMS.difficulty[difficulty].startEnergyLess,
       goalTarget: opts.goalTarget,
       event: opts.event,
     }),
@@ -230,9 +239,14 @@ export function endWeek(c: Campaign): CampaignStep {
       events: [{ type: "QuietWeek", cycle: c.cycle, reason: "viral" }],
     };
   }
+  const base = loadoutFromLife(c.life);
+  const fullTurnsLess = PARAMS.difficulty[difficultyOf(c)].fullTurnsLess;
   const loadout: Loadout = {
-    ...loadoutFromLife(c.life),
+    ...base,
     residualKillChance: c.residualKillChance,
+    ...(base.kind === "skirmish" || fullTurnsLess === 0
+      ? {}
+      : { maxTurns: PARAMS.maxTurns - fullTurnsLess }),
   };
   const battle = battleFromLoadout(loadout);
   return {
@@ -344,13 +358,15 @@ export function carryPreview(c: Campaign): CarryPreview {
   const outcome =
     c.result.kind === "battle" ? c.result.outcome.energy : C.quietWeekEnergy;
   const left = c.life.energy;
+  const recovery =
+    C.weekRecovery - PARAMS.difficulty[difficultyOf(c)].weekRecoveryLess;
   return {
     ...carryReservoirs(found),
     energy: {
       left,
-      recovery: C.weekRecovery,
+      recovery,
       outcome,
-      next: Math.min(PARAMS.life.maxEnergy, left + C.weekRecovery + outcome),
+      next: Math.min(PARAMS.life.maxEnergy, left + recovery + outcome),
     },
   };
 }

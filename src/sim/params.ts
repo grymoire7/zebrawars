@@ -553,5 +553,15 @@ export const PARAMS = {
     carryClear: 20,
     perCarried: 10,
   },
+  /**
+   * Difficulty (difficulty.ts): what each level takes off the standard numbers. Standard takes
+   * nothing. `startEnergyLess` comes off the first week's energy (PARAMS.life.startEnergy),
+   * `weekRecoveryLess` off PARAMS.campaign.weekRecovery, `fullTurnsLess` off the full fight's
+   * turns (a skirmish keeps its own).
+   */
+  difficulty: {
+    standard: { startEnergyLess: 0, weekRecoveryLess: 0, fullTurnsLess: 0 },
+    harder: { startEnergyLess: 1, weekRecoveryLess: 1, fullTurnsLess: 1 },
+  },
   defaultSeed: 1,
 } as const;

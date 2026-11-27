@@ -723,3 +723,69 @@ describe("session log", () => {
     ).toThrow(/before/);
   });
 });
+
+describe("difficulty", () => {
+  const H = PARAMS.difficulty.harder;
+
+  /** A seed and bot whose week ends in a full battle. */
+  function fullWeek(difficulty: "standard" | "harder"): Campaign {
+    for (let seed = 1; seed < 300; seed++) {
+      const c = playLifeWeek(
+        createCampaign({ seed, difficulty }).state,
+        CAMPAIGN_BOTS.risky(() => 0.5),
+      );
+      if (battleDue(c.life).battleKind === "full") return c;
+    }
+    throw new Error("no full week found");
+  }
+
+  it("leaves standard campaigns untouched", () => {
+    const a = createCampaign({ seed: 1 }).state;
+    const b = createCampaign({ seed: 1, difficulty: "standard" }).state;
+    expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+    expect("difficulty" in a).toBe(false);
+  });
+
+  it("starts a harder campaign with less energy, unless energy is given", () => {
+    const c = createCampaign({ seed: 1, difficulty: "harder" }).state;
+    expect(c.difficulty).toBe("harder");
+    expect(c.life.energy).toBe(PARAMS.life.startEnergy - H.startEnergyLess);
+    expect(
+      createCampaign({ seed: 1, difficulty: "harder", energy: 6 }).state.life
+        .energy,
+    ).toBe(6);
+  });
+
+  it("recovers less between weeks", () => {
+    let c = createCampaign({ seed: 1, difficulty: "harder" }).state;
+    c = playLifeWeek(c, { ...CAMPAIGN_BOTS.home(() => 0), doctor: "never" });
+    c = finishSkirmish(endWeek(c).state, 1, true);
+    const e = carryPreview(c).energy;
+    expect(e.recovery).toBe(C.weekRecovery - H.weekRecoveryLess);
+    expect(e.next).toBe(
+      Math.min(PARAMS.life.maxEnergy, e.left + e.recovery + e.outcome),
+    );
+  });
+
+  it("shortens the full battle only", () => {
+    const full = endWeek(fullWeek("harder")).state;
+    expect(full.loadout?.kind).toBe("full");
+    expect(full.loadout?.maxTurns).toBe(PARAMS.maxTurns - H.fullTurnsLess);
+    expect(full.battle?.maxTurns).toBe(PARAMS.maxTurns - H.fullTurnsLess);
+    const skirmish = homeSkirmish(1, { difficulty: "harder" }).step.state;
+    expect(skirmish.battle?.maxTurns).toBe(C.skirmish.maxTurns);
+    const std = endWeek(fullWeek("standard")).state;
+    expect(std.loadout?.maxTurns).toBeUndefined();
+  });
+
+  it("survives a week boundary and a JSON round trip", () => {
+    let c = createCampaign({ seed: 1, difficulty: "harder" }).state;
+    c = playLifeWeek(c, { ...CAMPAIGN_BOTS.home(() => 0), doctor: "never" });
+    c = finishSkirmish(endWeek(c).state, 1, true);
+    const next = nextCycle(c).state;
+    expect(next.difficulty).toBe("harder");
+    const back = JSON.parse(JSON.stringify(next)) as Campaign;
+    expect(back.difficulty).toBe("harder");
+    expect(back).toEqual(next);
+  });
+});
