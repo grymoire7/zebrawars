@@ -100,10 +100,37 @@ describe("arcChoices", () => {
     ];
     expect(arcChoices("xl", list)[1]!.lines).toHaveLength(2);
     expect(arcChoices("xl", list)[1]!.lines[1]).toContain("80 points");
-    expect(arcChoices("xl", list, "harder")[1]!.lines[1]).toContain(
-      "900 points",
-    );
+    expect(arcChoices("xl", list)[2]!.lines[1]).toContain("900 points");
+    expect(arcChoices("xl", list)[2]!.lines).toHaveLength(2);
     expect(pickerChoices("xl", null, list)[1]!.lines).toHaveLength(2);
+  });
+  it("offers a harder summer right after the standard one, and not for the tutorial", () => {
+    const c = arcChoices("xl", []);
+    expect(c).toHaveLength(3);
+    expect(c[1]!.to).toEqual({ mode: "arcPlay", arc: "summer", variant: "xl" });
+    expect(c[2]!.label).toBe("Arc 2: Summer, harder");
+    expect(c[2]!.sub).toMatch(/less energy/);
+    expect(c[2]!.sub).toMatch(/turn shorter/);
+    expect(c[2]!.sub).not.toMatch(/character|expert|easier|other players/i);
+    expect(c[2]!.to).toEqual({
+      mode: "arcPlay",
+      arc: "summer",
+      variant: "xl",
+      difficulty: "harder",
+    });
+    expect(c[2]!.lines).toHaveLength(1);
+    expect(c[0]!.label).not.toMatch(/harder/);
+  });
+  it("shows only harder bests under the harder item", () => {
+    const list = [{ id: "5|summer|xl|1", entry: entry(80) }];
+    expect(arcChoices("xl", list)[2]!.lines).toEqual([
+      "No score yet. Finish the two weeks to set one.",
+    ]);
+  });
+  it("asks before the harder summer replaces a held summer", () => {
+    const to = arcChoices("xl", [])[2]!.to;
+    expect(needsReplaceConfirm(to, true)).toBe(true);
+    expect(needsReplaceConfirm(to, false)).toBe(false);
   });
   it("says so when there is no score yet", () => {
     expect(arcChoices("ar", [])[1]!.lines).toHaveLength(1);

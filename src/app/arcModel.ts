@@ -68,24 +68,29 @@ const NO_BESTS = "No score yet. Finish the two weeks to set one.";
 export function arcChoices(
   variant: VariantId,
   entries?: readonly { id: string; entry: BestEntry }[],
-  difficulty: DifficultyId = "standard",
 ): MenuChoice[] {
-  return ARCS.map((a) => {
-    const bests =
-      a.play.kind === "campaign"
-        ? bestsText(a.id, variant, entries, 3, difficulty)
-        : null;
-    return {
+  const bestLines = (a: ArcDef, difficulty: DifficultyId): string[] => {
+    const bests = bestsText(a.id, variant, entries, 3, difficulty);
+    return bests.length > 0 ? ["Best scores", ...bests] : [NO_BESTS];
+  };
+  return ARCS.flatMap((a): MenuChoice[] => {
+    const standard: MenuChoice = {
       label: `Arc ${a.number}: ${a.title}`,
       sub: a.blurb,
       to: { mode: "arcPlay", arc: a.id, variant },
-      lines:
-        bests === null
-          ? []
-          : bests.length > 0
-            ? ["Best scores", ...bests]
-            : [NO_BESTS],
+      lines: a.play.kind === "campaign" ? bestLines(a, "standard") : [],
     };
+    return a.harder
+      ? [
+          standard,
+          {
+            label: a.harder.label,
+            sub: a.harder.blurb,
+            to: { mode: "arcPlay", arc: a.id, variant, difficulty: "harder" },
+            lines: bestLines(a, "harder"),
+          },
+        ]
+      : [standard];
   });
 }
 
@@ -134,10 +139,9 @@ export function pickerChoices(
   variant: VariantId,
   held: { campaign: Campaign; variant: VariantId } | null,
   entries?: readonly { id: string; entry: BestEntry }[],
-  difficulty: DifficultyId = "standard",
 ): MenuChoice[] {
   const cont = continueChoice(held);
-  return [...(cont ? [cont] : []), ...arcChoices(variant, entries, difficulty)];
+  return [...(cont ? [cont] : []), ...arcChoices(variant, entries)];
 }
 
 /** Which screen picks a held summer up: the campaign's own mode decides. */

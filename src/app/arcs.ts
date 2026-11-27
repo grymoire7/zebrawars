@@ -69,6 +69,8 @@ export interface ArcDef {
   /** Shown on the arc-complete screen. */
   readonly completion: string;
   readonly play: ArcPlay;
+  /** A harder form of the arc, offered as its own picker item (draft copy). */
+  readonly harder?: { readonly label: string; readonly blurb: string };
 }
 
 /** In play order. */
@@ -106,6 +108,11 @@ export const ARCS: readonly ArcDef[] = [
     intro:
       "Two weeks of summer, living with CGD. Each week you plan three days, with a daytime slot and an evening slot in each.",
     completion: "That was your first summer.",
+    harder: {
+      label: "Arc 2: Summer, harder",
+      blurb:
+        "The same two weeks. You start the summer with a little less energy, and the fights run a turn shorter.",
+    },
     play: {
       kind: "campaign",
       introMore: [
