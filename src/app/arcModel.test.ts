@@ -13,6 +13,7 @@ import {
   parseStart,
   pickerChoices,
   variantChoices,
+  VARIANT_ACK,
 } from "./arcModel";
 import type { BestEntry } from "./bestScores";
 import { createRun } from "./run";
@@ -45,6 +46,17 @@ describe("variants", () => {
     ]);
     expect(variantChoices()[1]!.to).toEqual({ mode: "arcs", variant: "ar" });
     expect(VARIANTS).toHaveLength(2);
+  });
+  it("acknowledges the tailoring with one line, the same for every variant", () => {
+    expect(VARIANT_ACK).toBe(
+      "Game settings have been adjusted for this variant.",
+    );
+    for (const v of VARIANTS) {
+      expect(VARIANT_ACK).not.toContain(v.label);
+    }
+    expect(VARIANT_ACK).not.toMatch(
+      /character|harder|easier|milder|worse|more|less/i,
+    );
   });
   it("sets the run's residual kill chance, XL being the default", () => {
     expect(PARAMS.residualByVariant.xl).toBe(PARAMS.residualKillChance);

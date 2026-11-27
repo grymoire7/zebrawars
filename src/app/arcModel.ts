@@ -19,6 +19,8 @@ import { parseTutorialPart, type TutorialPart } from "./tutorialModel";
 export const TITLE = "Zebra Wars";
 export const TAGLINE = "Live your life, manage your disease, win the day.";
 export const VARIANT_HEADING = "Choose your disease";
+/** Free of variant names and comparisons on purpose, so one line fits every variant (spec 6.1). */
+export const VARIANT_ACK = "Game settings have been adjusted for this variant.";
 export const WILSON = {
   label: "Wilson's disease",
   note: "A separate game, coming later",

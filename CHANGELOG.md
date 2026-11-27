@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The arc picker now says the game's settings have been adjusted for the variant you chose.
+
 ## [0.5.0] - 2026-11-21
 
 ### Added

@@ -14,6 +14,7 @@ import {
   TAGLINE,
   REPLACE_CONFIRM,
   TITLE,
+  VARIANT_ACK,
   VARIANT_HEADING,
   WILSON,
   arcCompleteTitle,
@@ -87,6 +88,7 @@ function modelFor(
       const held = heldRun();
       return {
         title: variantById(req.variant).label,
+        paragraphs: [VARIANT_ACK],
         heading: "Choose an arc",
         scene: { wordmark: false },
         items: pickerChoices(
