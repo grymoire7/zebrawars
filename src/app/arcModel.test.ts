@@ -107,12 +107,18 @@ describe("arcChoices", () => {
   it("offers a harder summer right after the standard one, and not for the tutorial", () => {
     const c = arcChoices("xl", []);
     expect(c).toHaveLength(3);
-    expect(c[1]!.to).toEqual({ mode: "arcPlay", arc: "summer", variant: "xl" });
+    expect(c[1]!.to).toStrictEqual({
+      mode: "arcPlay",
+      arc: "summer",
+      variant: "xl",
+    });
     expect(c[2]!.label).toBe("Arc 2: Summer, harder");
     expect(c[2]!.sub).toMatch(/less energy/);
+    expect(c[2]!.sub).toMatch(/full fight/);
     expect(c[2]!.sub).toMatch(/turn shorter/);
+    expect(c[2]!.sub).not.toMatch(/the fights/i);
     expect(c[2]!.sub).not.toMatch(/character|expert|easier|other players/i);
-    expect(c[2]!.to).toEqual({
+    expect(c[2]!.to).toStrictEqual({
       mode: "arcPlay",
       arc: "summer",
       variant: "xl",

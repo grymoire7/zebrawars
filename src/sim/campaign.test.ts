@@ -654,6 +654,14 @@ describe("skirmishes", () => {
       }),
     ).toContain("life: invalid skirmish aftermath");
   });
+  it("accepts a standard or harder difficulty and rejects an unknown one", () => {
+    const c = check(homeSkirmish(1).step);
+    expect(validateCampaign(c)).toEqual([]);
+    expect(validateCampaign({ ...c, difficulty: "harder" })).toEqual([]);
+    expect(
+      validateCampaign({ ...c, difficulty: "bogus" as unknown as "harder" }),
+    ).toContain("unknown difficulty bogus");
+  });
 });
 
 describe("session log", () => {

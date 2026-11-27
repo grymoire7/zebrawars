@@ -1,6 +1,7 @@
 import { battleStatus } from "./battle/outcome";
 import { inBounds, tileId } from "./board";
 import type { Campaign } from "./campaign";
+import { DIFFICULTIES } from "./difficulty";
 import { medLevelOf } from "./life/meds";
 import type { LifeState } from "./life/types";
 import { isPathogenKindId, pathogenKind, wallOf } from "./pathogens";
@@ -209,6 +210,8 @@ export function validateLife(life: LifeState): string[] {
 /** Mode and structure checks on a Campaign, its week and its battle. */
 export function validateCampaign(c: Campaign): string[] {
   const problems = validateLife(c.life).map((p) => `life: ${p}`);
+  if (c.difficulty !== undefined && !DIFFICULTIES.includes(c.difficulty))
+    problems.push(`unknown difficulty ${String(c.difficulty)}`);
   if (!Number.isInteger(c.cycle) || c.cycle < 1 || c.cycle > c.cycles)
     problems.push(`invalid cycle ${c.cycle} of ${c.cycles}`);
   const finished = c.mode === "done" ? c.cycle : c.cycle - 1;

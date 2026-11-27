@@ -86,6 +86,7 @@ export function arcChoices(
           {
             label: a.harder.label,
             sub: a.harder.blurb,
+            // No part or introSeen on purpose: the intro path supplies them.
             to: { mode: "arcPlay", arc: a.id, variant, difficulty: "harder" },
             lines: bestLines(a, "harder"),
           },

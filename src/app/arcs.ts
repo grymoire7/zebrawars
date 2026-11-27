@@ -111,7 +111,7 @@ export const ARCS: readonly ArcDef[] = [
     harder: {
       label: "Arc 2: Summer, harder",
       blurb:
-        "The same two weeks. You start the summer with a little less energy, and the fights run a turn shorter.",
+        "The same two weeks. You start the summer with a little less energy, and a full fight runs a turn shorter.",
     },
     play: {
       kind: "campaign",

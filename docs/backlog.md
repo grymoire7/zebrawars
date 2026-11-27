@@ -54,6 +54,13 @@ came from.
   about 67%). Either soften the fight, or bring back the week-2 recovery lever with an energy floor
   (289 of 300 harder week 2s start at the cap of 6 today, so it changes little).
 - **Further tiers.** An easier one, or a third harder one.
+- **Debug only: `?difficulty=harder` sticks.** It stays in the URL for the page session (menus strip
+  only mode, seed, variant, arc and part), so after a debug start the standard "Arc 2: Summer" item
+  still plays harder. Same as `?event`, `?goal` and `?med`; strip `difficulty` with them if it ever
+  matters.
+- **Debug only: `?med=` or `?week=` with `?difficulty=harder`.** It rebuilds the life via
+  `createLife({ energy: opts.energy })` in `src/app/run.ts`, so week 1 starts at standard energy
+  while the fight clock stays harder.
 
 ### Needs a real device
 
@@ -66,12 +73,9 @@ came from.
 - Task 1: the cap on recovery is not tested with a harder campaign at high energy.
 - Task 1: the recovery test checks only the preview (`nextCycle` reads `carryPreview`).
 - Task 1: no clamp or comment for large `startEnergyLess` deltas.
-- Task 3: the `DifficultyId` import sits mid-file in `bestScores.ts`; move it to the top.
 - Task 3: the default `listBest` path in `bestsText` is untested (needs a localStorage stub).
 - Task 3: no test of the 50-entry cap with mixed difficulties.
 - Task 4: the `HARDER_LINE` test asserts the literal draft string.
 - Task 4: no test that the two screens call `restartRequest`.
-- Task 5: the picker test's `to` assertions use `toEqual`, so a `seed: undefined` would pass; use
-  `toStrictEqual`.
 - Task 5: the standard item's full byte-identity is not asserted on a populated list.
 - Task 5: no comment that the harder item's `to` carries no part or `introSeen` on purpose.

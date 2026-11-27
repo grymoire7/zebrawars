@@ -3,6 +3,8 @@
 // as "nothing saved" and the game plays on. This is stats for the player's own eyes, never state
 // the game depends on.
 
+import type { DifficultyId } from "../sim/difficulty";
+
 export const BEST_KEY = "zebrawars.best";
 const FORMAT = 1;
 const MAX_ENTRIES = 50;
@@ -42,8 +44,6 @@ export interface RecordResult {
   /** False when storage was missing or threw: show no best line. */
   readonly stored: boolean;
 }
-
-import type { DifficultyId } from "../sim/difficulty";
 
 export interface BestKey {
   readonly scoreVersion: number;
