@@ -1,6 +1,6 @@
 # Skin skirmish design
 
-Status: draft for Tracy's approval. Parent: `docs/specs/replayability-design.md` step 2b and open
+Status: approved by Tracy. Parent: `docs/specs/replayability-design.md` step 2b and open
 question 9.5 ("what happens to skirmishes?").
 
 ## 1. Intent
@@ -87,11 +87,13 @@ distribution so there is data.
 - The seed picks the board, so a run replays. Within one campaign, no board repeats until the list is
   used up, and the same board never comes up twice in a row (my call).
 - Never chosen from the week. The week must not be able to buy a more interesting board.
-- The empty 5x5 grid is not in the set (my call): it is the longest game and the least interesting.
-- Rotation and mirroring: not used. Most boards are symmetric under them, so they add few new
-  boards. Plan 1 adds a test that no two boards in the file are the same under rotation or mirroring,
-  so a duplicate cannot pass as variety. Target 12 to 16 boards before shipping; the set starts with
-  about 8.
+- The empty 5x5 grid is not in the set (a curation call, agreed with Tracy): it is the longest game
+  and the least interesting. No test enforces it; adding it later is just a data change.
+- Rotation and mirroring: not used to make boards. Most boards are symmetric under them, so they
+  would add few new ones. Two boards that match only after a turn or a flip are allowed; keeping the
+  set varied is curation, not a test. Plan 1 adds a test that no two boards in the file are
+  identical as written (same blocked tiles), and nothing more. Target 12 to 16 boards before
+  shipping; the set starts with about 8.
 - The one authoring rule, enforced by a test over the whole file: the unblocked tiles form a single
   connected region (orthogonal steps). A board that walls off a pocket of open tiles makes two boards
   with possibly different winners. That rule also rules out a tile with no unblocked neighbor.
@@ -167,7 +169,7 @@ Pure sim, no campaign wiring.
 - `src/sim/skin/`: grid and capacity, turn and spreading, win check, board data and a seed pick,
   opponent tiers. Plain JSON state like the rest of the sim.
 - Tests: spreading and conversion rules, capacity with blocked neighbors, the edge cases in 3.4,
-  every board in the file is valid and distinct, termination over many seeded games, bot determinism.
+  every board in the file is valid and no two are identical, termination over many seeded games, bot determinism.
 - A balance test in the style of the existing `*.balance.test.ts` files: win rate by tier for a
   random player and a thoughtful bot, and the move-count distribution.
 - A screen, reached by a debug lever (for example `?skirmish=skin`), with the chain-reaction
