@@ -265,6 +265,25 @@ export const PARAMS = {
        */
       slip: { lateNight: 0.5, sleepover: 0.3 },
     },
+    /**
+     * The numbers of the week's life events (words live in sim/life/events.ts). Days are 0-based,
+     * slots 0 = day and 1 = evening. `blocks`: slots the event takes. `energy`: a change to that
+     * day's starting energy. `slip`: that day's pills slip with `chance` unless `restSlot` is rest.
+     */
+    events: {
+      examReview: { blocks: [{ day: 2, slot: 0 }], energy: null, slip: null },
+      stomachBug: {
+        blocks: [],
+        energy: { day: 1, delta: -1 },
+        slip: { day: 1, chance: 0.5, restSlot: 0 },
+      },
+      familyDinner: { blocks: [{ day: 0, slot: 1 }], energy: null, slip: null },
+      busyNight: {
+        blocks: [],
+        energy: null,
+        slip: { day: 1, chance: 0.3, restSlot: 1 },
+      },
+    },
     cards: {
       yard: {
         points: 4,
@@ -504,6 +523,8 @@ export const PARAMS = {
     bodySalt: 0x27d4eb2f,
     /** Mixed into the per-card exposure dice (seed + week + card). */
     diceSalt: 0x7f4a7c15,
+    /** Mixed into the week's event draw (seed + week); the draw never touches the other dice. */
+    eventSalt: 0x2c1b3c6d,
     weekSalt: 0x165667b1,
   },
   /**

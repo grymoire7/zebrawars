@@ -17,6 +17,7 @@ import {
   placementCost,
 } from "./cards";
 import type { CarriedReservoir } from "./loadout";
+import { eventFor } from "./events";
 import { medLevelOf, preWeekDoses, streakOf } from "./meds";
 import type { BattleKind } from "../types";
 import type {
@@ -24,6 +25,7 @@ import type {
   BattleReason,
   CardId,
   Dose,
+  EventId,
   LandedExposure,
   LifeEvent,
   LifeReservoir,
@@ -51,6 +53,8 @@ export interface LifeOptions {
   readonly aftermath?: Aftermath["kind"];
   /** Debug override (?goal=N) of PARAMS.life.goalTarget for this week. */
   readonly goalTarget?: number;
+  /** The week's event: omitted draws it from the seed and week, null means none. */
+  readonly event?: EventId | null;
 }
 
 /** Week 1 rolls from the seed itself; later weeks mix the week in so their dice differ. */
@@ -126,14 +130,16 @@ export function createLife(opts: LifeOptions): LifeState {
     symptoms,
     aftermath,
     doctor: null,
+    event: opts.event === undefined ? eventFor(opts.seed, week) : opts.event,
     flags: { frictionFired: false, doctorVisit: false },
     rng: rngFromSeed(lifeRngSeed(opts.seed, week)),
   };
 }
 
-/** The events a fresh week opens with: a skirmish aftermath, then day 0's symptoms. */
+/** The events a fresh week opens with: its life event, a skirmish aftermath, then day 0's symptoms. */
 export function weekStartEvents(life: LifeState): LifeEvent[] {
   return [
+    ...(life.event ? [{ type: "WeekEvent" as const, event: life.event }] : []),
     ...(life.aftermath
       ? [{ type: "SkirmishAftermath" as const, aftermath: life.aftermath }]
       : []),

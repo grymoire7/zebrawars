@@ -166,6 +166,11 @@
   - function versionsOf: (base) => CardId[]
   - function placementCost: (card) => number
   - _...4 more_
+- `src/sim/life/events.ts`
+  - function eventDef: (id) => EventDef
+  - function eventFor: (seed, week) => EventId
+  - interface EventDef
+  - const EVENT_IDS: readonly EventId[]
 - `src/sim/life/loadout.ts`
   - function battleSeed: (life) => number
   - function skirmishExposures: (rng) => Exposure[]

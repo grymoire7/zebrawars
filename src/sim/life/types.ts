@@ -120,6 +120,10 @@ export interface DoctorVisit {
   readonly energy: number;
 }
 
+/** The week's life event, drawn from the deck in sim/life/events.ts. */
+export type EventId =
+  "examReview" | "stomachBug" | "familyDinner" | "busyNight";
+
 export interface LifeState {
   readonly schema: 1;
   readonly seed: number;
@@ -154,6 +158,8 @@ export interface LifeState {
   /** Left by last week's lost skirmish, or null. */
   readonly aftermath: Aftermath | null;
   readonly doctor: DoctorVisit | null;
+  /** This week's event, or null for an ordinary week. */
+  readonly event: EventId | null;
   readonly flags: {
     readonly frictionFired: boolean;
     /** The doctor-visit card was played. */
@@ -165,6 +171,13 @@ export interface LifeState {
 
 export type LifeEvent =
   | { readonly type: "DayStarted"; readonly day: number }
+  | { readonly type: "WeekEvent"; readonly event: EventId }
+  | {
+      readonly type: "SlotBlocked";
+      readonly day: number;
+      readonly slot: number;
+      readonly event: EventId;
+    }
   | {
       readonly type: "CardPlaced";
       readonly day: number;
@@ -198,6 +211,7 @@ export type LifeEvent =
       readonly type: "MedsSkipped";
       readonly day: number;
       readonly cause: "skipped" | "friction" | "slipped";
+      readonly because?: "lateNight" | "event";
     }
   | {
       /** The sleepover's "pills are in the other bag": the next morning's dose is missed. */
