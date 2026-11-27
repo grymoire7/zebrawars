@@ -162,7 +162,7 @@ describe("campaign strategies", () => {
 
   // Over both weeks: the risky plan always fits the goal in a fresh week (life/balance.test.ts), so
   // its misses come from the campaign: a late doctor visit in week 2 drops the trip (the last slot,
-  // the only card still to play). Measured at 400 seeds: smarter 100%, risky 72%.
+  // the only card still to play). Measured at 400 seeds with the event deck: smarter 96%, risky 66%.
   it("meets the goal across the campaign: the best plan nearly always, the risky one 55-85%", () => {
     expect(rows.smarter.goals).toBeGreaterThanOrEqual(0.9);
     expect(rows.risky.goals).toBeGreaterThanOrEqual(0.55);
@@ -183,7 +183,8 @@ describe("campaign strategies", () => {
         expect(rows.smarter.score, n).toBeGreaterThan(r.score);
     }
     expect(rows.smarter.score).toBeGreaterThan(rows.risky.score + 0.5);
-    expect(rows.smarter.left).toBeLessThan(0.02);
+    // Measured with the event deck: 0.0225 reservoirs left per campaign.
+    expect(rows.smarter.left).toBeLessThan(0.03);
   });
 
   it("lets skipped doses and the never-doctor habit cost something", () => {

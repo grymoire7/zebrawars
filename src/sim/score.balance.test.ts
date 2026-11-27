@@ -123,14 +123,14 @@ describe("score ranges", () => {
 
   const t = (n: string) => rows[n].total;
 
-  // Measured at 200 seeds (Score v4, odds pushed 0.7, goal 13, pills left behind by a 30% roll):
-  // home 391, skipMeds 575, risky 668, mixed 736, forgetful 787, smarter 792, planner 792. Bands are
-  // about +-30.
+  // Measured at 200 seeds (Score v5, odds pushed 0.7, goal 13, pills left behind by a 30% roll, the
+  // event deck): home 390, skipMeds 551, risky 632, mixed 723, forgetful 762, smarter 801, planner
+  // 801. Bands are about +-30.
   it("keeps each bot near its measured range", () => {
     const bands: Record<string, [number, number]> = {
       home: [380, 405],
       skipMeds: [545, 605],
-      risky: [640, 700],
+      risky: [600, 665],
       mixed: [705, 765],
       forgetful: [755, 820],
       smarter: [760, 825],
@@ -157,17 +157,19 @@ describe("score ranges", () => {
     // Plans are luck-free, so a bot's goal rate is its plan's, not a dice outcome. Measured at goal
     // 13 (week 1 figures; across both weeks forgetful is about 50% and skipMeds 0% in week 2, so
     // forgetful and risky assert the week-1 rate goal1 below and the rest assert the both-weeks
-    // rate): forgetful 100%, smarter and planner 95%, mixed 91%, risky 86%, skipMeds 41% (all-smarter
+    // rate; before the event deck): forgetful 100%, smarter and planner 95%, mixed 91%, risky 86%, skipMeds 41% (all-smarter
     // scored 12 and reached the goal 0% of the time while the sleepover's pills cost 1 energy; with
     // that gone a safe plan fits a fifth card when energy carries over), home 0%.
     expect(rows.home.goal).toBe(0);
     expect(rows.skipMeds.goal).toBeLessThanOrEqual(0.5);
     // Forgetful's broken routine (the late game night) is a week-1 hand; in week 2 it plays the
-    // all-smarter plan, which by design cannot reach the goal.
-    expect(rows.forgetful.goal1).toBeGreaterThanOrEqual(0.95);
+    // all-smarter plan, which by design cannot reach the goal. With the event deck its fixed shape
+    // misses every family dinner week (the sleepover's evening is taken): measured 73%, and mixed
+    // (a fixed shape too) 75%; smarter and planner, who plan around the event, 96%.
+    expect(rows.forgetful.goal1).toBeGreaterThanOrEqual(0.68);
     for (const n of ["smarter", "planner"])
       expect(rows[n].goal, n).toBeGreaterThanOrEqual(0.9);
-    expect(rows.mixed.goal).toBeGreaterThanOrEqual(0.8);
+    expect(rows.mixed.goal).toBeGreaterThanOrEqual(0.65);
     // The risky range is the week-1 hand's. In week 2 a late doctor visit drops the trip (the last
     // slot, the only card still to play), so risky meets that goal in about half the weeks; the
     // campaign-wide risky rate (55-85%) is checked in campaign.balance.test.ts.

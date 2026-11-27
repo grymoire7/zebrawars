@@ -187,8 +187,9 @@ describe("battle depth survey", () => {
     expect(lost("riskyNoDoctor")).toBeGreaterThan(lost("risky") + 1);
     expect(lost("risky")).toBeGreaterThan(lost("forgetful") + 1);
     expect(lost("mixed")).toBeGreaterThan(lost("forgetful"));
-    // Measured: forgetful 0.87, smarter 0.51 (the thoughtful week takes a late game night too).
-    expect(lost("forgetful")).toBeGreaterThan(lost("smarter") + 0.25);
+    // Measured with the event deck: forgetful 0.61, smarter 0.43 (the thoughtful week takes a late
+    // game night too; forgetful's sleepover stays home in family dinner weeks).
+    expect(lost("forgetful")).toBeGreaterThan(lost("smarter") + 0.1);
     expect(lost("planner")).toBeLessThanOrEqual(lost("smarter") + 0.1);
     // Within a battle's worth of noise: no bot needs more backup than the no-doctor risky week.
     for (const n of ["mixed", "forgetful", "smarter", "planner"])
@@ -230,8 +231,9 @@ describe("battle depth survey", () => {
     // plays the all-smarter plan, so its routine never breaks.
     const m = matched("forgetful", 1);
     expect(m.n).toBeGreaterThan(80);
-    // Measured (week 1): +0.51 tissue lost, 4% fewer cleared (the pills are left behind 30% of the time).
-    expect(m.lost).toBeGreaterThanOrEqual(0.25);
+    // Measured (week 1, the event deck): +0.21 tissue lost, 2% fewer cleared (the pills are left
+    // behind 30% of the time, and in family dinner weeks the sleepover stays home).
+    expect(m.lost).toBeGreaterThanOrEqual(0.1);
     expect(m.cleared).toBeGreaterThanOrEqual(0.02);
   });
 
