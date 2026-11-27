@@ -739,12 +739,21 @@ export const medDoses = (level: number) =>
 const energyWord = (energy: number) =>
   energy >= 4 ? "plenty" : energy >= 2 ? "some" : "low";
 
+/** The week's event and its chance on `day` once the late night is gone, or null when none remains. */
+function eventRiskLeft(
+  life: LifeState,
+  day: number,
+): { def: ReturnType<typeof eventDef>; left: number } | null {
+  const left = slipWithoutLateNight(life, day);
+  if (left === null || !life.event) return null;
+  return { def: eventDef(life.event), left };
+}
+
 /** The card-face line for the early version of a placed late night, truthful about an event's risk that day. */
 export function earlyHomeCardLine(life: LifeState, day: number): string {
-  const left = slipWithoutLateNight(life, day);
-  if (left === null || !life.event)
-    return "No late night, the pills stay on routine";
-  return `No late night, but ${eventDef(life.event).title} still leaves ${Math.round(left * 100)}% the pills slip`;
+  const risk = eventRiskLeft(life, day);
+  if (!risk) return "No late night, the pills stay on routine";
+  return `No late night, but ${risk.def.title} still leaves ${Math.round(risk.left * 100)}% the pills slip`;
 }
 
 /**
@@ -752,12 +761,10 @@ export function earlyHomeCardLine(life: LifeState, day: number): string {
  * same chances the sim rolls: it removes the risk only when no event risk applies that day.
  */
 export function homeBy11Effect(life: LifeState, day: number): string {
-  const left = slipWithoutLateNight(life, day);
-  if (left === null || !life.event)
-    return '"Game night, home by 11" removes it.';
-  const { title, slip } = eventDef(life.event);
-  const slot = slip?.restSlot === 0 ? "morning" : "evening";
-  return `"Game night, home by 11" leaves ${Math.round(left * 100)}% from ${title}; resting that ${slot} removes that part.`;
+  const risk = eventRiskLeft(life, day);
+  if (!risk) return '"Game night, home by 11" removes it.';
+  const slot = risk.def.slip?.restSlot === 0 ? "morning" : "evening";
+  return `"Game night, home by 11" leaves ${Math.round(risk.left * 100)}% from ${risk.def.title}; resting that ${slot} removes that part.`;
 }
 
 /**

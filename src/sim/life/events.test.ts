@@ -17,6 +17,12 @@ import { PARAMS } from "../params";
 import { EVENT_IDS, eventDef, eventFor } from "./events";
 import type { EventId, LifeEvent, LifeState } from "./types";
 
+/** The first value in 1..max that satisfies `ok`; a miss throws, so a test never runs on `undefined`. */
+function firstSeed(ok: (seed: number) => boolean, max = 300): number {
+  for (let seed = 1; seed <= max; seed++) if (ok(seed)) return seed;
+  throw new Error(`no seed in 1..${max} satisfies the condition`);
+}
+
 /** Places each hand card, in order, in the first slot placementProblems allows. */
 function fillWeek(start: LifeState): LifeState {
   let life = start;
@@ -188,9 +194,7 @@ describe("an event's risk to the day's pills", () => {
     expect(slipCause(life, 1)).toBe("lateNight");
   });
   it("says an event slip was the event's", () => {
-    const seed = Array.from({ length: 300 }, (_, i) => i + 1).find(
-      (s) => slipRoll(s, 1, 1) < 0.3,
-    )!;
+    const seed = firstSeed((s) => slipRoll(s, 1, 1) < 0.3);
     let life = createLife({ seed, event: "busyNight" });
     life = placeCard(life, 1, 1, "sleepover").state;
     const events: LifeEvent[] = [];
@@ -209,8 +213,44 @@ describe("an event's risk to the day's pills", () => {
   it("lists the event risk in the dose forecast", () => {
     let life = createLife({ seed: 1, event: "busyNight" });
     life = placeCard(life, 1, 1, "sleepover").state;
-    const day = medForecast(life).find((f) => f.day === 1)!;
-    expect(day.risks).toContainEqual({ kind: "event", chance: 0.3 });
+    const day = medForecast(life).find((f) => f.day === 1);
+    expect(day, "a forecast for day 2").toBeDefined();
+    expect(day!.risks).toContainEqual({ kind: "event", chance: 0.3 });
+  });
+});
+
+describe("the test helpers", () => {
+  it("firstSeed throws, naming the range, when nothing matches", () => {
+    expect(() => firstSeed(() => false, 5)).toThrow("no seed in 1..5");
+    expect(firstSeed((n) => n === 3)).toBe(3);
+  });
+});
+
+describe("the energy plan and the days it predicts", () => {
+  it("ends every filled day where advanceDay does, for every event", () => {
+    for (const event of EVENT_IDS)
+      for (let seed = 1; seed <= 5; seed++) {
+        const start = fillWeek(createLife({ seed, event }));
+        const plan = energyPlan(start);
+        let s = start;
+        while (!weekOver(s)) {
+          const day = s.day;
+          s = advanceDay(s).state;
+          // The next day's start drop has landed by the time advanceDay returns.
+          const next = eventDef(event).energy;
+          const drop = next && next.day === day + 1 ? next.delta : 0;
+          expect(s.energy, `${event} seed ${seed} day ${day + 1}`).toBe(
+            Math.max(0, plan[day].at(-1)! + drop),
+          );
+        }
+      }
+  });
+  it("needs every energy drop to land on day 2 or later", () => {
+    // createLife applies no start-of-week drop, so a day-0 drop would silently do nothing.
+    for (const id of EVENT_IDS) {
+      const drop = eventDef(id).energy;
+      if (drop) expect(drop.day, id).toBeGreaterThanOrEqual(1);
+    }
   });
 });
 
