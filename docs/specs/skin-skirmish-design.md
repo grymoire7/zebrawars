@@ -61,8 +61,9 @@ Anti-goals (a failure even if it works)
 Own every unblocked tile. The player wins, or the opponent does; there is no tie.
 
 ### 3.4 Edge cases the rules must settle (builder to confirm with tests)
-- A tile with capacity 0 or 1 (neighbors blocked). A capacity-0 tile has no neighbor, so it can never
-  spread: define it as never over capacity. Layout drawing (3.6) avoids creating these where it can.
+- A tile with capacity 1 (three neighbors blocked) is legal and appears in Tracy's example layouts
+  (3.6): it spreads its single extra dot to its one neighbor. Capacity 0 cannot occur, because the
+  layout rule in 3.6 keeps every unblocked tile connected to the rest.
 - No legal move: a side with no tiles and no empty tile has lost, because the other side owns every
   tile.
 - Termination: dots are conserved by spreading and every turn adds one, so the total is bounded by
@@ -75,10 +76,33 @@ testing finds fights too long, add a cap then. Plan 1's balance check records th
 distribution so there is data.
 
 ### 3.6 Layouts
-- 2 to 4 blocked tiles (my call; tune in plan 1), drawn from the campaign seed so a run is
-  reproducible for bug reports.
-- Rejected and redrawn if the unblocked tiles are not one connected region, or if any unblocked tile
-  would have no unblocked neighbor. A split board cannot be won in the intended way.
+- Blocked tiles can be any shape: connected or scattered, touching a corner or not. Tracy's example
+  layouts have 6 to 8 blocked tiles, so the count is not capped at 4. Starting range 3 to 8 (my call;
+  tune in plan 1), drawn from the campaign seed so a run is reproducible for bug reports.
+- The one rule: the unblocked tiles must form a single connected region (orthogonal steps). A layout
+  that walls off a pocket of unblocked tiles makes two boards with possibly different winners, so it
+  is rejected and redrawn. That rule alone also rules out a tile with no unblocked neighbor, so there
+  is no separate check for it.
+- Fixtures for the layout tests, from Tracy (`*` blocked, `.` open). Legal:
+
+```text
+. . . . .   * . . . *   . . * . .   . * * . .
+. . * . .   . . . . .   . . * . .   . . . . *
+. * * * .   . . * . .   * . . . *   * . . . *
+. . * . .   . . . . .   . . * . .   * . . . .
+. . . . .   * . . . *   . . * . .   . . * * .
+```
+
+  Illegal (each walls off a pocket of open tiles):
+
+```text
+. * . . *   . . . . .
+. * * * *   . * * * .
+. * . . *   . * . * .
+* * . . *   . * * * .
+. * * * *   . . . . .
+```
+
 - Never derived from the week. The week must not be able to buy a more interesting board.
 
 ## 4. The opponent
@@ -159,7 +183,7 @@ log entry, validation, and the battle kind on the campaign. Not designed in deta
 
 ## 11. Calls I made (for Tracy to check)
 
-- 2 to 4 blocked tiles, connected and with no stranded tile.
+- 3 to 8 blocked tiles of any shape, as long as the open tiles stay one connected region.
 - Choice offered every skirmish week, last pick preselected.
 - The random bot tier is never played.
 - Plan 1 stays behind a debug lever and does not touch the campaign.
@@ -170,5 +194,5 @@ log entry, validation, and the battle kind on the campaign. Not designed in deta
 1. What does a lost skin fight cost (6)? Needs Tracy's call before plan 2.
 2. Which week signals set the opponent tier, and where are the tier cutoffs? Tuned in plan 2.
 3. Does the skin result feed the score, and does that need a `scoreVersion` bump?
-4. Are fights too long at 5x5 with 2 to 4 blocked tiles? Plan 1's distribution answers it; a cap is
+4. Are fights too long at 5x5 with 3 to 8 blocked tiles? Plan 1's distribution answers it; a cap is
    the remedy if not.
