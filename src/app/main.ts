@@ -241,6 +241,7 @@ function mount(req: ScreenRequest) {
       // Only a part A played in this run feeds part B: the intro, or starting at B, forgets it.
       if (part !== "b") partA = undefined;
       if (!part)
+        // Tutorial-only hop: carries no difficulty on purpose.
         return mount({ mode: "arcIntro", arc: arc.id, variant: req.variant });
       arcFightInPlay = true;
       screen = mountBattle(
@@ -260,6 +261,7 @@ function mount(req: ScreenRequest) {
             const next = afterPart(part);
             if (next === "complete") complete();
             else
+              // Tutorial-only hop: carries no difficulty on purpose.
               go({
                 mode: "arcPlay",
                 arc: arc.id,

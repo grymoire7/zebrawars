@@ -186,7 +186,7 @@ export const completeButtons = (
 ): CompleteButton[] => {
   // Only the campaign arc has a harder summer; the tutorial arc never carries one.
   const carry =
-    difficulty !== undefined && arcById(arc).play.kind === "campaign"
+    difficulty === "harder" && arcById(arc).play.kind === "campaign"
       ? { difficulty }
       : {};
   // A tutorial arc leads straight into the next one, so that is its primary button.
@@ -269,6 +269,25 @@ export function parseEvent(raw: string | null): EventId | null | undefined {
 /** ?difficulty=: "harder" for a harder summer (debug); anything else is standard (undefined). */
 export function parseDifficulty(raw: string | null): DifficultyId | undefined {
   return raw === "harder" ? "harder" : undefined;
+}
+
+/** Restart summer: a new run with the same seed, keeping a harder summer harder (campaign arc only). */
+export function restartRequest(run: {
+  readonly arc: ArcId;
+  readonly variant: VariantId;
+  readonly seed: number;
+  readonly difficulty: DifficultyId;
+}): ScreenRequest {
+  return {
+    mode: "arcPlay",
+    arc: run.arc,
+    variant: run.variant,
+    seed: run.seed,
+    introSeen: true,
+    ...(run.difficulty === "harder" && arcById(run.arc).play.kind === "campaign"
+      ? { difficulty: run.difficulty }
+      : {}),
+  };
 }
 
 /** The best-score id a finished run records under (harder runs get their own). */

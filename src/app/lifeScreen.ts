@@ -25,6 +25,7 @@ import { createDebugPanel } from "../ui/debugPanel";
 import { sessionOptions } from "./sessionOptions";
 import { createGameMenu } from "../ui/gameMenu";
 import { facilitator, resetForNewPlayer } from "./facilitator";
+import { restartRequest } from "./arcModel";
 import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import {
   aftermathDetail,
@@ -152,14 +153,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
           help: () => help.open(),
           restartFight: () => {},
           // A new run with the same seed, held in place of this one (as the arc picker starts it).
-          restartSummer: () =>
-            env.go({
-              mode: "arcPlay",
-              arc: run.arc,
-              variant: run.variant,
-              seed: run.seed,
-              introSeen: true,
-            }),
+          restartSummer: () => env.go(restartRequest(run)),
           chooseArc: () => {
             run.ui("leave", "to the arc list");
             env.go({ mode: "arcs", variant: run.variant });

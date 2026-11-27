@@ -18,6 +18,7 @@ import {
   parseDifficulty,
   HARDER_LINE,
   runBestId,
+  restartRequest,
 } from "./arcModel";
 import type { BestEntry } from "./bestScores";
 import { createRun } from "./run";
@@ -401,5 +402,32 @@ describe("the difficulty through the screens", () => {
     expect(runBestId({ ...std, difficulty: "harder" }, 5)).toBe(
       "5|summer|xl|4|harder",
     );
+  });
+});
+
+describe("restartRequest", () => {
+  const base = { arc: "summer", variant: "xl", seed: 4 } as const;
+  it("is today's request for a standard summer, with no difficulty key", () => {
+    expect(restartRequest({ ...base, difficulty: "standard" })).toEqual({
+      mode: "arcPlay",
+      arc: "summer",
+      variant: "xl",
+      seed: 4,
+      introSeen: true,
+    });
+    expect(
+      restartRequest({ ...base, difficulty: "standard" }),
+    ).not.toHaveProperty("difficulty");
+  });
+  it("keeps a harder summer harder", () => {
+    expect(restartRequest({ ...base, difficulty: "harder" })).toMatchObject({
+      difficulty: "harder",
+      seed: 4,
+    });
+  });
+  it("never gives the tutorial arc a difficulty", () => {
+    expect(
+      restartRequest({ ...base, arc: "tutorial", difficulty: "harder" }),
+    ).not.toHaveProperty("difficulty");
   });
 });

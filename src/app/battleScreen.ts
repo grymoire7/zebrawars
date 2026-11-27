@@ -38,6 +38,7 @@ import { sessionOptions } from "./sessionOptions";
 import { createDebugPanel } from "../ui/debugPanel";
 import { createGameMenu } from "../ui/gameMenu";
 import { facilitator, resetForNewPlayer } from "./facilitator";
+import { restartRequest } from "./arcModel";
 import { createHelp } from "../ui/help";
 import { createHud } from "../ui/hud";
 import { createMenu } from "../ui/menu";
@@ -211,14 +212,7 @@ export function mountBattle(
           restartFight: () => restartFight(),
           restartSummer: () => {
             // A new run with the same seed, held in place of this one (as the arc picker starts it).
-            if (run)
-              env.go({
-                mode: "arcPlay",
-                arc: run.arc,
-                variant: run.variant,
-                seed: run.seed,
-                introSeen: true,
-              });
+            if (run) env.go(restartRequest(run));
           },
           // The held run restarts this fight at turn 1 on Continue; the log says so.
           chooseArc: () => {

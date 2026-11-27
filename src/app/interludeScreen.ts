@@ -207,7 +207,7 @@ export function mountInterlude(
           run.variant,
           run.seed,
           undefined,
-          run.difficulty === "harder" ? "harder" : undefined,
+          run.difficulty,
         ).map((b, i) => ({
           label: b.label,
           primary: i === 0,
