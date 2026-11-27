@@ -586,7 +586,7 @@ export function advanceDay(life: LifeState): LifeStep {
       events.push({ type: "EnergyChanged", from, to: energy });
   }
 
-  // A late night: the evening pills may slip. Rolled once per seed, week and day, so moving the card
+  // A late night or the week's event: the day's pills may slip. Rolled once per seed, week and day, so moving the card
   // to another day changes which day, never the roll's fairness. A dose already missed stays so.
   const slipChance = slipChanceFor(s, day);
   if (

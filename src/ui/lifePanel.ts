@@ -462,7 +462,7 @@ export function createLifePanel(
         b.setAttribute("aria-pressed", String(s.pending));
         b.setAttribute(
           "aria-label",
-          `${name}: ${s.card ? s.card.label : (s.blocked ?? "rest")}` +
+          `${name}: ${s.card ? s.card.label : s.blocked ? `taken by ${s.blocked}` : "rest"}` +
             (s.pending ? ", chosen, now pick an activity" : "") +
             (s.played ? ", played" : "") +
             (blocked && s.target ? `, ${s.target.reason}` : "") +

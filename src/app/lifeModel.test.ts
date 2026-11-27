@@ -248,9 +248,9 @@ describe("lifeBeats for the life event", () => {
       lifeBeats([{ type: "MedsSkipped", day: 2, cause: "slipped" }]),
     ).toEqual(["Game night ran late; the evening pills slipped."]);
   });
-  it("passes a taken-slot problem through", () => {
+  it("capitalises a taken-slot problem", () => {
     expect(friendlyProblem("that slot is taken by Exam review")).toBe(
-      "that slot is taken by Exam review",
+      "That slot is taken by Exam review",
     );
   });
 });

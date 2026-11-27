@@ -68,7 +68,8 @@ export function friendlyProblem(problem: string): string {
     return "The trip leaves in the evening";
   if (problem.startsWith("the trip leaves on the evening of day "))
     return `The trip leaves on the evening of day ${problem.slice(problem.lastIndexOf(" ") + 1)}`;
-  if (problem.startsWith("that slot is taken by ")) return problem;
+  if (problem.startsWith("that slot is taken by "))
+    return `T${problem.slice(1)}`;
   if (problem.startsWith("a sleepover needs"))
     return "A sleepover needs an evening with a day after it";
   const done = /is already on day (\d+)/.exec(problem);
