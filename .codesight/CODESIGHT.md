@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 63 lib files | 0 env vars | 0 middleware | 0% test coverage
-> **Token savings:** this file is ~5,000 tokens. Without it, AI exploration would cost ~25,500 tokens. **Saves ~20,500 tokens per conversation.**
-> **Last scanned:** 2026-11-27 02:11 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 64 lib files | 0 env vars | 1 middleware | 0% test coverage
+> **Token savings:** this file is ~5,000 tokens. Without it, AI exploration would cost ~26,000 tokens. **Saves ~21,000 tokens per conversation.**
+> **Last scanned:** 2026-11-27 02:14 — re-run after significant changes
 
 ---
 
@@ -144,6 +144,7 @@
   - type DoctorPolicy
   - type CampaignBot
   - _...1 more_
+- `src/sim/enumerate.ts` — function enumeratePlans: (base, hand) => Plan[], interface Plan
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number
@@ -353,11 +354,18 @@
 
 ---
 
+# Middleware
+
+## custom
+- enumerate — `src/sim/enumerate.ts`
+
+---
+
 # Dependency Graph
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **57** files
+- `src/sim/params.ts` — imported by **58** files
 - `src/sim/types.ts` — imported by **53** files
 - `src/sim/pathogens.ts` — imported by **24** files
 - `src/sim/scenarios.ts` — imported by **20** files
@@ -374,13 +382,13 @@
 - `src/app/arcs.ts` — imported by **15** files
 - `src/sim/campaign.ts` — imported by **15** files
 - `src/sim/organisms.ts` — imported by **15** files
-- `src/sim/life/cards.ts` — imported by **13** files
+- `src/sim/life/cards.ts` — imported by **14** files
 - `src/app/run.ts` — imported by **12** files
-- `src/sim/life/calendar.ts` — imported by **10** files
+- `src/sim/life/calendar.ts` — imported by **12** files
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/battleModel.test.ts`, `src/app/battleModel.ts` +52 more
+- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/battleModel.test.ts`, `src/app/battleModel.ts` +53 more
 - `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +48 more
 - `src/sim/pathogens.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/coachModel.ts`, `src/app/info.ts`, `src/app/lifeModel.ts` +19 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +15 more

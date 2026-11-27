@@ -134,6 +134,7 @@
   - type DoctorPolicy
   - type CampaignBot
   - _...1 more_
+- `src/sim/enumerate.ts` — function enumeratePlans: (base, hand) => Plan[], interface Plan
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number

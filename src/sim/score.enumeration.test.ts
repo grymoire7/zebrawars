@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  createLife,
-  placeCard,
-  placementProblems,
-  slipChanceFor,
-} from "./life/calendar";
-import { cardDef, handFor } from "./life/cards";
-import type { CardId, LifeState } from "./life/types";
+import { enumeratePlans } from "./enumerate";
+import { createLife, placeCard, slipChanceFor } from "./life/calendar";
+import { handFor } from "./life/cards";
 import {
   bestPlacements,
   LIFE_BOTS,
@@ -20,51 +15,9 @@ import { plannedChoices } from "./score";
 // most once, either version, any slot, sleepover packed or not), scored by plannedChoices. Checks
 // the claims the design makes about the Score v4 landscape.
 
-interface Plan {
-  readonly life: LifeState;
-  readonly choices: number;
-  readonly points: number;
-  readonly cards: readonly string[];
-}
-
 const HAND = handFor(1);
 
-function enumerate(): Plan[] {
-  const out: Plan[] = [];
-  const base = createLife({ seed: 1 });
-  const versions = (card: CardId): CardId[] => {
-    const def = cardDef(card);
-    return def.smarter ? [card, def.smarter] : [card];
-  };
-  const walk = (i: number, life: LifeState, cards: string[]) => {
-    if (i === HAND.length) {
-      const p = plannedChoices(life);
-      out.push({
-        life,
-        choices: p.total,
-        points: p.living / PARAMS.score.perPoint,
-        cards,
-      });
-      return;
-    }
-    walk(i + 1, life, cards);
-    for (const v of versions(HAND[i])) {
-      for (let day = 0; day < PARAMS.life.days; day++) {
-        for (let slot = 0; slot < PARAMS.life.slotsPerDay; slot++) {
-          if (placementProblems(life, day, slot, v).length > 0) continue;
-          walk(i + 1, placeCard(life, day, slot, v).state, [
-            ...cards,
-            `${v}@${day}.${slot}`,
-          ]);
-        }
-      }
-    }
-  };
-  walk(0, base, []);
-  return out;
-}
-
-const plans = enumerate();
+const plans = enumeratePlans(createLife({ seed: 1, event: null }), HAND);
 const goal = PARAMS.life.goalTarget;
 const best = Math.max(...plans.map((p) => p.choices));
 const top = plans.filter((p) => p.choices === best);
@@ -111,7 +64,7 @@ describe("week 1 plan landscape (Score v4)", () => {
   });
 
   it("scores the design's all-smarter worked example 256 at goal 13 (296 with the goal bonus at 12)", () => {
-    let l = createLife({ seed: 1 });
+    let l = createLife({ seed: 1, event: null });
     for (const [day, slot, card] of [
       [0, 0, "yardIndoor"],
       [0, 1, "sleepover"],
@@ -128,7 +81,7 @@ describe("week 1 plan landscape (Score v4)", () => {
   });
 
   it("has a planner bot that plays a best enumerated plan", () => {
-    const life = createLife({ seed: 1 });
+    const life = createLife({ seed: 1, event: null });
     const plan = LIFE_BOTS.planner(() => 0, life);
     const played = placeFitting(life, planPlacements(plan));
     expect(plannedChoices(played).total).toBe(best);
@@ -136,7 +89,7 @@ describe("week 1 plan landscape (Score v4)", () => {
   });
 
   it("leaves the naive smarter bot no better than the planner, and the risky bot behind", () => {
-    const life = createLife({ seed: 1 });
+    const life = createLife({ seed: 1, event: null });
     const total = (bot: string) =>
       plannedChoices(
         placeFitting(life, planPlacements(LIFE_BOTS[bot](() => 0, life))),
