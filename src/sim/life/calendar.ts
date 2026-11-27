@@ -437,6 +437,14 @@ export function slipCause(
   return event !== null ? "event" : null;
 }
 
+/** What `day`'s pills still risk if the late night is swapped for an early one: the event's chance, or null. */
+export function slipWithoutLateNight(
+  life: LifeState,
+  day: number,
+): number | null {
+  return eventSlip(life, day);
+}
+
 /** Chance that `day`'s pills slip, from a late-night card or the week's event (the larger), or null. */
 export function slipChanceFor(life: LifeState, day: number): number | null {
   const late = lateNightSlip(life, day);

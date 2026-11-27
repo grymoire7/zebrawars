@@ -6,6 +6,7 @@ import {
   energyPlan,
   findPlaced,
   placementProblems,
+  slipWithoutLateNight,
   unplaceCard,
 } from "../sim/life/calendar";
 import { cardDef } from "../sim/life/cards";
@@ -715,6 +716,27 @@ export const medDoses = (level: number) =>
 const energyWord = (energy: number) =>
   energy >= 4 ? "plenty" : energy >= 2 ? "some" : "low";
 
+/** The card-face line for the early version of a placed late night, truthful about an event's risk that day. */
+export function earlyHomeCardLine(life: LifeState, day: number): string {
+  const left = slipWithoutLateNight(life, day);
+  if (left === null || !life.event)
+    return "No late night, the pills stay on routine";
+  return `No late night, but ${eventDef(life.event).title} still leaves ${Math.round(left * 100)}% the pills slip`;
+}
+
+/**
+ * What swapping the late night for "Game night, home by 11" does to `day`'s pills, read from the
+ * same chances the sim rolls: it removes the risk only when no event risk applies that day.
+ */
+export function homeBy11Effect(life: LifeState, day: number): string {
+  const left = slipWithoutLateNight(life, day);
+  if (left === null || !life.event)
+    return '"Game night, home by 11" removes it.';
+  const { title, slip } = eventDef(life.event);
+  const slot = slip?.restSlot === 0 ? "morning" : "evening";
+  return `"Game night, home by 11" leaves ${Math.round(left * 100)}% from ${title}; resting that ${slot} removes that part.`;
+}
+
 /**
  * The five life-screen cells. `earlier` is the total score of the weeks already finished; it only
  * appears in the Score explanation.
@@ -787,7 +809,7 @@ export function lifeStatusModel(
     }
     return r.kind === "sleepover"
       ? `Day ${r.day + 1}: ${pct}% the pills get left at home after the sleepover.`
-      : `Day ${r.day + 1}: late night, ${pct}% the pills slip. "Game night, home by 11" removes it.`;
+      : `Day ${r.day + 1}: late night, ${pct}% the pills slip. ${homeBy11Effect(life, r.day)}`;
   });
   const medCell: StatusCell = {
     id: "medication",

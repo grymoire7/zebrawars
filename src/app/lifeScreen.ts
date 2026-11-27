@@ -67,6 +67,7 @@ import {
   weekPlayStops,
   stopBanner,
   earliestDoctorSlot,
+  earlyHomeCardLine,
   type StopBanner,
   weekSummary,
 } from "./lifeModel";
@@ -289,7 +290,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
               text: pv.smarter
                 ? `Back to: ${other.label}`
                 : `Try instead: ${other.label}`,
-              odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, cardChoices(other.card).total)}${pv.doseRisk && !other.doseRisk ? ". No late night, the pills stay on routine" : ""}`,
+              odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, cardChoices(other.card).total)}${pv.doseRisk && !other.doseRisk ? (at ? `. ${earlyHomeCardLine(life, at.day)}` : ". No late night, the pills stay on routine") : ""}`,
             }
           : null,
         placedAt: at ? here(at.day, at.slot) : null,

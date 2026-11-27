@@ -2,7 +2,7 @@ import panel from "../ui/lifePanel.ts?raw";
 import screen from "./lifeScreen.ts?raw";
 import { describe, expect, it } from "vitest";
 import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
-import { slipRoll } from "../sim/life/calendar";
+import { slipChanceFor, slipRoll } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
 import {
   friendlyProblem,
@@ -138,6 +138,36 @@ describe("the Medication status cell", () => {
       "game",
     );
     expect(med(both).barTone).toBe(medTone(0.35));
+  });
+
+  it("does not promise home by 11 removes a late night an event also risks", () => {
+    // Tie: the stomach bug (50%) and game night (50%) on day 2.
+    let tie = createLife({ event: "stomachBug", seed: 1 });
+    tie = put(put(tie, 1, 0, "band"), 1, 1, "game");
+    expect(slipChanceFor(tie, 1)).toBe(0.5);
+    const swapped = put(
+      put(createLife({ event: "stomachBug", seed: 1 }), 1, 0, "band"),
+      1,
+      1,
+      "gameEarly",
+    );
+    expect(slipChanceFor(swapped, 1)).toBe(0.5);
+    expect(med(tie).explain).not.toContain("removes it");
+    expect(med(tie).explain).toContain("leaves 50%");
+    // Event lower: the busy night (30%) under game night (50%).
+    const low = put(createLife({ event: "busyNight", seed: 1 }), 1, 1, "game");
+    expect(med(low).explain).not.toContain("removes it");
+    expect(med(low).explain).toContain("leaves 30%");
+    expect(
+      slipChanceFor(
+        put(createLife({ event: "busyNight", seed: 1 }), 1, 1, "gameEarly"),
+        1,
+      ),
+    ).toBe(0.3);
+    // Control: no event, the note is unchanged.
+    expect(
+      med(put(createLife({ event: null, seed: 1 }), 1, 1, "game")).explain,
+    ).toContain('"Game night, home by 11" removes it.');
   });
 
   it("gives a late night's chance, shades the bar by it, and never says the outcome", () => {
