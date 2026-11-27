@@ -147,7 +147,7 @@
   - function planPlacements: (plan) => readonly Placement[]
   - function placeFitting: (life, placements) => LifeState
   - function bestPlacements: (life, versions, "risky" | "smarter">>) => readonly Placement[]
-  - function playWeek: (bot, seed, week) => LifeState
+  - function playWeek: (bot, seed, week, event?) => LifeState
   - interface Placement
   - interface WeekPlan
   - _...2 more_

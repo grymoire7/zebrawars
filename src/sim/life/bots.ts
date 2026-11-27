@@ -10,7 +10,7 @@ import {
   weekOver,
 } from "./calendar";
 import { plannedChoices } from "../score";
-import type { CardId, HandCardId, LifeState } from "./types";
+import type { CardId, EventId, HandCardId, LifeState } from "./types";
 
 // Headless life-phase players for balance checks. The bots that name their versions play one fixed
 // calendar shape, which fits a first week's energy:
@@ -118,8 +118,8 @@ type Versions = "any" | "risky" | "smarter";
  * The legal plan with the highest planned Choices (ties: the lowest total landing chance), found by
  * trying every card version in every slot. `versions` limits the search to the risky or the
  * smarter version of each card ("any" tries both), or picks one per card (unnamed cards: both).
- * Memoized by what the search reads (versions, hand, energy, doses), since the answer does not
- * depend on the seed.
+ * Memoized by what the search reads (versions, hand, energy, doses, the week's event), since the
+ * answer does not depend on the seed.
  */
 export function bestPlacements(
   life: LifeState,
@@ -131,6 +131,7 @@ export function bestPlacements(
     life.energy,
     life.day,
     life.doses,
+    life.event,
   ]);
   const hit = bestCache.get(key);
   if (hit) return hit;
@@ -283,15 +284,23 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
   })),
 };
 
-/** Plays a whole week (week 1 unless given) from a fresh life with `bot`. */
-export function playWeek(bot: LifeBot, seed: number, week = 1): LifeState {
+/**
+ * Plays a whole week (week 1 unless given) from a fresh life with `bot`. `event` forces the week's
+ * event (null: none); omitted, the week draws its own.
+ */
+export function playWeek(
+  bot: LifeBot,
+  seed: number,
+  week = 1,
+  event?: EventId | null,
+): LifeState {
   let rng = rngFromSeed(seed * 31 + 7);
   const roll = () => {
     const r = rngNext(rng);
     rng = r.rng;
     return r.value;
   };
-  let life = createLife({ seed, week });
+  let life = createLife({ seed, week, event });
   const plan = bot(roll, life);
   life = placeFitting(life, planPlacements(plan));
   while (!weekOver(life)) {
