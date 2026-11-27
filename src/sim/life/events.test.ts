@@ -4,8 +4,12 @@ import {
   blockedBy,
   createLife,
   energyPlan,
+  medForecast,
   placeCard,
   placementProblems,
+  slipCause,
+  slipChanceFor,
+  slipRoll,
   weekOver,
   weekStartEvents,
 } from "./calendar";
@@ -159,5 +163,53 @@ describe("event deck", () => {
       expect(s.energy, `end of day ${day + 1}`).toBe(plan[day].at(-1)! - drop);
       expect(plan[day].every((e) => e >= 0)).toBe(true);
     }
+  });
+});
+
+describe("an event's risk to the day's pills", () => {
+  it("risks day 2's pills in a stomach bug unless the morning is a rest", () => {
+    let life = createLife({ seed: 1, event: "stomachBug" });
+    expect(slipChanceFor(life, 1)).toBeNull();
+    life = placeCard(life, 1, 0, "band").state;
+    expect(slipChanceFor(life, 1)).toBe(0.5);
+    expect(slipCause(life, 1)).toBe("event");
+  });
+  it("risks day 2's pills on a busy night unless the evening is a rest", () => {
+    let life = createLife({ seed: 1, event: "busyNight" });
+    expect(slipChanceFor(life, 1)).toBeNull();
+    expect(slipCause(life, 1)).toBeNull();
+    life = placeCard(life, 1, 1, "sleepover").state;
+    expect(slipChanceFor(life, 1)).toBe(0.3);
+  });
+  it("takes the larger of a late night and an event, with one roll", () => {
+    let life = createLife({ seed: 1, event: "busyNight" });
+    life = placeCard(life, 1, 1, "game").state;
+    expect(slipChanceFor(life, 1)).toBe(PARAMS.life.meds.slip.lateNight);
+    expect(slipCause(life, 1)).toBe("lateNight");
+  });
+  it("says an event slip was the event's", () => {
+    const seed = Array.from({ length: 300 }, (_, i) => i + 1).find(
+      (s) => slipRoll(s, 1, 1) < 0.3,
+    )!;
+    let life = createLife({ seed, event: "busyNight" });
+    life = placeCard(life, 1, 1, "sleepover").state;
+    const events: LifeEvent[] = [];
+    while (!weekOver(life)) {
+      const r = advanceDay(life);
+      life = r.state;
+      events.push(...r.events);
+    }
+    expect(events).toContainEqual({
+      type: "MedsSkipped",
+      day: 1,
+      cause: "slipped",
+      because: "event",
+    });
+  });
+  it("lists the event risk in the dose forecast", () => {
+    let life = createLife({ seed: 1, event: "busyNight" });
+    life = placeCard(life, 1, 1, "sleepover").state;
+    const day = medForecast(life).find((f) => f.day === 1)!;
+    expect(day.risks).toContainEqual({ kind: "event", chance: 0.3 });
   });
 });

@@ -328,7 +328,11 @@ export function todayDose(life: LifeState): Dose | null {
   );
 }
 
-function recordDose(life: LifeState, dose: Dose): LifeStep {
+function recordDose(
+  life: LifeState,
+  dose: Dose,
+  because?: "lateNight" | "event",
+): LifeStep {
   const doses = [
     ...life.doses.filter((d) => !(d.week === dose.week && d.day === dose.day)),
     dose,
@@ -347,6 +351,7 @@ function recordDose(life: LifeState, dose: Dose): LifeStep {
           type: "MedsSkipped",
           day: dose.day,
           cause: dose.cause as "skipped" | "friction" | "slipped",
+          ...(because ? { because } : {}),
         },
   ];
   if (medLevel !== life.medLevel) {
@@ -407,10 +412,37 @@ export const takeMeds = (life: LifeState): LifeStep =>
 export const skipMeds = (life: LifeState): LifeStep =>
   setDose(life, life.day, false);
 
-/** Chance that `day`'s evening pills slip because of a late-night card planned for it, or null. */
-export function slipChanceFor(life: LifeState, day: number): number | null {
+/** The late-night card's chance that `day`'s evening pills slip, or null. */
+function lateNightSlip(life: LifeState, day: number): number | null {
   const p = life.plan[day]?.[EVENING];
   return p && cardDef(p.card).lateNight ? L.meds.slip.lateNight : null;
+}
+
+/** The week's event's chance on `day`, or null: none, another day, or its rest slot is a rest. */
+function eventSlip(life: LifeState, day: number): number | null {
+  const slip = life.event ? eventDef(life.event).slip : null;
+  if (!slip || slip.day !== day || !life.plan[day]?.[slip.restSlot])
+    return null;
+  return slip.chance;
+}
+
+/** What puts `day`'s pills at risk: the larger chance wins, a tie goes to the late night. */
+export function slipCause(
+  life: LifeState,
+  day: number,
+): "lateNight" | "event" | null {
+  const late = lateNightSlip(life, day);
+  const event = eventSlip(life, day);
+  if (late !== null && (event === null || late >= event)) return "lateNight";
+  return event !== null ? "event" : null;
+}
+
+/** Chance that `day`'s pills slip, from a late-night card or the week's event (the larger), or null. */
+export function slipChanceFor(life: LifeState, day: number): number | null {
+  const late = lateNightSlip(life, day);
+  const event = eventSlip(life, day);
+  if (late === null) return event;
+  return event === null ? late : Math.max(late, event);
 }
 
 /** The fixed roll behind a day's slip: per seed, week and day, never per card or slot. */
@@ -554,12 +586,11 @@ export function advanceDay(life: LifeState): LifeStep {
     slipRoll(s.seed, s.week, day) < slipChance &&
     todayDose(s)?.taken !== false
   ) {
-    const r = recordDose(s, {
-      week: s.week,
-      day,
-      taken: false,
-      cause: "slipped",
-    });
+    const r = recordDose(
+      s,
+      { week: s.week, day, taken: false, cause: "slipped" },
+      slipCause(s, day) ?? undefined,
+    );
     s = r.state;
     events.push(...r.events);
   }
@@ -681,7 +712,7 @@ export function aftermathKind(seed: number, week: number): Aftermath["kind"] {
 }
 
 export interface DoseRisk {
-  readonly kind: "lateNight" | "sleepover";
+  readonly kind: "lateNight" | "sleepover" | "event";
   readonly chance: number;
 }
 
@@ -724,8 +755,10 @@ export function medForecast(life: LifeState): DoseForecast[] {
     if (!decided) doses = [...doses, dose];
     const risks: DoseRisk[] = [];
     if (!decided && dose.taken) {
-      const late = slipChanceFor(life, day);
-      if (late !== null) risks.push({ kind: "lateNight", chance: late });
+      const cause = slipCause(life, day);
+      const chance = slipChanceFor(life, day);
+      if (cause !== null && chance !== null)
+        risks.push({ kind: cause, chance });
       // Today's morning roll is already made; only later mornings are still ahead.
       const left = day > life.day ? forgetChanceFor(life, day) : null;
       if (left !== null) risks.push({ kind: "sleepover", chance: left });
