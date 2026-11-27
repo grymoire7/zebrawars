@@ -12,13 +12,18 @@ import { PARAMS } from "./params";
 // The harder summer against the standard one (plan replayability-3, Task 2). Both play the same
 // 300 seeded campaigns with the thoughtful week (CAMPAIGN_BOTS.smarter: bestPlacements, early
 // doctor) and every battle by the thoughtful player; `engulfAll` replays the same full-fight
-// openings. The week plans are counted with enumeratePlans for every event and none, week 2 at the
-// energy a smart week 1 hands on (carryPreview's `next`, from the played campaigns). See the table
+// openings. The week plans are counted with enumeratePlans for every event and none, week 2 at
+// every energy a smart week 1 hands on (carryPreview's `next`, from the played campaigns). See the table
 // with `npx vitest run src/sim/difficulty.balance.test.ts --silent=false`.
 
 const SEEDS = 300;
 const EVENTS: readonly (EventId | null)[] = [null, ...EVENT_IDS];
 const WEEKS = [1, 2] as const;
+/** Measured at harder {1, 0, 1}; the pins below. */
+const GOAL1 = 0.92;
+const GOAL2 = 0.95;
+const CLEARED = 0.72;
+const ENGULF = 0.27;
 
 interface Survey {
   /** Week-2 starting energy (carryPreview's next) -> campaigns. */
@@ -76,15 +81,17 @@ const surveys: Record<DifficultyId, Survey> = {
   harder: survey("harder"),
 };
 
-/** The week-2 energy most smart campaigns start with. */
-const usualWeek2 = (s: Survey) =>
-  [...s.week2Energy].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+/** Week-2 energies the played campaigns start with, lowest first. */
+const week2Energies = (s: Survey) =>
+  [...s.week2Energy.keys()].sort((a, b) => a - b);
+
+/** The week-2 energy most standard campaigns start with: the reference for week 2's shares. */
+const standardWeek2 = [...surveys.standard.week2Energy].sort(
+  (a, b) => b[1] - a[1] || b[0] - a[0],
+)[0][0];
 
 const startEnergy = (d: DifficultyId) =>
   PARAMS.life.startEnergy - PARAMS.difficulty[d].startEnergyLess;
-
-const energyFor = (d: DifficultyId, week: 1 | 2) =>
-  week === 1 ? startEnergy(d) : usualWeek2(surveys[d]);
 
 interface Count {
   plans: number;
@@ -103,15 +110,37 @@ function count(week: 1 | 2, event: EventId | null, energy: number): Count {
   };
 }
 
-const counts = new Map<string, Record<DifficultyId, Count>>();
-for (const week of WEEKS)
+interface Row {
+  week: 1 | 2;
+  event: EventId | null;
+  /** Harder's energy for the row; standard is at its start energy (week 1) or standardWeek2. */
+  energy: number;
+  standard: Count;
+  harder: Count;
+}
+
+const rows: Row[] = [];
+for (const event of EVENTS)
+  rows.push({
+    week: 1,
+    event,
+    energy: startEnergy("harder"),
+    standard: count(1, event, startEnergy("standard")),
+    harder: count(1, event, startEnergy("harder")),
+  });
+for (const energy of week2Energies(surveys.harder))
   for (const event of EVENTS)
-    counts.set(`${week}:${event}`, {
-      standard: count(week, event, energyFor("standard", week)),
-      harder: count(week, event, energyFor("harder", week)),
+    rows.push({
+      week: 2,
+      event,
+      energy,
+      standard: count(2, event, standardWeek2),
+      harder: count(2, event, energy),
     });
 
 const share = (c: Count) => c.winning / c.plans;
+const ratio = (r: Row) => share(r.harder) / share(r.standard);
+const keyOf = (r: Row) => `week ${r.week} ${r.event} energy ${r.energy}`;
 const per = (x: number, n: number) => (n > 0 ? x / n : 0);
 const pct = (x: number) => `${Math.round(100 * x)}%`.padStart(5);
 
@@ -121,9 +150,8 @@ describe("the harder summer", () => {
     for (const d of ["standard", "harder"] as const) {
       const s = surveys[d];
       lines.push(
-        `${d.padEnd(9)} week-2 energy ${[...s.week2Energy]
-          .sort((a, b) => a[0] - b[0])
-          .map(([e, n]) => `${e}:${n}`)
+        `${d.padEnd(9)} week-2 energy ${week2Energies(s)
+          .map((e) => `${e}:${s.week2Energy.get(e)}`)
           .join(" ")} | goal w1 ${pct(s.goal[1])} w2 ${pct(s.goal[2])}` +
           ` | full ${s.full} thoughtful clears ${pct(per(s.cleared, s.full))}` +
           ` engulfAll ${pct(per(s.allCleared, s.full))}` +
@@ -131,75 +159,78 @@ describe("the harder summer", () => {
       );
     }
     lines.push("week event          standard (e)          harder (e)   ratio");
-    for (const week of WEEKS)
-      for (const event of EVENTS) {
-        const c = counts.get(`${week}:${event}`) as Record<DifficultyId, Count>;
-        const cell = (d: DifficultyId) =>
-          `${c[d].winning}/${c[d].plans} (${energyFor(d, week)})`.padStart(18);
-        lines.push(
-          `${week}    ${String(event).padEnd(13)}${cell("standard")}  ${cell("harder")}` +
-            `  ${(share(c.harder) / share(c.standard)).toFixed(2)}`,
-        );
-      }
+    for (const r of rows) {
+      const cell = (c: Count, e: number) =>
+        `${c.winning}/${c.plans} (${e})`.padStart(18);
+      const stdEnergy = r.week === 1 ? startEnergy("standard") : standardWeek2;
+      lines.push(
+        `${r.week}    ${String(r.event).padEnd(13)}${cell(r.standard, stdEnergy)}  ${cell(r.harder, r.energy)}` +
+          `  ${ratio(r).toFixed(2)}`,
+      );
+    }
     (
       globalThis as unknown as { console: { log(s: string): void } }
     ).console.log(lines.join("\n"));
   });
 
-  it("leaves every week solvable under every event and none", () => {
-    for (const [key, c] of counts)
-      expect(c.harder.winning, key).toBeGreaterThan(0);
+  it("leaves every week solvable under every event and none, at every week-2 energy played", () => {
+    for (const r of rows) expect(r.harder.winning, keyOf(r)).toBeGreaterThan(0);
   });
 
-  // The 60% bar applies to the events that change which plans reach the goal. busyNight only puts
-  // the pills at risk, so its plan counts equal the no-event week's by construction; those two
-  // weeks only have to be harder than standard. Measured (seed 1): week 1 ratio 0.14 exam review,
-  // 0.20 stomach bug, 0.09 family dinner (38 plans), 0.80 none and busy night; week 2 0.20 for the
-  // three events (490+ plans), 0.99 none and busy night.
+  // Week 1: the 60% bar applies to the events that change which plans reach the goal. busyNight
+  // only puts the pills at risk, so its plan counts equal the no-event week's by construction; those
+  // two only have to be harder than standard. Week 2 starts where a smart week 1 left it, so it only
+  // has to be no easier than standard at every energy played (at 6 it is the same week).
+  // Measured (seed 1, harder {1, 0, 1}; 300 campaigns start week 2 at 5 (11) or 6 (289)): week 1
+  // ratio 0.14 exam review, 0.20 stomach bug, 0.09 family dinner (38 plans), 0.80 none and busy
+  // night; week 2 at 5: 0.20 for the three events (490+ plans), 0.99 none and busy night; at 6: 1.00.
   const TIGHT: readonly (EventId | null)[] = [
     "examReview",
     "stomachBug",
     "familyDinner",
   ];
-  it("is harder for a person: the goal-changing events keep at most 60% of the standard share, 20+ plans", () => {
-    for (const week of WEEKS)
-      for (const event of EVENTS) {
-        const key = `${week}:${event}`;
-        const c = counts.get(key) as Record<DifficultyId, Count>;
-        const ratio = share(c.harder) / share(c.standard);
-        if (TIGHT.includes(event)) {
-          expect(ratio, key).toBeLessThanOrEqual(0.6);
-          expect(c.harder.winning, key).toBeGreaterThanOrEqual(20);
-        } else expect(ratio, key).toBeLessThan(1);
-      }
+  it("is harder for a person: week 1's goal-changing events keep at most 60% of the standard share, 20+ plans", () => {
+    for (const r of rows) {
+      if (r.week === 2) expect(ratio(r), keyOf(r)).toBeLessThanOrEqual(1);
+      else if (TIGHT.includes(r.event)) {
+        expect(ratio(r), keyOf(r)).toBeLessThanOrEqual(0.6);
+        expect(r.harder.winning, keyOf(r)).toBeGreaterThanOrEqual(20);
+      } else expect(ratio(r), keyOf(r)).toBeLessThan(1);
+    }
   });
 
-  // Measured (300 seeds, harder {1, 1, 1}): the adaptive week meets the goal in 92% of week 1s and
-  // 91% of week 2s (standard 95% and 96%).
+  // Measured (300 seeds, harder {1, 0, 1}): 92% of week 1s and 95% of week 2s meet the goal
+  // (standard 95% and 96%). The pins (one-sided, 0.05 below the measured rates) are the binding
+  // checks; the 85% bar documents the ruling.
   it("stays winnable by a planner: the adaptive week meets the goal in 85%+ of campaigns", () => {
     for (const week of WEEKS)
       expect(surveys.harder.goal[week], `week ${week}`).toBeGreaterThanOrEqual(
         0.85,
       );
-    expect(surveys.harder.goal[1]).toBeGreaterThanOrEqual(0.92 - 0.05);
-    expect(surveys.harder.goal[2]).toBeGreaterThanOrEqual(0.91 - 0.05);
+    expect(surveys.harder.goal[1]).toBeGreaterThanOrEqual(GOAL1 - 0.05);
+    expect(surveys.harder.goal[2]).toBeGreaterThanOrEqual(GOAL2 - 0.05);
   });
 
-  // Measured (300 seeds, harder {1, 1, 1}): the thoughtful player clears 63% of 252 full fights
-  // (standard 96% of 166) and engulfAll 25% (standard 42%). One less starting energy does most of
-  // it: the best plan at 4 energy plays riskier versions, so week 1 has more full fights (126 to
-  // 95) and clears 67% of them. The pins sit 0.05 either side of the measured rates.
+  // Measured (300 seeds, harder {1, 0, 1}): the thoughtful player clears 72% of 225 full fights
+  // (standard 96% of 166) and engulfAll 27% (standard 42%). One less starting energy does most of
+  // it: the best plan at 4 energy plays riskier versions, so week 1 has more full fights (126 to 95)
+  // and clears 67% of them.
+  // The pins are the binding checks: the thoughtful clear rate within 0.05 either side of the
+  // measured rate, engulfAll's one-sided (at most 0.05 above). The 55-92% band and "engulfAll no
+  // better than standard" document the ruling.
   it("tightens the full fight after a smart week to 55-92% cleared, mindless play no better", () => {
     const h = surveys.harder;
     const st = surveys.standard;
+    expect(h.full).toBeGreaterThan(0);
+    expect(st.full).toBeGreaterThan(0);
     const cleared = per(h.cleared, h.full);
     expect(cleared).toBeGreaterThanOrEqual(0.55);
     expect(cleared).toBeLessThanOrEqual(0.92);
-    expect(cleared).toBeGreaterThanOrEqual(0.63 - 0.05);
-    expect(cleared).toBeLessThanOrEqual(0.63 + 0.05);
+    expect(cleared).toBeGreaterThanOrEqual(CLEARED - 0.05);
+    expect(cleared).toBeLessThanOrEqual(CLEARED + 0.05);
     expect(per(h.allCleared, h.full)).toBeLessThanOrEqual(
       per(st.allCleared, st.full),
     );
-    expect(per(h.allCleared, h.full)).toBeLessThanOrEqual(0.25 + 0.05);
+    expect(per(h.allCleared, h.full)).toBeLessThanOrEqual(ENGULF + 0.05);
   });
 });

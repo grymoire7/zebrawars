@@ -756,15 +756,43 @@ describe("difficulty", () => {
     ).toBe(6);
   });
 
-  it("recovers less between weeks", () => {
-    let c = createCampaign({ seed: 1, difficulty: "harder" }).state;
+  /** carryPreview after a home week 1 that cleared its skirmish. */
+  const homeCarry = (difficulty: "standard" | "harder") => {
+    let c = createCampaign({ seed: 1, difficulty }).state;
     c = playLifeWeek(c, { ...CAMPAIGN_BOTS.home(() => 0), doctor: "never" });
     c = finishSkirmish(endWeek(c).state, 1, true);
-    const e = carryPreview(c).energy;
+    return carryPreview(c).energy;
+  };
+
+  it("recovers what the harder params say between weeks", () => {
+    const e = homeCarry("harder");
     expect(e.recovery).toBe(C.weekRecovery - H.weekRecoveryLess);
     expect(e.next).toBe(
       Math.min(PARAMS.life.maxEnergy, e.left + e.recovery + e.outcome),
     );
+  });
+
+  it("takes weekRecoveryLess off the recovery when it is set", () => {
+    // Harder's recovery lever is 0 today (params.ts); set it to 1 here to prove the wiring.
+    const h = PARAMS.difficulty.harder as { weekRecoveryLess: number };
+    const saved = h.weekRecoveryLess;
+    try {
+      h.weekRecoveryLess = 1;
+      const e = homeCarry("harder");
+      expect(e.recovery).toBe(C.weekRecovery - 1);
+      expect(e.next).toBe(
+        Math.min(PARAMS.life.maxEnergy, e.left + e.recovery + e.outcome),
+      );
+      h.weekRecoveryLess = 10;
+      expect(homeCarry("harder").next).toBeLessThanOrEqual(
+        PARAMS.life.maxEnergy,
+      );
+      h.weekRecoveryLess = -10;
+      expect(homeCarry("harder").next).toBe(PARAMS.life.maxEnergy);
+      expect(homeCarry("standard").recovery).toBe(C.weekRecovery);
+    } finally {
+      h.weekRecoveryLess = saved;
+    }
   });
 
   it("shortens the full battle only", () => {

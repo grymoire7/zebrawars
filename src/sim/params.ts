@@ -558,10 +558,14 @@ export const PARAMS = {
    * nothing. `startEnergyLess` comes off the first week's energy (PARAMS.life.startEnergy),
    * `weekRecoveryLess` off PARAMS.campaign.weekRecovery, `fullTurnsLess` off the full fight's
    * turns (a skirmish keeps its own).
+   * - harder's weekRecoveryLess is 0: measured at 1 (Task 2, 300 smart campaigns), week-2 energy
+   *   spread over 4, 5 and 6, which left 46% of week 2s identical to standard and 3.7% (energy 4)
+   *   with no winning plan under three events. The lever could return with a floor on the
+   *   minimum week-2 energy.
    */
   difficulty: {
     standard: { startEnergyLess: 0, weekRecoveryLess: 0, fullTurnsLess: 0 },
-    harder: { startEnergyLess: 1, weekRecoveryLess: 1, fullTurnsLess: 1 },
+    harder: { startEnergyLess: 1, weekRecoveryLess: 0, fullTurnsLess: 1 },
   },
   defaultSeed: 1,
 } as const;

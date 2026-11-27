@@ -19,11 +19,10 @@ describe("difficulty", () => {
     });
   });
 
-  it("harder takes at least one off each lever", () => {
-    const h = PARAMS.difficulty.harder;
-    expect(h.startEnergyLess).toBeGreaterThanOrEqual(1);
-    expect(h.weekRecoveryLess).toBeGreaterThanOrEqual(1);
-    expect(h.fullTurnsLess).toBeGreaterThanOrEqual(1);
+  it("harder takes something off and adds nothing", () => {
+    const deltas = Object.values(PARAMS.difficulty.harder);
+    expect(Math.max(...deltas)).toBeGreaterThanOrEqual(1);
+    for (const d of deltas) expect(d).toBeGreaterThanOrEqual(0);
   });
 
   it("reads an absent difficulty as standard", () => {
