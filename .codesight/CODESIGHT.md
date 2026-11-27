@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 64 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,000 tokens. Without it, AI exploration would cost ~26,000 tokens. **Saves ~21,000 tokens per conversation.**
-> **Last scanned:** 2026-11-27 03:12 — re-run after significant changes
+> **Last scanned:** 2026-11-27 03:25 — re-run after significant changes
 
 ---
 
@@ -308,13 +308,13 @@
   - interface InterludeModel
   - interface Interlude
 - `src/ui/lifePanel.ts`
+  - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel
   - interface LifeCardModel
   - interface LifeSlotModel
   - interface LifeSummaryModel
   - interface LifePanelModel
-  - interface LifePanelHandlers
-  - _...1 more_
+  - _...2 more_
 - `src/ui/menu.ts`
   - function createMenu: (root) => Menu
   - interface MenuItem
@@ -404,7 +404,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 55 test files found
+> 56 test files found
 
 ---
 

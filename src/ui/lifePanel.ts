@@ -57,6 +57,18 @@ export interface LifeSlotModel {
   readonly target: { readonly ok: boolean; readonly reason: string } | null;
 }
 
+/** The spoken name of a calendar cell: what is in it, then its state and why it cannot take the pick. */
+export function slotAriaLabel(s: LifeSlotModel, name: string): string {
+  const blocked = s.target !== null && !s.target.ok;
+  return (
+    `${name}: ${s.card ? s.card.label : s.blocked ? `taken by ${s.blocked}` : "rest"}` +
+    (s.pending ? ", chosen, now pick an activity" : "") +
+    (s.played ? ", played" : "") +
+    (blocked && s.target ? `, ${s.target.reason}` : "") +
+    (s.card && !s.played ? ", tap to remove" : "")
+  );
+}
+
 export interface LifeSummaryModel {
   readonly landed: readonly string[];
   readonly dodged: number;
@@ -460,14 +472,7 @@ export function createLifePanel(
         }
         b.disabled = s.played || blocked || s.blocked !== null;
         b.setAttribute("aria-pressed", String(s.pending));
-        b.setAttribute(
-          "aria-label",
-          `${name}: ${s.card ? s.card.label : s.blocked ? `taken by ${s.blocked}` : "rest"}` +
-            (s.pending ? ", chosen, now pick an activity" : "") +
-            (s.played ? ", played" : "") +
-            (blocked && s.target ? `, ${s.target.reason}` : "") +
-            (s.card && !s.played ? ", tap to remove" : ""),
-        );
+        b.setAttribute("aria-label", slotAriaLabel(s, name));
         if (s.played) b.style.opacity = "0.6";
         td.append(b);
         tr.append(td);

@@ -298,13 +298,13 @@
   - interface InterludeModel
   - interface Interlude
 - `src/ui/lifePanel.ts`
+  - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel
   - interface LifeCardModel
   - interface LifeSlotModel
   - interface LifeSummaryModel
   - interface LifePanelModel
-  - interface LifePanelHandlers
-  - _...1 more_
+  - _...2 more_
 - `src/ui/menu.ts`
   - function createMenu: (root) => Menu
   - interface MenuItem
