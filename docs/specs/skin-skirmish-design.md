@@ -8,7 +8,7 @@ question 9.5 ("what happens to skirmishes?").
 Most fights a smart player meets are skirmishes (435 of 600 in the bot survey), and mindless play
 clears 88% of them in about 3 turns. They are the weakest part of the loop. This adds a second kind
 of skirmish: a small territory game on the skin, played against a few cells of *Cutibacterium acnes*
-(the acne bacterium). It is a different game from the lung fight, with variety from random blocked
+(the acne bacterium). It is a different game from the lung fight, with variety from blocked
 tiles, real strategy, and a visible chain reaction.
 
 The stakes are deliberately low: pimple or no pimple. The point is fun first, with the learning
@@ -75,15 +75,28 @@ No turn cap. Blocked tiles shorten the game by reducing neighbors and raising sp
 testing finds fights too long, add a cap then. Plan 1's balance check records the move-count
 distribution so there is data.
 
-### 3.6 Layouts
-- Blocked tiles can be any shape: connected or scattered, touching a corner or not. Tracy's example
-  layouts have 6 to 8 blocked tiles, so the count is not capped at 4. Starting range 3 to 8 (my call;
-  tune in plan 1), drawn from the campaign seed so a run is reproducible for bug reports.
-- The one rule: the unblocked tiles must form a single connected region (orthogonal steps). A layout
-  that walls off a pocket of unblocked tiles makes two boards with possibly different winners, so it
-  is rejected and redrawn. That rule alone also rules out a tile with no unblocked neighbor, so there
-  is no separate check for it.
-- Fixtures for the layout tests, from Tracy (`*` blocked, `.` open). Legal:
+### 3.6 Boards
+- Boards are predefined data, not generated (Tracy's call). Each is a short list of blocked
+  coordinates in a data file, so there is no generator and no generator tests. More boards can be
+  taken from `~/projects/infection/src/game/LevelDefinitions.ts` (it has only 5 at 5x5, one of them
+  empty) and from Tracy's own play-tested layouts.
+- Blocked tiles can be any shape: connected or scattered, touching a corner or not. Tracy's examples
+  have 6 to 8 blocked tiles.
+- Each board has an internal id and name for reference (for example `cross`). Names are never shown
+  to the player.
+- The seed picks the board, so a run replays. Within one campaign, no board repeats until the list is
+  used up, and the same board never comes up twice in a row (my call).
+- Never chosen from the week. The week must not be able to buy a more interesting board.
+- The empty 5x5 grid is not in the set (my call): it is the longest game and the least interesting.
+- Rotation and mirroring: not used. Most boards are symmetric under them, so they add few new
+  boards. Plan 1 adds a test that no two boards in the file are the same under rotation or mirroring,
+  so a duplicate cannot pass as variety. Target 12 to 16 boards before shipping; the set starts with
+  about 8.
+- The one authoring rule, enforced by a test over the whole file: the unblocked tiles form a single
+  connected region (orthogonal steps). A board that walls off a pocket of open tiles makes two boards
+  with possibly different winners. That rule also rules out a tile with no unblocked neighbor.
+- Tracy's grids (`*` blocked, `.` open). The legal four are the first boards; the illegal two are
+  test cases the connectivity check must reject. Legal:
 
 ```text
 . . . . .   * . . . *   . . * . .   . * * . .
@@ -151,10 +164,10 @@ changes a score.
 ## 8. Plan 1: the skin game, standalone
 
 Pure sim, no campaign wiring.
-- `src/sim/skin/`: grid and capacity, turn and spreading, win check, layout drawing from a seed,
+- `src/sim/skin/`: grid and capacity, turn and spreading, win check, board data and a seed pick,
   opponent tiers. Plain JSON state like the rest of the sim.
 - Tests: spreading and conversion rules, capacity with blocked neighbors, the edge cases in 3.4,
-  layout validity over many seeds, termination over many seeded games, bot determinism.
+  every board in the file is valid and distinct, termination over many seeded games, bot determinism.
 - A balance test in the style of the existing `*.balance.test.ts` files: win rate by tier for a
   random player and a thoughtful bot, and the move-count distribution.
 - A screen, reached by a debug lever (for example `?skirmish=skin`), with the chain-reaction
@@ -183,7 +196,8 @@ log entry, validation, and the battle kind on the campaign. Not designed in deta
 
 ## 11. Calls I made (for Tracy to check)
 
-- 3 to 8 blocked tiles of any shape, as long as the open tiles stay one connected region.
+- Predefined boards of any shape, as long as the open tiles stay one connected region; no empty
+  grid; no repeats in a row.
 - Choice offered every skirmish week, last pick preselected.
 - The random bot tier is never played.
 - Plan 1 stays behind a debug lever and does not touch the campaign.
@@ -194,5 +208,5 @@ log entry, validation, and the battle kind on the campaign. Not designed in deta
 1. What does a lost skin fight cost (6)? Needs Tracy's call before plan 2.
 2. Which week signals set the opponent tier, and where are the tier cutoffs? Tuned in plan 2.
 3. Does the skin result feed the score, and does that need a `scoreVersion` bump?
-4. Are fights too long at 5x5 with 3 to 8 blocked tiles? Plan 1's distribution answers it; a cap is
+4. Are fights too long at 5x5 on these boards? Plan 1's distribution answers it; a cap is
    the remedy if not.
