@@ -32,6 +32,7 @@ import {
   medStateWord,
   medTone,
   earlyHomeCardLine,
+  dayBeatLines,
 } from "./lifeModel";
 
 const put = (
@@ -957,5 +958,58 @@ describe("earlyHomeCardLine", () => {
     expect(earlyHomeCardLine(busy, 2)).toBe(
       "No late night, the pills stay on routine",
     );
+  });
+});
+
+describe("the event's own wording in the day's beats", () => {
+  const slipped = {
+    type: "MedsSkipped",
+    day: 1,
+    cause: "slipped",
+    because: "event",
+  } as const;
+
+  it("names the stomach bug when it slips the pills, and keeps the busy night's line", () => {
+    const bug = lifeBeats([slipped], "stomachBug");
+    expect(bug).toHaveLength(1);
+    expect(bug[0]).toContain("stomach bug");
+    expect(bug[0]).not.toContain("hectic");
+    expect(lifeBeats([slipped], "busyNight")).toEqual([
+      "It was a hectic day, and the pills slipped.",
+    ]);
+    expect(lifeBeats([slipped])).toEqual([
+      "It was a hectic day, and the pills slipped.",
+    ]);
+  });
+
+  it("says the day starts with less energy, only for the day-start drop", () => {
+    const start = lifeBeats(
+      [
+        { type: "DayStarted", day: 1 },
+        { type: "EnergyChanged", from: 3, to: 2 },
+      ],
+      "stomachBug",
+    );
+    expect(start).toHaveLength(1);
+    expect(start[0]).toContain("Stomach bug");
+    expect(start[0]).toContain("1 less energy");
+    // A card's cost is an EnergyChanged too, but not the day's start.
+    expect(
+      lifeBeats(
+        [
+          { type: "DayStarted", day: 1 },
+          { type: "Rested", day: 1, slot: 0 },
+          { type: "EnergyChanged", from: 3, to: 2 },
+        ],
+        "stomachBug",
+      ).filter((l) => l.includes("less energy")),
+    ).toEqual([]);
+  });
+
+  it("is what the screen shows: dayBeatLines reads the week's event from the state", () => {
+    const life = createLife({ event: "stomachBug", seed: 1 });
+    expect(dayBeatLines(life, [slipped])[0]).toContain("stomach bug");
+    const busy = createLife({ event: "busyNight", seed: 1 });
+    expect(dayBeatLines(busy, [slipped])[0]).toContain("hectic");
   });
 });

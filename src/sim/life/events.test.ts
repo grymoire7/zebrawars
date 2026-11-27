@@ -213,3 +213,12 @@ describe("an event's risk to the day's pills", () => {
     expect(day.risks).toContainEqual({ kind: "event", chance: 0.3 });
   });
 });
+
+describe("an event's pill line", () => {
+  it("exists exactly for the events that can slip the pills", () => {
+    for (const id of EVENT_IDS) {
+      const def = eventDef(id);
+      expect(def.slipLine !== null, id).toBe(def.slip !== null);
+    }
+  });
+});

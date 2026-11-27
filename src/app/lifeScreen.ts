@@ -49,7 +49,7 @@ import {
   luckLine,
   weekEndText,
   weekOdds,
-  lifeBeats,
+  dayBeatLines,
   lifeStatusModel,
   exposureShift,
   oddsText,
@@ -389,7 +389,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     const events = apply(() => advanceDay(life));
     if (events.length === 0) return null;
     beats = [
-      { day: `Day ${day + 1}`, lines: lifeBeats(events) },
+      { day: `Day ${day + 1}`, lines: dayBeatLines(life, events) },
       ...beats,
     ].slice(0, 4);
     return events;

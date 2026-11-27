@@ -21,24 +21,33 @@ export interface EventDef {
   readonly energy: { day: number; delta: number } | null;
   /** That day's pills slip with `chance` unless slot `restSlot` is a rest. */
   readonly slip: { day: number; chance: number; restSlot: number } | null;
+  /** The day log's line when the event slips the pills; null for an event that cannot. */
+  readonly slipLine: string | null;
 }
 
-const WORDS: Record<EventId, { title: string; text: string }> = {
+const WORDS: Record<
+  EventId,
+  { title: string; text: string; slipLine: string | null }
+> = {
   examReview: {
     title: "Exam review",
     text: "Day 3 morning is taken up by exam review. Plan around it.",
+    slipLine: null,
   },
   stomachBug: {
     title: "Stomach bug",
     text: "A stomach bug on day 2: you start that day with 1 less energy, and the day's routine is shaky unless you rest that morning.",
+    slipLine: "The stomach bug made the day shaky, and the pills slipped.",
   },
   familyDinner: {
     title: "Family dinner",
     text: "Day 1 evening is a family dinner. Plan around it.",
+    slipLine: null,
   },
   busyNight: {
     title: "Busy night at home",
     text: "Day 2 evening is hectic at home, and the usual pill reminder may get missed unless you keep the evening quiet.",
+    slipLine: "It was a hectic day, and the pills slipped.",
   },
 };
 

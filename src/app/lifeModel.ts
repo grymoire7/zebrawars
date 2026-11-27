@@ -14,6 +14,7 @@ import { eventDef } from "../sim/life/events";
 import type {
   BattleReason,
   CardId,
+  EventId,
   LifeEvent,
   LifeState,
 } from "../sim/life/types";
@@ -179,10 +180,22 @@ export function placementCheck(
 
 const labelOf = (card: CardId) => cardDef(card).label;
 
+/** The day's beats for the week in `life`: lifeBeats with the week's event, as the screen shows them. */
+export function dayBeatLines(
+  life: LifeState,
+  events: readonly LifeEvent[],
+): string[] {
+  return lifeBeats(events, life.event);
+}
+
 /** The day's events as short plain-language beats. */
-export function lifeBeats(events: readonly LifeEvent[]): string[] {
+export function lifeBeats(
+  events: readonly LifeEvent[],
+  /** The week's event, for wording only the event knows (its pill line, its energy drop). */
+  event: EventId | null = null,
+): string[] {
   const out: string[] = [];
-  for (const e of events) {
+  for (const [i, e] of events.entries()) {
     switch (e.type) {
       case "MedsTaken":
         out.push(
@@ -197,10 +210,19 @@ export function lifeBeats(events: readonly LifeEvent[]): string[] {
             ? "That dose is missed."
             : e.cause === "slipped"
               ? e.because === "event"
-                ? "It was a hectic day, and the pills slipped."
+                ? ((event && eventDef(event).slipLine) ??
+                  "It was a hectic day, and the pills slipped.")
                 : "Game night ran late; the evening pills slipped."
               : "Today's dose is missed.",
         );
+        break;
+      case "EnergyChanged":
+        // Only the day's start drop gets a line; a card's cost is shown elsewhere.
+        if (event && events[i - 1]?.type === "DayStarted" && e.to < e.from) {
+          out.push(
+            `${eventDef(event).title}: you start the day with ${e.from - e.to} less energy.`,
+          );
+        }
         break;
       case "WeekEvent": {
         const def = eventDef(e.event);
