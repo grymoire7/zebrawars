@@ -40,11 +40,12 @@
   - const KIND_COLOR: Record<PathogenKindId, number>
 - `src/render/pieces.ts`
   - function addBead: (body, fill, outline, sphere, x, y, z, r) => void
+  - function dotRadius: (n) => number
+  - function dotHalfExtent: (n) => number
   - function dotSlots: (n) => readonly
   - const NEUTROPHIL_COLOR
   - const NEUTROPHIL_FLATTEN: readonly [number, number, number]
-  - const BEAD_OUTLINE
-  - const DOT_CAP
+  - _...2 more_
 - `src/render/playback.ts`
   - function buildTimeline: (before, events) => Timeline
   - function beatProgress: (beat, t) => number

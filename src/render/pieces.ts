@@ -35,18 +35,35 @@ export function addBead(
 /** Most dots a tile shows. */
 export const DOT_CAP = 8;
 
-const RING_RADIUS = 0.22;
-const OUTER_RADIUS = 0.33;
+/** A lone dot's radius; dots that share a tile shrink so they never touch (see `dotSlots`). */
+const SOLO_RADIUS = 0.11;
+/** Up to four dots: the centre and three ring slots that are not neighbours on the ring. */
+const FEW_RADIUS = 0.095;
+/** Five or more: ring neighbours sit 2 * RING_RADIUS * sin(PI / 7) (about 0.226) apart. */
+const MANY_RADIUS = 0.08;
 
-/** Slot i, in tile-local units: a centre, then six on a ring, then one on the outer ring. */
+/** The radius each of `n` dots on one tile is drawn at. */
+export function dotRadius(n: number): number {
+  if (n <= 1) return SOLO_RADIUS;
+  return n <= 4 ? FEW_RADIUS : MANY_RADIUS;
+}
+
+/** How far a drawn dot reaches from its centre: a flattened cell or an outlined bead, whichever is wider. */
+export function dotHalfExtent(n: number): number {
+  const r = dotRadius(n);
+  return Math.max(NEUTROPHIL_FLATTEN[0] * r, r + BEAD_OUTLINE);
+}
+
+const RING_RADIUS = 0.26;
+const RING_SLOTS = DOT_CAP - 1;
+/** Ring places in arrival order: the first three are never ring neighbours, so a few dots spread out. */
+const RING_ORDER = [0, 2, 4, 1, 3, 5, 6];
+
+/** Slot i, in tile-local units: the centre, then seven around a ring. */
 function slot(i: number): { x: number; z: number } {
   if (i === 0) return { x: 0, z: 0 };
-  if (i <= 6) {
-    const a = ((i - 1) * Math.PI) / 3;
-    return { x: Math.cos(a) * RING_RADIUS, z: Math.sin(a) * RING_RADIUS };
-  }
-  const a = Math.PI / 6;
-  return { x: Math.cos(a) * OUTER_RADIUS, z: Math.sin(a) * OUTER_RADIUS };
+  const a = -Math.PI / 2 + (RING_ORDER[i - 1]! * 2 * Math.PI) / RING_SLOTS;
+  return { x: Math.cos(a) * RING_RADIUS, z: Math.sin(a) * RING_RADIUS };
 }
 
 /**

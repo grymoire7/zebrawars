@@ -5,6 +5,7 @@ import {
   NEUTROPHIL_COLOR,
   NEUTROPHIL_FLATTEN,
   addBead,
+  dotRadius,
   dotSlots,
 } from "./pieces";
 import { KIND_COLOR } from "./pathogenView";
@@ -29,7 +30,6 @@ export interface SkinPieceView {
   dispose(): void;
 }
 
-const CELL_RADIUS = 0.11;
 const BADGE_HEIGHT = 0.3;
 const PULSE_SECONDS = 0.35;
 const PULSE_SIZE = 0.45;
@@ -79,27 +79,19 @@ export function createSkinPieceView(
         root.position.copy(
           tilePosition({ x: i % SKIN_SIZE, y: Math.floor(i / SKIN_SIZE) }),
         );
+        const r = dotRadius(tile.dots);
         for (const s of dotSlots(tile.dots)) {
           if (tile.owner === "player") {
             const cell = new THREE.Mesh(sphereGeo, cellMat);
             cell.position.set(s.x, 0.1, s.z);
             cell.scale.set(
-              NEUTROPHIL_FLATTEN[0] * CELL_RADIUS,
-              NEUTROPHIL_FLATTEN[1] * CELL_RADIUS,
-              NEUTROPHIL_FLATTEN[2] * CELL_RADIUS,
+              NEUTROPHIL_FLATTEN[0] * r,
+              NEUTROPHIL_FLATTEN[1] * r,
+              NEUTROPHIL_FLATTEN[2] * r,
             );
             root.add(cell);
           } else {
-            addBead(
-              root,
-              beadMat,
-              outlineMat,
-              sphereGeo,
-              s.x,
-              0.12,
-              s.z,
-              CELL_RADIUS,
-            );
+            addBead(root, beadMat, outlineMat, sphereGeo, s.x, 0.12, s.z, r);
           }
         }
         if (mark !== "") {

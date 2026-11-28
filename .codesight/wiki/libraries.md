@@ -36,7 +36,7 @@
 ## Render (19 files)
 
 - `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, PhaseSpan, Timeline, Playback, …
-- `src/render/pieces.ts` — addBead, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, BEAD_OUTLINE, DOT_CAP
+- `src/render/pieces.ts` — addBead, dotRadius, dotHalfExtent, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, …
 - `src/render/cellShape.ts` — cellHash, cellOutline, outlineArea, Point2, CELL_POINTS
 - `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, LabelOptions
 - `src/render/boardView.ts` — createBoardView, BoardView, BoardSource, ORDER_COLOR

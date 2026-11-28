@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DOT_CAP, dotSlots } from "./pieces";
+import {
+  BEAD_OUTLINE,
+  DOT_CAP,
+  NEUTROPHIL_FLATTEN,
+  dotHalfExtent,
+  dotRadius,
+  dotSlots,
+} from "./pieces";
+
+/** Half a tile, less a margin so a cell never reaches the gap between cells. */
+const TILE_REACH = 0.4;
 
 describe("dotSlots", () => {
   it("draws up to eight cells", () => {
@@ -12,19 +22,43 @@ describe("dotSlots", () => {
       expect(dotSlots(n).length).toBe(Math.min(n, DOT_CAP));
   });
 
-  it("keeps every position within 0.34 of the tile centre", () => {
-    for (const p of dotSlots(12))
-      expect(Math.hypot(p.x, p.z)).toBeLessThan(0.34);
+  it("draws a lone dot at full size and smaller ones when they share a tile", () => {
+    expect(dotRadius(0)).toBe(0.11);
+    expect(dotRadius(1)).toBe(0.11);
+    for (let n = 2; n <= 12; n++) {
+      expect(dotRadius(n)).toBeGreaterThan(0);
+      expect(dotRadius(n)).toBeLessThan(0.11);
+      expect(dotRadius(n)).toBeLessThanOrEqual(dotRadius(n - 1));
+    }
   });
 
-  it("keeps positions at least 0.12 apart", () => {
-    for (let n = 0; n <= 12; n++) {
+  it("measures a dot by the wider of the flattened cell and the outlined bead", () => {
+    for (let n = 0; n <= 12; n++)
+      expect(dotHalfExtent(n)).toBeCloseTo(
+        Math.max(
+          NEUTROPHIL_FLATTEN[0] * dotRadius(n),
+          dotRadius(n) + BEAD_OUTLINE,
+        ),
+        12,
+      );
+  });
+
+  it("keeps every drawn cell inside its tile", () => {
+    for (let n = 1; n <= 12; n++)
+      for (const p of dotSlots(n))
+        expect(Math.hypot(p.x, p.z) + dotHalfExtent(n)).toBeLessThanOrEqual(
+          TILE_REACH,
+        );
+  });
+
+  it("never lets two drawn cells touch", () => {
+    for (let n = 2; n <= 12; n++) {
       const s = dotSlots(n);
       for (let i = 0; i < s.length; i++)
         for (let j = i + 1; j < s.length; j++)
           expect(
             Math.hypot(s[i]!.x - s[j]!.x, s[i]!.z - s[j]!.z),
-          ).toBeGreaterThanOrEqual(0.12);
+          ).toBeGreaterThanOrEqual(2 * dotHalfExtent(n));
     }
   });
 
