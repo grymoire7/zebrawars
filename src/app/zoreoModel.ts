@@ -36,9 +36,10 @@ export function screenKindFor(
     case "arcComplete":
     case "arcIntro":
     case "continue":
-    case "skin":
-      // The skin skirmish is a card over the title scene, with no board behind it.
       return "menu";
+    case "skin":
+      // The skin skirmish is played on the board, so Zoreo looks at it.
+      return "battle";
   }
 }
 

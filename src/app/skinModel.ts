@@ -1,7 +1,7 @@
 import { createBoard } from "../sim/board";
 import { acnesShort } from "../sim/organisms";
 import { PARAMS } from "../sim/params";
-import type { Board } from "../sim/types";
+import type { Board, Coord } from "../sim/types";
 import { SKIN_SIZE, SKIN_BOARDS } from "../sim/skin/boards";
 import { SKIN_TIERS, type SkinTier } from "../sim/skin/bots";
 import {
@@ -54,6 +54,32 @@ export function canPlay(
 ): boolean {
   if (busy || state.winner !== null || state.toMove !== "player") return false;
   return legalMoves(state).includes(tile);
+}
+
+/** The tile index for a picked board coordinate, or null for no pick or one off the 5x5. */
+export function tileAt(coord: Coord | null): number | null {
+  if (coord === null) return null;
+  const { x, y } = coord;
+  if (x < 0 || y < 0 || x >= SKIN_SIZE || y >= SKIN_SIZE) return null;
+  return y * SKIN_SIZE + x;
+}
+
+/**
+ * The next tile the player can play from `from`, in row-major order (`dir` 1) or back (`dir` -1),
+ * wrapping. With `from` null it starts at the first or last playable tile. Null when none is playable.
+ */
+export function cycleTile(
+  state: SkinState,
+  from: number | null,
+  dir: 1 | -1,
+): number | null {
+  const n = SKIN_SIZE * SKIN_SIZE;
+  const start = from ?? (dir === 1 ? -1 : n);
+  for (let k = 1; k <= n; k++) {
+    const i = (((start + dir * k) % n) + n) % n;
+    if (canPlay(state, i, false)) return i;
+  }
+  return null;
 }
 
 // Draft end lines, Tracy's to reword. `busy`: a move is still playing out, so nobody can tap yet.

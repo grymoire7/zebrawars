@@ -40,13 +40,13 @@ describe("screenKindFor", () => {
       screenKindFor({ mode: "arcIntro", arc: "summer", variant: "xl" }, playOf),
     ).toBe("menu");
   });
-  it("treats the skin skirmish as menu (its grid sits in a card)", () => {
+  it("treats the skin skirmish as battle (it is played on the board)", () => {
     expect(
       screenKindFor(
         { mode: "skin", boardId: null, tier: "claim", seed: null },
         playOf,
       ),
-    ).toBe("menu");
+    ).toBe("battle");
   });
   it("treats a campaign arc as menu before its intro is seen and life after", () => {
     const base = { mode: "arcPlay", arc: "summer", variant: "xl" } as const;

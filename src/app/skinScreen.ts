@@ -1,8 +1,10 @@
-import { calm } from "../render/motion";
+import { createBoardView } from "../render/boardView";
+import { createSkinPieceView } from "../render/skinPieceView";
+import { coordOf } from "../sim/board";
 import { acnesName, acnesShort } from "../sim/organisms";
 import { PARAMS } from "../sim/params";
 import { rngFromSeed } from "../sim/rng";
-import { SKIN_SIZE, boardById, pickBoard } from "../sim/skin/boards";
+import { boardById, pickBoard } from "../sim/skin/boards";
 import { chooseMove } from "../sim/skin/bots";
 import {
   newGame,
@@ -11,16 +13,18 @@ import {
   type SkinStep,
   type SkinTile,
 } from "../sim/skin/rules";
-import { createMenu, type MenuModel } from "../ui/menu";
+import { createMenu } from "../ui/menu";
 import type { Screen, ScreenEnv, ScreenRequest } from "./screen";
 import {
+  boardOf,
   canPlay,
+  cycleTile,
   statusLine,
   stepFrames,
+  tileAt,
   tileLabel,
   tileMark,
   tileView,
-  type TileView,
 } from "./skinModel";
 
 /** One wave of spreading on screen. */
@@ -28,34 +32,25 @@ const WAVE_MS = 250;
 /** The beat before the germ replies. */
 const REPLY_MS = 450;
 
-const TILE_BASE =
-  "box-sizing:border-box;min-width:44px;min-height:44px;aspect-ratio:1;padding:0;margin:0;" +
-  "display:flex;align-items:center;justify-content:center;font:700 17px system-ui,sans-serif;";
-
-// Each side has its own shape and border as well as its colour, so the sides read in grayscale too.
-const TILE_LOOK: Record<TileView["kind"], string> = {
-  empty:
-    "background:var(--zw-surface);color:var(--zw-text);border:2px solid var(--zw-line-strong);border-radius:8px;cursor:pointer;",
-  player:
-    "background:var(--zw-swarm);color:var(--zw-bg);border:3px solid var(--zw-white);border-radius:8px;cursor:pointer;",
-  germ: "background:var(--zw-heat);color:var(--zw-heat-ink);border:3px dashed var(--zw-heat-ink);border-radius:50%;cursor:default;",
-  blocked:
-    "background:var(--zw-tissue-damaged);color:var(--zw-tissue);border:2px solid transparent;border-radius:4px;cursor:default;",
-};
-
 const TITLE = "Skin skirmish";
 
-/** The skin skirmish: a 5x5 territory game against a few cells of C. acnes, on a card over the title scene. */
+/** The skin skirmish: a 5x5 territory game against a few cells of C. acnes, on the game board. */
 export function mountSkin(
   env: ScreenEnv,
   req: Extract<ScreenRequest, { mode: "skin" }>,
 ): Screen {
+  const { canvas, camera, root: scene, ui, panels } = env;
   const seed = req.seed ?? PARAMS.defaultSeed;
-  const board = req.boardId ? boardById(req.boardId) : pickBoard(seed);
-  let state: SkinState = newGame(board);
+  const skin = req.boardId ? boardById(req.boardId) : pickBoard(seed);
+  let state: SkinState = newGame(skin);
   let rng = rngFromSeed(seed);
+  let started = false;
   let busy = false;
   let disposed = false;
+  /** The highlighted tile (pointer hover or keyboard), shown only while it can be played. */
+  let lit: number | null = null;
+  const ac = new AbortController();
+  const { signal } = ac;
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const later = (ms: number, fn: () => void) => {
     const id = setTimeout(() => {
@@ -65,102 +60,101 @@ export function mountSkin(
     timers.add(id);
   };
 
-  const body = document.createElement("div");
-  body.style.cssText = "display:flex;flex-direction:column;gap:10px;";
-  const status = document.createElement("p");
-  status.setAttribute("role", "status");
-  status.style.cssText =
-    "margin:0;font:700 18px system-ui,sans-serif;text-align:center;min-height:1.4em;";
-  const grid = document.createElement("div");
-  grid.setAttribute("role", "group");
-  grid.setAttribute("aria-label", "The skin");
-  grid.style.cssText =
-    `display:grid;grid-template-columns:repeat(${SKIN_SIZE},minmax(44px,1fr));gap:6px;` +
-    "width:100%;max-width:330px;margin:0 auto;";
-  const legend = document.createElement("p");
-  legend.style.cssText =
-    "margin:0;font-size:14px;text-align:center;color:var(--zw-text-muted);";
-  legend.textContent = `+ your neutrophils · × ${acnesShort()} · ■ inflamed, no one can play there`;
-  body.append(status, grid, legend);
+  const board = boardOf(state);
+  const view = createBoardView(scene, { board });
+  const pieces = createSkinPieceView(scene, view.tilePosition);
 
-  const tiles: HTMLButtonElement[] = [];
-  for (let i = 0; i < SKIN_SIZE * SKIN_SIZE; i++) {
+  // The phase's controls sit in the battle bar under the board.
+  const el = (tag: string, css: string, text = "") => {
+    const e = document.createElement(tag);
+    e.style.cssText = css;
+    e.textContent = text;
+    return e;
+  };
+  const status = el(
+    "p",
+    "margin:0;font:700 18px system-ui,sans-serif;text-align:center;min-height:1.4em;",
+  );
+  status.setAttribute("role", "status");
+  const legend = el(
+    "p",
+    "margin:0;font-size:14px;text-align:center;color:#173e57;",
+    `+ your neutrophils · × ${acnesShort()} · inflamed: no one can play there`,
+  );
+  // Names the highlighted tile for a screen reader; the board itself is a picture.
+  const tileNote = el("p", "", "");
+  tileNote.className = "zs-sr";
+  tileNote.setAttribute("aria-live", "polite");
+  const row = el(
+    "div",
+    "display:flex;gap:6px;justify-content:center;flex-wrap:wrap;",
+  );
+  const button = (label: string, onClick: () => void, primary = false) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.addEventListener("click", () => {
-      if (!canPlay(state, i, busy)) return;
-      animate(playMove(state, i));
-    });
-    tiles.push(b);
-    grid.append(b);
-  }
+    b.className = primary ? "zw-btn zw-btn--go" : "zw-btn";
+    b.style.cssText = "min-height:44px;min-width:120px;padding:0 14px;";
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  panels.dock.replaceChildren(status, legend, tileNote, row);
 
   const draw = (shown: readonly SkinTile[], pop: readonly number[] = []) => {
-    const view: SkinState = { ...state, tiles: shown };
-    tiles.forEach((b, i) => {
-      const v = tileView(view, i);
-      b.style.cssText = TILE_BASE + TILE_LOOK[v.kind];
-      b.textContent = tileMark(v);
-      b.setAttribute("aria-label", tileLabel(v, i));
-      b.setAttribute("aria-disabled", String(!canPlay(view, i, busy)));
-    });
-    if (calm()) return;
-    for (const i of pop)
-      tiles[i].animate(
-        [
-          { transform: "scale(1)" },
-          { transform: "scale(1.18)" },
-          { transform: "scale(1)" },
-        ],
-        { duration: 200, easing: "ease-out" },
-      );
+    const at: SkinState = { ...state, tiles: shown };
+    pieces.show(
+      shown,
+      shown.map((_, i) => tileMark(tileView(at, i))),
+      pop,
+    );
   };
 
-  const menu = createMenu(env.ui);
-  const card = (end: boolean): MenuModel => ({
-    title: TITLE,
-    paragraphs: end
-      ? []
-      : [
-          `Your neutrophils against ${acnesName()}. You go first: tap an empty tile or one of yours to add a dot. ` +
-            "A tile with more dots than open neighbors bursts, sends one dot to each, and takes them over. " +
-            "Hold every open tile to win.",
-        ],
-    body,
-    scene: { wordmark: false },
-    // On a phone the grid is the game, so the card starts near the top rather than under the scene.
-    tight: true,
-    // The end card lands on "Play again", so a phone does not scroll back up to the card's top.
-    focusFirstButton: end,
-    buttons: end
-      ? [
-          {
-            label: "Play again",
-            primary: true,
-            onClick: () =>
-              env.go({ ...req, seed: Math.floor(Math.random() * 1_000_000) }),
-          },
-          { label: "Title", onClick: () => env.go({ mode: "title" }) },
-        ]
-      : [],
-  });
+  /** Highlights a tile on the board when the player can play it there, and clears it otherwise. */
+  const highlight = (tile: number | null, announce = false) => {
+    lit = tile;
+    const playable = tile !== null && canPlay(state, tile, busy);
+    view.setHover(playable ? coordOf(board, tile) : null);
+    if (announce)
+      tileNote.textContent = playable
+        ? tileLabel(tileView(state, tile), tile)
+        : "";
+  };
+
+  const play = (tile: number | null) => {
+    if (!started || tile === null || !canPlay(state, tile, busy)) return;
+    animate(playMove(state, tile));
+  };
+
+  const end = () => {
+    const again = button(
+      "Play again",
+      () => env.go({ ...req, seed: Math.floor(Math.random() * 1_000_000) }),
+      true,
+    );
+    row.replaceChildren(
+      again,
+      button("Title", () => env.go({ mode: "title" })),
+    );
+    again.focus();
+  };
 
   /** Plays a move out one beat at a time with input locked, then hands the turn on. */
   const animate = (step: SkinStep) => {
     busy = true;
+    highlight(lit);
     status.textContent = statusLine(state, true);
     const frames = stepFrames(state, step);
     frames.forEach((f, k) => later(k * WAVE_MS, () => draw(f.tiles, f.pop)));
     later(frames.length * WAVE_MS, () => {
       state = step.state;
       status.textContent = statusLine(state);
+      draw(state.tiles);
       if (state.winner !== null) {
-        draw(state.tiles);
-        menu.show(card(true));
+        highlight(null);
+        end();
         return;
       }
       if (state.toMove === "germ") {
-        draw(state.tiles);
         later(REPLY_MS, () => {
           const pick = chooseMove(state, req.tier, rng);
           rng = pick.rng;
@@ -169,23 +163,111 @@ export function mountSkin(
         return;
       }
       busy = false;
-      draw(state.tiles);
+      highlight(lit);
     });
   };
 
+  // Pointer events (not mouse) so touch works; the canvas must not pan or zoom on touch.
+  canvas.style.touchAction = "none";
+  const pickAt = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return tileAt(
+      view.pick(
+        {
+          x: ((e.clientX - r.left) / r.width) * 2 - 1,
+          y: -(((e.clientY - r.top) / r.height) * 2 - 1),
+        },
+        camera,
+      ),
+    );
+  };
+  canvas.addEventListener(
+    "pointermove",
+    (e) => {
+      if (started) highlight(pickAt(e));
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!started) return;
+      const tile = pickAt(e);
+      highlight(tile);
+      play(tile);
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    "pointerleave",
+    () => {
+      if (started) highlight(null);
+    },
+    { signal },
+  );
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!started) return;
+      const t = e.target as HTMLElement | null;
+      if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
+      // A focused, enabled button already turns Enter and Space into a click.
+      const onButton =
+        t?.tagName === "BUTTON" && !(t as HTMLButtonElement).disabled;
+      if ((e.key === "Enter" || e.key === " ") && !e.repeat && !onButton) {
+        e.preventDefault();
+        play(lit);
+      } else if (e.key === "Tab" && state.winner === null) {
+        // Once the game ends, Tab moves between the end buttons as usual.
+        e.preventDefault();
+        highlight(cycleTile(state, lit, e.shiftKey ? -1 : 1), true);
+      } else if (e.key === "Escape") {
+        highlight(null, true);
+      }
+    },
+    { signal },
+  );
+
+  const menu = createMenu(ui);
+  menu.show({
+    title: TITLE,
+    paragraphs: [
+      `Your neutrophils against ${acnesName()}. You go first: tap an empty tile or one of yours to add a dot. ` +
+        "A tile with more dots than open neighbors bursts, sends one dot to each, and takes them over. " +
+        "Hold every open tile to win.",
+    ],
+    overBoard: { look: "Look at the board", show: "Show the rules" },
+    buttons: [
+      {
+        label: "Start",
+        primary: true,
+        onClick: () => {
+          menu.hide();
+          started = true;
+        },
+      },
+    ],
+  });
+
   status.textContent = statusLine(state);
   draw(state.tiles);
-  menu.show(card(false));
 
   return {
-    tick: () => {},
+    tick(dt) {
+      view.tick(dt);
+      pieces.tick(dt);
+    },
     setStats: () => {},
     dispose() {
       disposed = true;
+      ac.abort();
       for (const id of timers) clearTimeout(id);
       timers.clear();
+      pieces.dispose();
       menu.dispose();
-      env.ui.replaceChildren();
+      panels.dock.replaceChildren();
+      panels.bar.replaceChildren();
+      ui.replaceChildren();
     },
   };
 }

@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 71 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,400 tokens. Without it, AI exploration would cost ~27,800 tokens. **Saves ~22,400 tokens per conversation.**
-> **Last scanned:** 2026-11-28 07:17 — re-run after significant changes
+> **Last scanned:** 2026-11-28 07:21 — re-run after significant changes
 
 ---
 
@@ -408,7 +408,7 @@
 - `src/sim/scenarios.ts` — imported by **20** files
 - `src/sim/battle/setup.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
-- `src/sim/board.ts` — imported by **19** files
+- `src/sim/board.ts` — imported by **20** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/sim/organisms.ts` — imported by **18** files
 - `src/sim/campaign.ts` — imported by **17** files
@@ -431,7 +431,7 @@
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +15 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
 - `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeModel.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +15 more
-- `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/render/boardView.ts`, `src/render/orderView.ts` +14 more
+- `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.ts` +15 more
 - `src/sim/battle/intents.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/controller.ts`, `src/app/info.test.ts` +13 more
 
 ---

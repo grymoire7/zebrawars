@@ -9,10 +9,12 @@ import { rngFromSeed } from "../sim/rng";
 import {
   boardOf,
   canPlay,
+  cycleTile,
   maxDots,
   parseSkin,
   statusLine,
   stepFrames,
+  tileAt,
   tileLabel,
   tileMark,
   tileView,
@@ -220,5 +222,52 @@ describe("maxDots", () => {
       }
     }
     console.log(`largest dot count on a tile: ${largest}`);
+  });
+});
+
+describe("tileAt", () => {
+  it("gives the tile index for a picked coordinate", () => {
+    expect(tileAt({ x: 0, y: 0 })).toBe(0);
+    expect(tileAt({ x: 4, y: 4 })).toBe(24);
+    expect(tileAt({ x: 2, y: 1 })).toBe(7);
+  });
+  it("is null for no pick or a coordinate off the 5x5", () => {
+    expect(tileAt(null)).toBeNull();
+    expect(tileAt({ x: 5, y: 0 })).toBeNull();
+    expect(tileAt({ x: -1, y: 2 })).toBeNull();
+    expect(tileAt({ x: 0, y: 5 })).toBeNull();
+  });
+});
+
+describe("cycleTile", () => {
+  // plus: tiles 7, 11, 12, 13 and 17 are blocked.
+  const plus = (): SkinState => newGame(boardById("plus"));
+  it("starts at the first or last playable tile", () => {
+    expect(cycleTile(plus(), null, 1)).toBe(0);
+    expect(cycleTile(plus(), null, -1)).toBe(24);
+  });
+  it("steps in row-major order and wraps", () => {
+    expect(cycleTile(plus(), 0, 1)).toBe(1);
+    expect(cycleTile(plus(), 24, 1)).toBe(0);
+    expect(cycleTile(plus(), 0, -1)).toBe(24);
+  });
+  it("skips blocked tiles", () => {
+    expect(cycleTile(plus(), 6, 1)).toBe(8);
+    expect(cycleTile(plus(), 8, -1)).toBe(6);
+  });
+  it("skips the germ's tiles", () => {
+    const s = withTiles(plus(), {
+      6: { owner: "player", dots: 1 },
+      8: { owner: "germ", dots: 1 },
+    });
+    expect(cycleTile(s, 6, 1)).toBe(9);
+  });
+  it("is null when the game is over", () => {
+    const done: SkinState = {
+      ...stateFrom(["11111", "11*11", "1***1", "11*11", "11111"]),
+      winner: "player",
+    };
+    expect(cycleTile(done, null, 1)).toBeNull();
+    expect(cycleTile(done, 3, -1)).toBeNull();
   });
 });
