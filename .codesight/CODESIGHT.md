@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 69 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,300 tokens. Without it, AI exploration would cost ~27,300 tokens. **Saves ~22,000 tokens per conversation.**
-> **Last scanned:** 2026-11-28 00:31 — re-run after significant changes
+> **Last scanned:** 2026-11-28 00:34 — re-run after significant changes
 
 ---
 
@@ -211,7 +211,7 @@
   - function organismScientific
   - function organismShort
   - function organismDescription
-  - _...6 more_
+  - _...9 more_
 - `src/sim/pathogens.ts`
   - function isPathogenKindId: (kind) => kind is PathogenKindId
   - function pathogenKind: (kind) => PathogenKindDef
@@ -402,13 +402,13 @@
 - `src/theme/palette.ts` — imported by **18** files
 - `src/sim/board.ts` — imported by **18** files
 - `src/sim/campaign.ts` — imported by **17** files
+- `src/sim/organisms.ts` — imported by **17** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/life/cards.ts` — imported by **16** files
 - `src/sim/life/loadout.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files
 - `src/sim/validate.ts` — imported by **16** files
 - `src/app/arcs.ts` — imported by **15** files
-- `src/sim/organisms.ts` — imported by **15** files
 - `src/sim/life/calendar.ts` — imported by **14** files
 - `src/app/run.ts` — imported by **12** files
 
@@ -430,7 +430,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 63 test files found
+> 64 test files found
 
 ---
 

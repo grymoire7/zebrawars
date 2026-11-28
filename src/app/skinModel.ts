@@ -1,0 +1,70 @@
+import { acnesShort } from "../sim/organisms";
+import { SKIN_SIZE, SKIN_BOARDS } from "../sim/skin/boards";
+import { SKIN_TIERS, type SkinTier } from "../sim/skin/bots";
+import { capacityOf, legalMoves, type SkinState } from "../sim/skin/rules";
+
+/** Pure view model for the skin skirmish screen: no DOM. */
+
+export interface TileView {
+  readonly kind: "blocked" | "empty" | "player" | "germ";
+  readonly dots: number;
+  readonly capacity: number;
+}
+
+export function tileView(state: SkinState, tile: number): TileView {
+  if (state.blocked.includes(tile)) {
+    return { kind: "blocked", dots: 0, capacity: 0 };
+  }
+  const { owner, dots } = state.tiles[tile];
+  return {
+    kind: owner ?? "empty",
+    dots,
+    capacity: capacityOf(state, tile),
+  };
+}
+
+/** The non-color mark: a square for blocked, the dot count plus "+" (yours) or "×" (the germ's). */
+export function tileMark(v: TileView): string {
+  if (v.kind === "blocked") return "■";
+  if (v.kind === "empty") return "";
+  return `${v.dots}${v.kind === "player" ? "+" : "×"}`;
+}
+
+export function tileLabel(v: TileView, tile: number): string {
+  const place = `Row ${Math.floor(tile / SKIN_SIZE) + 1}, column ${(tile % SKIN_SIZE) + 1}`;
+  if (v.kind === "blocked") return `${place}, blocked by inflammation`;
+  if (v.kind === "empty") return `${place}, empty`;
+  const who = v.kind === "player" ? "your tile" : `${acnesShort()} tile`;
+  return `${place}, ${who}, ${v.dots} of ${v.capacity}`;
+}
+
+export function canPlay(
+  state: SkinState,
+  tile: number,
+  busy: boolean,
+): boolean {
+  if (busy || state.winner !== null || state.toMove !== "player") return false;
+  return legalMoves(state).includes(tile);
+}
+
+// Draft end lines, Tracy's to reword.
+export function statusLine(state: SkinState): string {
+  if (state.winner === "player") return "The skin is clear.";
+  if (state.winner === "germ") return "A pimple is on its way.";
+  return state.toMove === "player" ? "Your move" : `${acnesShort()} is moving`;
+}
+
+export function parseSkin(params: URLSearchParams): {
+  boardId: string | null;
+  tier: SkinTier;
+  seed: number | null;
+} {
+  const board = params.get("board");
+  const boardId =
+    board !== null && SKIN_BOARDS.some((b) => b.id === board) ? board : null;
+  const t = params.get("tier");
+  const tier = SKIN_TIERS.find((x) => x === t) ?? "claim";
+  const raw = params.get("seed");
+  const n = raw === null || raw.trim() === "" ? NaN : Number(raw);
+  return { boardId, tier, seed: Number.isFinite(n) ? n : null };
+}

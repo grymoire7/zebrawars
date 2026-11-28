@@ -11,7 +11,7 @@ const sources = import.meta.glob("/src/**/*.ts", {
 }) as Record<string, string>;
 
 const BANNED =
-  /aspergillus|staph|strep|\bmou?ld|\bfungus|\bfungi\b|\bbacteri(?:a|um|al)\b/i;
+  /aspergillus|acnes|cutibacter|staph|strep|\bmou?ld|\bfungus|\bfungi\b|\bbacteri(?:a|um|al)\b/i;
 
 /** Files that may say these words, each with the reason. */
 const FILE_ALLOWLIST: Record<string, string> = {

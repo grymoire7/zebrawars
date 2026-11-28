@@ -103,3 +103,15 @@ export const chargeTargets = {
   antibacterial: formNoun("bacterium", true),
   antifungal: formNoun("mold", true),
 } as const;
+
+// The acne bacterium is not a pathogen kind (the lung battle's kind lists stay untouched); the
+// skin skirmish names it through these three.
+const ACNES: Omit<OrganismText, "scientific"> = {
+  name: "Cutibacterium acnes",
+  short: "C. acnes",
+  description: "a round bacterium that lives on skin",
+};
+
+export const acnesName = () => ACNES.name;
+export const acnesShort = () => ACNES.short;
+export const acnesDescription = () => ACNES.description;

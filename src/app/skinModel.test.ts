@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import { acnesDescription, acnesName, acnesShort } from "../sim/organisms";
+import { SKIN_BOARDS, boardById } from "../sim/skin/boards";
+import { newGame, playMove, type SkinState } from "../sim/skin/rules";
+import {
+  canPlay,
+  parseSkin,
+  statusLine,
+  tileLabel,
+  tileMark,
+  tileView,
+} from "./skinModel";
+
+const start = (): SkinState => newGame(boardById("corners"));
+// corners: tile 0 blocked, tile 1 open with capacity 2, tile 6 capacity 4.
+const withTiles = (
+  s: SkinState,
+  patch: Record<number, { owner: "player" | "germ"; dots: number }>,
+): SkinState => ({
+  ...s,
+  tiles: s.tiles.map((t, i) => patch[i] ?? t),
+});
+
+describe("acnes name", () => {
+  it("gives the three strings", () => {
+    expect(acnesName()).toBe("Cutibacterium acnes");
+    expect(acnesShort()).toBe("C. acnes");
+    expect(acnesDescription()).toBe("a round bacterium that lives on skin");
+  });
+});
+
+describe("tileView and tileMark", () => {
+  const s = withTiles(start(), {
+    6: { owner: "player", dots: 2 },
+    7: { owner: "germ", dots: 1 },
+    8: { owner: "player", dots: 1 },
+  });
+  it("views the four kinds", () => {
+    expect(tileView(s, 0)).toEqual({ kind: "blocked", dots: 0, capacity: 0 });
+    expect(tileView(s, 1)).toEqual({ kind: "empty", dots: 0, capacity: 2 });
+    expect(tileView(s, 6)).toEqual({ kind: "player", dots: 2, capacity: 4 });
+    expect(tileView(s, 7)).toEqual({ kind: "germ", dots: 1, capacity: 3 });
+  });
+  it("marks differ without color", () => {
+    const marks = [0, 1, 6, 7, 8].map((i) => tileMark(tileView(s, i)));
+    expect(new Set(marks).size).toBe(5);
+    expect(tileMark(tileView(s, 0))).toBe("■");
+    expect(tileMark(tileView(s, 1))).toBe("");
+    expect(tileMark(tileView(s, 6))).toBe("2+");
+    expect(tileMark(tileView(s, 7))).toBe("1×");
+  });
+});
+
+describe("tileLabel", () => {
+  const s = withTiles(start(), {
+    7: { owner: "player", dots: 2 },
+    8: { owner: "germ", dots: 1 },
+  });
+  it("describes each kind", () => {
+    expect(tileLabel(tileView(s, 7), 7)).toBe(
+      "Row 2, column 3, your tile, 2 of 3",
+    );
+    expect(tileLabel(tileView(s, 8), 8)).toContain("C. acnes");
+    expect(tileLabel(tileView(s, 8), 8)).toContain("1 of 4");
+    expect(tileLabel(tileView(s, 0), 0)).toBe(
+      "Row 1, column 1, blocked by inflammation",
+    );
+    expect(tileLabel(tileView(s, 1), 1)).toBe("Row 1, column 2, empty");
+  });
+});
+
+describe("canPlay", () => {
+  const s = withTiles(start(), { 7: { owner: "germ", dots: 1 } });
+  it("allows an empty open tile on the player's turn", () => {
+    expect(canPlay(s, 1, false)).toBe(true);
+  });
+  it("refuses otherwise", () => {
+    expect(canPlay(s, 1, true)).toBe(false);
+    expect(canPlay(s, 0, false)).toBe(false);
+    expect(canPlay(s, 7, false)).toBe(false);
+    expect(canPlay({ ...s, toMove: "germ" }, 1, false)).toBe(false);
+    expect(canPlay({ ...s, winner: "player" }, 1, false)).toBe(false);
+  });
+});
+
+describe("statusLine", () => {
+  it("covers the four situations", () => {
+    const s = start();
+    expect(statusLine(s)).toBe("Your move");
+    expect(statusLine({ ...s, toMove: "germ" })).toBe("C. acnes is moving");
+    expect(statusLine({ ...s, winner: "player" })).toBe("The skin is clear.");
+    expect(statusLine({ ...s, winner: "germ" })).toBe(
+      "A pimple is on its way.",
+    );
+  });
+  it("works on a played game", () => {
+    expect(statusLine(playMove(start(), 6).state)).toBe("C. acnes is moving");
+  });
+});
+
+describe("parseSkin", () => {
+  const p = (q: string) => parseSkin(new URLSearchParams(q));
+  it("reads a known board, tier and seed", () => {
+    const id = SKIN_BOARDS[2].id;
+    expect(p(`board=${id}&tier=press&seed=42`)).toEqual({
+      boardId: id,
+      tier: "press",
+      seed: 42,
+    });
+  });
+  it("falls back for unknown or bad values", () => {
+    expect(p("board=nope&tier=zzz&seed=abc")).toEqual({
+      boardId: null,
+      tier: "claim",
+      seed: null,
+    });
+    expect(p("seed=Infinity").seed).toBeNull();
+  });
+  it("defaults with no params", () => {
+    expect(p("")).toEqual({ boardId: null, tier: "claim", seed: null });
+  });
+});

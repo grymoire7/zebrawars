@@ -201,7 +201,7 @@
   - function organismScientific
   - function organismShort
   - function organismDescription
-  - _...6 more_
+  - _...9 more_
 - `src/sim/pathogens.ts`
   - function isPathogenKindId: (kind) => kind is PathogenKindId
   - function pathogenKind: (kind) => PathogenKindDef
