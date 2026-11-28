@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**65 library files** across 5 modules
+**66 library files** across 5 modules
 
-## Sim (28 files)
+## Sim (29 files)
 
 - `src/sim/life/calendar.ts` — lifeRngSeed, cardRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, validateOrders, orderProblems, withOrder, moveOptions, …
@@ -21,6 +21,7 @@
 - `src/sim/life/bots.ts` — planPlacements, placeFitting, bestPlacements, playWeek, Placement, WeekPlan, …
 - `src/sim/pathogens.ts` — isPathogenKindId, pathogenKind, wallOf, PathogenKindDef, Wall, PathogenForm, …
 - `src/sim/campaignBots.ts` — thoughtfulPlay, playLifeWeek, playCampaign, CampaignPlan, DoctorPolicy, CampaignBot, …
+- `src/sim/skin/boards.ts` — blockedOf, isConnected, boardById, pickBoard, SkinBoard, SKIN_SIZE, …
 - `src/sim/battle/bots.ts` — playBattle, BotTurn, Bot, SupportBot, BOTS, SUPPORT_BOTS
 - `src/sim/battle/inflammation.ts` — inflammationAt, inflammationChanges, tissueDamageFor, applyInflammation, TileHeat, InflammationCause
 - `src/sim/battle/intents.ts` — landingBlockers, stallChance, generateIntents, initBattle, telegraph, TelegraphMark
@@ -30,8 +31,7 @@
 - `src/sim/life/events.ts` — eventDef, eventFor, EventDef, EVENT_IDS
 - `src/sim/life/meds.ts` — medLevelOf, missedDosesOf, streakOf, preWeekDoses
 - `src/sim/life/preview.ts` — cardPreview, exposurePreview, CardPreview, WeekPreview
-- `src/sim/validate.ts` — maxTurnsOf, validateBattle, validateLife, validateCampaign
-- _…and 3 more files_
+- _…and 4 more files_
 
 ## Ui (18 files)
 

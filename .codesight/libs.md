@@ -240,6 +240,14 @@
   - function exportSessionLog: (log) => string
   - function parseSessionLog: (text) => SessionLog
   - _...3 more_
+- `src/sim/skin/boards.ts`
+  - function blockedOf: (board) => number[]
+  - function isConnected: (board) => boolean
+  - function boardById: (id) => SkinBoard
+  - function pickBoard: (seed, avoid) => SkinBoard
+  - interface SkinBoard
+  - const SKIN_SIZE
+  - _...1 more_
 - `src/sim/validate.ts`
   - function maxTurnsOf: (kind) => number
   - function validateBattle: (battle) => string[]
