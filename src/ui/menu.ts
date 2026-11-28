@@ -25,6 +25,8 @@ export interface MenuModel {
   readonly heading?: string;
   /** Paragraphs under the tagline. */
   readonly paragraphs?: readonly string[];
+  /** A screen's own content under the paragraphs (the skin skirmish grid); kept, not copied, across shows. */
+  readonly body?: HTMLElement;
   readonly items?: readonly MenuItem[];
   /** A question card: focus lands on the first button (the safe one) instead of the card. */
   readonly focusFirstButton?: boolean;
@@ -242,6 +244,7 @@ export function createMenu(root: HTMLElement): Menu {
       }
       for (const p of m.paragraphs ?? [])
         kids.push(el("p", "margin:0;white-space:pre-line;", p));
+      if (m.body) kids.push(m.body);
       if (m.heading)
         kids.push(
           el(

@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import type { BattleState } from "../sim/types";
 import type { DifficultyId } from "../sim/difficulty";
+import type { SkinTier } from "../sim/skin/bots";
 import type { ArcId, VariantId } from "./arcs";
 import type { Run } from "./run";
 import type { TutorialPart } from "./tutorialModel";
@@ -73,12 +74,22 @@ export type ScreenRequest =
       difficulty?: DifficultyId;
     }
   | { readonly mode: "continue" }
+  /** The skin skirmish on its own (a debug start); the fields are what `parseSkin` reads. */
+  | {
+      readonly mode: "skin";
+      boardId: string | null;
+      tier: SkinTier;
+      seed: number | null;
+    }
   | { readonly mode: "arcComplete"; arc: ArcId; variant: VariantId };
 
-export type Mode = "campaign" | "life" | "battle";
+export type Mode = "campaign" | "life" | "battle" | "skin";
 
-/** No `mode` starts the campaign; `?mode=life` and `?mode=battle` are standalone debug entries. */
+/**
+ * No `mode` starts the campaign; `?mode=life`, `?mode=battle` and `?mode=skin` are standalone
+ * debug entries.
+ */
 export function parseMode(params: URLSearchParams): Mode {
   const m = params.get("mode");
-  return m === "life" || m === "battle" ? m : "campaign";
+  return m === "life" || m === "battle" || m === "skin" ? m : "campaign";
 }

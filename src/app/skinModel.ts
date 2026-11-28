@@ -1,7 +1,13 @@
 import { acnesShort } from "../sim/organisms";
 import { SKIN_SIZE, SKIN_BOARDS } from "../sim/skin/boards";
 import { SKIN_TIERS, type SkinTier } from "../sim/skin/bots";
-import { capacityOf, legalMoves, type SkinState } from "../sim/skin/rules";
+import {
+  capacityOf,
+  legalMoves,
+  type SkinState,
+  type SkinStep,
+  type SkinTile,
+} from "../sim/skin/rules";
 
 /** Pure view model for the skin skirmish screen: no DOM. */
 
@@ -52,6 +58,23 @@ export function statusLine(state: SkinState): string {
   if (state.winner === "player") return "The skin is clear.";
   if (state.winner === "germ") return "A pimple is on its way.";
   return state.toMove === "player" ? "Your move" : `${acnesShort()} is moving`;
+}
+
+/** One drawn beat of a move: the board as it stands and the tiles that just got a dot (they pop). */
+export interface SkinFrame {
+  readonly tiles: readonly SkinTile[];
+  readonly pop: readonly number[];
+}
+
+/** The beats a move animates through: the dot placed, then one frame for each wave of spreading. */
+export function stepFrames(before: SkinState, step: SkinStep): SkinFrame[] {
+  const placed = before.tiles.map((t, i) =>
+    i === step.placed ? { owner: before.toMove, dots: t.dots + 1 } : t,
+  );
+  return [
+    { tiles: placed, pop: [step.placed] },
+    ...step.waves.map((w) => ({ tiles: w.tiles, pop: w.received })),
+  ];
 }
 
 export function parseSkin(params: URLSearchParams): {

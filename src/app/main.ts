@@ -12,6 +12,8 @@ import { getPanels, getUiRoot } from "../ui";
 import { mountBattle } from "./battleScreen";
 import { mountInterlude } from "./interludeScreen";
 import { mountLife } from "./lifeScreen";
+import { mountSkin } from "./skinScreen";
+import { parseSkin } from "./skinModel";
 import { parseGoal, parseReservoirs } from "./campaignModel";
 import { createRun, type Run } from "./run";
 import { afterPart, type PartAReadings } from "./tutorialModel";
@@ -200,7 +202,7 @@ function mount(req: ScreenRequest) {
     req.mode === "arcIntro"
   ) {
     // Menus are not a debug start: reloading one lands on the title.
-    for (const k of ["mode", "seed", "variant", "arc", "part"])
+    for (const k of ["mode", "seed", "variant", "arc", "part", "board", "tier"])
       url.searchParams.delete(k);
     setUrl(url);
     screen = mountMenu(env, req);
@@ -282,6 +284,14 @@ function mount(req: ScreenRequest) {
     });
     return;
   }
+  if (req.mode === "skin") {
+    // A debug start like ?mode=battle; a replay's fresh seed goes in the address so a reload keeps it.
+    setMode("skin");
+    if (req.seed !== null) url.searchParams.set("seed", String(req.seed));
+    setUrl(url);
+    screen = mountSkin(env, req);
+    return;
+  }
   // Only arc play is held; the debug entries below start runs that Continue never offers.
   if (req.mode === "summary") clearHeld(req.run);
   if (
@@ -324,7 +334,13 @@ else if (start.kind === "arc")
   });
 else {
   const first = parseMode(params);
-  go(first === "campaign" ? { mode: "campaign" } : { mode: first });
+  go(
+    first === "campaign"
+      ? { mode: "campaign" }
+      : first === "skin"
+        ? { mode: "skin", ...parseSkin(params) }
+        : { mode: first },
+  );
 }
 
 let last = performance.now();

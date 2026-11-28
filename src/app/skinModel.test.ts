@@ -6,6 +6,7 @@ import {
   canPlay,
   parseSkin,
   statusLine,
+  stepFrames,
   tileLabel,
   tileMark,
   tileView,
@@ -123,5 +124,30 @@ describe("parseSkin", () => {
   });
   it("defaults with no params", () => {
     expect(p("")).toEqual({ boardId: null, tier: "claim", seed: null });
+  });
+});
+
+describe("stepFrames", () => {
+  it("shows the placement alone, then one frame a wave, ending on the new state", () => {
+    const before = withTiles(start(), { 1: { owner: "player", dots: 2 } });
+    const step = playMove(before, 1);
+    expect(step.waves.length).toBeGreaterThan(0);
+    const frames = stepFrames(before, step);
+    expect(frames).toHaveLength(1 + step.waves.length);
+    expect(frames[0].pop).toEqual([1]);
+    expect(frames[0].tiles[1]).toEqual({ owner: "player", dots: 3 });
+    expect(frames[0].tiles[2]).toEqual(before.tiles[2]);
+    step.waves.forEach((w, k) => {
+      expect(frames[k + 1].tiles).toBe(w.tiles);
+      expect(frames[k + 1].pop).toBe(w.received);
+    });
+    expect(frames[frames.length - 1].tiles).toEqual(step.state.tiles);
+  });
+  it("is a single frame when nothing spreads, owned by the mover", () => {
+    const before = { ...start(), toMove: "germ" as const };
+    const step = playMove(before, 6);
+    const frames = stepFrames(before, step);
+    expect(frames).toEqual([{ tiles: step.state.tiles, pop: [6] }]);
+    expect(frames[0].tiles[6]).toEqual({ owner: "germ", dots: 1 });
   });
 });

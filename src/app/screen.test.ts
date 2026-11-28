@@ -10,4 +10,7 @@ describe("parseMode", () => {
     expect(parseMode(new URLSearchParams("mode=life"))).toBe("life");
     expect(parseMode(new URLSearchParams("mode=battle"))).toBe("battle");
   });
+  it("starts the skin skirmish from ?mode=skin", () => {
+    expect(parseMode(new URLSearchParams("mode=skin"))).toBe("skin");
+  });
 });
