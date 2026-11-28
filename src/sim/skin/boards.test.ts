@@ -63,6 +63,17 @@ describe("skin boards", () => {
       expect(pickBoard(seed, [x]).id).not.toBe(x);
     }
     const all = SKIN_BOARDS.map((b) => b.id);
-    expect(SKIN_BOARDS).toContain(pickBoard(3, all));
+    for (let seed = 1; seed <= 50; seed++) {
+      expect(SKIN_BOARDS).toContain(pickBoard(seed, all));
+    }
+  });
+
+  it("with all but one board avoided, picks the remaining board", () => {
+    for (const keep of SKIN_BOARDS) {
+      const avoid = SKIN_BOARDS.filter((b) => b !== keep).map((b) => b.id);
+      for (let seed = 1; seed <= 50; seed++) {
+        expect(pickBoard(seed, avoid).id).toBe(keep.id);
+      }
+    }
   });
 });

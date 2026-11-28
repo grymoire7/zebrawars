@@ -327,6 +327,15 @@ describe("skin rules: whole games", () => {
             expect(step.state.tiles[i]).toEqual({ owner: null, dots: 0 });
           }
           state = step.state;
+          if (state.winner === null) {
+            // After a non-winning move the board has settled: no tile is over capacity.
+            for (let i = 0; i < state.tiles.length; i++) {
+              if (state.blocked.includes(i)) continue;
+              expect(state.tiles[i].dots).toBeLessThanOrEqual(
+                capacityOf(state, i),
+              );
+            }
+          }
           expect(state.moves).toBeLessThanOrEqual(sumCap + 1);
         }
         expect(

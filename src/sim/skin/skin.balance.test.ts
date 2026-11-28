@@ -29,11 +29,13 @@ function play(
   player: SkinTier,
   germ: SkinTier,
   cell: Cell,
+  cellIndex: number,
 ): void {
   for (let seed = 1; seed <= GAMES; seed++) {
     cell.games++;
     try {
-      const r = playGame(board, player, germ, seed);
+      // Offset the seed per cell so cells are independent samples.
+      const r = playGame(board, player, germ, seed + 1000 * cellIndex);
       cell.moves.push(r.moves);
       if (r.winner === "player") cell.wins++;
     } catch {
@@ -48,11 +50,12 @@ const cells = new Map<string, Cell>();
 const pooled = new Map<string, Cell>();
 const mirror = new Map<string, Cell>();
 
+let cellIndex = 0;
 for (const board of SKIN_BOARDS) {
   for (const player of PLAYERS) {
     for (const germ of GERMS) {
       const cell = newCell();
-      play(board, player, germ, cell);
+      play(board, player, germ, cell, cellIndex++);
       cells.set(key(board.id, player, germ), cell);
       const p = pooled.get(key("", player, germ)) ?? newCell();
       p.wins += cell.wins;
@@ -63,7 +66,7 @@ for (const board of SKIN_BOARDS) {
     }
   }
   const m = newCell();
-  play(board, "ullage", "ullage", m);
+  play(board, "ullage", "ullage", m, cellIndex++);
   mirror.set(board.id, m);
 }
 
