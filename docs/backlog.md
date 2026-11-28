@@ -86,7 +86,10 @@ came from.
 Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
 - A random player's pooled win rate against the easiest tier (claim) is 48%, close to the 50%
-  line. On `scatter` it is 64% and on `inner-corners` 69%: the easiest tier is weak on those boards.
+  line. On `scatter` a random-move player beats every tier (64% vs claim, 54% vs press, 65% vs
+  ullage), and on `inner-corners` random play beats claim (69%) and press (51%). On those two
+  boards the board, through first-mover advantage, decides the result more than the tier does.
+  Flag for Tracy's curation: drop, rework or accept `scatter` and `inner-corners`.
 - The first mover wins ullage against ullage 74% on `scatter` and 75% on `inner-corners`; `plus`
   leans the other way (38%). Curation: these boards may be too lopsided.
 - Length: a game takes a median of about 44 moves in total (about 22 turns each), max 52, far
@@ -114,5 +117,10 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - `src/ui/menu.ts`: no test for `MenuModel.tight` or the `firstButton` focus change (no DOM test
   environment).
 - The `screenKindFor` "skin" case test is weak; the exhaustive switch already forces the case.
+- `stepFrames` in `src/app/skinModel.ts` rebuilds the placed tile, repeating the placement in
+  `src/sim/skin/rules.ts`; consider having `SkinStep` carry an `afterPlace` snapshot so the two
+  cannot drift.
+- Reduced motion (`calm()` in `src/app/skinScreen.ts`) skips the pop animation but keeps the
+  250 ms per wave, so a long chain still takes several seconds; shorten `WAVE_MS` under `calm()`.
 - Balance test: the ullage/ullage mirror run duplicates the (ullage, ullage) cell, and the moves
   columns pool random-player and ullage-player games.

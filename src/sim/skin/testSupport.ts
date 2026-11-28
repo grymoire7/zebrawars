@@ -5,7 +5,7 @@ import type { SkinSide, SkinState, SkinTile } from "./rules";
 /**
  * Builds a state from a drawing: `.` empty, `*` blocked, `1`-`9` that many player dots and
  * `a`-`i` 1-9 germ dots. `moves` is the total dot count (so dots == moves holds) and there is
- * no winner. The drawing may hold tiles over capacity; real play never leaves one.
+ * no winner. The drawing may hold tiles over capacity; real play never leaves one, except after a winning move.
  */
 export function stateFrom(
   rows: readonly string[],
