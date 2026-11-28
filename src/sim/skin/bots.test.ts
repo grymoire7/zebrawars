@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { rngFromSeed } from "../rng";
 import { SKIN_BOARDS } from "./boards";
 import { SKIN_TIERS, chooseMove, playGame, type SkinTier } from "./bots";
-import { legalMoves, newGame, playMove } from "./rules";
+import { capacityOf, legalMoves, newGame, playMove } from "./rules";
 import { stateFrom } from "./testSupport";
 
 const CORNERS = [0, 4, 20, 24];
@@ -74,11 +74,13 @@ describe("claim", () => {
     }
   });
 
-  it("takes an empty capacity-3 tile when no corner is left", () => {
-    const state = stateFrom(["*...*", ".....", "..1..", ".....", "*...*"]);
-    const tile = chooseMove(state, "claim", rngFromSeed(3)).tile;
-    const open = stateFrom(["*...*", ".....", "..1..", ".....", "*...*"]);
-    expect(legalMoves(open)).toContain(tile);
+  it("takes a capacity-3 tile, not capacity 4, when no empty corner is left", () => {
+    // Corners belong to the germ, so the empties are edges (3) and the interior (4).
+    const state = stateFrom(["a...a", ".....", "..1..", ".....", "a...a"]);
+    for (let seed = 1; seed <= 20; seed++) {
+      const tile = chooseMove(state, "claim", rngFromSeed(seed)).tile;
+      expect(capacityOf(state, tile)).toBe(3);
+    }
   });
 });
 
@@ -96,6 +98,13 @@ describe("press", () => {
   });
 });
 
+describe("press rule order", () => {
+  it("prefers a full tile beside a full foe over an earlier one beside a non-full foe", () => {
+    const state = stateFrom(["2a...", ".....", ".....", ".....", "...c2"]);
+    expect(chooseMove(state, "press", rngFromSeed(1)).tile).toBe(24);
+  });
+});
+
 describe("ullage", () => {
   it("picks an advantage tile where claim would not", () => {
     // 12 has ullage 2, foe 13 has ullage 3: 12 is an advantage tile.
@@ -104,5 +113,20 @@ describe("ullage", () => {
     const ullage = chooseMove(state, "ullage", rngFromSeed(1)).tile;
     expect(ullage).toBe(12);
     expect(claim).not.toBe(ullage);
+  });
+
+  it("prefers a full tile of its own over an earlier advantage tile", () => {
+    // 6 is an advantage tile (ullage 2 vs foe 7's 3); 24 is full with no foe beside it.
+    const state = stateFrom([".....", ".2a..", ".....", ".....", "....2"]);
+    expect(chooseMove(state, "ullage", rngFromSeed(1)).tile).toBe(24);
+  });
+
+  it("does not count empty neighbors as foes for the advantage rule", () => {
+    const state = stateFrom([".....", ".....", "..1..", ".....", "....."]);
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(CORNERS).toContain(
+        chooseMove(state, "ullage", rngFromSeed(seed)).tile,
+      );
+    }
   });
 });

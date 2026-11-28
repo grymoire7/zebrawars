@@ -249,7 +249,7 @@
   - const SKIN_SIZE
   - _...1 more_
 - `src/sim/skin/bots.ts`
-  - function chooseMove: (state, tier, rng) => Pick
+  - function chooseMove: (state, tier, rng) => BotPick
   - function playGame: (board, player, germ, seed) => void
   - type SkinTier
   - const SKIN_TIERS

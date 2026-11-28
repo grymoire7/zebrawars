@@ -15,7 +15,7 @@ export type SkinTier = (typeof SKIN_TIERS)[number];
 
 const MOVE_LIMIT = 500;
 
-type Pick = { tile: number; rng: RngState };
+type BotPick = { tile: number; rng: RngState };
 
 function isFull(state: SkinState, tile: number): boolean {
   return state.tiles[tile].dots === capacityOf(state, tile);
@@ -36,7 +36,7 @@ function foeNeighbors(
   });
 }
 
-function randomAmong(tiles: readonly number[], rng: RngState): Pick {
+function randomAmong(tiles: readonly number[], rng: RngState): BotPick {
   const r = rngInt(rng, tiles.length);
   return { tile: tiles[r.value], rng: r.rng };
 }
@@ -46,19 +46,13 @@ function firstOf(tiles: readonly number[]): number | null {
   return tiles.length > 0 ? tiles[0] : null;
 }
 
-function claimStep(
-  state: SkinState,
-  side: SkinSide,
-  mine: readonly number[],
-  rng: RngState,
-): Pick {
-  const full = firstOf(mine.filter((t) => isFull(state, t)));
-  if (full !== null) return { tile: full, rng };
-  return claimEmpty(state, side, rng);
+/** Claim's (1): the first full tile of mine. */
+function fullTile(state: SkinState, mine: readonly number[]): number | null {
+  return firstOf(mine.filter((t) => isFull(state, t)));
 }
 
 /** Claim's (2) and (3): a small empty tile, else any legal tile. */
-function claimEmpty(state: SkinState, side: SkinSide, rng: RngState): Pick {
+function claimEmpty(state: SkinState, side: SkinSide, rng: RngState): BotPick {
   const legal = legalMoves(state, side);
   const small = legal.filter(
     (t) => state.tiles[t].owner === null && capacityOf(state, t) <= 3,
@@ -104,18 +98,21 @@ export function chooseMove(
   state: SkinState,
   tier: SkinTier,
   rng: RngState,
-): Pick {
+): BotPick {
   const side = state.toMove;
   const legal = legalMoves(state, side);
   if (legal.length === 0) throw new Error("no legal move");
   if (tier === "random") return randomAmong(legal, rng);
 
   const mine = legal.filter((t) => state.tiles[t].owner === side);
-  if (tier === "claim") return claimStep(state, side, mine, rng);
+  if (tier === "claim") {
+    const full = fullTile(state, mine);
+    return full !== null ? { tile: full, rng } : claimEmpty(state, side, rng);
+  }
 
   const press = pressTile(state, side, mine);
   if (press !== null) return { tile: press, rng };
-  const full = firstOf(mine.filter((t) => isFull(state, t)));
+  const full = fullTile(state, mine);
   if (full !== null) return { tile: full, rng };
   if (tier === "ullage") {
     const adv = advantageTile(state, side, mine);
