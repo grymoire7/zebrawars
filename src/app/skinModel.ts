@@ -53,10 +53,11 @@ export function canPlay(
   return legalMoves(state).includes(tile);
 }
 
-// Draft end lines, Tracy's to reword.
-export function statusLine(state: SkinState): string {
+// Draft end lines, Tracy's to reword. `busy`: a move is still playing out, so nobody can tap yet.
+export function statusLine(state: SkinState, busy = false): string {
   if (state.winner === "player") return "The skin is clear.";
   if (state.winner === "germ") return "A pimple is on its way.";
+  if (busy) return "Spreading...";
   return state.toMove === "player" ? "Your move" : `${acnesShort()} is moving`;
 }
 

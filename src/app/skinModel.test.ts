@@ -97,6 +97,16 @@ describe("statusLine", () => {
   it("works on a played game", () => {
     expect(statusLine(playMove(start(), 6).state)).toBe("C. acnes is moving");
   });
+  it("says it is spreading while a move plays out, whoever moved", () => {
+    const s = start();
+    expect(statusLine(s, true)).toBe("Spreading...");
+    expect(statusLine({ ...s, toMove: "germ" }, true)).toBe("Spreading...");
+    expect(statusLine(s, false)).toBe("Your move");
+  });
+  it("keeps the end line once there is a winner, busy or not", () => {
+    const s = { ...start(), winner: "germ" as const };
+    expect(statusLine(s, true)).toBe("A pimple is on its way.");
+  });
 });
 
 describe("parseSkin", () => {

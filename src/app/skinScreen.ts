@@ -128,6 +128,10 @@ export function mountSkin(
         ],
     body,
     scene: { wordmark: false },
+    // On a phone the grid is the game, so the card starts near the top rather than under the scene.
+    tight: true,
+    // The end card lands on "Play again", so a phone does not scroll back up to the card's top.
+    focusFirstButton: end,
     buttons: end
       ? [
           {
@@ -144,6 +148,7 @@ export function mountSkin(
   /** Plays a move out one beat at a time with input locked, then hands the turn on. */
   const animate = (step: SkinStep) => {
     busy = true;
+    status.textContent = statusLine(state, true);
     const frames = stepFrames(state, step);
     frames.forEach((f, k) => later(k * WAVE_MS, () => draw(f.tiles, f.pop)));
     later(frames.length * WAVE_MS, () => {

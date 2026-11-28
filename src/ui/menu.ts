@@ -28,7 +28,10 @@ export interface MenuModel {
   /** A screen's own content under the paragraphs (the skin skirmish grid); kept, not copied, across shows. */
   readonly body?: HTMLElement;
   readonly items?: readonly MenuItem[];
-  /** A question card: focus lands on the first button (the safe one) instead of the card. */
+  /**
+   * A question card: focus lands on the first of `buttons` (the safe one) instead of the card,
+   * not on a button inside `body` or the items.
+   */
   readonly focusFirstButton?: boolean;
   /**
    * Shown over the board instead of covering it (a story card at a fight's end): a see-through
@@ -41,6 +44,11 @@ export interface MenuModel {
    * `wordmark` the title is drawn as the game's logo (the heading keeps the text for readers).
    */
   readonly scene?: { readonly wordmark: boolean };
+  /**
+   * With `scene`: start the card near the top instead of under the scene's open sky
+   * (`zs-tight` in index.html), for a card that holds a board the player needs in view.
+   */
+  readonly tight?: boolean;
   readonly buttons?: readonly {
     readonly label: string;
     readonly primary?: boolean;
@@ -215,6 +223,7 @@ export function createMenu(root: HTMLElement): Menu {
         scene = null;
       }
       backdrop.classList.toggle("zs-menu", sceneOn);
+      backdrop.classList.toggle("zs-tight", sceneOn && !!m.tight);
       card.classList.toggle("zs-card", sceneOn);
       const title = el(
         "h1",
@@ -260,6 +269,7 @@ export function createMenu(root: HTMLElement): Menu {
           ? [{ label: m.overBoard.look, onClick: () => setCollapsed(true) }]
           : []),
       ];
+      let firstButton: HTMLButtonElement | null = null;
       if (buttons.length) {
         const row = el(
           "div",
@@ -277,6 +287,7 @@ export function createMenu(root: HTMLElement): Menu {
             },
           );
           btn.style.flex = "1 1 auto";
+          firstButton ??= btn;
           row.append(btn);
         }
         row.append(report);
@@ -300,7 +311,7 @@ export function createMenu(root: HTMLElement): Menu {
       card.replaceChildren(...kids);
       tab.style.display = "none";
       backdrop.style.display = "flex";
-      const first = m.focusFirstButton ? card.querySelector("button") : null;
+      const first = m.focusFirstButton ? firstButton : null;
       (first ?? card).focus();
     },
     hide() {
