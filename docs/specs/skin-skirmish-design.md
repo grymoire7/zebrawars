@@ -44,7 +44,15 @@ Anti-goals (a failure even if it works)
   blocked-tile patterns than 4x4).
 - Blocked tiles carry inflammation. Nobody may play on one and no dot may spread into one. A blocked
   tile is not a neighbor for capacity.
-- The player plays neutrophils. The opponent plays *C. acnes*, drawn like the existing round bacteria.
+- The player plays neutrophils. The opponent plays *C. acnes*. It is played on the real game board
+  (the lung battle's tiles, tissue and lighting), not on a separate grid. A dot is one cell: a single
+  neutrophil (one cell of the swarm) for the player, and one sphere of the round bacterium (one bead
+  of a strep) for *C. acnes*. A tile shows one cell per dot plus a count badge, and a shape cue on
+  each side so colour is not the only signal. Mid-chain a tile can hold more dots than its
+  capacity (it can be handed one by each neighbor in the same wave), so the piece view draws every
+  dot up to a cap and the badge always shows the true count. A settled tile never holds more than
+  its capacity, so at most 4.
+- Blocked tiles are drawn as inflamed tissue, with the board's existing flame and heat look.
 - The board starts empty of dots. The player moves first.
 
 ### 3.2 A turn
@@ -127,14 +135,14 @@ claim corners/edges, then prioritize full tiles beside the opponent, then an "ul
 (remaining capacity) for positional advantage. Seeded tie-breaks so a seed replays.
 
 - The player moves first and is never given a head start beyond that; strength compensates.
-- Strength comes from the week (plan 2). Tracy has no objection to a better week giving an easier
+- Strength comes from the week (plan 3). Tracy has no objection to a better week giving an easier
   opponent: a pimple is low stakes and it matches how the rest of the game rewards a good week.
 - The random tier is excluded from play. It is the 88%-clear problem again.
-- Acceptance check (plan 1 builds the harness, plan 2 sets the numbers): a random-move player loses
+- Acceptance check (plan 1 builds the harness, plan 3 sets the numbers): a random-move player loses
   most games at every playable tier, and a thoughtful bot wins most games at the easiest playable
   tier.
 
-## 5. Choosing the skirmish (plan 2)
+## 5. Choosing the skirmish (plan 3)
 
 A skirmish only happens when nothing landed in the week, so it is only ever after a good week.
 After such a week the player chooses lung or skin. The last pick is preselected (my call). The
@@ -143,14 +151,14 @@ choice is the reward; neither type is random.
 Risk to watch: if skin is simply more fun, nobody picks lungs. Acceptable, but each type has to
 stand on its own and have its own balance numbers.
 
-## 6. Result and aftermath (plan 2)
+## 6. Result and aftermath (plan 3)
 
 The skin fight reports the same cleared or loose grade the lung skirmish does, so the campaign,
 outcome card, session log and score rules keep working. Win = cleared; loss = loose.
 
 Open: what a lost skin fight costs. The lung skirmish's aftermath is about loose germs. A pimple is
 lower stakes. My proposal: a lighter aftermath (flavor and a small effect, or none), never a punishing
-one. Needs Tracy's call before plan 2 is written, and it may require a `scoreVersion` bump if it
+one. Needs Tracy's call before plan 3 is written, and it may require a `scoreVersion` bump if it
 changes a score.
 
 ## 7. Approaches considered
@@ -159,9 +167,10 @@ changes a score.
   tasks with no result until the end.
 - **B. Fold into the existing battle engine.** Rejected by Tracy. The rules (one dot per turn, chain
   spread, ownership flips) do not match lung orders and would bend the engine.
-- **C. A, delivered in two plans. Chosen by Tracy.** Plan 1 builds the skin game by itself, playable
-  through a debug lever. Plan 2 wires it into the campaign. Reasons: smaller reviews, a playable build
-  to judge feel and length, and a game to tune plan 2's week-to-strength mapping against.
+- **C. A, delivered in stages. Chosen by Tracy.** Plan 1 builds the skin game by itself, playable
+  through a debug lever. Plan 2 moves it onto the real game board. Plan 3 wires it into the
+  campaign. Reasons: smaller reviews, a playable build to judge feel and length, and a game to tune
+  plan 3's week-to-strength mapping against.
 
 ## 8. Plan 1: the skin game, standalone
 
@@ -178,9 +187,30 @@ Pure sim, no campaign wiring.
   pathogen kind, so the builder decides whether the acne bacterium is a new kind that the lung battle
   never draws, or a separate entry. Either way the organism-name test must keep passing.
 
-## 9. Plan 2: wire it into the campaign (outline only)
+## 9. Plan 2: the skin game on the real board
 
-Written after plan 1 is played. Covers the lung-or-skin choice screen, week-to-strength mapping
+Plan 1's screen is a DOM grid on a card. It is replaced, not kept (Tracy's call; no accessible DOM
+fallback). Boards must be reusable by other games (for example SCID, with some of the same germs),
+so this plan moves the board's seam rather than building a framework.
+- `boardView` reads only `state.board`; its state parameter narrows to `Pick<BattleState, "board">`.
+  Nothing else in it is lung-specific. The camera framing (`createScene` extent) is the lung board's,
+  shared by every screen; a 5x5 board sits inside it, and a by-eye check decides whether it needs its
+  own framing.
+- Two small piece builders, one neutrophil cell and one bacterium sphere, are pulled out of
+  `swarmView` and `pathogenView` so both views and the skin game share them. The lung views look the
+  same afterwards.
+- A skin piece view draws a tile's dots (one cell per dot, up to a cap, plus a count badge and a side
+  mark) and animates a chain with the same per-wave beat as plan 1.
+- The skin screen mounts on the board: canvas picking (as `battleScreen` does), the status line and
+  the end buttons in the panel areas, the title card and rules text kept. Game rules, bots and the
+  pure model are unchanged. The DOM grid and its `skinScreen` markup are deleted.
+- Each game keeps its own rules module in `src/sim/` and its own thin controller. Only the stage is
+  shared. Anything more general waits for the second consumer.
+- Still behind `?mode=skin`; no campaign wiring.
+
+## 9b. Plan 3: wire it into the campaign (outline only)
+
+Written after plan 2 is played. Covers the lung-or-skin choice screen, week-to-strength mapping
 (reusing whatever the lung skirmish uses to judge the week), the result and aftermath, the session
 log entry, validation, and the battle kind on the campaign. Not designed in detail now.
 
@@ -188,7 +218,7 @@ log entry, validation, and the battle kind on the campaign. Not designed in deta
 
 - Player-facing text says "disease", never "character".
 - Organism names only through `src/sim/organisms.ts`.
-- No screen is monochrome. The skin screen must set a scene or sit over a board.
+- No screen is monochrome. The skin screen sits over the board.
 - Never depict a procedure. A pimple is an outcome, not something being done to anyone.
 - Ownership must not rely on color alone (shape, mark or count shown too).
 - A 5x5 grid has to be comfortably tappable on a phone.
@@ -207,8 +237,11 @@ log entry, validation, and the battle kind on the campaign. Not designed in deta
 
 ## 12. Open questions
 
-1. What does a lost skin fight cost (6)? Needs Tracy's call before plan 2.
-2. Which week signals set the opponent tier, and where are the tier cutoffs? Tuned in plan 2.
+0. Does a 5x5 board look right inside the lung board's camera framing, or does it need its own?
+   Decided by eye in plan 2.
+
+1. What does a lost skin fight cost (6)? Needs Tracy's call before plan 3.
+2. Which week signals set the opponent tier, and where are the tier cutoffs? Tuned in plan 3.
 3. Does the skin result feed the score, and does that need a `scoreVersion` bump?
 4. Are fights too long at 5x5 on these boards? Plan 1's distribution answers it; a cap is
    the remedy if not.

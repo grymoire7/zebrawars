@@ -100,9 +100,9 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - **All player-facing text on the skin screen is a draft** (title, intro, legend, "Spreading...",
   end lines). The intro uses "Cutibacterium acnes" in plain text; no organism name is italicised
   anywhere in the app. A long chain takes several seconds at 250 ms a wave.
-- **Open questions for plan 2** (from the spec): what a lost skin fight costs; which week signals
+- **Open questions for plan 3** (from the spec): what a lost skin fight costs; which week signals
   set the opponent tier; whether the result feeds the score (a `scoreVersion` bump?).
-- Play again may redraw the same board when no `board` param is given. Plan 2's
+- Play again may redraw the same board when no `board` param is given. Plan 3's
   `pickBoard(seed, avoid)` covers it.
 
 ### Needs a real device
