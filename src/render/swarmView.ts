@@ -3,6 +3,7 @@ import { PARAMS } from "../sim/params";
 import type { BattleState, Coord, Swarm, SwarmId } from "../sim/types";
 import { PALETTE, hex } from "../theme/palette";
 import { calm } from "./motion";
+import { NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN } from "./pieces";
 
 /**
  * Playback's hold on one swarm. Every field has a neutral value (see clearPoses), so a pose only
@@ -46,7 +47,7 @@ export interface SwarmView {
 const CELLS_PER_SWARM = 48;
 const CLUSTER_RADIUS = 0.34;
 const CELL_SIZE = 0.075;
-const FREE_COLOR = new THREE.Color(hex("swarm"));
+const FREE_COLOR = new THREE.Color(NEUTROPHIL_COLOR);
 const LOADED_COLOR = new THREE.Color(hex("swarm-loaded"));
 const FLASH_COLOR = new THREE.Color(hex("white"));
 const CARGO_COLOR = hex("cargo");
@@ -309,7 +310,11 @@ export function createSwarmView(
       e.pos[o + 2] = e.pos[o + 2]! + (tz - e.pos[o + 2]!) * k;
       dummy.position.set(e.pos[o]!, e.pos[o + 1]!, e.pos[o + 2]!);
       dummy.rotation.set(0, px + (still ? 0 : t * 0.3), 0);
-      dummy.scale.set(size * 1.3, size * 0.6, size * 1.3);
+      dummy.scale.set(
+        size * NEUTROPHIL_FLATTEN[0],
+        size * NEUTROPHIL_FLATTEN[1],
+        size * NEUTROPHIL_FLATTEN[2],
+      );
       dummy.updateMatrix();
       e.mesh.setMatrixAt(i, dummy.matrix);
     }

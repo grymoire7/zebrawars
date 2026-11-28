@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**69 library files** across 5 modules
+**70 library files** across 5 modules
 
 ## Sim (32 files)
 
@@ -33,6 +33,27 @@
 - `src/sim/life/meds.ts` — medLevelOf, missedDosesOf, streakOf, preWeekDoses
 - _…and 7 more files_
 
+## Render (18 files)
+
+- `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, PhaseSpan, Timeline, Playback, …
+- `src/render/pieces.ts` — addBead, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, BEAD_OUTLINE, DOT_CAP
+- `src/render/cellShape.ts` — cellHash, cellOutline, outlineArea, Point2, CELL_POINTS
+- `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, LabelOptions
+- `src/render/boardView.ts` — createBoardView, BoardView, BoardSource, ORDER_COLOR
+- `src/render/launch.ts` — clientToNdc, hitPlane, Vec3
+- `src/render/orderView.ts` — createOrderView, DoseMarks, OrderView
+- `src/render/pathogenView.ts` — createPathogenView, PathogenView, KIND_COLOR
+- `src/render/swarmView.ts` — createSwarmView, SwarmPose, SwarmView
+- `src/render/tissueTexture.ts` — basePlaneUnits, createAuraTexture, createTissueTexture
+- `src/render/auraView.ts` — createAuraView, AuraView
+- `src/render/fxView.ts` — createFxView, FxView
+- `src/render/granulomaView.ts` — createGranulomaView, GranulomaView
+- `src/render/insetView.ts` — createInsetView, InsetView
+- `src/render/playbackView.ts` — createPlaybackView, PlaybackView
+- `src/render/scene.ts` — createScene, SceneContext
+- `src/render/telegraphView.ts` — createTelegraphView, TelegraphView
+- `src/render/motion.ts` — calm
+
 ## Ui (18 files)
 
 - `src/ui/hud.ts` — createHud, HudOrder, HudCharge, HudSupport, HudSupportCard, HudInfo, …
@@ -53,26 +74,6 @@
 - `src/ui/index.ts` — getUiRoot, getPanels
 - `src/ui/probe.ts` — createProbe, Probe
 - `src/ui/zoreoCorner.ts` — createZoreoCorner, ZoreoCorner
-
-## Render (17 files)
-
-- `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, PhaseSpan, Timeline, Playback, …
-- `src/render/cellShape.ts` — cellHash, cellOutline, outlineArea, Point2, CELL_POINTS
-- `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, LabelOptions
-- `src/render/boardView.ts` — createBoardView, BoardView, BoardSource, ORDER_COLOR
-- `src/render/launch.ts` — clientToNdc, hitPlane, Vec3
-- `src/render/orderView.ts` — createOrderView, DoseMarks, OrderView
-- `src/render/pathogenView.ts` — createPathogenView, PathogenView, KIND_COLOR
-- `src/render/swarmView.ts` — createSwarmView, SwarmPose, SwarmView
-- `src/render/tissueTexture.ts` — basePlaneUnits, createAuraTexture, createTissueTexture
-- `src/render/auraView.ts` — createAuraView, AuraView
-- `src/render/fxView.ts` — createFxView, FxView
-- `src/render/granulomaView.ts` — createGranulomaView, GranulomaView
-- `src/render/insetView.ts` — createInsetView, InsetView
-- `src/render/playbackView.ts` — createPlaybackView, PlaybackView
-- `src/render/scene.ts` — createScene, SceneContext
-- `src/render/telegraphView.ts` — createTelegraphView, TelegraphView
-- `src/render/motion.ts` — calm
 
 ## Docs (1 files)
 

@@ -9,6 +9,7 @@ import {
 import type { BattleState, Coord, Pathogen, PathogenId } from "../sim/types";
 import { hex } from "../theme/palette";
 import { calm } from "./motion";
+import { addBead } from "./pieces";
 
 export interface PathogenView {
   readonly group: THREE.Group;
@@ -104,7 +105,6 @@ export function createPathogenView(
     color: hex("mark-halo"),
     side: THREE.BackSide,
   });
-  const OUTLINE = 0.022;
   const rimMat = new THREE.MeshStandardMaterial({
     color: RIM_COLOR,
     roughness: 0.3,
@@ -130,16 +130,7 @@ export function createPathogenView(
     y: number,
     z: number,
     r: number,
-  ) => {
-    const m = new THREE.Mesh(sphereGeo, mat);
-    m.position.set(x, y, z);
-    m.scale.setScalar(r);
-    body.add(m);
-    const o = new THREE.Mesh(sphereGeo, outlineMat);
-    o.position.set(x, y, z);
-    o.scale.setScalar(r + OUTLINE);
-    body.add(o);
-  };
+  ) => addBead(body, mat, outlineMat, sphereGeo, x, y, z, r);
 
   const buildBody = (kind: PathogenKindId, form: PathogenForm): THREE.Group => {
     const body = new THREE.Group();
