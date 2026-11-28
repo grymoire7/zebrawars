@@ -14,6 +14,11 @@ came from.
   adaptive bot's goal rate 0.96 against 0.95. Do not move a threshold without new evidence.
 - **Spec 9.9 (hand band) is still open.** Do not set it from an adaptive bot's goal rate (see 6.4).
 
+- **Tap size on a phone.** The skin board keeps the lung battle's camera framing. In a 360 px wide
+  frame its tiles are about 36 px across, larger than the lung battle's on the same screen but under
+  the 44 px comfort size. If a real device says it is too small, give the 5x5 board its own camera
+  extent in `main.ts` (`createScene` is framed once for the lung board).
+
 ### Needs a real device or a DOM test setup
 
 - Look at the narrow phone layout (about 360px) with an event on: banner, blocked cell, calendar.
