@@ -132,10 +132,7 @@ export function mountSkin(
       () => env.go({ ...req, seed: Math.floor(Math.random() * 1_000_000) }),
       true,
     );
-    row.replaceChildren(
-      again,
-      button("Title", () => env.go({ mode: "title" })),
-    );
+    row.replaceChildren(again);
     again.focus();
   };
 
