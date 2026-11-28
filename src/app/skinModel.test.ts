@@ -115,6 +115,11 @@ describe("parseSkin", () => {
       seed: null,
     });
     expect(p("seed=Infinity").seed).toBeNull();
+    expect(p("seed=").seed).toBeNull();
+    expect(p("seed=%20").seed).toBeNull();
+  });
+  it("accepts a real zero seed", () => {
+    expect(p("seed=0").seed).toBe(0);
   });
   it("defaults with no params", () => {
     expect(p("")).toEqual({ boardId: null, tier: "claim", seed: null });

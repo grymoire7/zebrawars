@@ -104,6 +104,16 @@ describe("organism names", () => {
     ]);
   });
 
+  it("flags the acne bacterium's name in literals", () => {
+    const bad = literals(
+      'const a = "Cutibacterium acnes"; const b = "C. acnes";',
+    );
+    expect(bad.filter((s) => BANNED.test(s) && !isId(s))).toEqual([
+      "Cutibacterium acnes",
+      "C. acnes",
+    ]);
+  });
+
   it("keeps pathogen words out of every string outside the central module", () => {
     const found: string[] = [];
     for (const [path, src] of Object.entries(sources)) {
