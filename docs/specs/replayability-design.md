@@ -355,7 +355,8 @@ Order and dependencies only. Hours and slices belong in the plan.
    and one harder mode as a parameter set (6.7).
    - 2a, the harder mode: built (less energy in week 1, a one-turn shorter full fight; the
      week-2 recovery lever was dropped).
-   - 2b, the skirmish objective: still open.
+   - 2b, the skirmish objective: plan 1 built (the standalone skin game behind `?mode=skin`; see
+     `docs/specs/skin-skirmish-design.md`). Plan 2, the campaign wiring, is still to write.
 3. Add the life-event deck (6.4). It works with the authored hands, it is the fix for the easy week
    that the beta plan already names, and the later hand enumeration needs it in place.
 4. Grow the card pool toward the 6.3 target, tag it by role, and build the slot-role draw with the

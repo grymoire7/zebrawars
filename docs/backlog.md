@@ -78,3 +78,41 @@ came from.
 - Task 4: the `HARDER_LINE` test asserts the literal draft string.
 - Task 4: no test that the two screens call `restartRequest`.
 - Task 5: the standard item's full byte-identity is not asserted on a populated list.
+
+## Skin skirmish (from plan 1)
+
+### Needs a decision or new evidence
+
+Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
+
+- A random player's pooled win rate against the easiest tier (claim) is 48%, close to the 50%
+  line. On `scatter` it is 64% and on `inner-corners` 69%: the easiest tier is weak on those boards.
+- The first mover wins ullage against ullage 74% on `scatter` and 75% on `inner-corners`; `plus`
+  leans the other way (38%). Curation: these boards may be too lopsided.
+- Length: a game takes a median of about 44 moves in total (about 22 turns each), max 52, far
+  longer than the lung skirmish's ~3 turns. Spec open question 4; a cap is the remedy if testers
+  agree.
+- **Six boards ship, against the spec's target of 12 to 16.** Tracy supplies more. The Infection!
+  file has no more distinct 5x5 boards: Sparkle is `columns`, The Cross is `plus`.
+- **All player-facing text on the skin screen is a draft** (title, intro, legend, "Spreading...",
+  end lines). The intro uses "Cutibacterium acnes" in plain text; no organism name is italicised
+  anywhere in the app. A long chain takes several seconds at 250 ms a wave.
+- **Open questions for plan 2** (from the spec): what a lost skin fight costs; which week signals
+  set the opponent tier; whether the result feeds the score (a `scoreVersion` bump?).
+- Play again may redraw the same board when no `board` param is given. Plan 2's
+  `pickBoard(seed, avoid)` covers it.
+
+### Needs a real device
+
+- The layout was checked only in 360x740 and 1280x720 iframes. Check a physical phone: the grid and
+  end buttons fit without scrolling, tap targets feel right, the marks read without color.
+
+### Test and code hygiene
+
+- `rules.ts`: no test for the 1000-wave safety cap throw. `neighborsOf` does not range-guard its
+  tile argument (`playMove` validates first).
+- `src/ui/menu.ts`: no test for `MenuModel.tight` or the `firstButton` focus change (no DOM test
+  environment).
+- The `screenKindFor` "skin" case test is weak; the exhaustive switch already forces the case.
+- Balance test: the ullage/ullage mirror run duplicates the (ullage, ullage) cell, and the moves
+  columns pool random-player and ullage-player games.
