@@ -87,7 +87,8 @@ export function mountSkin(
   tileNote.setAttribute("aria-live", "polite");
   const row = el(
     "div",
-    "display:flex;gap:6px;justify-content:center;flex-wrap:wrap;",
+    // Reserve the buttons' height from the start, so the board does not resize when the game ends.
+    "display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:44px;",
   );
   const button = (label: string, onClick: () => void, primary = false) => {
     const b = document.createElement("button");
