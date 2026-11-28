@@ -208,11 +208,64 @@ so this plan moves the board's seam rather than building a framework.
   shared. Anything more general waits for the second consumer.
 - Still behind `?mode=skin`; no campaign wiring.
 
-## 9b. Plan 3: wire it into the campaign (outline only)
+## 9b. Plan 3: wire it into the campaign
 
-Written after plan 2 is played. Covers the lung-or-skin choice screen, week-to-strength mapping
-(reusing whatever the lung skirmish uses to judge the week), the result and aftermath, the session
-log entry, validation, and the battle kind on the campaign. Not designed in detail now.
+Goal: on a skirmish week the player chooses lungs or skin, plays it, and the result flows through the
+campaign exactly as a lung skirmish's does.
+
+### Approaches
+
+- **A (chosen by Tracy): the campaign never holds a skin game.** It stays in life mode while the skin
+  screen plays. When the game ends, one new step writes a normal skirmish outcome. Quitting mid-game
+  and continuing returns to the week-end card, so there is no half-state. A half-played game restarts.
+- **B: store the skin game in the campaign.** Resumes exactly, but touches validation, the log, every
+  mode check and the types. Too much risk for a game of a minute or two.
+
+### Design
+
+1. **Sim: `resolveSkin(c, grade: "cleared" | "loose", moves: number): CampaignStep`** in
+   `src/sim/campaign.ts`. Needs life mode, a finished week and a skirmish due. It moves to outcome
+   mode with `battle: null`, `loadout: null`, `battleKind: "skirmish"` and a `CycleResult` of
+   `{ kind: "battle", battleKind: "skirmish", game: "skin", reasons: [], outcome }`. The outcome is
+   synthetic: grade `cleared` or `contained`, no backup reasons, no free germs, no reservoirs, full
+   tissue, `turnsPlayed: moves`, and `energy` from `PARAMS.campaign.skirmish.energy`. Everything after
+   that is unchanged: `lostSkirmish` gives the aftermath, `weekScore` gives 40 or 20, the carry keeps
+   the week's own reservoirs. `game?: "skin"` is optional on the battle result and on the
+   `BattleStarted` and `BattleEnded` events, so the session log can tell the two games apart.
+2. **Validation** (`src/sim/validate.ts`): a skin result is allowed to have no battle. It must be a
+   skirmish with no reasons, grade `cleared` or `contained`, no reservoirs, full tissue and the
+   skirmish energy. The "result and battle disagree" rule becomes: a battle result has a battle unless
+   its game is `skin`.
+3. **Week-end card** (`weekEndText`, `lifeScreen`): a skirmish week shows two buttons, Lungs and
+   Skin (draft labels). The last pick is preselected: primary style and focused. First time, lungs.
+   The pick is remembered on the `Run` (app state, not the campaign). `?mode=life` (standalone) keeps
+   its single lung button.
+4. **Choosing the game**: Lungs calls `run.endWeek()` as today. Skin goes to the skin screen with the
+   run and does not touch the campaign.
+5. **Tier and board for the week** (pure, in `skinModel.ts`): `skinTierFor(life)` is `claim` when
+   the goal was met, else `press`. The board is `pickBoard(seed, [last])` from a seed derived from the
+   run seed and the week, with `last` the previous skin board in this run (kept on the `Run`). The
+   game's own seed is derived the same way, so a week replays.
+6. **Skin screen in a campaign**: no Play again. At game end it calls `run.resolveSkin(grade, moves)`
+   and shows the existing outcome overlay in its skirmish form, with the same "Start week N" or
+   "Finish" button and carry lines as the lung screen. The lung screen's inline builder for those
+   lines moves to a shared function both screens use. Standalone `?mode=skin` keeps Play again.
+7. **Log, summary, interlude**: the `outcome` log entry carries `game`; summary and interlude text
+   read `battleKind: "skirmish"` as now, so a skin skirmish counts as one.
+
+### Not in plan 3
+
+No new aftermath, no scoring change and no `scoreVersion` bump. No mid-game resume. No skin choice on
+a week with a full battle. Board curation (weak boards, 12 to 16 boards, final copy) and the
+real-device check go to the backlog.
+
+### Review focus (inputs the tests must pin)
+
+- A skin result with no battle must pass validation, and a lung result with no battle must not.
+- A lost skin skirmish gives next week's aftermath, like a lung one.
+- Leaving mid-game and continuing lands on the week-end card with the campaign unchanged.
+- The same seed and week give the same board, tier and game; consecutive skin weeks never repeat a board.
+- A full run mixing lung and skin skirmishes finishes and scores correctly.
 
 ## 10. Constraints
 
