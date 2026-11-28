@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { PARAMS } from "../sim/params";
 import { acnesDescription, acnesName, acnesShort } from "../sim/organisms";
 import { SKIN_BOARDS, boardById } from "../sim/skin/boards";
 import { newGame, playMove, type SkinState } from "../sim/skin/rules";
 import {
+  boardOf,
   canPlay,
   parseSkin,
   statusLine,
@@ -159,5 +161,21 @@ describe("stepFrames", () => {
     const frames = stepFrames(before, step);
     expect(frames).toEqual([{ tiles: step.state.tiles, pop: [6] }]);
     expect(frames[0].tiles[6]).toEqual({ owner: "germ", dots: 1 });
+  });
+});
+
+describe("boardOf", () => {
+  it("makes a 5x5 board with blocked tiles at max inflammation", () => {
+    const state = newGame(boardById("plus"));
+    const board = boardOf(state);
+    expect(board.width).toBe(5);
+    expect(board.height).toBe(5);
+    expect(board.tiles).toHaveLength(25);
+    board.tiles.forEach((t, i) => {
+      expect(t.inflammation).toBe(
+        state.blocked.includes(i) ? PARAMS.maxInflammation : 0,
+      );
+    });
+    expect(state.blocked.length).toBeGreaterThan(0);
   });
 });

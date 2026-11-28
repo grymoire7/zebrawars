@@ -8,6 +8,7 @@
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
+  - type BoardSource
   - const ORDER_COLOR
 - `src/render/cellShape.ts`
   - function cellHash: (x, y, salt) => number

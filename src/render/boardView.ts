@@ -155,10 +155,13 @@ function chipTexture(flames: number): THREE.CanvasTexture {
   return tex;
 }
 
+/** What the board view reads: any state with a board (a battle, or the skin skirmish). */
+export type BoardSource = Pick<BattleState, "board">;
+
 export interface BoardView {
   readonly group: THREE.Group;
   /** Recolors tiles from state. Reads only; never mutates it. */
-  update(state: BattleState): void;
+  update(state: BoardSource): void;
   /** `pointer` is in normalized device coords (-1..1, y up). */
   pick(pointer: { x: number; y: number }, camera: THREE.Camera): Coord | null;
   setHover(coord: Coord | null): void;
@@ -178,7 +181,7 @@ export interface BoardView {
 
 export function createBoardView(
   scene: THREE.Scene,
-  state: BattleState,
+  state: BoardSource,
 ): BoardView {
   const { board } = state;
   const group = new THREE.Group();
@@ -352,7 +355,7 @@ export function createBoardView(
   let lastState = state;
   const pulses = new Float32Array(board.tiles.length);
 
-  const colorTile = (id: number, s: BattleState) => {
+  const colorTile = (id: number, s: BoardSource) => {
     const c = coordOf(board, id);
     const base = bases[id]!;
     const t = Math.min(

@@ -1,4 +1,7 @@
+import { createBoard } from "../sim/board";
 import { acnesShort } from "../sim/organisms";
+import { PARAMS } from "../sim/params";
+import type { Board } from "../sim/types";
 import { SKIN_SIZE, SKIN_BOARDS } from "../sim/skin/boards";
 import { SKIN_TIERS, type SkinTier } from "../sim/skin/bots";
 import {
@@ -91,4 +94,17 @@ export function parseSkin(params: URLSearchParams): {
   const raw = params.get("seed");
   const n = raw === null || raw.trim() === "" ? NaN : Number(raw);
   return { boardId, tier, seed: Number.isFinite(n) ? n : null };
+}
+
+/** The skin as a game board: blocked tiles show as fully inflamed, the rest as clear skin. */
+export function boardOf(state: SkinState): Board {
+  const base = createBoard(SKIN_SIZE, SKIN_SIZE);
+  return {
+    ...base,
+    tiles: base.tiles.map((t, i) =>
+      state.blocked.includes(i)
+        ? { ...t, inflammation: PARAMS.maxInflammation }
+        : t,
+    ),
+  };
 }
