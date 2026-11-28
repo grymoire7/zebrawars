@@ -6,9 +6,9 @@
 
 ## Scale
 
-66 library files · 1 middleware layers
+68 library files · 1 middleware layers
 
-**Libraries:** 66 files — see [libraries.md](./libraries.md)
+**Libraries:** 68 files — see [libraries.md](./libraries.md)
 
 ## High-Impact Files
 

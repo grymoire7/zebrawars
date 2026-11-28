@@ -248,6 +248,15 @@
   - interface SkinBoard
   - const SKIN_SIZE
   - _...1 more_
+- `src/sim/skin/rules.ts`
+  - function newGame: (board) => SkinState
+  - function neighborsOf: (state, tile) => number[]
+  - function capacityOf: (state, tile) => number
+  - function legalMoves: (state, side) => number[]
+  - function playMove: (state, tile) => SkinStep
+  - interface SkinTile
+  - _...4 more_
+- `src/sim/skin/testSupport.ts` — function stateFrom: (rows, toMove) => SkinState
 - `src/sim/validate.ts`
   - function maxTurnsOf: (kind) => number
   - function validateBattle: (battle) => string[]

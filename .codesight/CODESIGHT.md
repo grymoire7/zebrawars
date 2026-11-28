@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 66 lib files | 0 env vars | 1 middleware | 0% test coverage
-> **Token savings:** this file is ~5,100 tokens. Without it, AI exploration would cost ~26,500 tokens. **Saves ~21,400 tokens per conversation.**
-> **Last scanned:** 2026-11-28 00:12 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 68 lib files | 0 env vars | 1 middleware | 0% test coverage
+> **Token savings:** this file is ~5,200 tokens. Without it, AI exploration would cost ~27,000 tokens. **Saves ~21,800 tokens per conversation.**
+> **Last scanned:** 2026-11-28 00:19 — re-run after significant changes
 
 ---
 
@@ -258,6 +258,15 @@
   - interface SkinBoard
   - const SKIN_SIZE
   - _...1 more_
+- `src/sim/skin/rules.ts`
+  - function newGame: (board) => SkinState
+  - function neighborsOf: (state, tile) => number[]
+  - function capacityOf: (state, tile) => number
+  - function legalMoves: (state, side) => number[]
+  - function playMove: (state, tile) => SkinStep
+  - interface SkinTile
+  - _...4 more_
+- `src/sim/skin/testSupport.ts` — function stateFrom: (rows, toMove) => SkinState
 - `src/sim/validate.ts`
   - function maxTurnsOf: (kind) => number
   - function validateBattle: (battle) => string[]
@@ -383,7 +392,7 @@
 - `src/sim/life/types.ts` — imported by **21** files
 - `src/sim/scenarios.ts` — imported by **20** files
 - `src/sim/battle/setup.ts` — imported by **20** files
-- `src/sim/rng.ts` — imported by **19** files
+- `src/sim/rng.ts` — imported by **20** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/theme/palette.ts` — imported by **18** files
 - `src/sim/board.ts` — imported by **18** files
@@ -406,7 +415,7 @@
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeModel.test.ts`, `src/app/run.ts`, `src/app/summaryModel.test.ts`, `src/app/summaryModel.ts` +16 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +15 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
-- `src/sim/rng.ts` ← `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts`, `src/sim/battle/intents.ts`, `src/sim/battle/orders.test.ts` +14 more
+- `src/sim/rng.ts` ← `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts`, `src/sim/battle/intents.ts`, `src/sim/battle/orders.test.ts` +15 more
 - `src/sim/battle/intents.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/controller.ts`, `src/app/info.test.ts` +13 more
 - `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeModel.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +13 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/render/boardView.ts`, `src/render/orderView.ts`, `src/sim/battle/arrivals.test.ts` +13 more
@@ -416,7 +425,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 60 test files found
+> 61 test files found
 
 ---
 

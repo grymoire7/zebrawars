@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**66 library files** across 5 modules
+**68 library files** across 5 modules
 
-## Sim (29 files)
+## Sim (31 files)
 
 - `src/sim/life/calendar.ts` — lifeRngSeed, cardRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, validateOrders, orderProblems, withOrder, moveOptions, …
@@ -17,6 +17,7 @@
 - `src/sim/life/cards.ts` — exposureKind, handFor, isCardId, cardDef, versionsOf, placementCost, …
 - `src/sim/life/loadout.ts` — battleSeed, skirmishExposures, skirmishWaves, fullWaves, loadoutFromLife, battleDue, …
 - `src/sim/score.ts` — cardChoices, weekChoices, plannedChoices, weekOutcome, weekScore, campaignScore, …
+- `src/sim/skin/rules.ts` — newGame, neighborsOf, capacityOf, legalMoves, playMove, SkinTile, …
 - `src/sim/sessionLog.ts` — createSessionLog, appendEntry, entriesFor, logStep, exportSessionLog, parseSessionLog, …
 - `src/sim/life/bots.ts` — planPlacements, placeFitting, bestPlacements, playWeek, Placement, WeekPlan, …
 - `src/sim/pathogens.ts` — isPathogenKindId, pathogenKind, wallOf, PathogenKindDef, Wall, PathogenForm, …
@@ -30,8 +31,7 @@
 - `src/sim/rng.ts` — rngFromSeed, rngNext, rngInt, mulberry32, RngState
 - `src/sim/life/events.ts` — eventDef, eventFor, EventDef, EVENT_IDS
 - `src/sim/life/meds.ts` — medLevelOf, missedDosesOf, streakOf, preWeekDoses
-- `src/sim/life/preview.ts` — cardPreview, exposurePreview, CardPreview, WeekPreview
-- _…and 4 more files_
+- _…and 6 more files_
 
 ## Ui (18 files)
 
