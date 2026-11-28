@@ -207,6 +207,39 @@ export function validateLife(life: LifeState): string[] {
   return problems;
 }
 
+/** A skin skirmish's synthetic result: it must look like a won or loosely held skirmish. */
+function skinProblems(c: Campaign): string[] {
+  const r = c.result;
+  if (r?.kind !== "battle") return [];
+  const o = r.outcome;
+  const problems: string[] = [];
+  if (r.battleKind !== "skirmish")
+    problems.push("a skin result that is not a skirmish");
+  if (r.reasons.length > 0)
+    problems.push("a skin skirmish with backup reasons");
+  if (o.grade !== "cleared" && o.grade !== "contained")
+    problems.push(`a skin skirmish graded ${o.grade}`);
+  if (o.reservoirs.length > 0) problems.push("a skin skirmish with reservoirs");
+  if (o.freePathogens !== 0)
+    problems.push("a skin skirmish with free pathogens");
+  if (o.backupReasons.length > 0)
+    problems.push("a skin skirmish needing backup");
+  if (
+    o.tissue.health !== PARAMS.maxTissueHealth ||
+    o.tissue.max !== PARAMS.maxTissueHealth ||
+    o.tissue.lost !== 0
+  )
+    problems.push("a skin skirmish with lost tissue");
+  if (!Number.isInteger(o.turnsPlayed) || o.turnsPlayed < 1)
+    problems.push("a skin skirmish with no moves");
+  const want =
+    PARAMS.campaign.skirmish.energy[
+      o.grade === "cleared" ? "cleared" : "loose"
+    ];
+  if (o.energy !== want) problems.push("a skin skirmish with the wrong energy");
+  return problems;
+}
+
 /** Mode and structure checks on a Campaign, its week and its battle. */
 export function validateCampaign(c: Campaign): string[] {
   const problems = validateLife(c.life).map((p) => `life: ${p}`);
@@ -219,7 +252,9 @@ export function validateCampaign(c: Campaign): string[] {
     problems.push(`${c.history.length} weeks recorded, expected ${finished}`);
   if (c.battle)
     problems.push(...validateBattle(c.battle).map((p) => `battle: ${p}`));
-  if ((c.battle?.kind ?? null) !== c.battleKind)
+  const skin = c.result?.kind === "battle" && c.result.game === "skin";
+  if (skin) problems.push(...skinProblems(c));
+  if ((skin ? "skirmish" : (c.battle?.kind ?? null)) !== c.battleKind)
     problems.push("battleKind and battle disagree");
   if (c.result?.kind === "battle" && c.result.battleKind !== c.battleKind)
     problems.push("result and battleKind disagree");
@@ -240,7 +275,11 @@ export function validateCampaign(c: Campaign): string[] {
     case "outcome":
     case "done":
       if (!c.result) problems.push(`${c.mode} mode without a result`);
-      else if ((c.result.kind === "battle") !== (c.battle !== null))
+      else if (
+        skin
+          ? c.battle !== null
+          : (c.result.kind === "battle") !== (c.battle !== null)
+      )
         problems.push("result and battle disagree");
       if (c.mode === "done" && c.cycle !== c.cycles)
         problems.push("done before the last week");

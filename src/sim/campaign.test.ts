@@ -6,15 +6,18 @@ import { battleFromLoadout } from "./battle/setup";
 import {
   battleTurn,
   carryPreview,
+  campaignSummary,
   carryReservoirs,
   createCampaign,
   endWeek,
   lifeAction,
   nextCycle,
+  resolveSkin,
   syncBattle,
   type Campaign,
   type CampaignOptions,
   type CampaignStep,
+  type CycleResult,
 } from "./campaign";
 import {
   CAMPAIGN_BOTS,
@@ -823,5 +826,170 @@ describe("difficulty", () => {
     const back = JSON.parse(JSON.stringify(next)) as Campaign;
     expect(back.difficulty).toBe("harder");
     expect(back).toEqual(next);
+  });
+});
+
+describe("skin skirmishes", () => {
+  const skin = (seed: number, grade: "cleared" | "loose", moves = 7) =>
+    resolveSkin(homeSkirmish(seed).before, grade, moves);
+
+  it("resolves a cleared skin skirmish like a lung one", () => {
+    const step = skin(3, "cleared", 7);
+    const c = check(step);
+    expect(c).toMatchObject({
+      mode: "outcome",
+      battle: null,
+      loadout: null,
+      battleKind: "skirmish",
+    });
+    const outcome = {
+      grade: "cleared",
+      energy: 2,
+      turnsPlayed: 7,
+      reservoirs: [],
+      freePathogens: 0,
+      tissue: { health: 20, max: 20, lost: 0 },
+      backupReasons: [],
+    };
+    expect(c.result).toEqual({
+      kind: "battle",
+      battleKind: "skirmish",
+      game: "skin",
+      reasons: [],
+      outcome,
+    });
+    expect(step.events.map((e) => e.type)).toEqual([
+      "BattleStarted",
+      "BattleEnded",
+    ]);
+    for (const e of step.events)
+      expect(e).toMatchObject({ battleKind: "skirmish", game: "skin" });
+  });
+
+  it("a loose skin skirmish grades contained, pays 1 energy and brings the aftermath", () => {
+    const loose = check(skin(4, "loose", 5));
+    expect(loose.result).toMatchObject({
+      outcome: { grade: "contained", energy: 1 },
+    });
+    const next = nextCycle(loose).state;
+    expect(next.life.aftermath).toBeTruthy();
+    expect(next.history[0].score.outcome.fight).toBe(
+      PARAMS.score.skirmish.loose,
+    );
+  });
+
+  it("carries the week's own reservoirs untouched, like a lung skirmish", () => {
+    let checked = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const { before, step } = homeSkirmish(seed, { reservoirs: [STAPH1] });
+      if (step.state.battleKind !== "skirmish") continue;
+      checked++;
+      const c = check(resolveSkin(before, "cleared", 3));
+      expect(carryPreview(c).kept).toEqual(
+        carryReservoirs(before.life.reservoirs).kept,
+      );
+      expect(c.life.reservoirs).toEqual(before.life.reservoirs);
+    }
+    expect(checked).toBeGreaterThan(50);
+  });
+
+  it("refuses a skin skirmish out of turn", () => {
+    const home = homeSkirmish(6);
+    const inBattle = home.step.state;
+    const inOutcome = skin(6, "cleared").state;
+    const early = createCampaign({ seed: 6 }).state;
+    let full: Campaign | null = null;
+    for (let seed = 1; seed <= 300 && !full; seed++) {
+      const c = playLifeWeek(
+        createCampaign({ seed }).state,
+        CAMPAIGN_BOTS.risky(() => 0.5),
+      );
+      if (battleDue(c.life).battleKind === "full") full = c;
+    }
+    expect(full).not.toBeNull();
+    const cases: Campaign[] = [inBattle, inOutcome, early, full as Campaign];
+    for (const c of cases) {
+      const copy = JSON.parse(JSON.stringify(c)) as Campaign;
+      expect(() => resolveSkin(c, "cleared", 3)).toThrow();
+      expect(c).toEqual(copy);
+    }
+    for (const moves of [0, -1, 2.5]) {
+      const c = home.before;
+      const copy = JSON.parse(JSON.stringify(c)) as Campaign;
+      expect(() => resolveSkin(c, "cleared", moves)).toThrow();
+      expect(c).toEqual(copy);
+    }
+  });
+
+  it("validation tells a skin result from a missing battle", () => {
+    const s = skin(7, "cleared");
+    const r = s.state.result as Extract<CycleResult, { kind: "battle" }>;
+    const bad = (result: CycleResult) =>
+      validateCampaign({ ...s.state, result });
+    expect(validateCampaign(s.state)).toEqual([]);
+    expect(bad({ ...r, game: undefined }).length).toBeGreaterThan(0);
+    expect(
+      validateCampaign({ ...s.state, battleKind: null }).length,
+    ).toBeGreaterThan(0);
+    expect(
+      bad({ ...r, outcome: { ...r.outcome, reservoirs: [{} as never] } }),
+    ).not.toEqual([]);
+    expect(bad({ ...r, outcome: { ...r.outcome, energy: 3 } })).not.toEqual([]);
+    expect(bad({ ...r, reasons: ["exposure"] })).not.toEqual([]);
+  });
+
+  it("the session log tells the games apart", () => {
+    const step = skin(8, "cleared");
+    const log = logStep(createSessionLog(8, 10), step, 0);
+    expect(log.entries.find((e) => e.type === "outcome")).toMatchObject({
+      battleKind: "skirmish",
+      result: "cleared",
+      game: "skin",
+    });
+    expect(log.entries.find((e) => e.type === "battleStarted")).toMatchObject({
+      game: "skin",
+    });
+    let c = check(endWeek(homeSkirmish(8).before));
+    let lung = createSessionLog(8, 10);
+    while (c.mode === "battle") {
+      const lungStep = battleTurn(c, []);
+      c = check(lungStep);
+      lung = logStep(lung, lungStep, 0);
+    }
+    const o = lung.entries.find((e) => e.type === "outcome");
+    expect(o).toBeDefined();
+    expect(o).not.toHaveProperty("game");
+  });
+
+  it("a run mixing lung and skin skirmishes finishes", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      let c = createCampaign({ seed }).state;
+      let skirmishes = 0;
+      while (c.mode !== "done") {
+        c = playLifeWeek(c, {
+          ...CAMPAIGN_BOTS.home(() => 0),
+          doctor: "never",
+        });
+        const due = battleDue(c.life);
+        if (due.battleKind === "skirmish") {
+          skirmishes++;
+          if (c.cycle % 2 === 1) {
+            c = check(
+              resolveSkin(c, c.cycle % 4 === 1 ? "cleared" : "loose", 3),
+            );
+          } else {
+            c = check(endWeek(c));
+            c = finishSkirmish(c, seed, false);
+          }
+        } else {
+          c = check(endWeek(c));
+          while (c.mode === "battle") c = check(battleTurn(c, []));
+        }
+        c = check(nextCycle(c));
+      }
+      expect(c.history).toHaveLength(c.cycles);
+      const sum = campaignSummary(c).skirmishes;
+      expect(sum.cleared + sum.loose).toBe(skirmishes);
+    }
   });
 });

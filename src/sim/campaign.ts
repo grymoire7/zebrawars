@@ -55,6 +55,8 @@ export type CycleResult =
   | {
       readonly kind: "battle";
       readonly battleKind: BattleKind;
+      /** Set when the skirmish was played on the skin board: no battle state is kept. */
+      readonly game?: "skin";
       /** Empty for a skirmish. */
       readonly reasons: readonly BattleReason[];
       readonly outcome: BattleOutcome;
@@ -123,6 +125,7 @@ export type CampaignEvent =
   | {
       readonly type: "BattleStarted";
       readonly battleKind: BattleKind;
+      readonly game?: "skin";
       /** Empty for a skirmish. */
       readonly reasons: readonly BattleReason[];
       readonly hiddenTokens: number;
@@ -136,6 +139,7 @@ export type CampaignEvent =
   | {
       readonly type: "BattleEnded";
       readonly battleKind: BattleKind;
+      readonly game?: "skin";
       readonly outcome: BattleOutcome;
     }
   | {
@@ -258,6 +262,59 @@ export function endWeek(c: Campaign): CampaignStep {
         reasons: due.reasons,
         hiddenTokens: battle.pathogens.filter((p) => p.hidden).length,
       },
+    ],
+  };
+}
+
+/**
+ * A skirmish played on the skin board: the campaign stayed in life mode meanwhile, and this writes
+ * the same outcome a lung skirmish would (with no battle state behind it).
+ */
+export function resolveSkin(
+  c: Campaign,
+  grade: "cleared" | "loose",
+  moves: number,
+): CampaignStep {
+  expectMode(c, "life");
+  if (!weekOver(c.life)) throw new Error("the week is not over");
+  if (battleDue(c.life).battleKind !== "skirmish")
+    throw new Error("no skirmish is due");
+  if (!Number.isInteger(moves) || moves < 1)
+    throw new Error("moves must be a whole number of at least 1");
+  const max = PARAMS.maxTissueHealth;
+  const outcome: BattleOutcome = {
+    grade: grade === "cleared" ? "cleared" : "contained",
+    backupReasons: [],
+    freePathogens: 0,
+    reservoirs: [],
+    tissue: { health: max, max, lost: 0 },
+    energy: C.skirmish.energy[grade],
+    turnsPlayed: moves,
+  };
+  return {
+    state: {
+      ...c,
+      mode: "outcome",
+      loadout: null,
+      battleKind: "skirmish",
+      battle: null,
+      result: {
+        kind: "battle",
+        battleKind: "skirmish",
+        game: "skin",
+        reasons: [],
+        outcome,
+      },
+    },
+    events: [
+      {
+        type: "BattleStarted",
+        battleKind: "skirmish",
+        game: "skin",
+        reasons: [],
+        hiddenTokens: 0,
+      },
+      { type: "BattleEnded", battleKind: "skirmish", game: "skin", outcome },
     ],
   };
 }

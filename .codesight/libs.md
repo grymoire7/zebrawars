@@ -132,10 +132,10 @@
   - function createCampaign: (opts) => CampaignStep
   - function lifeAction: (c, step) => void
   - function endWeek: (c) => CampaignStep
+  - function resolveSkin: (c, grade, moves) => CampaignStep
   - function battleTurn: (c, orders, support) => CampaignStep
   - function syncBattle: (c, battle) => CampaignStep
-  - function carryReservoirs: (found) => void
-  - _...12 more_
+  - _...13 more_
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign

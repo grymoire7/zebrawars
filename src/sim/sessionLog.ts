@@ -87,6 +87,7 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "battleStarted";
       readonly battleKind: BattleKind;
+      readonly game?: "skin";
       readonly reasons: readonly BattleReason[];
       readonly hiddenTokens: number;
     })
@@ -114,6 +115,7 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "outcome";
       readonly battleKind: BattleKind | null;
+      readonly game?: "skin";
       readonly result: BattleGrade | "quiet";
       readonly tissueLost: number;
       readonly reservoirs: number;
@@ -260,6 +262,7 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
           cycle,
           type: "battleStarted",
           battleKind: e.battleKind,
+          ...(e.game ? { game: e.game } : {}),
           reasons: e.reasons,
           hiddenTokens: e.hiddenTokens,
         });
@@ -281,6 +284,7 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
           cycle,
           type: "outcome",
           battleKind: e.battleKind,
+          ...(e.game ? { game: e.game } : {}),
           result: e.outcome.grade,
           tissueLost: e.outcome.tissue.lost,
           reservoirs: e.outcome.reservoirs.length,
