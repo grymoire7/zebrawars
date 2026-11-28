@@ -19,6 +19,12 @@ came from.
   the 44 px comfort size. If a real device says it is too small, give the 5x5 board its own camera
   extent in `main.ts` (`createScene` is framed once for the lung board).
 
+- **The "N+" badge at the dot cap.** A player tile past 8 dots would read "9+" next to 8 drawn
+  cells (the badge is the true count; the drawing stops at 8). No seeded game passed 6, so it has
+  not shown up. Revisit if a real game does.
+- **The skin screen's keyboard handling has no test.** Tab, Enter, Space and Escape live in the
+  screen (not unit-testable without a DOM); the pure parts (`cycleTile`, `tileAt`) are tested.
+
 ### Needs a real device or a DOM test setup
 
 - Look at the narrow phone layout (about 360px) with an event on: banner, blocked cell, calendar.
