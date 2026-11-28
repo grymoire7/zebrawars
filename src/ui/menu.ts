@@ -25,8 +25,6 @@ export interface MenuModel {
   readonly heading?: string;
   /** Paragraphs under the tagline. */
   readonly paragraphs?: readonly string[];
-  /** A screen's own content under the paragraphs (the skin skirmish grid); kept, not copied, across shows. */
-  readonly body?: HTMLElement;
   readonly items?: readonly MenuItem[];
   /**
    * A question card: focus lands on the first of `buttons` (the safe one) instead of the card,
@@ -44,11 +42,6 @@ export interface MenuModel {
    * `wordmark` the title is drawn as the game's logo (the heading keeps the text for readers).
    */
   readonly scene?: { readonly wordmark: boolean };
-  /**
-   * With `scene`: start the card near the top instead of under the scene's open sky
-   * (`zs-tight` in index.html), for a card that holds a board the player needs in view.
-   */
-  readonly tight?: boolean;
   readonly buttons?: readonly {
     readonly label: string;
     readonly primary?: boolean;
@@ -223,7 +216,6 @@ export function createMenu(root: HTMLElement): Menu {
         scene = null;
       }
       backdrop.classList.toggle("zs-menu", sceneOn);
-      backdrop.classList.toggle("zs-tight", sceneOn && !!m.tight);
       card.classList.toggle("zs-card", sceneOn);
       const title = el(
         "h1",
@@ -253,7 +245,6 @@ export function createMenu(root: HTMLElement): Menu {
       }
       for (const p of m.paragraphs ?? [])
         kids.push(el("p", "margin:0;white-space:pre-line;", p));
-      if (m.body) kids.push(m.body);
       if (m.heading)
         kids.push(
           el(
