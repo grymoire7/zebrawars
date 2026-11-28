@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import { DOT_CAP, dotSlots } from "./pieces";
 
 describe("dotSlots", () => {
+  it("draws up to eight cells", () => {
+    expect(DOT_CAP).toBe(8);
+    expect(dotSlots(DOT_CAP + 4)).toHaveLength(8);
+  });
+
   it("returns min(n, DOT_CAP) positions", () => {
     for (let n = 0; n <= 12; n++)
       expect(dotSlots(n).length).toBe(Math.min(n, DOT_CAP));
