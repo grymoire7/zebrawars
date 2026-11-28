@@ -41,20 +41,47 @@ describe("boardView dispose", () => {
         children.splice(children.indexOf(g), 1);
       },
     };
-    const view = createBoardView(scene as never, { board: createBoard(5, 5) });
-    // Bring up the lazily made marks too, so they are counted.
-    view.setOptions([{ x: 0, y: 0 }]);
-    view.setForecast([{ at: { x: 1, y: 1 }, before: 0, after: 2, causes: [] }]);
-    view.setHover({ x: 2, y: 2 });
-
-    const freed = new Set<Disposable>();
-    const owned = new Set<Disposable>();
-    view.group.traverse((o) => {
-      const { geometry, material } = o as MeshLike;
-      if (geometry) owned.add(geometry);
-      if (material) owned.add(material);
-      if (material?.map) owned.add(material.map);
+    const board = createBoard(5, 5);
+    const heated = (levels: readonly number[]) => ({
+      board: {
+        ...board,
+        tiles: board.tiles.map((t, i) => ({
+          ...t,
+          inflammation: levels[i] ?? 0,
+        })),
+      },
     });
+    const view = createBoardView(scene as never, { board });
+
+    // Gather every resource that is ever attached: each heat level, both chip looks, the option
+    // mark, and the hover and selected ring of every tile.
+    const owned = new Set<Disposable>();
+    const collect = () =>
+      view.group.traverse((o) => {
+        const { geometry, material } = o as MeshLike;
+        if (geometry) owned.add(geometry);
+        if (material) owned.add(material);
+        if (material?.map) owned.add(material.map);
+      });
+    view.update(heated([1, 2, 3]));
+    view.setOptions([{ x: 0, y: 0 }]);
+    view.setForecast([
+      { at: { x: 1, y: 1 }, before: 0, after: 1, causes: [] },
+      { at: { x: 2, y: 1 }, before: 0, after: 2, causes: [] },
+    ]);
+    collect();
+    for (let y = 0; y < 5; y++)
+      for (let x = 0; x < 5; x++) {
+        view.setHover({ x, y });
+        view.setSelected({ x, y });
+        collect();
+      }
+    // Then leave most of them unattached, so dispose has to free the spares too.
+    view.update(heated([1, 1, 1]));
+    view.setForecast([]);
+    view.setHover({ x: 3, y: 2 });
+    view.setSelected({ x: 1, y: 4 });
+    const freed = new Set<Disposable>();
     for (const o of owned) o.addEventListener("dispose", () => freed.add(o));
 
     expect(children).toContain(view.group);
