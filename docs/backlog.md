@@ -107,15 +107,22 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
 ### Needs a real device
 
-- The layout was checked only in 360x740 and 1280x720 iframes. Check a physical phone: the grid and
-  end buttons fit without scrolling, tap targets feel right, the marks read without color.
+- The skin screen now plays on the real board (the 5x5 sits in the lung framing). It was checked
+  only in 360x740 and 1280x720 browser windows. Still needed on a physical phone: the layout, tap
+  comfort, and whether the board reads in grayscale.
 
 ### Test and code hygiene
 
 - `rules.ts`: no test for the 1000-wave safety cap throw. `neighborsOf` does not range-guard its
   tile argument (`playMove` validates first).
-- `src/ui/menu.ts`: no test for `MenuModel.tight` or the `firstButton` focus change (no DOM test
-  environment).
+- `src/ui/menu.ts`: no test for the `firstButton` focus change (no DOM test environment). The
+  unused `MenuModel.body` and `MenuModel.tight` options and `.zs-tight` were removed.
+- `src/app/skinScreen.ts`: the legend colour `#173e57` is a literal copy of the
+  `#dock [role="status"]` rule in `index.html`; a shared token would stop them drifting.
+- After Start the focus lands on the body and nothing is announced; a screen-reader cue is a
+  possible improvement.
+- `boardView.dispose()` exists but the lung screen does not call it yet (a small win for lung
+  replays).
 - The `screenKindFor` "skin" case test is weak; the exhaustive switch already forces the case.
 - `stepFrames` in `src/app/skinModel.ts` rebuilds the placed tile, repeating the placement in
   `src/sim/skin/rules.ts`; consider having `SkinStep` carry an `afterPlace` snapshot so the two
