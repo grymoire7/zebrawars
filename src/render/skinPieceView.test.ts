@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SkinTile } from "../sim/skin/rules";
-import { DOT_CAP } from "./pieces";
+import { BEAD_OUTLINE, DOT_CAP, NEUTROPHIL_FLATTEN, dotRadius } from "./pieces";
 
 // This test may not import three.js (lint), so it reads the scene graph by shape.
 interface Disposable {
@@ -111,6 +111,37 @@ describe("skin piece view", () => {
       Array<string>(25).fill(""),
     );
     expect(meshes(pile(3)!)).toHaveLength(6);
+  });
+
+  it("draws cells and beads at the shared dot radius for their count", () => {
+    const { view, pile, meshes } = setup();
+    view.show(
+      board({
+        0: { owner: "player", dots: 1 },
+        1: { owner: "player", dots: 5 },
+        2: { owner: "germ", dots: 1 },
+        3: { owner: "germ", dots: 5 },
+      }),
+      Array<string>(25).fill(""),
+    );
+    for (const [tile, n] of [
+      [0, 1],
+      [1, 5],
+    ] as const)
+      for (const cell of meshes(pile(tile)!))
+        expect(cell.scale.x).toBeCloseTo(
+          NEUTROPHIL_FLATTEN[0] * dotRadius(n),
+          12,
+        );
+    for (const [tile, n] of [
+      [2, 1],
+      [3, 5],
+    ] as const) {
+      // Each bead is its fill, then its outline a little larger.
+      const [fill, outline] = meshes(pile(tile)!);
+      expect(fill!.scale.x).toBeCloseTo(dotRadius(n), 12);
+      expect(outline!.scale.x).toBeCloseTo(dotRadius(n) + BEAD_OUTLINE, 12);
+    }
   });
 
   it("draws nothing on empty or blocked tiles", () => {
