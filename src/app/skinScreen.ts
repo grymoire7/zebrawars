@@ -218,10 +218,11 @@ export function mountSkin(
         e.preventDefault();
         play(lit);
       } else if (e.key === "Tab" && state.winner === null) {
-        // Mid-chain or while the germ thinks the highlight stays put; once the game ends, Tab
-        // moves between the end buttons as usual.
-        if (busy) return;
+        // Tab stays on the board during play (as in the lung battle), and mid-chain or while the
+        // germ thinks the highlight stays put. Before Start (the handler returns early above) and
+        // once the game ends, Tab moves focus as usual, so the card and end buttons are reachable.
         e.preventDefault();
+        if (busy) return;
         highlight(cycleTile(state, lit, e.shiftKey ? -1 : 1), true);
       } else if (e.key === "Escape") {
         highlight(null, true);

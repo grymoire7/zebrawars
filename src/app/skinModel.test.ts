@@ -221,7 +221,9 @@ describe("maxDots", () => {
         }
       }
     }
-    console.log(`largest dot count on a tile: ${largest}`);
+    // No cap on purpose: the sim never limits a count, and the badge shows it exactly.
+    expect(Number.isInteger(largest)).toBe(true);
+    expect(largest).toBeGreaterThan(0);
   });
 });
 
