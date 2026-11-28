@@ -66,9 +66,9 @@
   - Parsing: `blockedOf` on the plus grid (`".....", "..*..", ".***.", "..*..", "....."`) is `[7, 11, 12, 13, 17]`.
   - `isConnected` is true for each of Tracy's four legal grids (spec 3.6 shows them: plus; four corners and center; column pairs; irregular scatter) and false for both illegal grids (a wall that cuts off a left column; a ring around the center). Copy the six grids from the spec into the test as inline arrays.
   - Every board in `SKIN_BOARDS`: has five rows of five characters from `.` and `*`, is connected, has a unique `id`, and no two boards have the same blocked set (identical as written). No test for rotations or mirrors, and none for the empty grid.
-  - `boardById` throws for an unknown id; `pickBoard(7)` equals `pickBoard(7)`; `pickBoard(7, [x])` never returns `x` over seeds 1..50 and returns a board when every id is in `avoid`.
+  - `boardById` throws for an unknown id; `pickBoard(7)` equals `pickBoard(7)`; for `x = pickBoard(1).id`, `pickBoard(seed, [x])` never returns `x` over seeds 1..50; with every board id in `avoid` it still returns a board.
 - [ ] **Step 2: Run, confirm they fail** (`mise exec -- npx vitest run src/sim/skin/boards.test.ts`; fails because the module is missing)
-- [ ] **Step 3: Implement** `boards.ts`. The first four boards are Tracy's legal grids (ids `plus`, `corners`, `columns`, `scatter`). Add `edge-notches`, `inner-corners` and `sparkle` from `~/projects/infection/src/game/LevelDefinitions.ts` (convert its `{row, col}` lists to rows; skip the empty grid, and skip "The Cross", which is the same as `plus`). Names are plain and internal.
+- [ ] **Step 3: Implement** `boards.ts`. The first four boards are Tracy's legal grids (ids `plus`, `corners`, `columns`, `scatter`). Add `edge-notches` (Infection `level-s5-b02202442`, "Edge Challenge") and `inner-corners` (`level-s5-b11133133`, "Corner Tactics") from `~/projects/infection/src/game/LevelDefinitions.ts`, converting its `{row, col}` lists to rows. Skip the empty grid, "The Cross" (same as `plus`) and "Sparkle" (same as `columns`). That makes six boards, short of the spec's "about 8" and its target of 12 to 16: Task 7 logs the gap in the backlog for Tracy to fill. Names are plain and internal.
 - [ ] **Step 4: Run the tests, then `mise run check`** (expect all green)
 - [ ] **Step 5: Commit** `feat(sim): add the skin skirmish boards`
 
@@ -90,7 +90,7 @@
   - `neighborsOf(state: SkinState, tile: number): number[]` (unblocked, ascending)
   - `capacityOf(state: SkinState, tile: number): number`
   - `legalMoves(state: SkinState, side?: SkinSide): number[]` (default `state.toMove`; empty once there is a winner)
-  - `playMove(state: SkinState, tile: number): SkinStep` (throws `Error` with one of: `the game is over`, `that tile is blocked`, `that tile is not yours`, `no such tile`; flips `toMove` and adds 1 to `moves` unless it wins)
+  - `playMove(state: SkinState, tile: number): SkinStep` (throws `Error` with one of: `the game is over`, `that tile is blocked`, `that tile is not yours`, `no such tile`; always adds 1 to `moves`; flips `toMove` unless the move wins)
 - Produces (`testSupport.ts`, test-only helper, never imported by production code): `stateFrom(rows: readonly string[], toMove?: SkinSide): SkinState` building a state from a drawing where `.` is empty, `*` blocked, a digit `1`-`9` is that many player dots and a letter `a`-`i` is 1-9 germ dots (so tests can set up positions in one glance).
 
 - [ ] **Step 1: Write failing tests** in `rules.test.ts`
@@ -100,9 +100,11 @@
   - Conversion: a spread into a germ tile turns the whole tile, dots included, to the player.
   - Capacity 1: a capacity-1 tile at 1 dot taking a second sends one dot to its single neighbor and keeps 1.
   - Chain: a position where one move sets off at least two waves, with the expected final tiles.
-  - Win: placing the last needed dot ends the game with `winner` set and `toMove` unchanged; a win that occurs mid-chain (use a small board built with `stateFrom`) stops the waves, leaving fewer waves than a no-win chain would, and `playMove` returns.
+  - Win by placement alone: placing the last needed dot gives `winner` set, zero waves and `toMove` unchanged.
+  - Win mid-chain: build a position with `stateFrom` where the mover wins after the first wave while a tile is still over capacity; assert the exact `waves.length`, `winner`, and that the final state still has a tile over capacity (the chain stopped on the win, it did not run out).
+  - A wave in which one tile both explodes and receives a dot from another exploder, with the exact tiles after.
   - Conservation: over a seeded random game, the sum of all tile dots equals `moves` after every move.
-  - Games end: using `chooseRandom` below (a local seeded picker over `legalMoves`, not the bot module), play 200 seeded games on each board in `SKIN_BOARDS`; every one ends with a winner within 200 moves, `legalMoves` is never empty while `winner` is null, and every wave's `exploded` tiles belong to the mover.
+  - Games end: using `chooseRandom` below (a local seeded picker over `legalMoves`, not the bot module), play 200 seeded games on each board in `SKIN_BOARDS`; every one ends with a winner within `sumOfCapacities + 1` moves (a stable board holds at most the sum of capacities, and each move adds one dot), `legalMoves` is never empty while `winner` is null, and every wave's `exploded` tiles belong to the mover.
 - [ ] **Step 2: Run, confirm each fails for the right reason** (`mise exec -- npx vitest run src/sim/skin/rules.test.ts`)
 - [ ] **Step 3: Implement** `rules.ts` as the "Game rules" section says and `testSupport.ts`. Pure functions; never mutate the input state. If a game ever needs more than 1000 waves, throw (a rules bug), so a failing test cannot hang.
 - [ ] **Step 4: Run the tests, then `mise run check`**
@@ -125,7 +127,7 @@ Tier priorities (decided here; `~/projects/infection/src/game/ComputerPlayer.ts`
 - `random`: random among `legalMoves`.
 - `claim`: (1) a full tile of mine; (2) an empty tile with capacity <= 3, random among the capacity-2 ones if any, else among all of them; (3) random legal.
 - `press`: (1) a full tile of mine with a full foe neighbor; (2) a full tile of mine with any foe neighbor; then `claim`'s (1) to (3).
-- `ullage`: `press`'s (1) to (3) (full next to a full foe, full next to a foe, any full), then (4) an advantage tile: a tile of mine with at least one foe-or-empty neighbor whose ullage is not larger than every such neighbor's; then `claim`'s (2) and (3).
+- `ullage`: `press`'s (1) to (3) (full next to a full foe, full next to a foe, any full), then (4) an advantage tile: a tile of mine with at least one foe neighbor, whose ullage is not larger than any foe neighbor's (foe neighbors only; empty neighbors do not count, as in Infection, where an empty cell is never `null`-owned; my call, keeps corner claims from being crowded out); then `claim`'s (2) and (3).
 
 - [ ] **Step 1: Write failing tests** (hand-built positions via `stateFrom` from `testSupport.ts`)
   - Every tier returns a legal move on every position of 50 seeded games per board (play both sides by tier, check each choice is in `legalMoves`).
@@ -149,9 +151,9 @@ Tier priorities (decided here; `~/projects/infection/src/game/ComputerPlayer.ts`
 
 This follows the shape of `src/sim/difficulty.balance.test.ts`: it prints a table (run with `mise exec -- npx vitest run src/sim/skin/skin.balance.test.ts --silent=false`) and asserts only the acceptance criteria from spec section 4.
 
-- [ ] **Step 1: Write the survey.** For every board, for each germ tier in `["claim", "press", "ullage"]`, play 100 seeded games with (a) a `random` player and (b) an `ullage` player, player first. Print, per board and tier: the player's win rate for each player type, and the median, 90th percentile and maximum move count over all games. Also print, per board, the first mover's win rate when `ullage` plays both sides (informational, flags boards that are too lopsided for curation; not asserted).
+- [ ] **Step 1: Write the survey.** For every board, for each germ tier in `["claim", "press", "ullage"]`, play 100 seeded games with (a) a `random` player and (b) an `ullage` player, player first. Print, per board and tier: the player's win rate for each player type, and the median, 90th percentile and maximum move count over all games. Print the per-board win rates next to the pooled ones so one lopsided board shows. Also print, per board, the first mover's win rate when `ullage` plays both sides (informational, flags boards too lopsided for curation; not asserted; it is nearly deterministic, so read it as a flag, not a rate). Print the table the way `difficulty.balance.test.ts` does.
 - [ ] **Step 2: Assert the criteria**, pooled over all boards: (1) a random-move player wins less than 50% against each of `claim`, `press` and `ullage`; (2) the `ullage` player wins more than 50% against `claim`; (3) every game ended with a winner within 500 moves.
-- [ ] **Step 3: Run it.** If a criterion fails, do not change a bot tier or a threshold. Record the table and which criterion failed in `docs/backlog.md` under a new heading "Skin skirmish (from plan 1)", mark the criterion's `it` as `it.skip` with the measured numbers in a comment, and report the table in the task's report as a finding for Tracy. If all pass, paste the table into the task's report.
+- [ ] **Step 3: Run it.** If a criterion fails, stop: do not change a bot tier or a threshold, do not skip the test, and do not start Task 5. Report the table and the failing criterion to the controller (BLOCKED), who rules on whether to retune a tier or relax the criterion. If all pass, paste the table into the task's report.
 - [ ] **Step 4: Run `mise run check`** (the balance test is slow-ish; it must finish well inside the 30 s test timeout, so trim games per cell if needed and say so)
 - [ ] **Step 5: Commit** `test(sim): survey the skin skirmish balance`
 
@@ -160,7 +162,7 @@ This follows the shape of `src/sim/difficulty.balance.test.ts`: it prints a tabl
 **Files:**
 - Modify: `src/sim/organisms.ts`
 - Create: `src/app/skinModel.ts`
-- Test: `src/app/skinModel.test.ts`, `src/app/organismNames.test.ts` (extend only if it enumerates exports)
+- Test: `src/app/skinModel.test.ts`, `src/app/organismNames.test.ts` (the `BANNED` pattern)
 
 **Interfaces:**
 - Consumes: `SkinState`, `SkinStep`, `SkinSide`, `legalMoves`, `capacityOf` (Task 2); `SkinTier`, `SKIN_TIERS` (Task 3); `SKIN_BOARDS`, `boardById` (Task 1).
@@ -174,7 +176,7 @@ This follows the shape of `src/sim/difficulty.balance.test.ts`: it prints a tabl
   - End lines (draft copy, Tracy's to reword): player wins "The skin is clear."; germ wins "A pimple is on its way."
   - `parseSkin(params: URLSearchParams): { boardId: string | null; tier: SkinTier; seed: number | null }` (`board` must be a known id else null, which means "pick by seed"; `tier` must be in `SKIN_TIERS` else `"claim"`; `seed` a finite number else null)
 
-- [ ] **Step 1: Write failing tests** for each function above: `tileView` for a blocked, empty, player and germ tile; `tileMark` differs across the four kinds and for a 1-dot and a 2-dot player tile; `tileLabel` mentions the capacity for an owned tile; `canPlay` is false when busy, over, on a blocked tile, on a germ tile, on the germ's turn, and true on an empty open tile on the player's turn; `statusLine` for each of the four situations; `parseSkin` with a known board, an unknown board, a bad tier, and no params; the three `acnes*` strings, and a test that `acnesName()` does not appear as a literal anywhere under `src/app` (follow how `organismNames.test.ts` checks the others).
+- [ ] **Step 1: Write failing tests** for each function above: `tileView` for a blocked, empty, player and germ tile; `tileMark` differs across the four kinds and for a 1-dot and a 2-dot player tile; `tileLabel` mentions the capacity for an owned tile; `canPlay` is false when busy, over, on a blocked tile, on a germ tile, on the germ's turn, and true on an empty open tile on the player's turn; `statusLine` for each of the four situations; `parseSkin` with a known board, an unknown board, a bad tier, and no params; the three `acnes*` strings, and add `acnes|cutibacter` to `BANNED` in `src/app/organismNames.test.ts` so the existing literal scan guards the new name (today's pattern would miss it: `Cutibacterium` has no word boundary before `bacterium`). `statusLine` and every other player-facing string builds the name from `acnesShort()` / `acnesName()`.
 - [ ] **Step 2: Run, confirm they fail** (`mise exec -- npx vitest run src/app/skinModel.test.ts src/app/organismNames.test.ts`)
 - [ ] **Step 3: Implement** the model and the `organisms.ts` entry.
 - [ ] **Step 4: Run the tests, then `mise run check`**
@@ -184,20 +186,21 @@ This follows the shape of `src/sim/difficulty.balance.test.ts`: it prints a tabl
 
 **Files:**
 - Create: `src/app/skinScreen.ts`
-- Modify: `src/app/screen.ts` (add `"skin"` to `Mode` and `parseMode`, and a `{ mode: "skin"; boardId?: string; tier?: SkinTier; seed?: number }` request), `src/app/main.ts` (mount it; clear the `board`, `tier` and `seed` params as the other menu paths do where they are cleaned), `src/ui/` styles only if the existing menu/board styles cannot be reused
+- Modify: `src/app/screen.ts` (add `"skin"` to `Mode` and `parseMode`, and one request type `{ mode: "skin"; boardId: string | null; tier: SkinTier; seed: number | null }`, the same shape `parseSkin` returns), `src/app/main.ts` (the start path builds the request from `parseSkin(params)`; `mount` calls `setMode("skin")`, `setUrl` and `mountSkin(env, req)`; add `"board"` and `"tier"` to the param list the menu path deletes), `src/ui/` styles only if the existing menu/board styles cannot be reused
 - Test: `src/app/screen.test.ts` (extend `parseMode`: `?mode=skin` gives `"skin"`)
 
 **Interfaces:**
 - Consumes: everything from Tasks 1 to 5; `ScreenEnv`, `Screen` (`src/app/screen.ts`).
-- Produces: `mountSkin(env: ScreenEnv, opts: { boardId: string | null; tier: SkinTier; seed: number | null }): Screen`.
+- Produces: `mountSkin(env: ScreenEnv, req: Extract<ScreenRequest, { mode: "skin" }>): Screen`. "Play again" calls `env.go({ ...req, seed: <fresh> })`.
 
 Draw code is not unit-tested (no DOM test environment); everything with logic is already in the pure model. The screen must stay thin.
 
 - [ ] **Step 1: Write the failing `parseMode` test, run it** (`mise exec -- npx vitest run src/app/screen.test.ts`), confirm it fails.
-- [ ] **Step 2: Implement the wiring** in `screen.ts` and `main.ts`. `?mode=skin` mounts `mountSkin(env, parseSkin(params))` as a standalone debug entry, like `?mode=battle`. Plan 1 does not touch the title, the arc picker or the campaign.
+- [ ] **Step 2: Implement the wiring** in `screen.ts` and `main.ts`. `?mode=skin` mounts the skin screen as a standalone debug entry, like `?mode=battle`. Plan 1 does not touch the title, the arc picker or the campaign.
 - [ ] **Step 3: Implement `mountSkin`.**
-  - Read how `mountInterlude` in `src/app/interludeScreen.ts` gets a scene behind a no-board screen (`createInsetView`) and `CLAUDE.md`'s UI rules; give the skin screen a tissue backdrop so it is never monochrome.
-  - A 5x5 CSS grid of buttons in `env.ui` (or the panels, wherever the existing screens put their controls). Each tile shows `tileMark`, has `tileLabel` as its aria-label, and has a side marker that is not only color (for example a different shape or border). Minimum tile size 44px; the grid fits a 360px-wide viewport with no horizontal scroll.
+  - Backdrop (the no-monochrome rule). `createInsetView` takes a `BattleState` and draws lung pathogens, so it is not usable as is. Try in this order and record which you used: (a) host the grid in a `createMenu` card (`src/ui/menu.ts`) with `scene: { wordmark: false }`; (b) an inset of a pathogen-free slab built the way `mountInterlude` builds its slab. Mirror how `mountInterlude` sets the `#app` layout class and resets it on `dispose`. The end card also sets `scene` or `overBoard`.
+  - Placement. The grid is the board area and the tiles are the controls (CLAUDE.md: a phase's controls live in its area); `panels.status` may show the status line as a mirror, never as the only copy.
+  - A 5x5 CSS grid of buttons. Each tile shows `tileMark`, has `tileLabel` as its aria-label, and has a side marker that is not only color (for example a different shape or border). Minimum tile size 44px; the grid fits a 360px-wide viewport with no horizontal scroll.
   - The player clicks a tile; `canPlay` guards it. The chain animates one wave at a time from `SkinStep.waves` (about 250 ms a wave, a short pop on each received tile), input locked meanwhile; then the germ replies with `chooseMove` after a short pause, animates the same way, and the loop repeats until `winner`.
   - Board: `boardId` from the lever, else `pickBoard(seed ?? PARAMS.defaultSeed)`. The germ's rng comes from the seed, so a seed replays.
   - Status line from `statusLine`; at the end, the end line and two buttons: "Play again" (a fresh seed) and "Title". The title button goes through `env.go({ mode: "title" })`.
@@ -209,7 +212,7 @@ Draw code is not unit-tested (no DOM test environment); everything with logic is
 ### Task 7: Docs
 
 **Files:**
-- Modify: `docs/specs/replayability-design.md` (section 10, step 2b: plan 1 built, plan 2 pending, link to `docs/specs/skin-skirmish-design.md`), `docs/backlog.md` (any minors from this branch; Task 4's section if it was needed)
+- Modify: `docs/specs/replayability-design.md` (section 10, step 2b: plan 1 built, plan 2 pending, link to `docs/specs/skin-skirmish-design.md`), `docs/backlog.md` (any minors from this branch, and the board count: six, against the target of 12 to 16, as a curation item for Tracy)
 - Modify: `CHANGELOG.md` only if a user-visible change shipped (it did not; the lever is debug-only), so leave it alone and say so.
 
 - [ ] **Step 1:** Update the spec step, and log every deferred minor from the reviews in the backlog with one line each (what, where, why it was left).
