@@ -177,6 +177,8 @@ export interface BoardView {
   tilePosition(coord: Coord): THREE.Vector3;
   /** Advances the slight cell breathing. A no-op under reduced motion or `?still=1`. */
   tick(dtSeconds: number): void;
+  /** Removes the board from the scene and frees every geometry, material and texture it made. */
+  dispose(): void;
 }
 
 export function createBoardView(
@@ -496,6 +498,40 @@ export function createBoardView(
         const k = 1 + BREATH * (0.5 + 0.5 * Math.sin(w + phases[i]!));
         meshes[i]!.scale.set(k, 1, k);
       }
+    },
+    dispose() {
+      group.removeFromParent();
+      // Everything here was made by this view (no shared caches), including the spare rings and
+      // level materials that are not attached to a mesh right now.
+      const geos = new Set<THREE.BufferGeometry>([
+        pickGeo,
+        chipGeo,
+        discGeo,
+        ringGeo,
+        ...hoverRings,
+        ...selectedRings,
+      ]);
+      const mats = new Set<THREE.Material>([
+        pickMat,
+        discMat,
+        ringMat,
+        ...heatMats,
+        ...chipMats,
+      ]);
+      group.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        geos.add(o.geometry as THREE.BufferGeometry);
+        const m = o.material as THREE.Material | THREE.Material[];
+        for (const one of Array.isArray(m) ? m : [m]) mats.add(one);
+      });
+      const textures = new Set<THREE.Texture>();
+      for (const m of mats) {
+        const map = (m as THREE.MeshBasicMaterial).map;
+        if (map) textures.add(map);
+      }
+      for (const g of geos) g.dispose();
+      for (const m of mats) m.dispose();
+      for (const t of textures) t.dispose();
     },
   };
 }

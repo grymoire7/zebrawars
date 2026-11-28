@@ -218,7 +218,9 @@ export function mountSkin(
         e.preventDefault();
         play(lit);
       } else if (e.key === "Tab" && state.winner === null) {
-        // Once the game ends, Tab moves between the end buttons as usual.
+        // Mid-chain or while the germ thinks the highlight stays put; once the game ends, Tab
+        // moves between the end buttons as usual.
+        if (busy) return;
         e.preventDefault();
         highlight(cycleTile(state, lit, e.shiftKey ? -1 : 1), true);
       } else if (e.key === "Escape") {
@@ -263,6 +265,7 @@ export function mountSkin(
       ac.abort();
       for (const id of timers) clearTimeout(id);
       timers.clear();
+      view.dispose();
       pieces.dispose();
       menu.dispose();
       panels.dock.replaceChildren();
