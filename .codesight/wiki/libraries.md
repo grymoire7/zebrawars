@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**68 library files** across 5 modules
+**69 library files** across 5 modules
 
-## Sim (31 files)
+## Sim (32 files)
 
 - `src/sim/life/calendar.ts` — lifeRngSeed, cardRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, validateOrders, orderProblems, withOrder, moveOptions, …
@@ -31,7 +31,7 @@
 - `src/sim/rng.ts` — rngFromSeed, rngNext, rngInt, mulberry32, RngState
 - `src/sim/life/events.ts` — eventDef, eventFor, EventDef, EVENT_IDS
 - `src/sim/life/meds.ts` — medLevelOf, missedDosesOf, streakOf, preWeekDoses
-- _…and 6 more files_
+- _…and 7 more files_
 
 ## Ui (18 files)
 

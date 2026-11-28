@@ -248,6 +248,11 @@
   - interface SkinBoard
   - const SKIN_SIZE
   - _...1 more_
+- `src/sim/skin/bots.ts`
+  - function chooseMove: (state, tier, rng) => Pick
+  - function playGame: (board, player, germ, seed) => void
+  - type SkinTier
+  - const SKIN_TIERS
 - `src/sim/skin/rules.ts`
   - function newGame: (board) => SkinState
   - function neighborsOf: (state, tile) => number[]
