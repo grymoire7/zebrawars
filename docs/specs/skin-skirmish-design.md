@@ -237,6 +237,13 @@ log entry, validation, and the battle kind on the campaign. Not designed in deta
 
 ## 12. Open questions
 
+Decided by Tracy (plan 3 will build on these):
+- A lost skin fight costs the same as a lost lung skirmish: the existing aftermath, no new penalty.
+- The opponent tier comes from whether the week's goal was met (goal met: `claim`; missed: `press`).
+- No change to scoring: a skin skirmish scores as a lung skirmish (40 cleared, 20 loose), no
+  `scoreVersion` bump.
+- The weak boards (`scatter`, `inner-corners`) are deferred to curation; they can wait until plan 3.
+
 0. Does a 5x5 board look right inside the lung board's camera framing, or does it need its own?
    Decided by eye in plan 2.
 
