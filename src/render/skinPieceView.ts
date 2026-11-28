@@ -33,7 +33,6 @@ const CELL_RADIUS = 0.11;
 const BADGE_HEIGHT = 0.3;
 const PULSE_SECONDS = 0.35;
 const PULSE_SIZE = 0.45;
-const BLOCKED_MARK = "■";
 
 export function createSkinPieceView(
   scene: THREE.Scene,
@@ -76,7 +75,6 @@ export function createSkinPieceView(
       tiles.forEach((tile, i) => {
         if (tile.owner === null || tile.dots <= 0) return;
         const mark = marks[i] ?? "";
-        if (mark === BLOCKED_MARK) return;
         const root = new THREE.Group();
         root.position.copy(
           tilePosition({ x: i % SKIN_SIZE, y: Math.floor(i / SKIN_SIZE) }),
