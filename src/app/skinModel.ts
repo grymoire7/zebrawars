@@ -81,6 +81,14 @@ export function stepFrames(before: SkinState, step: SkinStep): SkinFrame[] {
   ];
 }
 
+/** The largest dot count on any tile in any frame (the board shows at most DOT_CAP; the badge is exact). */
+export function maxDots(frames: readonly SkinFrame[]): number {
+  let most = 0;
+  for (const f of frames)
+    for (const t of f.tiles) most = Math.max(most, t.dots);
+  return most;
+}
+
 export function parseSkin(params: URLSearchParams): {
   boardId: string | null;
   tier: SkinTier;

@@ -55,6 +55,7 @@
   - _...6 more_
 - `src/render/playbackView.ts` — function createPlaybackView: (v) => PlaybackView, interface PlaybackView
 - `src/render/scene.ts` — function createScene: (canvas, extent) => SceneContext, interface SceneContext
+- `src/render/skinPieceView.ts` — function createSkinPieceView: (scene, tilePosition) => void, interface SkinPieceView
 - `src/render/swarmView.ts`
   - function createSwarmView: (scene, tilePosition) => void
   - interface SwarmPose

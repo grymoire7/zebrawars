@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest";
 import { PARAMS } from "../sim/params";
 import { acnesDescription, acnesName, acnesShort } from "../sim/organisms";
 import { SKIN_BOARDS, boardById } from "../sim/skin/boards";
+import { chooseMove, SKIN_TIERS } from "../sim/skin/bots";
 import { newGame, playMove, type SkinState } from "../sim/skin/rules";
+import { stateFrom } from "../sim/skin/testSupport";
+import { rngFromSeed } from "../sim/rng";
 import {
   boardOf,
   canPlay,
+  maxDots,
   parseSkin,
   statusLine,
   stepFrames,
@@ -177,5 +181,44 @@ describe("boardOf", () => {
       );
     });
     expect(state.blocked.length).toBeGreaterThan(0);
+  });
+});
+
+describe("maxDots", () => {
+  it("is the largest dot count on any tile in any frame", () => {
+    const before = stateFrom(["2....", ".....", "..*..", ".....", "....."]);
+    const frames = stepFrames(before, playMove(before, 0));
+    expect(frames.length).toBeGreaterThan(1);
+    const expected = Math.max(
+      ...frames.flatMap((f) => f.tiles.map((t) => t.dots)),
+    );
+    expect(expected).toBeGreaterThanOrEqual(3);
+    expect(maxDots(frames)).toBe(expected);
+  });
+  it("is 0 for no frames", () => {
+    expect(maxDots([])).toBe(0);
+  });
+  it("conserves dots in every frame of seeded games, and reports the largest", () => {
+    let largest = 0;
+    for (const board of SKIN_BOARDS) {
+      for (let seed = 1; seed <= 20; seed++) {
+        let state = newGame(board);
+        let rng = rngFromSeed(seed);
+        while (state.winner === null && state.moves < 400) {
+          const tier = SKIN_TIERS[(seed + state.moves) % SKIN_TIERS.length];
+          const pick = chooseMove(state, tier, rng);
+          rng = pick.rng;
+          const step = playMove(state, pick.tile);
+          const frames = stepFrames(state, step);
+          largest = Math.max(largest, maxDots(frames));
+          for (const f of frames) {
+            const total = f.tiles.reduce((n, t) => n + t.dots, 0);
+            expect(total).toBe(state.moves + 1);
+          }
+          state = step.state;
+        }
+      }
+    }
+    console.log(`largest dot count on a tile: ${largest}`);
   });
 });

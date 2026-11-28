@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**70 library files** across 5 modules
+**71 library files** across 5 modules
 
 ## Sim (32 files)
 
@@ -33,7 +33,7 @@
 - `src/sim/life/meds.ts` — medLevelOf, missedDosesOf, streakOf, preWeekDoses
 - _…and 7 more files_
 
-## Render (18 files)
+## Render (19 files)
 
 - `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, PhaseSpan, Timeline, Playback, …
 - `src/render/pieces.ts` — addBead, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, BEAD_OUTLINE, DOT_CAP
@@ -51,6 +51,7 @@
 - `src/render/insetView.ts` — createInsetView, InsetView
 - `src/render/playbackView.ts` — createPlaybackView, PlaybackView
 - `src/render/scene.ts` — createScene, SceneContext
+- `src/render/skinPieceView.ts` — createSkinPieceView, SkinPieceView
 - `src/render/telegraphView.ts` — createTelegraphView, TelegraphView
 - `src/render/motion.ts` — calm
 
