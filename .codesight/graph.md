@@ -6,21 +6,21 @@
 - `src/sim/types.ts` — imported by **55** files
 - `src/sim/pathogens.ts` — imported by **24** files
 - `src/sim/rng.ts` — imported by **24** files
-- `src/sim/life/types.ts` — imported by **21** files
+- `src/sim/life/types.ts` — imported by **22** files
 - `src/sim/board.ts` — imported by **21** files
 - `src/sim/scenarios.ts` — imported by **20** files
 - `src/sim/battle/setup.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
+- `src/sim/campaign.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/sim/organisms.ts` — imported by **18** files
-- `src/sim/campaign.ts` — imported by **17** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/life/cards.ts` — imported by **16** files
 - `src/sim/life/loadout.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files
 - `src/sim/validate.ts` — imported by **16** files
 - `src/app/arcs.ts` — imported by **15** files
-- `src/sim/life/calendar.ts` — imported by **14** files
+- `src/sim/life/calendar.ts` — imported by **15** files
 - `src/app/run.ts` — imported by **12** files
 
 ## Import Map (who imports what)
@@ -29,9 +29,9 @@
 - `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +50 more
 - `src/sim/pathogens.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/coachModel.ts`, `src/app/info.ts`, `src/app/lifeModel.ts` +19 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +19 more
-- `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeModel.test.ts`, `src/app/run.ts`, `src/app/summaryModel.test.ts`, `src/app/summaryModel.ts` +16 more
+- `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeModel.test.ts`, `src/app/run.ts`, `src/app/skinModel.ts`, `src/app/summaryModel.test.ts` +17 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.test.ts` +16 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +15 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
 - `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeModel.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +15 more
-- `src/sim/battle/intents.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/controller.ts`, `src/app/info.test.ts` +13 more
+- `src/sim/campaign.ts` ← `src/app/arcModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.ts` +14 more

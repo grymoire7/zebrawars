@@ -1,8 +1,10 @@
 import { createBoard } from "../sim/board";
 import { acnesShort } from "../sim/organisms";
+import type { Campaign } from "../sim/campaign";
+import type { LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import type { Board, Coord } from "../sim/types";
-import { SKIN_SIZE, SKIN_BOARDS } from "../sim/skin/boards";
+import { SKIN_SIZE, SKIN_BOARDS, pickBoard } from "../sim/skin/boards";
 import { SKIN_TIERS, type SkinTier } from "../sim/skin/bots";
 import {
   capacityOf,
@@ -141,4 +143,23 @@ export function boardOf(state: SkinState): Board {
         : t,
     ),
   };
+}
+
+/** The skin game a campaign week plays: which board, how hard the germ plays, and its seed. */
+export interface WeekSkin {
+  readonly boardId: string;
+  readonly tier: SkinTier;
+  readonly seed: number;
+}
+
+/** A week that reached its goal faces the claim germ; one that fell short faces the press germ. */
+export function skinTierFor(life: LifeState): SkinTier {
+  return life.goal.points >= life.goal.target ? "claim" : "press";
+}
+
+/** The week's skin game, a pure function of the campaign; never repeats `lastBoardId`. */
+export function skinForWeek(c: Campaign, lastBoardId: string | null): WeekSkin {
+  const seed = (c.seed + c.cycle * 7919) >>> 0;
+  const boardId = pickBoard(seed, lastBoardId === null ? [] : [lastBoardId]).id;
+  return { boardId, tier: skinTierFor(c.life), seed };
 }

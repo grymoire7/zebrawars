@@ -469,11 +469,18 @@ export const clearPending = (): Pending => NO_PENDING;
 
 // ---- The end of the week: which battle follows, in plain words. ----
 
+export type SkirmishPick = "lung" | "skin";
+
 export interface WeekEndText {
   readonly due: boolean;
   readonly line: string;
   /** The button that leaves the week screen. */
   readonly button: string;
+  /** Where to fight a skirmish; empty for a full battle and for no battle. */
+  readonly choices: readonly {
+    readonly id: SkirmishPick;
+    readonly label: string;
+  }[];
 }
 
 /**
@@ -490,13 +497,18 @@ export function weekEndText(
       due: false,
       line: "It was just a virus. Nothing else came home with you.",
       button: "Continue",
+      choices: [],
     };
   }
   if (kind === "skirmish") {
     return {
       due: true,
-      line: "Nothing big landed this week, but your body is always on patrol. A small skirmish is starting.",
+      line: "Nothing big landed this week, but your body is always on patrol. A small skirmish is starting. Where will you look for it, in the lungs or on the skin?",
       button: "Start the skirmish",
+      choices: [
+        { id: "lung", label: "Lungs" },
+        { id: "skin", label: "Skin" },
+      ],
     };
   }
   const line = reasons.includes("exposure")
@@ -504,7 +516,7 @@ export function weekEndText(
     : reasons.includes("reservoir")
       ? "Something left over is flaring up. A battle is next."
       : "The doctor found something, and now it is out in the open. A battle is next, with strong backup on your side.";
-  return { due: true, line, button: "Start the battle" };
+  return { due: true, line, button: "Start the battle", choices: [] };
 }
 
 export type ExposureWord = "none" | "low" | "some" | "likely";

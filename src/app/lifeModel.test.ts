@@ -326,6 +326,20 @@ describe("weekEndText", () => {
     expect(t.line).toContain("always on patrol");
     expect(t.line).not.toMatch(/quiet|nothing landed|doctor/i);
   });
+  it("offers lungs then skin for a skirmish, asking where to look", () => {
+    const t = weekEndText("skirmish", [], "100%");
+    expect(t.choices).toEqual([
+      { id: "lung", label: "Lungs" },
+      { id: "skin", label: "Skin" },
+    ]);
+    expect(t.line.trimEnd().endsWith("?")).toBe(true);
+    expect(t.line).toMatch(/lungs/i);
+    expect(t.line).toMatch(/skin/i);
+  });
+  it("has no choices for a full battle or no battle", () => {
+    expect(weekEndText("full", ["exposure"], "80%").choices).toEqual([]);
+    expect(weekEndText(null, [], "80%").choices).toEqual([]);
+  });
   it("keeps the full battle lines by reason", () => {
     const t = weekEndText("full", ["exposure"], "80%");
     expect(t.button).toBe("Start the battle");
