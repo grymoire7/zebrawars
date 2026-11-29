@@ -58,6 +58,21 @@ describe("outcomeExtraFor", () => {
     expect(fightRow(skin(2, "cleared"))).toMatch(/^all quiet, /);
   });
 
+  it("gives the same luck and still-hard lines for a skin and a lung skirmish", () => {
+    const lung = outcomeExtraFor(lungLoose(2));
+    const loose = outcomeExtraFor(skin(2, "loose"));
+    expect(lung.luck).toBeTruthy();
+    expect(loose.luck).toBe(lung.luck);
+    expect(loose.stillHard).toBe(lung.stillHard);
+    expect(outcomeExtraFor(skin(2, "cleared")).luck).toBeTruthy();
+  });
+
+  it("throws before there is a result (carryPreview comes first)", () => {
+    const c = createCampaign({ seed: 2 }).state;
+    expect(c.result).toBeFalsy();
+    expect(() => outcomeExtraFor(c)).toThrow("no outcome yet");
+  });
+
   it("says Finish on the last cycle", () => {
     const extra = outcomeExtraFor(skin(2, "cleared", { cycles: 1 }));
     expect(extra).toMatchObject({ nextLabel: "Finish", lastWeek: true });

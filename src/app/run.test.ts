@@ -113,7 +113,11 @@ describe("createRun skin skirmish", () => {
 
   it("leaves the last skin board alone when the step fails", () => {
     const run = createRun({ seed: 1 });
+    const entries = run.log().entries.length;
+    const campaign = run.campaign();
     expect(() => run.resolveSkin("cleared", 4, "plus")).toThrow();
+    expect(run.log().entries).toHaveLength(entries);
+    expect(run.campaign()).toEqual(campaign);
     expect(run.lastSkinBoard()).toBeNull();
   });
 });

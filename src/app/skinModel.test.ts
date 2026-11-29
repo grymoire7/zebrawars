@@ -304,7 +304,25 @@ describe("skinForWeek", () => {
   };
   it("is deterministic and does not mutate its input", () => {
     const c = freeze(camp(7, 3));
+    const before = structuredClone(c);
     expect(skinForWeek(c, null)).toEqual(skinForWeek(c, null));
+    expect(c).toEqual(before);
+  });
+  it("gives different game seeds to different run seeds in the same cycle", () => {
+    expect(skinForWeek(camp(5, 2), null).seed).not.toBe(
+      skinForWeek(camp(6, 2), null).seed,
+    );
+  });
+  it("is the claim tier once the goal is met", () => {
+    const base = camp(3, 2);
+    const c: Campaign = {
+      ...base,
+      life: {
+        ...base.life,
+        goal: { ...base.life.goal, points: base.life.goal.target },
+      },
+    };
+    expect(skinForWeek(c, null).tier).toBe("claim");
   });
   it("seeds by run seed and cycle", () => {
     expect(skinForWeek(camp(5, 2), null).seed).toBe(

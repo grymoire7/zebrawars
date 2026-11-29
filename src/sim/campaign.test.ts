@@ -878,6 +878,33 @@ describe("skin skirmishes", () => {
     );
   });
 
+  it("a cleared skin skirmish scores the cleared fight and leaves no aftermath", () => {
+    const next = nextCycle(check(skin(4, "cleared", 5))).state;
+    expect(next.life.aftermath).toBeNull();
+    expect(next.history[0].score.outcome.fight).toBe(
+      PARAMS.score.skirmish.cleared,
+    );
+    expect(PARAMS.score.skirmish.cleared).toBe(40);
+  });
+
+  it("scores the same fight part as a lung skirmish of the same grade", () => {
+    const seed = 4;
+    for (const [grade, clear] of [
+      ["cleared", true],
+      ["loose", false],
+    ] as const) {
+      const lungEnd = finishSkirmish(
+        check(homeSkirmish(seed).step),
+        seed,
+        clear,
+      );
+      const lung = nextCycle(lungEnd).state.history[0].score.outcome.fight;
+      const skinFight = nextCycle(check(skin(seed, grade, 5))).state.history[0]
+        .score.outcome.fight;
+      expect(skinFight).toBe(lung);
+    }
+  });
+
   it("carries the week's own reservoirs untouched, like a lung skirmish", () => {
     let checked = 0;
     for (let seed = 1; seed <= 200; seed++) {
