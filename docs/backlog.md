@@ -119,6 +119,15 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   skin state by design). The same week replays the same board and game.
 - **The side panel is empty (dark) during a skin skirmish**, beside the board. The lung battle
   fills it with the week's cards. Decide whether the skin skirmish should show something there.
+- **A skin skirmish's tissue is a stand-in.** It records the lung skirmish's median loss per grade
+  (`skinTissueLost`: 0 cleared, 7 loose) so it scores alike. The session log's `tissueLost` and the
+  campaign summary's tissue total carry that number, tagged `game: "skin"` in the log; read it as
+  a stand-in, not a measurement. Re-measure the medians if lung skirmish balance changes.
+- **The skin game's help card text (`SKIN_HELP`) is a draft**, written by an implementer, not Tracy.
+- **The outcome overlay's `window` keydown listener is never removed** (the lung battle has the
+  same leak; harmless, it only touches detached nodes). An abort signal or `dispose()` would close it.
+- **Not checked by eye:** Escape on the skin intro card (opens the menu over it, like other screens)
+  and Continue after a finished skin game (it advances like Next).
 - **Only a lost skin game and the week-end card were checked by eye in the campaign**; a win
   (cleared) is covered by tests only. Check a win on the next by-eye pass.
 - Play again (standalone `?mode=skin` only) may redraw the same board when no `board` param is
