@@ -361,6 +361,10 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
             }
           : null,
       event: eventBanner(life),
+      skirmish:
+        !run.standalone && end.choices.length > 0
+          ? { choices: end.choices, pick: run.skirmishPick() }
+          : null,
       endLabel: due.due ? end.button : run.standalone ? "" : end.button,
       aftermath:
         life.aftermath && life.day === 0
@@ -517,7 +521,12 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       pending = NO_PENDING;
       draw();
     },
-    onStartBattle: () => {
+    onStartBattle: (choice) => {
+      if (choice) run.setSkirmishPick(choice);
+      if (choice === "skin") {
+        env.go({ mode: "skinWeek", run });
+        return;
+      }
       if (run.standalone) {
         env.go({
           mode: "battle",

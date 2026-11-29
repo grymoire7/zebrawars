@@ -38,6 +38,7 @@ export function screenKindFor(
     case "continue":
       return "menu";
     case "skin":
+    case "skinWeek":
       // The skin skirmish is played on the board, so Zoreo looks at it.
       return "battle";
   }

@@ -48,6 +48,9 @@ describe("screenKindFor", () => {
       ),
     ).toBe("battle");
   });
+  it("treats the week-end skin skirmish as battle too", () => {
+    expect(screenKindFor({ mode: "skinWeek", run }, playOf)).toBe("battle");
+  });
   it("treats a campaign arc as menu before its intro is seen and life after", () => {
     const base = { mode: "arcPlay", arc: "summer", variant: "xl" } as const;
     expect(screenKindFor(base, playOf)).toBe("menu");

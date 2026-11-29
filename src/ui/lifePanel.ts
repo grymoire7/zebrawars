@@ -7,6 +7,7 @@ import {
   type PathogenKindDef,
   type PathogenKindId,
 } from "../sim/pathogens";
+import type { SkirmishPick, WeekEndText } from "../app/lifeModel";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 
 // The calendar screen's side panel. Views are read-only: the app builds a LifePanelModel from the
@@ -122,6 +123,14 @@ export interface LifePanelModel {
   readonly event: { readonly title: string; readonly text: string } | null;
   /** The button that ends a finished week: the battle, or on to the next beat. */
   readonly endLabel: string;
+  /**
+   * A finished skirmish week in a campaign run: where to fight it, and which choice is
+   * preselected. Null otherwise (the single battle button stays).
+   */
+  readonly skirmish: {
+    readonly choices: WeekEndText["choices"];
+    readonly pick: SkirmishPick;
+  } | null;
   /** Standalone debug entry only: replan the same week. */
   readonly canAgain: boolean;
 }
@@ -139,7 +148,8 @@ export interface LifePanelHandlers {
   onBookDoctor(): void;
   /** Plays just today. */
   onPlayDay(): void;
-  onStartBattle(): void;
+  /** The week-end button; a skirmish week passes the chosen place to fight. */
+  onStartBattle(choice?: SkirmishPick): void;
   onAgain(): void;
   /** An activity is hovered or focused (null: left). Preview only; no re-render. */
   onPreview(version: string | null): void;
@@ -320,7 +330,7 @@ export function createLifePanel(
   );
   const battleBtn = button(
     "",
-    h.onStartBattle,
+    () => h.onStartBattle(),
     "min-height:52px;width:100%;font-weight:700;font-size:16px;",
     "battle",
   );
@@ -353,7 +363,18 @@ export function createLifePanel(
   for (const b of [playBtn, battleBtn, againBtn])
     b.className = "zw-btn zw-btn--go";
   for (const b of [playDayBtn, bookBtn, playOnBtn]) b.className = "zw-btn";
-  mounts.bar.append(bannerBox, playBtn, playDayBtn, battleBtn, againBtn);
+  // A skirmish week offers its places to fight here instead of the one battle button.
+  const choiceBox = el("div", "display:none;flex-direction:column;gap:8px;");
+  choiceBox.dataset.key = "skirmish-choices";
+  let choiceSig = "";
+  mounts.bar.append(
+    bannerBox,
+    playBtn,
+    playDayBtn,
+    battleBtn,
+    choiceBox,
+    againBtn,
+  );
 
   const activeKey = () =>
     (document.activeElement as HTMLElement | null)?.dataset?.key ?? null;
@@ -693,8 +714,35 @@ export function createLifePanel(
       playBtn.textContent = m.playLabel;
       playDayBtn.style.display = m.over || !m.playDayLabel ? "none" : "";
       playDayBtn.textContent = m.playDayLabel ?? "";
-      battleBtn.style.display = m.over && m.endLabel ? "" : "none";
+      const sk = m.over ? m.skirmish : null;
+      battleBtn.style.display = m.over && m.endLabel && !sk ? "" : "none";
       battleBtn.textContent = m.endLabel;
+      choiceBox.style.display = sk ? "flex" : "none";
+      if (!sk) choiceSig = "";
+      else {
+        const sig = `${sk.choices.map((c) => c.id).join()}|${sk.pick}`;
+        if (sig !== choiceSig) {
+          const hadFocus = choiceSig === "";
+          choiceSig = sig;
+          choiceBox.replaceChildren(
+            ...sk.choices.map((c) => {
+              const b = button(
+                c.label,
+                () => h.onStartBattle(c.id),
+                "min-height:52px;width:100%;font-weight:700;font-size:16px;",
+                `skirmish-${c.id}`,
+              );
+              b.className = c.id === sk.pick ? "zw-btn zw-btn--go" : "zw-btn";
+              return b;
+            }),
+          );
+          // The preselected place takes focus as the buttons appear.
+          if (hadFocus)
+            choiceBox
+              .querySelector<HTMLElement>(`[data-key="skirmish-${sk.pick}"]`)
+              ?.focus();
+        }
+      }
       againBtn.style.display = m.over && m.canAgain ? "" : "none";
       if (focus) {
         const target = mounts.scroll.parentElement?.querySelector<HTMLElement>(

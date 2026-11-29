@@ -81,6 +81,8 @@ export type ScreenRequest =
       tier: SkinTier;
       seed: number | null;
     }
+  /** The week-end skin skirmish, played for the run in progress. */
+  | { readonly mode: "skinWeek"; readonly run: Run }
   | { readonly mode: "arcComplete"; arc: ArcId; variant: VariantId };
 
 export type Mode = "campaign" | "life" | "battle" | "skin";

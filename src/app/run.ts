@@ -3,6 +3,7 @@ import {
   endWeek,
   lifeAction,
   nextCycle,
+  resolveSkin,
   syncBattle,
   type Campaign,
   type CampaignEvent,
@@ -23,6 +24,7 @@ import type { BattleState, Order, SupportOrder } from "../sim/types";
 import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
+import type { SkirmishPick } from "./lifeModel";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 
 /** Facilitator switches, shared by every screen of a page session. */
@@ -82,6 +84,17 @@ export interface Run {
   /** Hands back the battle the controller resolved. */
   finishBattle(battle: BattleState): CampaignStep;
   next(): CampaignStep;
+  /** Where the week-end card sends a skirmish; kept for the rest of the run. */
+  skirmishPick(): SkirmishPick;
+  setSkirmishPick(pick: SkirmishPick): void;
+  /** The skin board played last, so the next skirmish can offer a different one. */
+  lastSkinBoard(): string | null;
+  /** Hands back a skin skirmish played on the board, as a skirmish outcome. */
+  resolveSkin(
+    grade: "cleared" | "loose",
+    moves: number,
+    boardId: string,
+  ): CampaignStep;
   turn(info: TurnInfo): void;
   probe(turn: number, note: string): void;
   ui(action: string, detail: string): void;
@@ -132,6 +145,8 @@ export function createRun(opts: RunOptions): Run {
     log = logStep(log, step, elapsed());
     return step;
   };
+  let pick: SkirmishPick = "lung";
+  let lastBoard: string | null = null;
   return {
     standalone: opts.standalone ?? false,
     seed: opts.seed,
@@ -146,6 +161,16 @@ export function createRun(opts: RunOptions): Run {
     endWeek: () => take(endWeek(campaign)),
     finishBattle: (battle) => take(syncBattle(campaign, battle)),
     next: () => take(nextCycle(campaign)),
+    skirmishPick: () => pick,
+    setSkirmishPick(p) {
+      pick = p;
+    },
+    lastSkinBoard: () => lastBoard,
+    resolveSkin(grade, moves, boardId) {
+      const step = take(resolveSkin(campaign, grade, moves));
+      lastBoard = boardId;
+      return step;
+    },
     turn(info) {
       add({ t: elapsed(), cycle: campaign.cycle, type: "turn", ...info });
     },

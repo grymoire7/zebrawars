@@ -14,9 +14,9 @@
 - `src/sim/campaign.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/sim/organisms.ts` — imported by **18** files
+- `src/sim/life/loadout.ts` — imported by **17** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/life/cards.ts` — imported by **16** files
-- `src/sim/life/loadout.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files
 - `src/sim/validate.ts` — imported by **16** files
 - `src/app/arcs.ts` — imported by **15** files

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { advanceDay } from "../sim/life/calendar";
+import { advanceDay, weekOver } from "../sim/life/calendar";
+import { battleDue } from "../sim/life/loadout";
 import { parseSessionLog } from "../sim/sessionLog";
 import { eventFor } from "../sim/life/events";
 import { createRun } from "./run";
@@ -75,5 +76,44 @@ describe("createRun difficulty", () => {
     expect(run.difficulty).toBe("standard");
     expect(run.campaign().difficulty).toBeUndefined();
     expect(run.exportJson()).not.toContain("difficulty");
+  });
+});
+
+describe("createRun skin skirmish", () => {
+  /** A run whose first week is played at home to its end, with a skirmish due. */
+  const skirmishRun = () => {
+    for (let seed = 1; seed < 100; seed++) {
+      const run = createRun({ seed, event: null });
+      while (!weekOver(run.campaign().life)) run.life((l) => advanceDay(l));
+      if (battleDue(run.campaign().life).battleKind === "skirmish") return run;
+    }
+    throw new Error("no skirmish week found");
+  };
+
+  it("remembers the pick, lungs by default, and starts with no skin board", () => {
+    const run = createRun({ seed: 1 });
+    expect(run.skirmishPick()).toBe("lung");
+    expect(run.lastSkinBoard()).toBeNull();
+    run.setSkirmishPick("skin");
+    expect(run.skirmishPick()).toBe("skin");
+  });
+
+  it("resolves a skin skirmish into an outcome, logs it and records the board", () => {
+    const run = skirmishRun();
+    run.resolveSkin("cleared", 4, "plus");
+    expect(run.campaign().mode).toBe("outcome");
+    expect(run.lastSkinBoard()).toBe("plus");
+    const entry = run
+      .log()
+      .entries.find(
+        (e) => e.type === "outcome" && (e as { game?: string }).game === "skin",
+      );
+    expect(entry).toBeDefined();
+  });
+
+  it("leaves the last skin board alone when the step fails", () => {
+    const run = createRun({ seed: 1 });
+    expect(() => run.resolveSkin("cleared", 4, "plus")).toThrow();
+    expect(run.lastSkinBoard()).toBeNull();
   });
 });

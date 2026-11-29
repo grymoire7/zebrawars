@@ -309,6 +309,11 @@ function mount(req: ScreenRequest) {
     screen = mountLife(env, run);
     return;
   }
+  if (req.mode === "skinWeek") {
+    // Stub until the skin screen is mounted for a run; nothing sends this request yet.
+    mount({ mode: "title" });
+    return;
+  }
   if (req.mode === "life") {
     const run = req.run ?? newRun(true);
     setMode(run.standalone ? "life" : null);
