@@ -23,7 +23,6 @@ import { PATHOGEN_KINDS, type PathogenKindId } from "../sim/pathogens";
 const PATHOGEN_ORDER = Object.keys(PATHOGEN_KINDS) as PathogenKindId[];
 import type { BattleState, ChargeKind, Coord } from "../sim/types";
 import type { Screen, ScreenEnv } from "./screen";
-import { carryPreview, type Campaign } from "../sim/campaign";
 import { battleDueReasons } from "../sim/life/calendar";
 import { createBroughtStrip } from "../ui/broughtStrip";
 import { createProbe } from "../ui/probe";
@@ -69,11 +68,10 @@ import {
   type CoachMark,
   type CoachState,
 } from "./coachModel";
-import { weekChoices, weekScore } from "../sim/score";
-import { thisWeekRows } from "./summaryModel";
-import { luckLine, medDoses, stillHardLine, weekOdds } from "./lifeModel";
+import { weekChoices } from "../sim/score";
+import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
-import { createOutcomeOverlay, type OutcomeExtra } from "../ui/outcome";
+import { createOutcomeOverlay } from "../ui/outcome";
 import { createController, describeSupport, logLines } from "./controller";
 import { endTurnHint, heatKey, orderCount, waitingHint } from "./info";
 import {
@@ -526,16 +524,7 @@ export function mountBattle(
           if (run.campaign().mode === "battle")
             run.finishBattle(controller.state());
           const c = run.campaign();
-          const carry = carryPreview(c);
-          extra = {
-            nextLabel:
-              c.cycle >= c.cycles ? "Finish" : `Start week ${c.life.week + 1}`,
-            kept: carry.kept.length,
-            dropped: carry.dropped.length,
-            energyNext: carry.energy.next,
-            lastWeek: c.cycle >= c.cycles,
-            ...weekCardLines(c, carry.kept.length),
-          };
+          extra = outcomeExtraFor(c);
         }
         if (storyMenu && arcEnd) {
           const readings = readingsA();
@@ -836,38 +825,4 @@ export function mountBattle(
 function dueReasons(run: Run) {
   const life = run.campaign().life;
   return battleDueReasons(life);
-}
-
-/** The luck line, the "still hard" line and the "This week" block for a finished campaign week. */
-function weekCardLines(
-  c: Campaign,
-  kept: number,
-): Pick<OutcomeExtra, "luck" | "stillHard" | "week"> {
-  const { result, life } = c;
-  if (!result) return {};
-  const odds = weekOdds(life);
-  const reasons = result.kind === "battle" ? result.reasons : [];
-  const landed = reasons.includes("exposure");
-  return {
-    luck: luckLine(odds, landed, {
-      flared: reasons.includes("reservoir"),
-      doctorFound: reasons.includes("doctor"),
-    }),
-    stillHard:
-      result.kind === "battle"
-        ? (stillHardLine(
-            result.outcome.grade,
-            result.battleKind,
-            odds,
-            medDoses(life.medLevel),
-          ) ?? undefined)
-        : undefined,
-    week: thisWeekRows(
-      life,
-      result,
-      odds,
-      landed,
-      weekScore(life, result, kept),
-    ),
-  };
 }

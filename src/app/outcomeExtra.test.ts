@@ -1,0 +1,65 @@
+import { describe, expect, it } from "vitest";
+import {
+  battleTurn,
+  carryPreview,
+  createCampaign,
+  endWeek,
+  resolveSkin,
+  type Campaign,
+  type CampaignOptions,
+} from "../sim/campaign";
+import { CAMPAIGN_BOTS, playLifeWeek } from "../sim/campaignBots";
+import { outcomeExtraFor } from "./outcomeExtra";
+
+/** Week 1 at home (nothing placed, no doctor): always a skirmish. */
+function homeWeek(seed: number, opts: Partial<CampaignOptions> = {}): Campaign {
+  const c = createCampaign({ seed, ...opts }).state;
+  return playLifeWeek(c, { ...CAMPAIGN_BOTS.home(() => 0), doctor: "never" });
+}
+
+/** A lung skirmish ended with zero orders, so the germs are left loose. */
+function lungLoose(seed: number, opts: Partial<CampaignOptions> = {}) {
+  let c = endWeek(homeWeek(seed, opts)).state;
+  while (c.mode === "battle") c = battleTurn(c, []).state;
+  return c;
+}
+
+const skin = (
+  seed: number,
+  grade: "cleared" | "loose",
+  opts: Partial<CampaignOptions> = {},
+) => resolveSkin(homeWeek(seed, opts), grade, 5).state;
+
+const fightRow = (c: Campaign) =>
+  outcomeExtraFor(c).week?.find((r) => r.label === "Fight")?.text ?? "";
+
+describe("outcomeExtraFor", () => {
+  it.each([
+    ["a lung skirmish", lungLoose(2)],
+    ["a skin skirmish", skin(2, "loose")],
+    ["a cleared skin skirmish", skin(2, "cleared")],
+  ])("describes the week after %s", (_name, c) => {
+    const carry = carryPreview(c);
+    const extra = outcomeExtraFor(c);
+    expect(c.mode).toBe("outcome");
+    expect(extra).toMatchObject({
+      nextLabel: "Start week 2",
+      lastWeek: false,
+      energyNext: carry.energy.next,
+      kept: carry.kept.length,
+      dropped: carry.dropped.length,
+    });
+    expect(extra.week?.length).toBeGreaterThan(0);
+  });
+
+  it("reads the same Fight words for a skin and a lung skirmish", () => {
+    expect(fightRow(skin(2, "loose"))).toMatch(/^still stirring, /);
+    expect(fightRow(lungLoose(2))).toMatch(/^still stirring, /);
+    expect(fightRow(skin(2, "cleared"))).toMatch(/^all quiet, /);
+  });
+
+  it("says Finish on the last cycle", () => {
+    const extra = outcomeExtraFor(skin(2, "cleared", { cycles: 1 }));
+    expect(extra).toMatchObject({ nextLabel: "Finish", lastWeek: true });
+  });
+});

@@ -34,4 +34,4 @@
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +15 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
 - `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeModel.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +15 more
-- `src/sim/campaign.ts` ← `src/app/arcModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.ts` +14 more
+- `src/sim/campaign.ts` ← `src/app/arcModel.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.ts`, `src/app/interludeScreen.ts` +14 more
