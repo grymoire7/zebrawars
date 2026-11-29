@@ -111,10 +111,18 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - **All player-facing text on the skin screen is a draft** (title, intro, legend, "Spreading...",
   end lines). The intro uses "Cutibacterium acnes" in plain text; no organism name is italicised
   anywhere in the app. A long chain takes several seconds at 250 ms a wave.
-- **Open questions for plan 3** (from the spec): what a lost skin fight costs; which week signals
-  set the opponent tier; whether the result feeds the score (a `scoreVersion` bump?).
-- Play again may redraw the same board when no `board` param is given. Plan 3's
-  `pickBoard(seed, avoid)` covers it.
+- **The skin skirmish is live in the campaign (plan 3).** The week-end card offers Lungs and Skin,
+  the last pick preselected. Draft copy still to reword: the week-end sentence ("Where will you look
+  for it, in the lungs or on the skin?"), the button labels, and the outcome card, which shares the
+  lung skirmish's "All quiet" and "Still stirring" wording.
+- **A half-played skin game restarts** if the player leaves and continues (the campaign holds no
+  skin state by design). The same week replays the same board and game.
+- **The side panel is empty (dark) during a skin skirmish**, beside the board. The lung battle
+  fills it with the week's cards. Decide whether the skin skirmish should show something there.
+- **Only a lost skin game and the week-end card were checked by eye in the campaign**; a win
+  (cleared) is covered by tests only. Check a win on the next by-eye pass.
+- Play again (standalone `?mode=skin` only) may redraw the same board when no `board` param is
+  given. In the campaign, `pickBoard(seed, avoid)` never repeats a board back to back.
 
 ### Needs a real device
 

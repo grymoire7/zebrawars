@@ -300,8 +300,8 @@ Decided by Tracy (plan 3 will build on these):
 0. Does a 5x5 board look right inside the lung board's camera framing, or does it need its own?
    Decided by eye in plan 2.
 
-1. What does a lost skin fight cost (6)? Needs Tracy's call before plan 3.
-2. Which week signals set the opponent tier, and where are the tier cutoffs? Tuned in plan 3.
-3. Does the skin result feed the score, and does that need a `scoreVersion` bump?
+1. What does a lost skin fight cost (6)? Decided: the existing lung-skirmish aftermath (plan 3, built).
+2. Which week signals set the opponent tier? Decided: whether the week's goal was met (plan 3, built).
+3. Does the skin result feed the score? Decided: it scores as a lung skirmish; no `scoreVersion` bump.
 4. Are fights too long at 5x5 on these boards? Plan 1's distribution answers it; a cap is
    the remedy if not.
