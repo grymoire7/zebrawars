@@ -148,11 +148,15 @@ export function pickerChoices(
 /** Which screen picks a held summer up: the campaign's own mode decides. */
 export function resumeTarget(
   c: Campaign,
-): "life" | "battle" | "quiet" | "summary" {
+): "life" | "battle" | "quiet" | "summary" | "skinNext" {
   if (c.mode === "life") return "life";
   if (c.mode === "battle") return "battle";
   if (c.mode === "done") return "summary";
-  return c.result?.kind === "quiet" ? "quiet" : "battle";
+  if (c.result?.kind === "quiet") return "quiet";
+  // A finished skin skirmish has no battle to show: Continue moves on, as Next on its card does.
+  if (c.result?.kind === "battle" && c.result.game === "skin")
+    return "skinNext";
+  return "battle";
 }
 
 /** Starting a summer while one is held replaces it, so the picker asks first. */

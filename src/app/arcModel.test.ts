@@ -319,6 +319,25 @@ describe("held summer", () => {
     );
     expect(resumeTarget({ ...c, mode: "done" })).toBe("summary");
   });
+  it("resumes a finished skin skirmish by moving on, not by mounting a battle", () => {
+    const c = camp();
+    const skin = {
+      kind: "battle",
+      game: "skin",
+      battle: null,
+    } as unknown as NonNullable<typeof c.result>;
+    expect(
+      resumeTarget({ ...c, mode: "outcome", result: skin, battle: null }),
+    ).toBe("skinNext");
+    // A lung fight's outcome (a result with a battle behind it) still resumes on the battle.
+    expect(
+      resumeTarget({
+        ...c,
+        mode: "outcome",
+        result: { ...skin, game: undefined } as never,
+      }),
+    ).toBe("battle");
+  });
   it("asks before replacing a summer, only for a summer", () => {
     const summer = { mode: "arcPlay", arc: "summer", variant: "xl" } as const;
     const fight = { mode: "arcPlay", arc: "tutorial", variant: "xl" } as const;

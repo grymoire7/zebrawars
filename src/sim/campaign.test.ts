@@ -963,6 +963,9 @@ describe("skin skirmishes", () => {
     ).not.toEqual([]);
     expect(bad({ ...r, outcome: { ...r.outcome, energy: 3 } })).not.toEqual([]);
     expect(bad({ ...r, reasons: ["exposure"] })).not.toEqual([]);
+    expect(
+      validateCampaign({ ...s.state, loadout: { reservoirs: [] } as never }),
+    ).toContain("a skin skirmish with a loadout");
   });
 
   it("the session log tells the games apart", () => {

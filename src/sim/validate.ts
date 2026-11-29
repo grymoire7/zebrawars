@@ -219,6 +219,7 @@ function skinProblems(c: Campaign): string[] {
     problems.push("a skin skirmish with backup reasons");
   if (o.grade !== "cleared" && o.grade !== "contained")
     problems.push(`a skin skirmish graded ${o.grade}`);
+  if (c.loadout !== null) problems.push("a skin skirmish with a loadout");
   if (o.reservoirs.length > 0) problems.push("a skin skirmish with reservoirs");
   if (o.freePathogens !== 0)
     problems.push("a skin skirmish with free pathogens");

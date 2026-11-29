@@ -169,6 +169,15 @@ function mount(req: ScreenRequest) {
     if (!run) return mount({ mode: "title" });
     run.ui("continue", resumeTarget(run.campaign()));
     const to = resumeTarget(run.campaign());
+    if (to === "skinNext") {
+      // The skirmish was played and resolved; Next on its card is what is left.
+      run.next();
+      return mount(
+        run.campaign().mode === "done"
+          ? { mode: "summary", run }
+          : { mode: "life", run },
+      );
+    }
     return mount(to === "battle" ? { mode: "battle", run } : { mode: to, run });
   }
   // With the epilogue hidden it cannot be reached, whoever asks.
