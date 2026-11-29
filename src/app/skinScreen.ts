@@ -14,6 +14,9 @@ import {
   type SkinTile,
 } from "../sim/skin/rules";
 import { createMenu } from "../ui/menu";
+import { createOutcomeOverlay } from "../ui/outcome";
+import { outcomeExtraFor } from "./outcomeExtra";
+import type { Run } from "./run";
 import type { Screen, ScreenEnv, ScreenRequest } from "./screen";
 import {
   boardOf,
@@ -38,6 +41,8 @@ const TITLE = "Skin skirmish";
 export function mountSkin(
   env: ScreenEnv,
   req: Extract<ScreenRequest, { mode: "skin" }>,
+  /** Given when the week-end card sent the player here; the standalone debug screen has none. */
+  run?: Run,
 ): Screen {
   const { canvas, camera, root: scene, ui, panels } = env;
   const seed = req.seed ?? PARAMS.defaultSeed;
@@ -47,6 +52,8 @@ export function mountSkin(
   let started = false;
   let busy = false;
   let disposed = false;
+  let moves = 0;
+  let resolved = false;
   /** The highlighted tile (pointer hover or keyboard), shown only while it can be played. */
   let lit: number | null = null;
   const ac = new AbortController();
@@ -123,10 +130,46 @@ export function mountSkin(
 
   const play = (tile: number | null) => {
     if (!started || tile === null || !canPlay(state, tile, busy)) return;
+    moves++;
     animate(playMove(state, tile));
   };
 
+  const outcomeOverlay = run
+    ? createOutcomeOverlay(ui, {
+        onNext: () => {
+          run.next();
+          env.go(
+            run.campaign().mode === "done"
+              ? { mode: "summary", run }
+              : { mode: "life", run },
+          );
+        },
+        onPlayAgain: () => {},
+        onNewSeed: () => {},
+        onReplay: () => {},
+      })
+    : null;
+
   const end = () => {
+    if (run && outcomeOverlay) {
+      // The campaign is untouched until the game ends, and only once.
+      if (resolved) return;
+      resolved = true;
+      run.resolveSkin(
+        state.winner === "player" ? "cleared" : "loose",
+        moves,
+        skin.id,
+      );
+      const result = run.campaign().result;
+      if (result?.kind !== "battle") return;
+      outcomeOverlay.show(
+        result.outcome,
+        { over: true, reason: "noFreePathogens", turnsLeft: 0 },
+        outcomeExtraFor(run.campaign()),
+        "skirmish",
+      );
+      return;
+    }
     const again = button(
       "Play again",
       () => env.go({ ...req, seed: Math.floor(Math.random() * 1_000_000) }),

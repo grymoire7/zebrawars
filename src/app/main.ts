@@ -13,7 +13,7 @@ import { mountBattle } from "./battleScreen";
 import { mountInterlude } from "./interludeScreen";
 import { mountLife } from "./lifeScreen";
 import { mountSkin } from "./skinScreen";
-import { parseSkin } from "./skinModel";
+import { parseSkin, skinForWeek } from "./skinModel";
 import { parseGoal, parseReservoirs } from "./campaignModel";
 import { createRun, type Run } from "./run";
 import { afterPart, type PartAReadings } from "./tutorialModel";
@@ -310,8 +310,14 @@ function mount(req: ScreenRequest) {
     return;
   }
   if (req.mode === "skinWeek") {
-    // Stub until the skin screen is mounted for a run; nothing sends this request yet.
-    mount({ mode: "title" });
+    // Played for the run in progress, so no debug query goes in the address.
+    setMode(null);
+    const { boardId, tier, seed } = skinForWeek(
+      req.run.campaign(),
+      req.run.lastSkinBoard(),
+    );
+    screen = mountSkin(env, { mode: "skin", boardId, tier, seed }, req.run);
+    setUrl(url);
     return;
   }
   if (req.mode === "life") {

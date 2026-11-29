@@ -21,7 +21,7 @@
 - `src/sim/validate.ts` — imported by **16** files
 - `src/app/arcs.ts` — imported by **15** files
 - `src/sim/life/calendar.ts` — imported by **15** files
-- `src/app/run.ts` — imported by **12** files
+- `src/app/run.ts` — imported by **13** files
 
 ## Import Map (who imports what)
 
