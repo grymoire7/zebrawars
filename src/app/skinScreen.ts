@@ -170,7 +170,7 @@ export function mountSkin(
       overlay.show(
         result.outcome,
         { over: true, reason: "noFreePathogens", turnsLeft: 0 },
-        outcomeExtraFor(run.campaign()),
+        { ...outcomeExtraFor(run.campaign()), replay: false },
         "skirmish",
       );
       return;

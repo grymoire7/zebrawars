@@ -21,6 +21,8 @@ export interface OutcomeExtra {
   readonly dropped: number;
   readonly energyNext: number;
   readonly lastWeek: boolean;
+  /** False hides "Replay last turn" (a skin game has no turns to replay); default true. */
+  readonly replay?: boolean;
   /** The luck line: the week's odds beside what happened. */
   readonly luck?: string;
   /** "Your plan and your routine were strong": a careful week that was still a hard fight. */
@@ -341,6 +343,7 @@ export function createOutcomeOverlay(
       next.style.display = extra || arcEnd ? "" : "none";
       again.style.display = extra || arcEnd ? "none" : "";
       fresh.style.display = extra || arcEnd ? "none" : "";
+      replay.style.display = extra?.replay === false ? "none" : "";
       if (extra) next.textContent = extra.nextLabel;
       else if (arcEnd) next.textContent = arcEnd;
       const { tissue } = outcome;
