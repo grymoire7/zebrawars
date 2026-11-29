@@ -134,24 +134,28 @@ export function mountSkin(
     animate(playMove(state, tile));
   };
 
-  const outcomeOverlay = run
-    ? createOutcomeOverlay(ui, {
-        onNext: () => {
-          run.next();
-          env.go(
-            run.campaign().mode === "done"
-              ? { mode: "summary", run }
-              : { mode: "life", run },
-          );
-        },
-        onPlayAgain: () => {},
-        onNewSeed: () => {},
-        onReplay: () => {},
-      })
+  const campaignEnd = run
+    ? {
+        run,
+        overlay: createOutcomeOverlay(ui, {
+          onNext: () => {
+            run.next();
+            env.go(
+              run.campaign().mode === "done"
+                ? { mode: "summary", run }
+                : { mode: "life", run },
+            );
+          },
+          onPlayAgain: () => {},
+          onNewSeed: () => {},
+          onReplay: () => {},
+        }),
+      }
     : null;
 
   const end = () => {
-    if (run && outcomeOverlay) {
+    if (campaignEnd) {
+      const { run, overlay } = campaignEnd;
       // The campaign is untouched until the game ends, and only once.
       if (resolved) return;
       resolved = true;
@@ -161,8 +165,9 @@ export function mountSkin(
         skin.id,
       );
       const result = run.campaign().result;
-      if (result?.kind !== "battle") return;
-      outcomeOverlay.show(
+      if (result?.kind !== "battle")
+        throw new Error("skin skirmish ended without a battle result");
+      overlay.show(
         result.outcome,
         { over: true, reason: "noFreePathogens", turnsLeft: 0 },
         outcomeExtraFor(run.campaign()),

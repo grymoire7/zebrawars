@@ -722,7 +722,7 @@ export function createLifePanel(
       else {
         const sig = `${sk.choices.map((c) => c.id).join()}|${sk.pick}`;
         if (sig !== choiceSig) {
-          const hadFocus = choiceSig === "";
+          const firstShown = choiceSig === "";
           choiceSig = sig;
           choiceBox.replaceChildren(
             ...sk.choices.map((c) => {
@@ -737,7 +737,7 @@ export function createLifePanel(
             }),
           );
           // The preselected place takes focus as the buttons appear.
-          if (hadFocus)
+          if (firstShown)
             choiceBox
               .querySelector<HTMLElement>(`[data-key="skirmish-${sk.pick}"]`)
               ?.focus();
