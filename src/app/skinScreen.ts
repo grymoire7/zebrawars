@@ -13,9 +13,16 @@ import {
   type SkinStep,
   type SkinTile,
 } from "../sim/skin/rules";
+import { createGameMenu } from "../ui/gameMenu";
+import { createHelp } from "../ui/help";
 import { createMenu } from "../ui/menu";
 import { createOutcomeOverlay } from "../ui/outcome";
+import { restartRequest } from "./arcModel";
+import { facilitator, resetForNewPlayer } from "./facilitator";
+import { escapeAction, menuItems, whereLines } from "./gameMenuModel";
+import { backAction } from "./navGuardModel";
 import { outcomeExtraFor } from "./outcomeExtra";
+import { sessionOptions } from "./sessionOptions";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv, ScreenRequest } from "./screen";
 import {
@@ -36,6 +43,16 @@ const WAVE_MS = 250;
 const REPLY_MS = 450;
 
 const TITLE = "Skin skirmish";
+
+const SKIN_HELP: readonly (readonly [string, string])[] = [
+  ["Your goal", "Hold every open tile on the board. You go first."],
+  ["Your move", "Tap an empty tile or one of yours to add a dot."],
+  [
+    "Bursting",
+    "A tile with more dots than open neighbors bursts, sends one dot to each, and takes them over.",
+  ],
+  ["Inflamed tiles", "No one can play on an inflamed tile."],
+];
 
 /** The skin skirmish: a 5x5 territory game against a few cells of C. acnes, on the game board. */
 export function mountSkin(
@@ -107,6 +124,47 @@ export function mountSkin(
     return b;
   };
   panels.dock.replaceChildren(status, legend, tileNote, row);
+
+  // The campaign game has the same menu and Back catch as the other play screens; the debug
+  // standalone entry has no title to go back to, so neither.
+  const help = run ? createHelp(ui, { lines: SKIN_HELP }) : null;
+  const menu =
+    run && help && !run.standalone
+      ? createGameMenu(ui, {
+          where: whereLines({
+            arc: run.arc,
+            variant: run.variant,
+            week: {
+              cycle: run.campaign().cycle,
+              cycles: run.campaign().cycles,
+            },
+          }),
+          arc: run.arc,
+          // The "life" item set: the skirmish has no "start this fight over".
+          items: () =>
+            menuItems({ arc: run.arc, screen: "life", fightOver: false }),
+          on: {
+            help: () => help.open(),
+            restartFight: () => {},
+            restartSummer: () => env.go(restartRequest(run)),
+            chooseArc: () => {
+              run.ui("leave", "to the arc list");
+              env.go({ mode: "arcs", variant: run.variant });
+            },
+            changeCharacter: () => {
+              run.ui("leave", "to the title");
+              env.go({ mode: "title" });
+            },
+          },
+          facilitator: facilitator.on
+            ? {
+                session: sessionOptions(run),
+                reset: resetForNewPlayer,
+                toTitle: () => env.go({ mode: "title" }),
+              }
+            : undefined,
+        })
+      : null;
 
   const draw = (shown: readonly SkinTile[], pop: readonly number[] = []) => {
     const at: SkinState = { ...state, tiles: shown };
@@ -254,6 +312,19 @@ export function mountSkin(
   window.addEventListener(
     "keydown",
     (e) => {
+      if (help?.isOpen()) return;
+      if (e.key === "Escape") {
+        // Clear the highlight first; with nothing to clear, open the menu (not over the outcome).
+        const act = escapeAction({
+          menuOpen: false,
+          otherOpen: e.defaultPrevented || menu === null || resolved,
+          pick: started && lit !== null,
+        });
+        if (act === "openMenu") {
+          menu?.open();
+          return;
+        }
+      }
       if (!started) return;
       const t = e.target as HTMLElement | null;
       if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
@@ -277,8 +348,8 @@ export function mountSkin(
     { signal },
   );
 
-  const menu = createMenu(ui);
-  menu.show({
+  const intro = createMenu(ui);
+  intro.show({
     title: TITLE,
     paragraphs: [
       `Your neutrophils against ${acnesName()}. You go first: tap an empty tile or one of yours to add a dot. ` +
@@ -291,7 +362,7 @@ export function mountSkin(
         label: "Start",
         primary: true,
         onClick: () => {
-          menu.hide();
+          intro.hide();
           started = true;
         },
       },
@@ -307,6 +378,18 @@ export function mountSkin(
       pieces.tick(dt);
     },
     setStats: () => {},
+    back: menu
+      ? () => {
+          const act = backAction({
+            menuOpen: menu.isOpen(),
+            helpOpen: help?.isOpen() ?? false,
+            blocked: false,
+          });
+          if (act === "openMenu") menu.open();
+          else if (act === "closeMenu") menu.close();
+          else if (act === "closeHelp") help?.close();
+        }
+      : undefined,
     dispose() {
       disposed = true;
       ac.abort();
@@ -314,7 +397,9 @@ export function mountSkin(
       timers.clear();
       view.dispose();
       pieces.dispose();
-      menu.dispose();
+      intro.dispose();
+      help?.dispose();
+      menu?.dispose();
       panels.dock.replaceChildren();
       panels.bar.replaceChildren();
       ui.replaceChildren();

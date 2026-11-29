@@ -657,6 +657,7 @@ export function createLifePanel(
   return {
     update(m) {
       const focus = activeKey();
+      let pickFocus: string | null = null;
       eventBox.style.display = m.event ? "flex" : "none";
       eventBox.replaceChildren(
         ...(m.event
@@ -736,11 +737,7 @@ export function createLifePanel(
               return b;
             }),
           );
-          // The preselected place takes focus as the buttons appear.
-          if (firstShown)
-            choiceBox
-              .querySelector<HTMLElement>(`[data-key="skirmish-${sk.pick}"]`)
-              ?.focus();
+          pickFocus = firstShown ? `skirmish-${sk.pick}` : null;
         }
       }
       againBtn.style.display = m.over && m.canAgain ? "" : "none";
@@ -750,6 +747,11 @@ export function createLifePanel(
         );
         if (target && !(target as HTMLButtonElement).disabled) target.focus();
       }
+      // The preselected place takes focus as the buttons appear, after the refocus above.
+      if (pickFocus)
+        choiceBox
+          .querySelector<HTMLElement>(`[data-key="${pickFocus}"]`)
+          ?.focus();
     },
   };
 }
