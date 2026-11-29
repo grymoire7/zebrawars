@@ -53,9 +53,10 @@ describe("outcomeExtraFor", () => {
   });
 
   it("reads the same Fight words for a skin and a lung skirmish", () => {
-    expect(fightRow(skin(2, "loose"))).toMatch(/^still stirring, /);
-    expect(fightRow(lungLoose(2))).toMatch(/^still stirring, /);
-    expect(fightRow(skin(2, "cleared"))).toMatch(/^all quiet, /);
+    // The skin game has no tissue, so its row has the words alone; a lung row adds the tissue.
+    expect(fightRow(skin(2, "loose"))).toBe("still stirring");
+    expect(fightRow(lungLoose(2))).toMatch(/^still stirring, tissue /);
+    expect(fightRow(skin(2, "cleared"))).toBe("all quiet");
   });
 
   it("gives the same luck and still-hard lines for a skin and a lung skirmish", () => {

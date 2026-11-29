@@ -105,7 +105,11 @@ export function thisWeekRows(
           ? "all quiet"
           : "still stirring"
         : FIGHT_WORD[grade];
-    fight = `${word}, tissue ${tissue.health} of ${tissue.max}`;
+    // The skin game has no tissue to report.
+    fight =
+      result.game === "skin"
+        ? word
+        : `${word}, tissue ${tissue.health} of ${tissue.max}`;
   }
   return [
     {

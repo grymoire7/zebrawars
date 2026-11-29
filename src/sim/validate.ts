@@ -225,12 +225,17 @@ function skinProblems(c: Campaign): string[] {
     problems.push("a skin skirmish with free pathogens");
   if (o.backupReasons.length > 0)
     problems.push("a skin skirmish needing backup");
+  const max = PARAMS.maxTissueHealth;
+  const lost =
+    PARAMS.campaign.skirmish.skinTissueLost[
+      o.grade === "cleared" ? "cleared" : "loose"
+    ];
   if (
-    o.tissue.health !== PARAMS.maxTissueHealth ||
-    o.tissue.max !== PARAMS.maxTissueHealth ||
-    o.tissue.lost !== 0
+    o.tissue.health !== max - lost ||
+    o.tissue.max !== max ||
+    o.tissue.lost !== lost
   )
-    problems.push("a skin skirmish with lost tissue");
+    problems.push("a skin skirmish with the wrong tissue");
   if (!Number.isInteger(o.turnsPlayed) || o.turnsPlayed < 1)
     problems.push("a skin skirmish with no moves");
   const want =

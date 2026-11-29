@@ -508,6 +508,12 @@ export const PARAMS = {
       ],
       energy: { cleared: 2, loose: 1 },
       aftermathEnergy: 1,
+      /**
+       * The lung skirmish's median tissue loss per grade (home-week campaigns, seeds 1 to 200:
+       * cleared 0, loose 6 to 11 with a median of 7). The skin game has no tissue, so a skin
+       * skirmish records these as a stand-in and scores like a lung one.
+       */
+      skinTissueLost: { cleared: 0, loose: 7 },
     },
     symptoms: {
       earlySize: 2,

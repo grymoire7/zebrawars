@@ -103,6 +103,22 @@ describe("thisWeekRows", () => {
     expect(rows[1].text).toBe("70%: something came home");
     expect(rows[2].text).toBe("contained, tissue 10 of 20");
   });
+  it("leaves the tissue out of a skin skirmish's Fight row", () => {
+    const skin = (grade: "cleared" | "contained") =>
+      ({
+        kind: "battle",
+        battleKind: "skirmish",
+        game: "skin",
+        reasons: [],
+        outcome: outcome(grade),
+      }) as unknown as CycleResult;
+    expect(
+      thisWeekRows(life(13), skin("cleared"), odds, false, week)[2].text,
+    ).toBe("all quiet");
+    expect(
+      thisWeekRows(life(13), skin("contained"), odds, false, week)[2].text,
+    ).toBe("still stirring");
+  });
   it("uses All quiet and Still stirring for a skirmish", () => {
     const skirmish = (grade: "cleared" | "contained") =>
       ({

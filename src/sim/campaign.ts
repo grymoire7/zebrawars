@@ -282,12 +282,13 @@ export function resolveSkin(
   if (!Number.isInteger(moves) || moves < 1)
     throw new Error("moves must be a whole number of at least 1");
   const max = PARAMS.maxTissueHealth;
+  const lost = C.skirmish.skinTissueLost[grade];
   const outcome: BattleOutcome = {
     grade: grade === "cleared" ? "cleared" : "contained",
     backupReasons: [],
     freePathogens: 0,
     reservoirs: [],
-    tissue: { health: max, max, lost: 0 },
+    tissue: { health: max - lost, max, lost },
     energy: C.skirmish.energy[grade],
     turnsPlayed: moves,
   };

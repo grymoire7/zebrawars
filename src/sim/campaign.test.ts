@@ -887,21 +887,35 @@ describe("skin skirmishes", () => {
     expect(PARAMS.score.skirmish.cleared).toBe(40);
   });
 
-  it("scores the same fight part as a lung skirmish of the same grade", () => {
-    const seed = 4;
+  it("scores like a lung skirmish of the same grade, tissue included", () => {
+    const S = PARAMS.score;
+    const max = PARAMS.maxTissueHealth;
+    // Measured over home-week lung skirmishes, seeds 1 to 200: cleared always lost 0 tissue;
+    // loose lost 6 to 11 with a median of 7. The widest gap to the median is 4 tissue (8 points).
+    const tolerance = S.perTissue * 4;
     for (const [grade, clear] of [
       ["cleared", true],
       ["loose", false],
     ] as const) {
-      const lungEnd = finishSkirmish(
-        check(homeSkirmish(seed).step),
-        seed,
-        clear,
+      const lost = PARAMS.campaign.skirmish.skinTissueLost[grade];
+      const skinTotal = nextCycle(check(skin(4, grade, 5))).state.history[0]
+        .score.outcome;
+      expect(skinTotal.tissue).toBe(S.perTissue * (max - lost));
+      expect(skinTotal.total).toBe(
+        S.perTissue * (max - lost) + S.skirmish[grade] + skinTotal.clear,
       );
-      const lung = nextCycle(lungEnd).state.history[0].score.outcome.fight;
-      const skinFight = nextCycle(check(skin(seed, grade, 5))).state.history[0]
-        .score.outcome.fight;
-      expect(skinFight).toBe(lung);
+      for (let seed = 1; seed <= 30; seed++) {
+        const lungEnd = finishSkirmish(
+          check(homeSkirmish(seed).step),
+          seed,
+          clear,
+        );
+        const lung = nextCycle(lungEnd).state.history[0].score.outcome;
+        expect(lung.fight).toBe(skinTotal.fight);
+        expect(Math.abs(lung.total - skinTotal.total)).toBeLessThanOrEqual(
+          tolerance,
+        );
+      }
     }
   });
 
@@ -963,6 +977,25 @@ describe("skin skirmishes", () => {
     ).not.toEqual([]);
     expect(bad({ ...r, outcome: { ...r.outcome, energy: 3 } })).not.toEqual([]);
     expect(bad({ ...r, reasons: ["exposure"] })).not.toEqual([]);
+    // A cleared skin skirmish loses no tissue; a loose one must not record full tissue.
+    expect(
+      bad({
+        ...r,
+        outcome: { ...r.outcome, tissue: { health: 19, max: 20, lost: 1 } },
+      }),
+    ).not.toEqual([]);
+    const loose = skin(7, "loose");
+    const lr = loose.state.result as Extract<CycleResult, { kind: "battle" }>;
+    expect(validateCampaign(loose.state)).toEqual([]);
+    expect(
+      validateCampaign({
+        ...loose.state,
+        result: {
+          ...lr,
+          outcome: { ...lr.outcome, tissue: { health: 20, max: 20, lost: 0 } },
+        },
+      }),
+    ).not.toEqual([]);
     expect(
       validateCampaign({ ...s.state, loadout: { reservoirs: [] } as never }),
     ).toContain("a skin skirmish with a loadout");
