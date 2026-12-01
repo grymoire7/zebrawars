@@ -2,6 +2,7 @@ import type { Campaign } from "../sim/campaign";
 import { EVENT_IDS } from "../sim/life/events";
 import type { EventId } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
+import { hasBattleToShow } from "../sim/skirmish";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 import { bestId, idDifficulty, listBest, type BestEntry } from "./bestScores";
 import {
@@ -148,14 +149,14 @@ export function pickerChoices(
 /** Which screen picks a held summer up: the campaign's own mode decides. */
 export function resumeTarget(
   c: Campaign,
-): "life" | "battle" | "quiet" | "summary" | "skinNext" {
+): "life" | "battle" | "quiet" | "summary" | "nextWeek" {
   if (c.mode === "life") return "life";
   if (c.mode === "battle") return "battle";
   if (c.mode === "done") return "summary";
   if (c.result?.kind === "quiet") return "quiet";
-  // A finished skin skirmish has no battle to show: Continue moves on, as Next on its card does.
-  if (c.result?.kind === "skirmish" && c.result.game === "skin")
-    return "skinNext";
+  // A finished skirmish with no battle to show: Continue moves on, as Next on its card does.
+  if (c.result?.kind === "skirmish" && !hasBattleToShow(c.result.outcome))
+    return "nextWeek";
   return "battle";
 }
 

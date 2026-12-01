@@ -22,6 +22,8 @@ import {
 } from "./arcModel";
 import type { BestEntry } from "./bestScores";
 import { createRun } from "./run";
+import type { CycleResult } from "../sim/campaign";
+import { skinSkirmish, skirmishFromBattle } from "../sim/skirmish";
 
 const entry = (total: number): BestEntry => ({
   total,
@@ -324,19 +326,32 @@ describe("held summer", () => {
     const skin = {
       kind: "skirmish",
       game: "skin",
-      battle: null,
-    } as unknown as NonNullable<typeof c.result>;
+      reasons: [],
+      outcome: skinSkirmish("cleared", 6),
+    } as CycleResult;
     expect(
       resumeTarget({ ...c, mode: "outcome", result: skin, battle: null }),
-    ).toBe("skinNext");
-    // A lung fight's outcome (a result with a battle behind it) still resumes on the battle.
-    expect(
-      resumeTarget({
-        ...c,
-        mode: "outcome",
-        result: { ...skin, game: undefined } as never,
+    ).toBe("nextWeek");
+  });
+  it("resumes a finished lung skirmish or a full battle on the battle", () => {
+    const c = camp();
+    const lung = {
+      kind: "skirmish",
+      game: "lung",
+      reasons: [],
+      outcome: skirmishFromBattle({
+        grade: "cleared",
+        backupReasons: [],
+        freePathogens: 0,
+        reservoirs: [],
+        tissue: { health: 20, max: 20, lost: 0 },
+        energy: 2,
+        turnsPlayed: 6,
       }),
-    ).toBe("battle");
+    } as CycleResult;
+    expect(resumeTarget({ ...c, mode: "outcome", result: lung })).toBe(
+      "battle",
+    );
   });
   it("asks before replacing a summer, only for a summer", () => {
     const summer = { mode: "arcPlay", arc: "summer", variant: "xl" } as const;

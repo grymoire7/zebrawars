@@ -169,7 +169,7 @@ function mount(req: ScreenRequest) {
     if (!run) return mount({ mode: "title" });
     run.ui("continue", resumeTarget(run.campaign()));
     const to = resumeTarget(run.campaign());
-    if (to === "skinNext") {
+    if (to === "nextWeek") {
       // The skirmish was played and resolved; Next on its card is what is left.
       run.next();
       return mount(
