@@ -11,7 +11,7 @@ import type {
 } from "./life/types";
 import { cardDef } from "./life/cards";
 import { PARAMS } from "./params";
-import type { BattleGrade, BattleKind } from "./types";
+import type { BattleGrade } from "./types";
 import {
   campaignScore,
   cardChoices,
@@ -53,19 +53,36 @@ const visit = (
 
 const fever: Symptom = { kind: "lowFever", day: 0 };
 
-const battle = (
-  grade: BattleGrade,
-  health: number,
-  battleKind: BattleKind = "full",
-): CycleResult => ({
+const battle = (grade: BattleGrade, health: number): CycleResult => ({
   kind: "battle",
-  battleKind,
+  battleKind: "full",
   reasons: [],
   outcome: {
     grade,
     backupReasons: [],
     freePathogens: 0,
     reservoirs: [],
+    tissue: {
+      health,
+      max: PARAMS.maxTissueHealth,
+      lost: PARAMS.maxTissueHealth - health,
+    },
+    energy: 0,
+    turnsPlayed: 0,
+  },
+});
+
+const skirmish = (
+  grade: "cleared" | "loose",
+  health: number,
+  game: "lung" | "skin" = "lung",
+): CycleResult => ({
+  kind: "skirmish",
+  game,
+  reasons: [],
+  outcome: {
+    game,
+    grade,
     tissue: {
       health,
       max: PARAMS.maxTissueHealth,
@@ -207,10 +224,15 @@ describe("Outcome", () => {
   });
 
   it("scores a skirmish cleared or loose", () => {
-    expect(weekOutcome(battle("cleared", 20, "skirmish"), 0).fight).toBe(40);
-    expect(weekOutcome(battle("neededBackup", 20, "skirmish"), 0).fight).toBe(
-      20,
-    );
+    expect(weekOutcome(skirmish("cleared", 20), 0).fight).toBe(40);
+    expect(weekOutcome(skirmish("loose", 20), 0).fight).toBe(20);
+  });
+
+  it("scores a skin and a lung skirmish alike", () => {
+    for (const grade of ["cleared", "loose"] as const)
+      expect(weekOutcome(skirmish(grade, 13, "skin"), 0)).toEqual(
+        weekOutcome(skirmish(grade, 13, "lung"), 0),
+      );
   });
 
   it("takes ten off the clear part per carried reservoir, never below zero", () => {

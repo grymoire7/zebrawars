@@ -63,7 +63,7 @@ function survey(difficulty: DifficultyId): Survey {
     s.week2Energy.set(next, (s.week2Energy.get(next) ?? 0) + 1);
     for (const h of c.history) {
       if (h.goalMet) s.goal[h.week as 1 | 2] += 1 / SEEDS;
-      if (h.result.kind === "quiet" || h.result.battleKind !== "full") continue;
+      if (h.result.kind !== "battle") continue;
       const cleared = h.result.outcome.grade === "cleared" ? 1 : 0;
       s.full++;
       s.cleared += cleared;

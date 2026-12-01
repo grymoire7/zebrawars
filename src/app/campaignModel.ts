@@ -322,10 +322,8 @@ export function weekLine(h: CycleRecord): WeekLine {
   const result =
     h.result.kind === "quiet"
       ? "just a virus, no fight"
-      : h.result.battleKind === "skirmish"
-        ? SKIRMISH_TEXT[
-            h.result.outcome.grade === "cleared" ? "cleared" : "loose"
-          ]
+      : h.result.kind === "skirmish"
+        ? SKIRMISH_TEXT[h.result.outcome.grade]
         : GRADE_TEXT[h.result.outcome.grade];
   const doctor = h.doctor
     ? h.doctor.finding === "reservoir"

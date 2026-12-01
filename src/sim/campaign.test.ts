@@ -358,7 +358,7 @@ describe("campaign transitions", () => {
       type: "BattleEnded",
       battleKind: "full",
     });
-    expect(c.result?.kind).toBe("battle");
+    expect(c.result).toMatchObject({ kind: "battle", battleKind: "full" });
     const done = nextCycle(c);
     c = check(done);
     expect(c.mode).toBe("done");
@@ -507,6 +507,7 @@ describe("skirmishes", () => {
         {
           type: "BattleStarted",
           battleKind: "skirmish",
+          game: "lung",
           reasons: [],
           hiddenTokens: 0,
         },
@@ -557,10 +558,12 @@ describe("skirmishes", () => {
       let c = check(homeSkirmish(seed).step);
       c = finishSkirmish(c, seed, true);
       expect(c.result).toMatchObject({
-        kind: "battle",
-        battleKind: "skirmish",
+        kind: "skirmish",
+        game: "lung",
+        reasons: [],
+        outcome: { game: "lung" },
       });
-      if (c.result?.kind !== "battle" || c.result.outcome.grade !== "cleared")
+      if (c.result?.kind !== "skirmish" || c.result.outcome.grade !== "cleared")
         continue;
       cleared++;
       expect(c.result.outcome.energy).toBe(C.skirmish.energy.cleared);
@@ -582,7 +585,7 @@ describe("skirmishes", () => {
     for (let seed = 1; seed <= 200; seed++) {
       let c = check(homeSkirmish(seed).step);
       c = finishSkirmish(c, seed, false);
-      if (c.result?.kind !== "battle" || c.result.outcome.grade === "cleared")
+      if (c.result?.kind !== "skirmish" || c.result.outcome.grade === "cleared")
         continue;
       loose++;
       expect(c.result.outcome.energy).toBe(C.skirmish.energy.loose);
@@ -649,6 +652,10 @@ describe("skirmishes", () => {
     const c = check(homeSkirmish(1).step);
     expect(validateCampaign({ ...c, battleKind: "full" })).toContain(
       "battleKind and battle disagree",
+    );
+    const done = finishSkirmish(c, 1, true);
+    expect(validateCampaign({ ...done, battleKind: "full" })).toContain(
+      "result and battleKind disagree",
     );
     expect(
       validateCampaign({
@@ -843,17 +850,14 @@ describe("skin skirmishes", () => {
       battleKind: "skirmish",
     });
     const outcome = {
+      game: "skin",
       grade: "cleared",
       energy: 2,
       turnsPlayed: 7,
-      reservoirs: [],
-      freePathogens: 0,
       tissue: { health: 20, max: 20, lost: 0 },
-      backupReasons: [],
     };
     expect(c.result).toEqual({
-      kind: "battle",
-      battleKind: "skirmish",
+      kind: "skirmish",
       game: "skin",
       reasons: [],
       outcome,
@@ -864,12 +868,15 @@ describe("skin skirmishes", () => {
     ]);
     for (const e of step.events)
       expect(e).toMatchObject({ battleKind: "skirmish", game: "skin" });
+    const o = (c.result as { outcome: object }).outcome;
+    expect(o).not.toHaveProperty("freePathogens");
+    expect(o).not.toHaveProperty("reservoirs");
   });
 
-  it("a loose skin skirmish grades contained, pays 1 energy and brings the aftermath", () => {
+  it("a loose skin skirmish grades loose, pays 1 energy and brings the aftermath", () => {
     const loose = check(skin(4, "loose", 5));
     expect(loose.result).toMatchObject({
-      outcome: { grade: "contained", energy: 1 },
+      outcome: { grade: "loose", energy: 1 },
     });
     const next = nextCycle(loose).state;
     expect(next.life.aftermath).toBeTruthy();
@@ -964,17 +971,17 @@ describe("skin skirmishes", () => {
 
   it("validation tells a skin result from a missing battle", () => {
     const s = skin(7, "cleared");
-    const r = s.state.result as Extract<CycleResult, { kind: "battle" }>;
+    const r = s.state.result as Extract<CycleResult, { kind: "skirmish" }>;
     const bad = (result: CycleResult) =>
       validateCampaign({ ...s.state, result });
     expect(validateCampaign(s.state)).toEqual([]);
-    expect(bad({ ...r, game: undefined }).length).toBeGreaterThan(0);
+    expect(bad({ ...r, game: "lung" }).length).toBeGreaterThan(0);
     expect(
       validateCampaign({ ...s.state, battleKind: null }).length,
     ).toBeGreaterThan(0);
-    expect(
-      bad({ ...r, outcome: { ...r.outcome, reservoirs: [{} as never] } }),
-    ).not.toEqual([]);
+    expect(bad({ ...r, outcome: { ...r.outcome, game: "lung" } })).not.toEqual(
+      [],
+    );
     expect(bad({ ...r, outcome: { ...r.outcome, energy: 3 } })).not.toEqual([]);
     expect(bad({ ...r, reasons: ["exposure"] })).not.toEqual([]);
     // A cleared skin skirmish loses no tissue; a loose one must not record full tissue.
@@ -985,7 +992,7 @@ describe("skin skirmishes", () => {
       }),
     ).not.toEqual([]);
     const loose = skin(7, "loose");
-    const lr = loose.state.result as Extract<CycleResult, { kind: "battle" }>;
+    const lr = loose.state.result as Extract<CycleResult, { kind: "skirmish" }>;
     expect(validateCampaign(loose.state)).toEqual([]);
     expect(
       validateCampaign({
@@ -1021,7 +1028,7 @@ describe("skin skirmishes", () => {
     }
     const o = lung.entries.find((e) => e.type === "outcome");
     expect(o).toBeDefined();
-    expect(o).not.toHaveProperty("game");
+    expect(o).toMatchObject({ game: "lung", reservoirs: 0 });
   });
 
   it("a run mixing lung and skin skirmishes finishes", () => {

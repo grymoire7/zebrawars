@@ -9,6 +9,7 @@ import type {
   Symptom,
 } from "./life/types";
 import type { PathogenKindId } from "./pathogens";
+import type { SkirmishGame } from "./skirmish";
 import type { BattleGrade, BattleKind, Order, SupportOrder } from "./types";
 
 // The playtest session log (T14): plain JSON entries, appended in order, exported as a file. No
@@ -87,7 +88,8 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "battleStarted";
       readonly battleKind: BattleKind;
-      readonly game?: "skin";
+      /** Written on every skirmish; read it with skirmishGameOf. */
+      readonly game?: SkirmishGame;
       readonly reasons: readonly BattleReason[];
       readonly hiddenTokens: number;
     })
@@ -115,8 +117,8 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "outcome";
       readonly battleKind: BattleKind | null;
-      readonly game?: "skin";
-      readonly result: BattleGrade | "quiet";
+      readonly game?: SkirmishGame;
+      readonly result: BattleGrade | "loose" | "quiet";
       readonly tissueLost: number;
       readonly reservoirs: number;
     })
@@ -134,6 +136,11 @@ export type SessionEntry =
   | (At & { readonly type: "ended"; readonly summary: CampaignSummary });
 
 export type SessionEntryType = SessionEntry["type"];
+
+/** The game a logged skirmish was played on; an entry written before `game` existed was the lung. */
+export const skirmishGameOf = (e: {
+  readonly game?: SkirmishGame;
+}): SkirmishGame => e.game ?? "lung";
 
 export interface SessionLog {
   readonly schema: 1;
@@ -284,10 +291,12 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
           cycle,
           type: "outcome",
           battleKind: e.battleKind,
-          ...(e.game ? { game: e.game } : {}),
+          ...(e.battleKind === "skirmish" ? { game: e.game } : {}),
           result: e.outcome.grade,
           tissueLost: e.outcome.tissue.lost,
-          reservoirs: e.outcome.reservoirs.length,
+          // A skirmish's board never holds a reservoir.
+          reservoirs:
+            e.battleKind === "skirmish" ? 0 : e.outcome.reservoirs.length,
         });
         break;
       case "Carried":

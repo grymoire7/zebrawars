@@ -322,7 +322,7 @@ describe("held summer", () => {
   it("resumes a finished skin skirmish by moving on, not by mounting a battle", () => {
     const c = camp();
     const skin = {
-      kind: "battle",
+      kind: "skirmish",
       game: "skin",
       battle: null,
     } as unknown as NonNullable<typeof c.result>;

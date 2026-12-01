@@ -53,8 +53,8 @@ const battle = (
   landed: boolean,
 ) =>
   ({
-    kind: "battle",
-    battleKind,
+    kind: battleKind === "full" ? "battle" : "skirmish",
+    ...(battleKind === "full" ? { battleKind } : { game: "lung" }),
     reasons: landed ? ["exposure"] : [],
     outcome: { grade },
   }) as unknown as CycleResult;
@@ -106,8 +106,7 @@ describe("thisWeekRows", () => {
   it("leaves the tissue out of a skin skirmish's Fight row", () => {
     const skin = (grade: "cleared" | "contained") =>
       ({
-        kind: "battle",
-        battleKind: "skirmish",
+        kind: "skirmish",
         game: "skin",
         reasons: [],
         outcome: outcome(grade),
@@ -122,8 +121,8 @@ describe("thisWeekRows", () => {
   it("uses All quiet and Still stirring for a skirmish", () => {
     const skirmish = (grade: "cleared" | "contained") =>
       ({
-        kind: "battle",
-        battleKind: "skirmish",
+        kind: "skirmish",
+        game: "lung",
         reasons: [],
         outcome: outcome(grade),
       }) as unknown as CycleResult;

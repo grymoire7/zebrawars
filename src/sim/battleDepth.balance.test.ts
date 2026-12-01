@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BOTS, playBattle } from "./battle/bots";
 import { CAMPAIGN_BOTS, playCampaign, type CampaignBot } from "./campaignBots";
 import { PARAMS } from "./params";
-import type { BattleKind, BattleOutcome } from "./types";
+import type { BattleKind } from "./types";
 
 // Battle-depth survey (docs/specs/battle-depth-design.md section 5): 300 seeded two-week
 // campaigns per bot, every battle played by the thoughtful player. `hold` (does nothing) and
@@ -57,12 +57,12 @@ function survey(name: string): Record<BattleKind, Acc> {
     const c = playCampaign(PLAYERS[name], seed);
     for (const h of c.history) {
       if (h.result.kind === "quiet") continue;
-      const o: BattleOutcome = h.result.outcome;
-      const a = out[h.result.battleKind];
+      const o = h.result.outcome;
+      const a = out[h.result.kind === "skirmish" ? "skirmish" : "full"];
       a.n++;
       a.turns += o.turnsPlayed;
       a.lost += o.tissue.lost;
-      a.backup += o.grade === "neededBackup" ? 1 : 0;
+      a.backup += (o.grade as string) === "neededBackup" ? 1 : 0;
       a.cleared += o.grade === "cleared" ? 1 : 0;
       a.byKey.set(`${seed}:${h.week}`, {
         lost: o.tissue.lost,

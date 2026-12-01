@@ -249,7 +249,7 @@
   - function logStep: (log, step, t) => SessionLog
   - function exportSessionLog: (log) => string
   - function parseSessionLog: (text) => SessionLog
-  - _...3 more_
+  - _...4 more_
 - `src/sim/skin/boards.ts`
   - function blockedOf: (board) => number[]
   - function isConnected: (board) => boolean

@@ -5,6 +5,7 @@ import {
   entriesFor,
   exportSessionLog,
   parseSessionLog,
+  skirmishGameOf,
 } from "./sessionLog";
 
 describe("the session log and the week's life event", () => {
@@ -117,5 +118,11 @@ describe("the session entry's difficulty", () => {
     expect(parseSessionLog(old).entries).toHaveLength(1);
     const log = createSessionLog(3, 2, 0, "harder");
     expect(parseSessionLog(exportSessionLog(log))).toEqual(log);
+  });
+
+  it("reads a skirmish entry with no game as the lung", () => {
+    expect(skirmishGameOf({})).toBe("lung");
+    expect(skirmishGameOf({ game: "lung" })).toBe("lung");
+    expect(skirmishGameOf({ game: "skin" })).toBe("skin");
   });
 });

@@ -154,7 +154,7 @@ export function resumeTarget(
   if (c.mode === "done") return "summary";
   if (c.result?.kind === "quiet") return "quiet";
   // A finished skin skirmish has no battle to show: Continue moves on, as Next on its card does.
-  if (c.result?.kind === "battle" && c.result.game === "skin")
+  if (c.result?.kind === "skirmish" && c.result.game === "skin")
     return "skinNext";
   return "battle";
 }

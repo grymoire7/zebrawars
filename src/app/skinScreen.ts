@@ -223,10 +223,20 @@ export function mountSkin(
         skin.id,
       );
       const result = run.campaign().result;
-      if (result?.kind !== "battle")
-        throw new Error("skin skirmish ended without a battle result");
+      if (result?.kind !== "skirmish")
+        throw new Error("skin skirmish ended without a skirmish result");
+      const o = result.outcome;
       overlay.show(
-        result.outcome,
+        // Task 5 gives the card its own skirmish entry; until then it takes the lung shape.
+        {
+          grade: o.grade === "cleared" ? "cleared" : "contained",
+          backupReasons: [],
+          freePathogens: 0,
+          reservoirs: [],
+          tissue: o.tissue,
+          energy: o.energy,
+          turnsPlayed: o.turnsPlayed,
+        },
         { over: true, reason: "noFreePathogens", turnsLeft: 0 },
         { ...outcomeExtraFor(run.campaign()), replay: false },
         "skirmish",

@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 72 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,500 tokens. Without it, AI exploration would cost ~28,100 tokens. **Saves ~22,600 tokens per conversation.**
-> **Last scanned:** 2026-12-01 17:27 — re-run after significant changes
+> **Last scanned:** 2026-12-01 17:39 — re-run after significant changes
 
 ---
 
@@ -259,7 +259,7 @@
   - function logStep: (log, step, t) => SessionLog
   - function exportSessionLog: (log) => string
   - function parseSessionLog: (text) => SessionLog
-  - _...3 more_
+  - _...4 more_
 - `src/sim/skin/boards.ts`
   - function blockedOf: (board) => number[]
   - function isConnected: (board) => boolean
@@ -422,10 +422,10 @@
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/sim/organisms.ts` — imported by **18** files
 - `src/sim/life/loadout.ts` — imported by **17** files
+- `src/sim/validate.ts` — imported by **17** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/life/cards.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files
-- `src/sim/validate.ts` — imported by **16** files
 - `src/app/arcs.ts` — imported by **15** files
 - `src/sim/life/calendar.ts` — imported by **15** files
 - `src/app/run.ts` — imported by **13** files
@@ -448,7 +448,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 69 test files found
+> 70 test files found
 
 ---
 

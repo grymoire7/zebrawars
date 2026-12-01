@@ -30,6 +30,12 @@ import {
   type CampaignScore,
   type WeekScore,
 } from "./score";
+import {
+  skinSkirmish,
+  skirmishFromBattle,
+  type SkirmishGame,
+  type SkirmishOutcome,
+} from "./skirmish";
 import type {
   BattleGrade,
   BattleKind,
@@ -54,12 +60,17 @@ export type CycleResult =
   | { readonly kind: "quiet" }
   | {
       readonly kind: "battle";
-      readonly battleKind: BattleKind;
-      /** Set when the skirmish was played on the skin board: no battle state is kept. */
-      readonly game?: "skin";
-      /** Empty for a skirmish. */
+      readonly battleKind: "full";
       readonly reasons: readonly BattleReason[];
       readonly outcome: BattleOutcome;
+    }
+  | {
+      /** Either skirmish game; a skin skirmish keeps no battle state behind it. */
+      readonly kind: "skirmish";
+      readonly game: SkirmishGame;
+      /** Always empty: a skirmish has no reasons. */
+      readonly reasons: readonly BattleReason[];
+      readonly outcome: SkirmishOutcome;
     };
 
 /** One finished week, kept for the summary and the session log. */
@@ -125,7 +136,8 @@ export type CampaignEvent =
   | {
       readonly type: "BattleStarted";
       readonly battleKind: BattleKind;
-      readonly game?: "skin";
+      /** Set on every skirmish. */
+      readonly game?: SkirmishGame;
       /** Empty for a skirmish. */
       readonly reasons: readonly BattleReason[];
       readonly hiddenTokens: number;
@@ -138,9 +150,14 @@ export type CampaignEvent =
     }
   | {
       readonly type: "BattleEnded";
-      readonly battleKind: BattleKind;
-      readonly game?: "skin";
+      readonly battleKind: "full";
       readonly outcome: BattleOutcome;
+    }
+  | {
+      readonly type: "BattleEnded";
+      readonly battleKind: "skirmish";
+      readonly game: SkirmishGame;
+      readonly outcome: SkirmishOutcome;
     }
   | {
       readonly type: "Carried";
@@ -259,6 +276,7 @@ export function endWeek(c: Campaign): CampaignStep {
       {
         type: "BattleStarted",
         battleKind: battle.kind,
+        ...(battle.kind === "skirmish" ? { game: "lung" as const } : {}),
         reasons: due.reasons,
         hiddenTokens: battle.pathogens.filter((p) => p.hidden).length,
       },
@@ -279,19 +297,7 @@ export function resolveSkin(
   if (!weekOver(c.life)) throw new Error("the week is not over");
   if (battleDue(c.life).battleKind !== "skirmish")
     throw new Error("no skirmish is due");
-  if (!Number.isInteger(moves) || moves < 1)
-    throw new Error("moves must be a whole number of at least 1");
-  const max = PARAMS.maxTissueHealth;
-  const lost = C.skirmish.skinTissueLost[grade];
-  const outcome: BattleOutcome = {
-    grade: grade === "cleared" ? "cleared" : "contained",
-    backupReasons: [],
-    freePathogens: 0,
-    reservoirs: [],
-    tissue: { health: max - lost, max, lost },
-    energy: C.skirmish.energy[grade],
-    turnsPlayed: moves,
-  };
+  const outcome = skinSkirmish(grade, moves);
   return {
     state: {
       ...c,
@@ -300,8 +306,7 @@ export function resolveSkin(
       battleKind: "skirmish",
       battle: null,
       result: {
-        kind: "battle",
-        battleKind: "skirmish",
+        kind: "skirmish",
         game: "skin",
         reasons: [],
         outcome,
@@ -328,17 +333,34 @@ function withBattle(
   if (!battleStatus(battle).over) return { state: { ...c, battle }, events };
   const outcome = gradeOutcome(battle);
   const reasons = battleDue(c.life).reasons;
+  if (battle.kind === "skirmish") {
+    const skirmish = skirmishFromBattle(outcome);
+    return {
+      state: {
+        ...c,
+        battle,
+        mode: "outcome",
+        result: { kind: "skirmish", game: "lung", reasons, outcome: skirmish },
+      },
+      events: [
+        ...events,
+        {
+          type: "BattleEnded",
+          battleKind: "skirmish",
+          game: "lung",
+          outcome: skirmish,
+        },
+      ],
+    };
+  }
   return {
     state: {
       ...c,
       battle,
       mode: "outcome",
-      result: { kind: "battle", battleKind: battle.kind, reasons, outcome },
+      result: { kind: "battle", battleKind: "full", reasons, outcome },
     },
-    events: [
-      ...events,
-      { type: "BattleEnded", battleKind: battle.kind, outcome },
-    ],
+    events: [...events, { type: "BattleEnded", battleKind: "full", outcome }],
   };
 }
 
@@ -410,11 +432,11 @@ export function carryPreview(c: Campaign): CarryPreview {
   if (!c.result) throw new Error("no outcome yet");
   // A skirmish's board never holds a reservoir: the week's own carry on as they are.
   const found: readonly Contained[] =
-    c.result.kind === "battle" && c.result.battleKind === "full"
+    c.result.kind === "battle"
       ? c.result.outcome.reservoirs
       : c.life.reservoirs;
   const outcome =
-    c.result.kind === "battle" ? c.result.outcome.energy : C.quietWeekEnergy;
+    c.result.kind === "quiet" ? C.quietWeekEnergy : c.result.outcome.energy;
   const left = c.life.energy;
   const recovery =
     C.weekRecovery - PARAMS.difficulty[difficultyOf(c)].weekRecoveryLess;
@@ -431,9 +453,7 @@ export function carryPreview(c: Campaign): CarryPreview {
 
 /** A skirmish that ended with loose germs: the next week opens with its aftermath. */
 const lostSkirmish = (r: CycleResult | null) =>
-  r?.kind === "battle" &&
-  r.battleKind === "skirmish" &&
-  r.outcome.grade !== "cleared";
+  r?.kind === "skirmish" && r.outcome.grade !== "cleared";
 
 /** From the outcome: record the week, then start the next one with the carry, or finish. */
 export function nextCycle(c: Campaign): CampaignStep {
@@ -527,9 +547,8 @@ export function campaignSummary(c: Campaign): CampaignSummary {
   const skirmishes = { cleared: 0, loose: 0 };
   let tissueLost = 0;
   for (const h of c.history) {
-    if (h.result.kind !== "battle") continue;
-    if (h.result.battleKind === "skirmish")
-      skirmishes[h.result.outcome.grade === "cleared" ? "cleared" : "loose"]++;
+    if (h.result.kind === "quiet") continue;
+    if (h.result.kind === "skirmish") skirmishes[h.result.outcome.grade]++;
     else grades[h.result.outcome.grade]++;
     tissueLost += h.result.outcome.tissue.lost;
   }

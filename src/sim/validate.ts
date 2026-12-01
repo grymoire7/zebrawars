@@ -210,26 +210,17 @@ export function validateLife(life: LifeState): string[] {
 /** A skin skirmish's synthetic result: it must look like a won or loosely held skirmish. */
 function skinProblems(c: Campaign): string[] {
   const r = c.result;
-  if (r?.kind !== "battle") return [];
+  if (r?.kind !== "skirmish" || r.game !== "skin") return [];
   const o = r.outcome;
   const problems: string[] = [];
-  if (r.battleKind !== "skirmish")
-    problems.push("a skin result that is not a skirmish");
+  if (o.game !== "skin") problems.push("a skin skirmish recorded as lung");
   if (r.reasons.length > 0)
     problems.push("a skin skirmish with backup reasons");
-  if (o.grade !== "cleared" && o.grade !== "contained")
-    problems.push(`a skin skirmish graded ${o.grade}`);
+  if (o.grade !== "cleared" && o.grade !== "loose")
+    problems.push(`a skin skirmish graded ${String(o.grade)}`);
   if (c.loadout !== null) problems.push("a skin skirmish with a loadout");
-  if (o.reservoirs.length > 0) problems.push("a skin skirmish with reservoirs");
-  if (o.freePathogens !== 0)
-    problems.push("a skin skirmish with free pathogens");
-  if (o.backupReasons.length > 0)
-    problems.push("a skin skirmish needing backup");
   const max = PARAMS.maxTissueHealth;
-  const lost =
-    PARAMS.campaign.skirmish.skinTissueLost[
-      o.grade === "cleared" ? "cleared" : "loose"
-    ];
+  const lost = PARAMS.campaign.skirmish.skinTissueLost[o.grade];
   if (
     o.tissue.health !== max - lost ||
     o.tissue.max !== max ||
@@ -238,10 +229,7 @@ function skinProblems(c: Campaign): string[] {
     problems.push("a skin skirmish with the wrong tissue");
   if (!Number.isInteger(o.turnsPlayed) || o.turnsPlayed < 1)
     problems.push("a skin skirmish with no moves");
-  const want =
-    PARAMS.campaign.skirmish.energy[
-      o.grade === "cleared" ? "cleared" : "loose"
-    ];
+  const want = PARAMS.campaign.skirmish.energy[o.grade];
   if (o.energy !== want) problems.push("a skin skirmish with the wrong energy");
   return problems;
 }
@@ -258,11 +246,15 @@ export function validateCampaign(c: Campaign): string[] {
     problems.push(`${c.history.length} weeks recorded, expected ${finished}`);
   if (c.battle)
     problems.push(...validateBattle(c.battle).map((p) => `battle: ${p}`));
-  const skin = c.result?.kind === "battle" && c.result.game === "skin";
+  const skin = c.result?.kind === "skirmish" && c.result.game === "skin";
   if (skin) problems.push(...skinProblems(c));
   if ((skin ? "skirmish" : (c.battle?.kind ?? null)) !== c.battleKind)
     problems.push("battleKind and battle disagree");
-  if (c.result?.kind === "battle" && c.result.battleKind !== c.battleKind)
+  if (
+    c.result &&
+    c.result.kind !== "quiet" &&
+    (c.result.kind === "battle" ? "full" : "skirmish") !== c.battleKind
+  )
     problems.push("result and battleKind disagree");
   if (c.battle?.kind === "skirmish" && c.loadout?.reservoirs.length)
     problems.push("a skirmish with reservoirs on its board");
@@ -284,7 +276,7 @@ export function validateCampaign(c: Campaign): string[] {
       else if (
         skin
           ? c.battle !== null
-          : (c.result.kind === "battle") !== (c.battle !== null)
+          : (c.result.kind !== "quiet") !== (c.battle !== null)
       )
         problems.push("result and battle disagree");
       if (c.mode === "done" && c.cycle !== c.cycles)

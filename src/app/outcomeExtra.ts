@@ -25,7 +25,7 @@ function weekCardLines(
   const { result, life } = c;
   if (!result) return {};
   const odds = weekOdds(life);
-  const reasons = result.kind === "battle" ? result.reasons : [];
+  const reasons = result.kind === "quiet" ? [] : result.reasons;
   const landed = reasons.includes("exposure");
   return {
     luck: luckLine(odds, landed, {

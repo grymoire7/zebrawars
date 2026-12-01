@@ -33,7 +33,7 @@ const GOAL_SCORE = 1;
 /** A finished week's WEEK_SCORE key. */
 function weekResult(h: CycleRecord): keyof typeof WEEK_SCORE {
   if (h.result.kind === "quiet") return "quiet";
-  if (h.result.battleKind === "skirmish")
+  if (h.result.kind === "skirmish")
     return h.result.outcome.grade === "cleared" ? "skirmish" : "loose";
   return h.result.outcome.grade;
 }
@@ -286,7 +286,11 @@ describe("battle length", () => {
     let maxTurns = 0;
     for (let seed = 1; seed <= LENGTH_SEEDS; seed++) {
       for (const h of playCampaign(BOTS[name], seed).history) {
-        if (h.result.kind === "quiet" || h.result.battleKind !== kind) continue;
+        if (
+          h.result.kind === "quiet" ||
+          h.result.kind !== (kind === "full" ? "battle" : "skirmish")
+        )
+          continue;
         const o = h.result.outcome;
         n++;
         turns += o.turnsPlayed;

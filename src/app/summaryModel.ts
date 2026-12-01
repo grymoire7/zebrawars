@@ -46,12 +46,11 @@ export function summerEnding(
 export function summerOddsRow(h: CycleRecord): string {
   const { value } = oddsLabel(h.exposure);
   const { result } = h;
-  const landed =
-    result.kind === "battle" && result.reasons.includes("exposure");
+  const landed = result.kind !== "quiet" && result.reasons.includes("exposure");
   const happened = landed ? "something came home" : "nothing came home";
   let word: string;
   if (result.kind === "quiet") word = "Just a virus, no fight";
-  else if (result.battleKind === "skirmish")
+  else if (result.kind === "skirmish")
     word = result.outcome.grade === "cleared" ? "All quiet" : "Still stirring";
   else word = capital(FIGHT_WORD[result.outcome.grade]);
   return `Odds ${value}, ${happened}. ${word}.`;
@@ -98,16 +97,16 @@ export function thisWeekRows(
   let fight: string;
   if (result.kind === "quiet") fight = "just a virus, no fight";
   else {
-    const { tissue, grade } = result.outcome;
+    const { tissue } = result.outcome;
     const word =
-      result.battleKind === "skirmish"
-        ? grade === "cleared"
+      result.kind === "skirmish"
+        ? result.outcome.grade === "cleared"
           ? "all quiet"
           : "still stirring"
-        : FIGHT_WORD[grade];
+        : FIGHT_WORD[result.outcome.grade];
     // The skin game has no tissue to report.
     fight =
-      result.game === "skin"
+      result.kind === "skirmish" && result.game === "skin"
         ? word
         : `${word}, tissue ${tissue.health} of ${tissue.max}`;
   }

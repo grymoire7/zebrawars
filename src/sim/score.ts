@@ -170,10 +170,8 @@ export function weekOutcome(
   } else {
     tissue = S.perTissue * Math.max(0, result.outcome.tissue.health);
     fight =
-      result.battleKind === "skirmish"
-        ? result.outcome.grade === "cleared"
-          ? S.skirmish.cleared
-          : S.skirmish.loose
+      result.kind === "skirmish"
+        ? S.skirmish[result.outcome.grade]
         : S.fight[result.outcome.grade];
   }
   const clear = Math.max(0, S.carryClear - S.perCarried * carriedCount);
