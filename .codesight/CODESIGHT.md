@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 73 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,300 tokens. **Saves ~22,800 tokens per conversation.**
-> **Last scanned:** 2026-12-01 23:28 — re-run after significant changes
+> **Last scanned:** 2026-12-01 23:39 — re-run after significant changes
 
 ---
 
@@ -431,12 +431,12 @@
 - `src/sim/organisms.ts` — imported by **18** files
 - `src/sim/life/loadout.ts` — imported by **17** files
 - `src/sim/validate.ts` — imported by **17** files
+- `src/app/arcs.ts` — imported by **16** files
+- `src/app/run.ts` — imported by **16** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/life/cards.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files
-- `src/app/arcs.ts` — imported by **15** files
 - `src/sim/life/calendar.ts` — imported by **15** files
-- `src/app/run.ts` — imported by **14** files
 
 ## Import Map (who imports what)
 
@@ -456,7 +456,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 79 test files found
+> 80 test files found
 
 ---
 
