@@ -42,6 +42,8 @@ export interface SwarmView {
   clearPoses(): void;
   /** Steers cells toward their targets and adds idle drift. */
   tick(dtSeconds: number): void;
+  /** Leaves the scene and frees every swarm's cells, labels and cargo, and the shared geometry. */
+  dispose(): void;
 }
 
 const CELLS_PER_SWARM = 48;
@@ -252,6 +254,17 @@ export function createSwarmView(
     e.label.visible = load > 0;
   };
 
+  /** Takes one swarm out of the scene and frees what it alone owns. */
+  const release = (e: Entry) => {
+    group.remove(e.mesh);
+    group.remove(e.label);
+    for (const m of e.cargo) group.remove(m);
+    e.label.material.map?.dispose();
+    e.label.material.dispose();
+    e.mesh.dispose();
+    e.material.dispose();
+  };
+
   const step = (e: Entry, dt: number) => {
     const p = e.pose;
     // A posed swell is kept, so the look carries on smoothly once playback lets go.
@@ -363,13 +376,7 @@ export function createSwarmView(
       }
       for (const [id, e] of entries) {
         if (live.has(id)) continue;
-        group.remove(e.mesh);
-        group.remove(e.label);
-        for (const m of e.cargo) group.remove(m);
-        e.label.material.map?.dispose();
-        e.label.material.dispose();
-        e.mesh.dispose();
-        e.material.dispose();
+        release(e);
         entries.delete(id);
       }
     },
@@ -386,6 +393,14 @@ export function createSwarmView(
           Math.min(Math.abs(target - e.swell), dt * 3);
         step(e, dt);
       }
+    },
+    dispose() {
+      for (const e of entries.values()) release(e);
+      entries.clear();
+      scene.remove(group);
+      cellGeo.dispose();
+      cargoGeo.dispose();
+      cargoMat.dispose();
     },
   };
 }

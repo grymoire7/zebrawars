@@ -35,6 +35,11 @@ export interface PathogenView {
   setGrowing(ids: readonly PathogenId[]): void;
   /** Gentle idle bob so tokens read as alive. */
   tick(dtSeconds: number): void;
+  /**
+   * Leaves the scene and frees the geometry and materials it made. The size badges come from the
+   * shared label cache (labels.ts), so they are left alone.
+   */
+  dispose(): void;
 }
 
 // Colour names the organism, shape names the growth form, and the rim names sealed vs leaky.
@@ -255,6 +260,16 @@ export function createPathogenView(
       bodies.forEach((b, i) => {
         b.position.y = calm() ? 0 : Math.sin(clock * 1.6 + i * 1.7) * 0.012;
       });
+    },
+    dispose() {
+      clear();
+      scene.remove(group);
+      sphereGeo.dispose();
+      spikeGeo.dispose();
+      rimGeo.dispose();
+      for (const m of Object.values(mats)) m.dispose();
+      outlineMat.dispose();
+      rimMat.dispose();
     },
   };
 }
