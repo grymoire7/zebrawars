@@ -9,6 +9,7 @@ import {
   heldLine,
   needsReplaceConfirm,
   resumeTarget,
+  screenAfterWeek,
   isDebugStart,
   parseStart,
   pickerChoices,
@@ -21,7 +22,7 @@ import {
   restartRequest,
 } from "./arcModel";
 import type { BestEntry } from "./bestScores";
-import { createRun } from "./run";
+import { createRun, type Run } from "./run";
 import type { CycleResult } from "../sim/campaign";
 import { skinSkirmish, skirmishFromBattle } from "../sim/skirmish";
 
@@ -352,6 +353,14 @@ describe("held summer", () => {
     expect(resumeTarget({ ...c, mode: "outcome", result: lung })).toBe(
       "battle",
     );
+  });
+  it("follows a finished week with the next life, or the summary after the last", () => {
+    const run = createRun({ seed: 3, now: () => 0 });
+    expect(screenAfterWeek(run)).toEqual({ mode: "life", run });
+    const last = {
+      campaign: () => ({ ...run.campaign(), mode: "done" }),
+    } as unknown as Run;
+    expect(screenAfterWeek(last)).toEqual({ mode: "summary", run: last });
   });
   it("asks before replacing a summer, only for a summer", () => {
     const summer = { mode: "arcPlay", arc: "summer", variant: "xl" } as const;
