@@ -123,6 +123,12 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   (`skinTissueLost`: 0 cleared, 7 loose) so it scores alike. The session log's `tissueLost` and the
   campaign summary's tissue total carry that number, tagged `game: "skin"` in the log; read it as
   a stand-in, not a measurement. Re-measure the medians if lung skirmish balance changes.
+- **A skirmish's session-log `result` is now `cleared` or `loose`.** A lung skirmish used to log
+  `contained` or `neededBackup`, and a lost skin skirmish `contained`. Check nothing outside the repo
+  (a facilitator sheet, say) reads the old values.
+- **`OutcomeOverlay.show` still takes six arguments** for full battles and arc cards, and
+  branches on `arcEnd` and `arcCard`. The skirmish card now has its own entry (`showSkirmish`);
+  narrowing `show` is the review's candidate 6.
 - **The skin game's help card text (`SKIN_HELP`) is a draft**, written by an implementer, not Tracy.
 - **The outcome overlay's `window` keydown listener is never removed** (the lung battle has the
   same leak; harmless, it only touches detached nodes). An abort signal or `dispose()` would close it.
