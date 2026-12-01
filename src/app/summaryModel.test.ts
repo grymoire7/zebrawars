@@ -1,4 +1,5 @@
 import { ARCS } from "./arcs";
+import { skinSkirmish } from "../sim/skirmish";
 import { describe, expect, it } from "vitest";
 import type { WeekScore } from "../sim/score";
 import type { RecordResult } from "./bestScores";
@@ -104,33 +105,56 @@ describe("thisWeekRows", () => {
     expect(rows[2].text).toBe("contained, tissue 10 of 20");
   });
   it("leaves the tissue out of a skin skirmish's Fight row", () => {
-    const skin = (grade: "cleared" | "contained") =>
+    const skin = (grade: "cleared" | "loose") =>
       ({
         kind: "skirmish",
         game: "skin",
         reasons: [],
-        outcome: outcome(grade),
-      }) as unknown as CycleResult;
+        outcome: skinSkirmish(grade, 6),
+      }) as CycleResult;
     expect(
       thisWeekRows(life(13), skin("cleared"), odds, false, week)[2].text,
     ).toBe("all quiet");
     expect(
-      thisWeekRows(life(13), skin("contained"), odds, false, week)[2].text,
+      thisWeekRows(life(13), skin("loose"), odds, false, week)[2].text,
     ).toBe("still stirring");
   });
+  it("keeps the tissue in a lung skirmish's Fight row", () => {
+    const lung = {
+      kind: "skirmish",
+      game: "lung",
+      reasons: [],
+      outcome: {
+        game: "lung",
+        grade: "loose",
+        tissue: { health: 10, max: 20, lost: 10 },
+        energy: 1,
+        turnsPlayed: 5,
+      },
+    } as CycleResult;
+    expect(thisWeekRows(life(13), lung, odds, false, week)[2].text).toBe(
+      "still stirring, tissue 10 of 20",
+    );
+  });
   it("uses All quiet and Still stirring for a skirmish", () => {
-    const skirmish = (grade: "cleared" | "contained") =>
+    const skirmish = (grade: "cleared" | "loose") =>
       ({
         kind: "skirmish",
         game: "lung",
         reasons: [],
-        outcome: outcome(grade),
-      }) as unknown as CycleResult;
+        outcome: {
+          game: "lung",
+          grade,
+          tissue: { health: 10, max: 20, lost: 10 },
+          energy: 1,
+          turnsPlayed: 5,
+        },
+      }) as CycleResult;
     expect(
       thisWeekRows(life(13), skirmish("cleared"), odds, false, week)[2].text,
     ).toBe("all quiet, tissue 10 of 20");
     expect(
-      thisWeekRows(life(13), skirmish("contained"), odds, false, week)[2].text,
+      thisWeekRows(life(13), skirmish("loose"), odds, false, week)[2].text,
     ).toBe("still stirring, tissue 10 of 20");
   });
 });

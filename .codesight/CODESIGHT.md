@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 72 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,500 tokens. Without it, AI exploration would cost ~28,100 tokens. **Saves ~22,600 tokens per conversation.**
-> **Last scanned:** 2026-12-01 17:39 — re-run after significant changes
+> **Last scanned:** 2026-12-01 22:00 — re-run after significant changes
 
 ---
 
@@ -415,10 +415,10 @@
 - `src/sim/rng.ts` — imported by **24** files
 - `src/sim/life/types.ts` — imported by **22** files
 - `src/sim/board.ts` — imported by **21** files
+- `src/sim/campaign.ts` — imported by **20** files
 - `src/sim/scenarios.ts` — imported by **20** files
 - `src/sim/battle/setup.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
-- `src/sim/campaign.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/sim/organisms.ts` — imported by **18** files
 - `src/sim/life/loadout.ts` — imported by **17** files
@@ -438,10 +438,10 @@
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +19 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeModel.test.ts`, `src/app/run.ts`, `src/app/skinModel.ts`, `src/app/summaryModel.test.ts` +17 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.test.ts` +16 more
+- `src/sim/campaign.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.ts` +15 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +15 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
 - `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeModel.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +15 more
-- `src/sim/campaign.ts` ← `src/app/arcModel.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.test.ts`, `src/app/campaignModel.ts`, `src/app/interludeScreen.ts` +14 more
 
 ---
 

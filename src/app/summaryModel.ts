@@ -1,6 +1,7 @@
 import type { CycleRecord, CycleResult } from "../sim/campaign";
 import type { LifeState } from "../sim/life/types";
 import type { CampaignScore, WeekScore } from "../sim/score";
+import { showsTissue } from "../sim/skirmish";
 import type { ScoreCardModel } from "../ui/interlude";
 import type { RecordResult } from "./bestScores";
 import type { ArcDef } from "./arcs";
@@ -104,9 +105,8 @@ export function thisWeekRows(
           ? "all quiet"
           : "still stirring"
         : FIGHT_WORD[result.outcome.grade];
-    // The skin game has no tissue to report.
     fight =
-      result.kind === "skirmish" && result.game === "skin"
+      result.kind === "skirmish" && !showsTissue(result.outcome)
         ? word
         : `${word}, tissue ${tissue.health} of ${tissue.max}`;
   }
