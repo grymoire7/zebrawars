@@ -355,13 +355,13 @@
   - interface MenuModel
   - interface Menu
 - `src/ui/outcome.ts`
+  - function skirmishCard: (outcome, extra?) => void
   - function outcomeHeading: (grade, reason) => void
   - function createOutcomeOverlay: (root, handlers) => OutcomeOverlay
   - interface OutcomeHandlers
   - interface OutcomeExtra
   - interface CompareRow
-  - interface ArcCard
-  - _...3 more_
+  - _...4 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip

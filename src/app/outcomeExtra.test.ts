@@ -68,6 +68,11 @@ describe("outcomeExtraFor", () => {
     expect(outcomeExtraFor(skin(2, "cleared")).luck).toBeTruthy();
   });
 
+  it("leaves Replay to the skirmish outcome, never to the extra", () => {
+    expect(outcomeExtraFor(skin(2, "loose"))).not.toHaveProperty("replay");
+    expect(outcomeExtraFor(lungLoose(2))).not.toHaveProperty("replay");
+  });
+
   it("throws before there is a result (carryPreview comes first)", () => {
     const c = createCampaign({ seed: 2 }).state;
     expect(c.result).toBeFalsy();

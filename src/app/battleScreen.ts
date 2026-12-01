@@ -69,6 +69,7 @@ import {
   type CoachState,
 } from "./coachModel";
 import { weekChoices } from "../sim/score";
+import { skirmishFromBattle } from "../sim/skirmish";
 import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay } from "../ui/outcome";
@@ -544,24 +545,32 @@ export function mountBattle(
           const final = controller.state();
           const status = battleStatus(final);
           const rows = compareRows(arcEnd?.before, final, outcome.grade);
-          outcomeOverlay.show(
-            outcome,
-            status,
-            extra,
-            final.kind,
-            arcEnd?.label,
-            tutorial
-              ? {
-                  summary: partBSummary(
-                    arcById(arcEnd.arc),
-                    outcome.grade,
-                    status.reason === "backup",
-                  ),
-                  rows,
-                  note: SKIPPED_LINE,
-                }
-              : undefined,
-          );
+          if (final.kind === "skirmish") {
+            const result = run?.campaign().result;
+            outcomeOverlay.showSkirmish(
+              result?.kind === "skirmish"
+                ? result.outcome
+                : skirmishFromBattle(outcome),
+              extra,
+            );
+          } else
+            outcomeOverlay.show(
+              outcome,
+              status,
+              extra,
+              arcEnd?.label,
+              tutorial
+                ? {
+                    summary: partBSummary(
+                      arcById(arcEnd.arc),
+                      outcome.grade,
+                      status.reason === "backup",
+                    ),
+                    rows,
+                    note: SKIPPED_LINE,
+                  }
+                : undefined,
+            );
         }
       }
     } else if (outcomeShown) {

@@ -1,10 +1,6 @@
 import { organismName, organismSub } from "../sim/organisms";
-import type {
-  BattleGrade,
-  BattleKind,
-  BattleOutcome,
-  BattleStatus,
-} from "../sim/types";
+import { canReplay, type SkirmishOutcome } from "../sim/skirmish";
+import type { BattleGrade, BattleOutcome, BattleStatus } from "../sim/types";
 
 export interface OutcomeHandlers {
   onPlayAgain(): void;
@@ -21,8 +17,6 @@ export interface OutcomeExtra {
   readonly dropped: number;
   readonly energyNext: number;
   readonly lastWeek: boolean;
-  /** False hides "Replay last turn" (a skin game has no turns to replay); default true. */
-  readonly replay?: boolean;
   /** The luck line: the week's odds beside what happened. */
   readonly luck?: string;
   /** "Your plan and your routine were strong": a careful week that was still a hard fight. */
@@ -54,11 +48,12 @@ export interface OutcomeOverlay {
     outcome: BattleOutcome,
     status: BattleStatus,
     extra?: OutcomeExtra,
-    kind?: BattleKind,
     /** An arc's single battle: the Next button ends the arc under this label. */
     arcEnd?: string,
     arcCard?: ArcCard,
   ): void;
+  /** A skirmish's card: gentle copy, an energy line, never carry rows or reasons. */
+  showSkirmish(outcome: SkirmishOutcome, extra?: OutcomeExtra): void;
   hide(): void;
 }
 
@@ -91,6 +86,31 @@ export const SKIRMISH_COPY = {
     summary: "Something is still stirring, you may feel worn out tomorrow.",
   },
 } as const;
+
+/** What a skirmish card says and which of its buttons show; pure so it needs no DOM. */
+export function skirmishCard(
+  outcome: SkirmishOutcome,
+  extra?: OutcomeExtra,
+): {
+  title: string;
+  summary: string;
+  replay: boolean;
+  next: string | undefined;
+  stats: string;
+} {
+  const g = SKIRMISH_COPY[outcome.grade];
+  return {
+    title: g.title,
+    summary: g.summary,
+    replay: canReplay(outcome),
+    next: extra?.nextLabel,
+    stats:
+      `Energy carried forward: ${outcome.energy}.` +
+      (extra && !extra.lastWeek
+        ? ` You start next with ${extra.energyNext} energy.`
+        : ""),
+  };
+}
 
 const ENDED = {
   noFreePathogens: "No loose germs were left.",
@@ -311,23 +331,46 @@ export function createOutcomeOverlay(
     return [t];
   };
 
+  const fill = (extra?: OutcomeExtra) => {
+    luck.textContent = [extra?.luck, extra?.stillHard]
+      .filter(Boolean)
+      .join(" ");
+    luck.style.display = luck.textContent ? "" : "none";
+    week.replaceChildren(
+      ...(extra?.week
+        ? [
+            weekHead,
+            ...extra.week.map((r) => {
+              const row = document.createElement("div");
+              row.style.cssText = "display:flex;gap:10px;";
+              const label = document.createElement("span");
+              label.style.cssText =
+                "flex:none;width:52px;font-weight:600;opacity:0.8;";
+              label.textContent = r.label;
+              const text = document.createElement("span");
+              text.style.cssText = "min-width:0;overflow-wrap:anywhere;";
+              text.textContent = r.text;
+              row.append(label, text);
+              return row;
+            }),
+          ]
+        : []),
+    );
+    week.style.display = extra?.week ? "" : "none";
+    open = true;
+    setCollapsed(false);
+  };
+
   return {
-    show(outcome, status, extra, kind = "full", arcEnd, arcCard) {
-      const skirmish = kind === "skirmish";
-      const g = skirmish
-        ? SKIRMISH_COPY[outcome.grade === "cleared" ? "cleared" : "loose"]
-        : outcomeHeading(outcome.grade, status.reason);
+    show(outcome, status, extra, arcEnd, arcCard) {
+      const g = outcomeHeading(outcome.grade, status.reason);
       title.textContent = g.title;
       summary.textContent = arcCard?.summary ?? g.summary;
       compare.replaceChildren(...(arcCard ? table(arcCard) : []));
-      const lines = skirmish
-        ? []
-        : [
-            status.reason && status.reason !== "backup"
-              ? ENDED[status.reason]
-              : "",
-            ...outcome.backupReasons.map((r) => BACKUP_REASON[r]),
-          ].filter(Boolean);
+      const lines = [
+        status.reason && status.reason !== "backup" ? ENDED[status.reason] : "",
+        ...outcome.backupReasons.map((r) => BACKUP_REASON[r]),
+      ].filter(Boolean);
       reasons.replaceChildren(
         ...lines.map((t) => {
           const li = document.createElement("li");
@@ -337,55 +380,42 @@ export function createOutcomeOverlay(
       );
       reasons.style.display = lines.length > 0 ? "" : "none";
       carry.replaceChildren(
-        ...(skirmish || arcCard ? [] : rows(outcome)),
-        ...(extra && !skirmish ? [meaning(extra)] : []),
+        ...(arcCard ? [] : rows(outcome)),
+        ...(extra ? [meaning(extra)] : []),
       );
       next.style.display = extra || arcEnd ? "" : "none";
       again.style.display = extra || arcEnd ? "none" : "";
       fresh.style.display = extra || arcEnd ? "none" : "";
-      replay.style.display = extra?.replay === false ? "none" : "";
+      replay.style.display = "";
       if (extra) next.textContent = extra.nextLabel;
       else if (arcEnd) next.textContent = arcEnd;
       const { tissue } = outcome;
       stats.style.display = arcCard ? "none" : "";
-      stats.textContent = skirmish
-        ? `Energy carried forward: ${outcome.energy}.` +
-          (extra && !extra.lastWeek
-            ? ` You start next with ${extra.energyNext} energy.`
-            : "")
-        : `Tissue ${tissue.health} of ${tissue.max}` +
-          (tissue.lost > 0 ? ` (${tissue.lost} lost)` : " (unharmed)") +
-          `. Energy carried forward: ${outcome.energy}. Turns played: ${outcome.turnsPlayed}.` +
-          (extra && !extra.lastWeek
-            ? ` You start next with ${extra.energyNext} energy.`
-            : "");
-      luck.textContent = [extra?.luck, extra?.stillHard]
-        .filter(Boolean)
-        .join(" ");
-      luck.style.display = luck.textContent ? "" : "none";
-      week.replaceChildren(
-        ...(extra?.week
-          ? [
-              weekHead,
-              ...extra.week.map((r) => {
-                const row = document.createElement("div");
-                row.style.cssText = "display:flex;gap:10px;";
-                const label = document.createElement("span");
-                label.style.cssText =
-                  "flex:none;width:52px;font-weight:600;opacity:0.8;";
-                label.textContent = r.label;
-                const text = document.createElement("span");
-                text.style.cssText = "min-width:0;overflow-wrap:anywhere;";
-                text.textContent = r.text;
-                row.append(label, text);
-                return row;
-              }),
-            ]
-          : []),
-      );
-      week.style.display = extra?.week ? "" : "none";
-      open = true;
-      setCollapsed(false);
+      stats.textContent =
+        `Tissue ${tissue.health} of ${tissue.max}` +
+        (tissue.lost > 0 ? ` (${tissue.lost} lost)` : " (unharmed)") +
+        `. Energy carried forward: ${outcome.energy}. Turns played: ${outcome.turnsPlayed}.` +
+        (extra && !extra.lastWeek
+          ? ` You start next with ${extra.energyNext} energy.`
+          : "");
+      fill(extra);
+    },
+    showSkirmish(outcome, extra) {
+      const c = skirmishCard(outcome, extra);
+      title.textContent = c.title;
+      summary.textContent = c.summary;
+      compare.replaceChildren();
+      reasons.replaceChildren();
+      reasons.style.display = "none";
+      carry.replaceChildren();
+      next.style.display = extra ? "" : "none";
+      again.style.display = extra ? "none" : "";
+      fresh.style.display = extra ? "none" : "";
+      replay.style.display = c.replay ? "" : "none";
+      if (c.next !== undefined) next.textContent = c.next;
+      stats.style.display = "";
+      stats.textContent = c.stats;
+      fill(extra);
     },
     hide() {
       open = false;

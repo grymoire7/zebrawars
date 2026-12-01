@@ -15,7 +15,7 @@
 Changes to these files have the widest blast radius across the codebase:
 
 - `src/sim/params.ts` — imported by **66** files
-- `src/sim/types.ts` — imported by **57** files
+- `src/sim/types.ts` — imported by **59** files
 - `src/sim/pathogens.ts` — imported by **24** files
 - `src/sim/rng.ts` — imported by **24** files
 - `src/sim/life/types.ts` — imported by **22** files
