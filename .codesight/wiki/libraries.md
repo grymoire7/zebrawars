@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**71 library files** across 5 modules
+**72 library files** across 5 modules
 
-## Sim (32 files)
+## Sim (33 files)
 
 - `src/sim/life/calendar.ts` — lifeRngSeed, cardRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, validateOrders, orderProblems, withOrder, moveOptions, …
@@ -23,6 +23,7 @@
 - `src/sim/pathogens.ts` — isPathogenKindId, pathogenKind, wallOf, PathogenKindDef, Wall, PathogenForm, …
 - `src/sim/campaignBots.ts` — thoughtfulPlay, playLifeWeek, playCampaign, CampaignPlan, DoctorPolicy, CampaignBot, …
 - `src/sim/skin/boards.ts` — blockedOf, isConnected, boardById, pickBoard, SkinBoard, SKIN_SIZE, …
+- `src/sim/skirmish.ts` — skirmishFromBattle, skinSkirmish, canReplay, hasBattleToShow, showsTissue, SkirmishOutcome, …
 - `src/sim/battle/bots.ts` — playBattle, BotTurn, Bot, SupportBot, BOTS, SUPPORT_BOTS
 - `src/sim/battle/inflammation.ts` — inflammationAt, inflammationChanges, tissueDamageFor, applyInflammation, TileHeat, InflammationCause
 - `src/sim/battle/intents.ts` — landingBlockers, stallChance, generateIntents, initBattle, telegraph, TelegraphMark
@@ -30,8 +31,7 @@
 - `src/sim/battle/outcome.ts` — freePathogens, aliveInside, battleStatus, reservoirs, gradeOutcome
 - `src/sim/rng.ts` — rngFromSeed, rngNext, rngInt, mulberry32, RngState
 - `src/sim/life/events.ts` — eventDef, eventFor, EventDef, EVENT_IDS
-- `src/sim/life/meds.ts` — medLevelOf, missedDosesOf, streakOf, preWeekDoses
-- _…and 7 more files_
+- _…and 8 more files_
 
 ## Render (19 files)
 

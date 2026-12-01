@@ -272,6 +272,14 @@
   - interface SkinTile
   - _...4 more_
 - `src/sim/skin/testSupport.ts` — function stateFrom: (rows, toMove) => SkinState
+- `src/sim/skirmish.ts`
+  - function skirmishFromBattle: (outcome) => SkirmishOutcome
+  - function skinSkirmish: (grade, moves) => SkirmishOutcome
+  - function canReplay
+  - function hasBattleToShow
+  - function showsTissue
+  - interface SkirmishOutcome
+  - _...1 more_
 - `src/sim/validate.ts`
   - function maxTurnsOf: (kind) => number
   - function validateBattle: (battle) => string[]
