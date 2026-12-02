@@ -24,12 +24,8 @@ import {
   parseLoadoutParams,
 } from "./loadoutOptions";
 import { parseMode, type Screen, type ScreenRequest } from "./screen";
-import {
-  GUARD_STATE,
-  historyStep,
-  isGuardState,
-  shouldWarnOnLeave,
-} from "./navGuardModel";
+import { GUARD_STATE, shouldWarnOnLeave } from "./navGuardModel";
+import { createHistoryGuard } from "./historyGuard";
 import { applyCssTokens } from "../theme/palette";
 import { createBoardBackdrop } from "../ui/titleScene";
 import { createZoreoCorner } from "../ui/zoreoCorner";
@@ -57,54 +53,23 @@ const ctx = createScene(canvas, { width: extent.width, depth: extent.height });
 let screen: Screen | null = null;
 let root: THREE.Scene | null = null;
 
-// Back during play. Play screens (those with a game menu) sit on one extra history entry, the
-// guard. Back pops it; we answer by opening or closing the menu and pushing it again, so the stack
-// never grows and Back never leaves play. Leaving for a menu screen pops it (one history.back,
-// whose popstate is swallowed), so Back on the title is the browser's own.
-let cleanUrl: URL = new URL(window.location.href);
-let armed = false;
-let swallow = 0;
 let arcFightInPlay = false;
 /** Arc 1: what part A ended on, kept in memory for part B's table. Nothing is stored. */
 let partA: PartAReadings | undefined;
 
-/** Rewrites the address without touching the history entry's state (the guard marker). */
-function setUrl(url: URL) {
-  cleanUrl = url;
-  window.history.replaceState(window.history.state, "", url);
-}
-
-function pushGuard() {
-  window.history.pushState(GUARD_STATE, "", window.location.href);
-}
-
-function syncGuard(want: boolean) {
-  armed = want;
-  const step = historyStep({
-    wantGuard: want,
-    onGuardEntry: isGuardState(window.history.state),
-  });
-  if (step === "push") pushGuard();
-  else if (step === "pop") {
-    swallow++;
-    window.history.back();
-  }
-}
-
-window.addEventListener("popstate", () => {
-  if (swallow > 0) {
-    swallow--;
-    if (swallow > 0) return;
-    // Back on the page's own entry: its address may be stale (a debug start), so tidy it.
-    window.history.replaceState(window.history.state, "", cleanUrl);
-    if (armed) pushGuard();
-    return;
-  }
-  if (!armed) return;
-  screen?.back?.();
-  // A Back that changed screens has already set the guard up for the new one.
-  if (armed && !isGuardState(window.history.state)) pushGuard();
-});
+// Back during play: see createHistoryGuard.
+const guard = createHistoryGuard(
+  {
+    state: () => window.history.state,
+    push: () => window.history.pushState(GUARD_STATE, "", window.location.href),
+    back: () => window.history.back(),
+    replace: (url) =>
+      window.history.replaceState(window.history.state, "", url),
+  },
+  () => screen?.back?.(),
+  new URL(window.location.href),
+);
+window.addEventListener("popstate", guard.onPopState);
 
 // A reload or tab close would lose the held summer or the arc fight in play.
 window.addEventListener("beforeunload", (e) => {
@@ -117,7 +82,7 @@ window.addEventListener("beforeunload", (e) => {
 /** Mounts the requested screen, then makes the history match it. */
 function go(req: ScreenRequest) {
   mount(req);
-  syncGuard(screen?.back !== undefined);
+  guard.sync(screen?.back !== undefined);
 }
 
 const routeDeps: RouteDeps = {
@@ -169,7 +134,7 @@ function mount(req: ScreenRequest) {
     ui,
     go,
   };
-  setUrl(plan.url);
+  guard.setUrl(plan.url);
   const { held, screen: s } = plan;
   if (held.kind === "clear") clearHeld();
   else if (held.kind === "clearRun") clearHeld(held.run);
