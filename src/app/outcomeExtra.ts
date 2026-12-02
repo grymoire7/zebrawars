@@ -1,7 +1,7 @@
 import { carryPreview, type Campaign } from "../sim/campaign";
 import { weekScore } from "../sim/score";
 import type { OutcomeExtra } from "../ui/outcome";
-import { luckLine, medDoses, stillHardLine, weekOdds } from "./lifeModel";
+import { luckLine, medDoses, stillHardLine, weekOdds } from "./lifeOdds";
 import { thisWeekRows } from "./summaryModel";
 
 /** What the outcome card adds for a finished campaign week; shared by the lung and skin screens. */

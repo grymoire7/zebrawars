@@ -2,7 +2,7 @@ import { stallChance } from "../sim/battle/intents";
 import { PARAMS } from "../sim/params";
 import type { MedCharges } from "../sim/types";
 import type { StatusCell, StatusModel } from "../ui/statusStrip";
-import { chargesText, medDoses, medStateWord } from "./lifeModel";
+import { chargesText, medDoses, medStateWord } from "./lifeOdds";
 
 // Pure builder for the battle screen's status strip (B1a design, section 2.3).
 

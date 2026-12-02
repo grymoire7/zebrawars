@@ -196,3 +196,16 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - By eye, not yet seen after this change: a finished skin game's outcome card and Next, and week 2
   offering a different board than week 1 (both covered by sim tests only).
 
+### Life model (after the split)
+
+- `pickCard` exists in both `src/app/lifeScreen.ts` (for the status strip) and
+  `src/app/lifePanelModel.ts` (for the hint and the Exposure preview). Share one helper.
+- `lifePanelModel` has no test for `endLabel` being empty on a standalone week with no battle due (it
+  needs a viral-doctor week), nor for `nudge` and `banner.canBook`, which depend on `canBookBanner`.
+- Seen by eye after the split: picking an activity (hint, slot targets), placing it, the week-over
+  panel with the Lungs/Skin choice, and standalone `?mode=life`. Not seen: tapping a slot first, the
+  "Can't do that" hint, the symptom banner and doctor nudge, and later weeks.
+- Older plans and specs under `docs/` still name `lifeModel.ts`, which is now split into
+  `lifeOdds.ts`, `lifePlan.ts`, `lifeWeek.ts` and `lifeStatus.ts`. They are historical, so they were
+  left as written.
+

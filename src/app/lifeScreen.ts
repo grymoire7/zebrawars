@@ -7,9 +7,8 @@ import {
   unplaceCard,
   weekOver,
 } from "../sim/life/calendar";
-import { doctorPreview } from "../sim/life/body";
 import { cardDef, versionsOf } from "../sim/life/cards";
-import { battleDue, loadoutFromLife } from "../sim/life/loadout";
+import { loadoutFromLife } from "../sim/life/loadout";
 import { cardPreview } from "../sim/life/preview";
 import type {
   CardId,
@@ -20,56 +19,36 @@ import type {
 } from "../sim/life/types";
 import { battleFromLoadout } from "../sim/battle/setup";
 import { PARAMS } from "../sim/params";
-import { cardChoices } from "../sim/score";
 import { createDebugPanel } from "../ui/debugPanel";
 import { sessionOptions } from "./sessionOptions";
 import { facilitator } from "./facilitator";
 import { restartRequest } from "./arcModel";
 import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
-import {
-  aftermathDetail,
-  aftermathTitle,
-  doctorLines,
-  DOCTOR_NUDGE,
-  symptomText,
-  weekOpening,
-} from "./campaignModel";
+import { weekOpening } from "./campaignModel";
 import { menuItems, whereLines } from "./gameMenuModel";
 import type { Run } from "./run";
+import { createLifePanel, type LifePanelModel } from "../ui/lifePanel";
+import { lifePanelModel } from "./lifePanelModel";
+import { lifeStatusModel } from "./lifeStatus";
 import {
-  createLifePanel,
-  type LifePanelModel,
-  type LifeSlotModel,
-} from "../ui/lifePanel";
-import {
-  scoreLine,
-  luckLine,
-  weekEndText,
-  weekOdds,
   dayBeatLines,
-  lifeStatusModel,
-  exposureShift,
-  oddsText,
-  particleCount,
   pct,
-  placementCheck,
-  slotName,
-  NO_PENDING,
+  weekPlayStops,
+  stopBanner,
+  type StopBanner,
+} from "./lifeWeek";
+import {
   clearPending,
+  earliestDoctorSlot,
+  NO_PENDING,
+  placementCheck,
   selectActivity,
   tapActivity,
   tapSlot,
   type Pending,
   type PickEffect,
-  weekPlayStops,
-  stopBanner,
-  earliestDoctorSlot,
-  earlyHomeCardLine,
-  blockedTitle,
-  eventBanner,
-  type StopBanner,
-  weekSummary,
-} from "./lifeModel";
+} from "./lifePlan";
+import { oddsText, particleCount } from "./lifeOdds";
 import { createStatusStrip } from "../ui/statusStrip";
 import type { Screen, ScreenEnv } from "./screen";
 import { createScreenShell } from "./screenShell";
@@ -124,8 +103,6 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   const placed = (base: HandCardId) => findPlaced(life, base);
   const versionOf = (base: HandCardId): CardId =>
     placed(base)?.placement.card ?? chosen.get(base) ?? base;
-  const here = (day: number, slot: number) =>
-    `Day ${day + 1} ${slotName(slot).toLowerCase()}`;
 
   const help = createHelp(ui, {
     lines: LIFE_LINES,
@@ -236,162 +213,19 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     const v = versionOf(sel);
     return cardDef(v).doctor ? null : v;
   };
-  const pickShift = (): string => {
-    const v = pickCard();
-    return v ? ` ${exposureShift(life, v).text}` : "";
-  };
 
-  const model = (): LifePanelModel => {
-    const sel = selOf();
-    const over = weekOver(life);
-    const grid = Array.from({ length: L.days }, (_, day) =>
-      Array.from({ length: L.slotsPerDay }, (_, slot): LifeSlotModel => {
-        const p = life.plan[day][slot];
-        const base = sel && sel !== "rest" ? sel : null;
-        const played = day < life.day;
-        let target: LifeSlotModel["target"] = null;
-        if (base && !played) {
-          const c = placementCheck(life, day, slot, versionOf(base));
-          target = { ok: c.ok, reason: c.reasons[0] ?? "" };
-        }
-        return {
-          day,
-          slot,
-          name: slotName(slot),
-          card: p
-            ? {
-                version: p.card,
-                label: cardDef(p.card).label,
-                points: cardDef(p.card).points,
-              }
-            : null,
-          played,
-          today: day === life.day,
-          blocked: blockedTitle(life, day, slot),
-          pending: pending.slot?.day === day && pending.slot.slot === slot,
-          target,
-        };
-      }),
-    );
-    const hand = life.hand.map((base) => {
-      const version = versionOf(base);
-      const pv = cardPreview(life, version);
-      const at = placed(base);
-      const other = pv.otherVersion ? cardPreview(life, pv.otherVersion) : null;
-      const isDoctor = cardDef(version).doctor === true;
-      return {
-        doctor: isDoctor
-          ? doctorLines(doctorPreview(life, at ? at.day : life.day))
-          : null,
-        base,
-        version,
-        label: pv.label,
-        people: pv.people,
-        blurb: pv.blurb,
-        facts: scoreLine(pv.points, pv.energy, cardChoices(version).total),
-        odds: oddsText(pv.chance, pv.kinds),
-        chance: pv.chance,
-        doseRisk: pv.doseRisk ? pv.doseRisk.text : null,
-        alt: other
-          ? {
-              version: other.card,
-              text: pv.smarter
-                ? `Back to: ${other.label}`
-                : `Try instead: ${other.label}`,
-              odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, cardChoices(other.card).total)}${pv.doseRisk && !other.doseRisk ? (at ? `. ${earlyHomeCardLine(life, at.day)}` : ". No late night, the pills stay on routine") : ""}`,
-            }
-          : null,
-        placedAt: at ? here(at.day, at.slot) : null,
-        selected: sel === base,
-        played: !!at && at.day < life.day,
-      };
-    });
-    const due = battleDue(life);
-    const s = weekSummary(life);
-    const end = weekEndText(due.battleKind, due.reasons, pct(s.medLevel));
-    const symptomLines = life.symptoms.map(symptomText);
-    const notes: string[] = [];
-    if (life.doctor) {
-      notes.push(
-        life.doctor.finding === "reservoir"
-          ? `You saw the doctor (${life.doctor.timing}) and they found something. It goes into the battle out in the open, with strong backup.`
-          : `You saw the doctor (${life.doctor.timing}). It was only a virus.`,
-      );
-    } else if (symptomLines.length > 0) {
-      notes.push(
-        "Symptoms showed up this week, and you did not see the doctor.",
-      );
-    }
-    const hintBase = pending.slot
-      ? `${here(pending.slot.day, pending.slot.slot)} is chosen. Now pick an activity.`
-      : sel === "rest"
-        ? "Now tap a time slot to clear it for a rest."
-        : sel
-          ? `Now tap a time slot for ${cardDef(versionOf(sel)).label}.${pickShift()}`
-          : "";
-    return {
-      title: over ? `Week ${life.week} is done` : `Week ${life.week}`,
-      over,
-      day: over ? null : life.day,
-      hint: message ? `Can't do that: ${message}` : hintBase,
-      help: "Tap an activity, then a time slot. Or tap a time slot first. Tap a planned activity to take it off.",
-      restSelected: sel === "rest",
-      hand,
-      grid,
+  const model = (): LifePanelModel =>
+    lifePanelModel({
+      life,
+      pending,
+      message,
+      banner,
+      bookNote,
       beats,
-      summary: over
-        ? {
-            landed: s.landed.map((x) => x.text),
-            dodged: s.dodged,
-            medPct: pct(s.medLevel),
-            streak: s.streak,
-            goalText: `${s.points} of ${s.target} points.`,
-            metGoal: s.metGoal,
-            notes,
-            luck: luckLine(weekOdds(life), due.reasons.includes("exposure"), {
-              flared: due.reasons.includes("reservoir"),
-              doctorFound: due.reasons.includes("doctor"),
-            }),
-            battle: { due: end.due, line: end.line },
-          }
-        : null,
-      playLabel: life.day === 0 ? "Play the week" : "Play the rest of the week",
-      playDayLabel:
-        L.days - life.day > 1 ? `Play day ${life.day + 1} only` : null,
-      feel: {
-        lines: symptomLines,
-        nudge:
-          life.hand.includes("doctor") &&
-          !life.doctor &&
-          !over &&
-          !canBookBanner()
-            ? DOCTOR_NUDGE
-            : null,
-      },
-      banner:
-        banner && !over
-          ? {
-              text: banner.text,
-              canBook: canBookBanner(),
-              note: bookNote,
-            }
-          : null,
-      event: eventBanner(life),
-      skirmish:
-        !run.standalone && end.choices.length > 0
-          ? { choices: end.choices, pick: run.skirmishPick() }
-          : null,
-      endLabel: due.due ? end.button : run.standalone ? "" : end.button,
-      aftermath:
-        life.aftermath && life.day === 0
-          ? {
-              title: aftermathTitle(life.aftermath),
-              text: aftermathDetail(life.aftermath),
-            }
-          : null,
-      canAgain: run.standalone,
-    };
-  };
+      chosen,
+      standalone: run.standalone,
+      skirmishPick: run.skirmishPick(),
+    });
 
   /** Plays today and logs its beats; null when the day could not be played. */
   function playOneDay(): LifeEvent[] | null {
@@ -409,11 +243,6 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     banner = null;
     bookNote = "";
   };
-  const canBookBanner = () =>
-    banner?.kind === "symptom" &&
-    life.hand.includes("doctor") &&
-    !life.doctor &&
-    !placed("doctor");
 
   /** Plays days until something needs a decision; shows why it stopped. */
   function playWeek() {

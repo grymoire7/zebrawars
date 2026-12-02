@@ -5,7 +5,7 @@ import type { BattleGrade, BattleState } from "../sim/types";
 import { GRADE, type CompareRow } from "../ui/outcome";
 import type { ArcDef } from "./arcs";
 import { tissueState } from "./battleModel";
-import { medDoses, medStateWord } from "./lifeModel";
+import { medDoses, medStateWord } from "./lifeOdds";
 
 // The pure side of Arc 1's tutorial: the intro card, what follows what, and the story card that
 // ends part A. The screens only draw it.
