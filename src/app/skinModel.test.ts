@@ -7,6 +7,16 @@ import { newGame, playMove, type SkinState } from "../sim/skin/rules";
 import { stateFrom } from "../sim/skin/testSupport";
 import { rngFromSeed } from "../sim/rng";
 import {
+  SKIN_BURST,
+  SKIN_GOAL_HELP,
+  SKIN_HELP_GOAL_LABEL,
+  SKIN_HELP_INFLAMED_LABEL,
+  SKIN_HELP_MOVE_LABEL,
+  SKIN_HELP_BURST_LABEL,
+  SKIN_INFLAMED_HELP,
+  SKIN_INTRO_GOAL,
+  SKIN_INTRO_MOVE,
+  SKIN_MOVE_HELP,
   boardOf,
   canPlay,
   cycleTile,
@@ -18,6 +28,9 @@ import {
   tileLabel,
   tileMark,
   tileView,
+  skinHelpLines,
+  skinIntroParagraph,
+  skinLegend,
 } from "./skinModel";
 
 const start = (): SkinState => newGame(boardById("corners"));
@@ -271,5 +284,34 @@ describe("cycleTile", () => {
     };
     expect(cycleTile(done, null, 1)).toBeNull();
     expect(cycleTile(done, 3, -1)).toBeNull();
+  });
+});
+
+describe("skin rules text", () => {
+  it("the four help lines are the named labels and sentences, in order", () => {
+    expect(skinHelpLines()).toEqual([
+      [SKIN_HELP_GOAL_LABEL, SKIN_GOAL_HELP],
+      [SKIN_HELP_MOVE_LABEL, SKIN_MOVE_HELP],
+      [SKIN_HELP_BURST_LABEL, SKIN_BURST],
+      [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
+    ]);
+  });
+
+  it("the bursting sentence is shared by the help and the intro", () => {
+    expect(skinHelpLines().map(([, text]) => text)).toContain(SKIN_BURST);
+    expect(skinIntroParagraph("Name")).toContain(SKIN_BURST);
+  });
+
+  it("the intro uses its own move and goal sentences and the name it is given", () => {
+    const text = skinIntroParagraph("Some Germ");
+    expect(text).toContain("Some Germ");
+    expect(text).toContain(SKIN_INTRO_MOVE);
+    expect(text).toContain(SKIN_INTRO_GOAL);
+    expect(skinIntroParagraph("Other")).not.toContain("Some Germ");
+  });
+
+  it("the legend uses the short name it is given", () => {
+    expect(skinLegend("Zed")).toContain("Zed");
+    expect(skinLegend("Yan")).not.toContain("Zed");
   });
 });
