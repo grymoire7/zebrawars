@@ -25,7 +25,7 @@ import type { BattleState, Order, SupportOrder } from "../sim/types";
 import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
-import type { SkirmishPick } from "./lifeModel";
+import type { SkirmishPick } from "./lifeWeek";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 
 /** Facilitator switches, shared by every screen of a page session. */

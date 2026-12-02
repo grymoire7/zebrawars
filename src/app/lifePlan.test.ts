@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
 import { slipRoll } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
-import { lifeBeats } from "./lifeModel";
+import { lifeBeats } from "./lifeWeek";
 import {
   blockedTitle,
   clearPending,

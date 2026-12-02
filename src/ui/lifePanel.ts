@@ -7,7 +7,7 @@ import {
   type PathogenKindDef,
   type PathogenKindId,
 } from "../sim/pathogens";
-import type { SkirmishPick, WeekEndText } from "../app/lifeModel";
+import type { SkirmishPick, WeekEndText } from "../app/lifeWeek";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 
 // The calendar screen's side panel. Views are read-only: the app builds a LifePanelModel from the

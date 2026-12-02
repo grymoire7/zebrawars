@@ -41,19 +41,18 @@ import {
   type LifePanelModel,
   type LifeSlotModel,
 } from "../ui/lifePanel";
+import { lifeStatusModel, particleCount } from "./lifeModel";
 import {
   scoreLine,
   weekEndText,
   dayBeatLines,
-  lifeStatusModel,
-  particleCount,
   pct,
   weekPlayStops,
   stopBanner,
   eventBanner,
   type StopBanner,
   weekSummary,
-} from "./lifeModel";
+} from "./lifeWeek";
 import {
   blockedTitle,
   clearPending,
