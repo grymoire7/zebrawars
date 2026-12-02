@@ -31,6 +31,11 @@ export interface OrderView {
   tick(dtSeconds: number): void;
   /** A steady idle ring instead of a pulse (after the fight's first Play Turn). */
   setSteady(steady: boolean): void;
+  /**
+   * Leaves the scene and frees the geometry and materials it made. The "dose" tag uses the shared
+   * label cache (labels.ts), so it is left alone.
+   */
+  dispose(): void;
 }
 
 const LIFT = 0.1;
@@ -305,6 +310,24 @@ export function createOrderView(
     },
     setSteady(on) {
       steady = on;
+    },
+    dispose() {
+      group.clear();
+      scene.remove(group);
+      for (const g of [
+        boxGeo,
+        ringGeo,
+        dotGeo,
+        idleGeo,
+        reticleGeo,
+        coneGeo,
+        cellGeo,
+        haloRingGeo,
+        haloReticleGeo,
+        haloDotGeo,
+      ])
+        g.dispose();
+      for (const m of [solid, ghost, idleMat, doseMat, haloMat]) m.dispose();
     },
     update(state, orders, targets = [], idle = [], dose) {
       group.clear();

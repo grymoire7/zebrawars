@@ -155,8 +155,6 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   `#dock [role="status"]` rule in `index.html`; a shared token would stop them drifting.
 - After Start the focus lands on the body and nothing is announced; a screen-reader cue is a
   possible improvement.
-- `boardView.dispose()` exists but the lung screen does not call it yet (a small win for lung
-  replays).
 - The `screenKindFor` "skin" case test is weak; the exhaustive switch already forces the case.
 - `stepFrames` in `src/app/skinModel.ts` rebuilds the placed tile, repeating the placement in
   `src/sim/skin/rules.ts`; consider having `SkinStep` carry an `afterPlace` snapshot so the two
@@ -165,3 +163,24 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   250 ms per wave, so a long chain still takes several seconds; shorten `WAVE_MS` under `calm()`.
 - Balance test: the ullage/ullage mirror run duplicates the (ullage, ullage) cell, and the moves
   columns pool random-player and ullage-player games.
+
+- **The interlude cards (the two-week summary, the quiet week, the epilogue) are a wall of text.**
+  Their buttons sit below the fold, and it is not obvious that the card scrolls, so players try Escape
+  to dismiss what looks like a message with no options. Escape now does nothing on these cards (it
+  used to open the menu over them, which was surprising). Redesign them so the actions are visible
+  without scrolling and the summary reads at a glance.
+
+### Play screens (drift left after the screen shell)
+
+- Battle's Escape else-branch calls `controller.select(null)` on every result that is not
+  `openMenu`, even with the outcome card up. Harmless, but it is a reaction the shell cannot name.
+- The skin menu can open before Start (Escape or the menu button on the intro card).
+- The interlude passes a help `seenKey` it never uses, because it never calls `showFirstTime`.
+- `skinScreen` builds DOM with inline CSS strings (`style.cssText`); the other screens use classes.
+- **The play screens have no tests.** The shell's own logic is unit-tested, and the pure Escape and
+  Back rules were already, but nothing covers how each screen wires them. Two kinds of tooling are
+  missing: a DOM test environment (happy-dom or jsdom) for the menu, Escape, Back and dispose
+  wiring; and a headless browser (for example Playwright) for flows that need WebGL, a real board
+  and a campaign played through. Until then these screens are checked by eye. The shell already
+  lets a screen's lifetime (timers, listeners, panel clearing, dispose order) be tested without
+  either, since it takes the environment as an argument.

@@ -7,6 +7,8 @@ export interface AuraView {
   setAura(aura: number): void;
   /** Slow breathing of the glow. */
   tick(dtSeconds: number): void;
+  /** Leaves the scene and frees the plane, its material and its texture. */
+  dispose(): void;
 }
 
 const MAX_OPACITY = 0.32;
@@ -49,6 +51,12 @@ export function createAuraView(
     tick(dt) {
       clock += dt;
       apply();
+    },
+    dispose() {
+      scene.remove(group);
+      geo.dispose();
+      mat.map?.dispose();
+      mat.dispose();
     },
   };
 }

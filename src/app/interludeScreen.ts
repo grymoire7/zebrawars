@@ -4,8 +4,7 @@ import { campaignSummary, carryPreview } from "../sim/campaign";
 import { PARAMS } from "../sim/params";
 import { loadoutFromLife } from "../sim/life/loadout";
 import { createDebugPanel } from "../ui/debugPanel";
-import { createGameMenu } from "../ui/gameMenu";
-import { facilitator, resetForNewPlayer } from "./facilitator";
+import { facilitator } from "./facilitator";
 import {
   epilogue,
   epilogueCard,
@@ -19,15 +18,10 @@ import { completeButtons, runBestId } from "./arcModel";
 import { scoreCard, summerEnding } from "./summaryModel";
 import { arcById } from "./arcs";
 import { weekLine } from "./campaignModel";
-import {
-  escapeAction,
-  FINISHED_NOTE,
-  menuItems,
-  whereLines,
-} from "./gameMenuModel";
-import { backAction } from "./navGuardModel";
+import { FINISHED_NOTE, menuItems, whereLines } from "./gameMenuModel";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv } from "./screen";
+import { createScreenShell } from "./screenShell";
 import { sessionOptions } from "./sessionOptions";
 
 /** Each finished run is recorded once, however often its summary is mounted. */
@@ -63,52 +57,45 @@ export function mountInterlude(
     lines: LIFE_LINES,
     seenKey: LIFE_SEEN_KEY,
   });
-  const menu = createGameMenu(ui, {
-    where: whereLines({
+  const shell = createScreenShell(env, run, {
+    menu: {
+      where: whereLines({
+        arc: run.arc,
+        variant: run.variant,
+        week: { cycle: c.cycle, cycles: c.cycles },
+      }),
+      leaveNote: kind !== "quiet" ? FINISHED_NOTE : undefined,
       arc: run.arc,
-      variant: run.variant,
-      week: { cycle: c.cycle, cycles: c.cycles },
-    }),
-    leaveNote: kind !== "quiet" ? FINISHED_NOTE : undefined,
-    arc: run.arc,
-    items: () =>
-      menuItems({ arc: run.arc, screen: "interlude", fightOver: false }),
-    on: {
-      help: () => help.open(),
-      restartFight: () => {},
-      restartSummer: () => {},
-      chooseArc: () => {
-        run.ui("leave", "to the arc list");
-        env.go({ mode: "arcs", variant: run.variant });
-      },
-      changeCharacter: () => {
-        run.ui("leave", "to the title");
-        env.go({ mode: "title" });
+      items: () =>
+        menuItems({ arc: run.arc, screen: "interlude", fightOver: false }),
+      on: {
+        help: () => help.open(),
+        restartFight: () => {},
+        restartSummer: () => {},
+        chooseArc: () => {
+          run.ui("leave", "to the arc list");
+          env.go({ mode: "arcs", variant: run.variant });
+        },
+        changeCharacter: () => {
+          run.ui("leave", "to the title");
+          env.go({ mode: "title" });
+        },
       },
     },
-    facilitator: facilitator.on
-      ? {
-          session: sessionOptions(run),
-          reset: resetForNewPlayer,
-          toTitle: () => env.go({ mode: "title" }),
-        }
-      : undefined,
+    // The card owns Escape: it reads as a message to dismiss, and there is nothing under it to
+    // return to, so Escape does nothing (the menu button and Back still open the menu).
+    otherOpen: () => true,
+    pick: () => false,
+    helpOpen: () => help.isOpen(),
+    closeHelp: () => help.close(),
+    onPickCancel: () => {},
+    onOther: () => {},
   });
-  const ac = new AbortController();
-  // Nothing here to cancel, so Escape opens the menu.
-  window.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key !== "Escape") return;
-      const act = escapeAction({
-        menuOpen: false,
-        otherOpen: help.isOpen() || e.defaultPrevented,
-        pick: false,
-      });
-      if (act === "openMenu") menu.open();
-    },
-    { signal: ac.signal },
-  );
+  shell.own(inset);
+  shell.own(card);
+  shell.own(help);
+  shell.own(() => document.getElementById("app")?.classList.remove("life"));
+  shell.listen();
 
   const debug = !facilitator.debugPanel
     ? null
@@ -153,14 +140,7 @@ export function mountInterlude(
         {
           label: last ? "See your summary" : `Start week ${c.life.week + 1}`,
           primary: true,
-          onClick: () => {
-            run.next();
-            env.go(
-              run.campaign().mode === "done"
-                ? { mode: "summary", run }
-                : { mode: "life", run },
-            );
-          },
+          onClick: () => shell.nextWeek(),
         },
       ],
     };
@@ -229,26 +209,7 @@ export function mountInterlude(
   return {
     setStats: (text) => debug?.setStats(text),
     tick: (dt) => inset.tick(dt),
-    back() {
-      const act = backAction({
-        menuOpen: menu.isOpen(),
-        helpOpen: help.isOpen(),
-        blocked: false,
-      });
-      if (act === "openMenu") menu.open();
-      else if (act === "closeMenu") menu.close();
-      else if (act === "closeHelp") help.close();
-    },
-    dispose() {
-      document.getElementById("app")?.classList.remove("life");
-      ac.abort();
-      menu.dispose();
-      help.dispose();
-      card.dispose();
-      inset.dispose();
-      panels.scroll.replaceChildren();
-      panels.bar.replaceChildren();
-      ui.replaceChildren();
-    },
+    back: () => shell.handleBack(),
+    dispose: () => shell.dispose(),
   };
 }

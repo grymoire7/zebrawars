@@ -62,6 +62,8 @@ export interface FxView {
     scale: number,
   ): void;
   commit(): void;
+  /** Leaves the scene and frees every pool's geometry, materials and label textures. */
+  dispose(): void;
 }
 
 const RINGS = 12;
@@ -99,11 +101,8 @@ export function createFxView(scene: THREE.Scene): FxView {
   });
 
   const sparkMat = new THREE.MeshBasicMaterial({ toneMapped: false });
-  const sparks = new THREE.InstancedMesh(
-    new THREE.OctahedronGeometry(1, 0),
-    sparkMat,
-    SPARKS,
-  );
+  const sparkGeo = new THREE.OctahedronGeometry(1, 0);
+  const sparks = new THREE.InstancedMesh(sparkGeo, sparkMat, SPARKS);
   sparks.frustumCulled = false;
   sparks.count = 0;
   sparks.renderOrder = 21;
@@ -147,7 +146,8 @@ export function createFxView(scene: THREE.Scene): FxView {
     side: THREE.DoubleSide,
   });
   const pillGroup = new THREE.Group();
-  pillGroup.add(pillHalf(pillWhite, false), pillHalf(pillTint, true));
+  const pillHalves = [pillHalf(pillWhite, false), pillHalf(pillTint, true)];
+  pillGroup.add(...pillHalves);
   pillGroup.visible = false;
   pillGroup.renderOrder = 22;
   group.add(pillGroup);
@@ -275,6 +275,24 @@ export function createFxView(scene: THREE.Scene): FxView {
         sparks.instanceMatrix.needsUpdate = true;
         if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
       }
+    },
+    dispose() {
+      group.clear();
+      scene.remove(group);
+      ringGeo.dispose();
+      for (const m of rings) m.material.dispose();
+      sparks.dispose();
+      sparkGeo.dispose();
+      sparkMat.dispose();
+      blobGeo.dispose();
+      for (const m of blobs) m.material.dispose();
+      for (const h of pillHalves) h.geometry.dispose();
+      pillWhite.dispose();
+      pillTint.dispose();
+      for (const l of labels) l.material.dispose();
+      // Every cached label texture, including ones no label shows any more.
+      for (const t of textures.values()) t.dispose();
+      textures.clear();
     },
   };
 }

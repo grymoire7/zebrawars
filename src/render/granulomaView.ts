@@ -12,6 +12,8 @@ export interface GranulomaView {
   /** Playback pose: uniform scale, 1 = at rest. */
   setPose(id: GranulomaId, scale: number): void;
   clearPoses(): void;
+  /** Leaves the scene and frees the lump geometry and every material. */
+  dispose(): void;
 }
 
 const WALL = hex("granuloma");
@@ -85,6 +87,14 @@ export function createGranulomaView(
     },
     clearPoses() {
       for (const r of roots.values()) r.scale.setScalar(1);
+    },
+    dispose() {
+      group.clear();
+      roots.clear();
+      scene.remove(group);
+      boxGeo.dispose();
+      for (const m of lumpMats) m.dispose();
+      coreMat.dispose();
     },
   };
 }

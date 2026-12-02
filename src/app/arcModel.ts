@@ -14,6 +14,7 @@ import {
   type ArcId,
   type VariantId,
 } from "./arcs";
+import type { Run } from "./run";
 import type { ScreenRequest } from "./screen";
 import { parseTutorialPart, type TutorialPart } from "./tutorialModel";
 
@@ -158,6 +159,13 @@ export function resumeTarget(
   if (c.result?.kind === "skirmish" && !hasBattleToShow(c.result.outcome))
     return "nextWeek";
   return "battle";
+}
+
+/** The screen that follows a finished week (after `run.next()`): the summary after the last, else the next life. */
+export function screenAfterWeek(run: Run): ScreenRequest {
+  return run.campaign().mode === "done"
+    ? { mode: "summary", run }
+    : { mode: "life", run };
 }
 
 /** Starting a summer while one is held replaces it, so the picker asks first. */

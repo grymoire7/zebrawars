@@ -1,0 +1,428 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { GameMenu, GameMenuOptions } from "../ui/gameMenu";
+import type { Run } from "./run";
+import type { ScreenEnv } from "./screen";
+import {
+  createScreenShell,
+  gameMenuOptions,
+  type ShellKeyEvent,
+  type ShellMenuConfig,
+  type ShellOptions,
+} from "./screenShell";
+
+const SLOTS = ["coach", "status", "scroll", "bar", "dock"] as const;
+
+function fakeEnv() {
+  const calls: string[] = [];
+  const spy = (name: string) => ({
+    replaceChildren: vi.fn(() => calls.push(`clear:${name}`)),
+  });
+  const panels = Object.fromEntries(SLOTS.map((s) => [s, spy(s)]));
+  const ui = spy("ui");
+  const go = vi.fn();
+  const env = { panels, ui, go } as unknown as ScreenEnv;
+  return { env, panels, ui, go, calls };
+}
+
+function fakeRun(mode: "life" | "done") {
+  const next = vi.fn();
+  const run = {
+    arc: "arc2",
+    variant: "xl",
+    seed: 1,
+    next,
+    campaign: () => ({ mode }),
+  } as unknown as Run;
+  return { run, next };
+}
+
+function fakeMenu(open = false) {
+  let isOpen = open;
+  const menu: GameMenu = {
+    open: vi.fn(() => {
+      isOpen = true;
+    }),
+    close: vi.fn(() => {
+      isOpen = false;
+    }),
+    isOpen: () => isOpen,
+    dispose: vi.fn(),
+  };
+  return menu;
+}
+
+const key = (k = "Escape", defaultPrevented = false): ShellKeyEvent => ({
+  key: k,
+  defaultPrevented,
+  preventDefault() {},
+});
+
+const CONFIG: ShellMenuConfig = {
+  where: { line: "Week 1 of 2", sub: "XL" },
+  arc: "arc2" as ShellMenuConfig["arc"],
+  items: () => ["help"],
+  on: { help: () => {} },
+};
+
+function build(
+  over: Partial<ShellOptions> = {},
+  menu: GameMenu | null = fakeMenu(),
+) {
+  const e = fakeEnv();
+  const { run, next } = fakeRun("life");
+  let seen: GameMenuOptions | null = null;
+  const createMenu = vi.fn((_root: HTMLElement, o: GameMenuOptions) => {
+    seen = o;
+    return menu as GameMenu;
+  });
+  const options: ShellOptions = {
+    menu: menu ? CONFIG : null,
+    otherOpen: () => false,
+    pick: () => false,
+    onPickCancel: vi.fn(),
+    onOther: vi.fn(),
+    ...over,
+  };
+  const shell = createScreenShell(e.env, run, options, { createMenu });
+  return { shell, options, menu, createMenu, seen: () => seen, next, ...e };
+}
+
+describe("handleEscape", () => {
+  it("closes an open menu", () => {
+    const { shell, menu } = build({}, fakeMenu(true));
+    shell.handleEscape(key());
+    expect(menu?.close).toHaveBeenCalledTimes(1);
+    expect(menu?.open).not.toHaveBeenCalled();
+  });
+
+  it("does nothing when another thing is open and tells onOther 'none'", () => {
+    const { shell, menu, options } = build({ otherOpen: () => true });
+    shell.handleEscape(key());
+    expect(menu?.open).not.toHaveBeenCalled();
+    expect(options.onOther).toHaveBeenCalledWith("none");
+    expect(options.onPickCancel).not.toHaveBeenCalled();
+  });
+
+  it("treats help as another thing open", () => {
+    const { shell, menu, options } = build({ helpOpen: () => true });
+    shell.handleEscape(key());
+    expect(menu?.open).not.toHaveBeenCalled();
+    expect(options.onOther).toHaveBeenCalledWith("none");
+  });
+
+  it("calls onPickCancel when a pick is pending, and does not open the menu", () => {
+    const { shell, menu, options } = build({ pick: () => true });
+    shell.handleEscape(key());
+    expect(options.onPickCancel).toHaveBeenCalledTimes(1);
+    expect(menu?.open).not.toHaveBeenCalled();
+    expect(options.onOther).not.toHaveBeenCalled();
+  });
+
+  it("opens the menu otherwise", () => {
+    const { shell, menu, options } = build();
+    shell.handleEscape(key());
+    expect(menu?.open).toHaveBeenCalledTimes(1);
+    expect(options.onOther).not.toHaveBeenCalled();
+    expect(options.onPickCancel).not.toHaveBeenCalled();
+  });
+
+  it("ignores a defaultPrevented event, passing it to onOther as 'none'", () => {
+    const { shell, menu, options } = build();
+    shell.handleEscape(key("Escape", true));
+    expect(menu?.open).not.toHaveBeenCalled();
+    expect(options.onOther).toHaveBeenCalledWith("none");
+  });
+
+  it("ignores keys other than Escape", () => {
+    const { shell, menu, options } = build();
+    shell.handleEscape(key("Enter"));
+    expect(menu?.open).not.toHaveBeenCalled();
+    expect(options.onOther).not.toHaveBeenCalled();
+  });
+
+  it("never opens a menu when there is none", () => {
+    const { shell, options, createMenu } = build({}, null);
+    shell.handleEscape(key());
+    expect(shell.menu).toBeNull();
+    expect(createMenu).not.toHaveBeenCalled();
+    expect(options.onOther).toHaveBeenCalledWith("none");
+  });
+
+  it("a null menu with a pick pending still reports 'none', as the screens do today", () => {
+    const { shell, options } = build({ pick: () => true }, null);
+    shell.handleEscape(key());
+    expect(options.onOther).toHaveBeenCalledWith("none");
+    expect(options.onPickCancel).not.toHaveBeenCalled();
+  });
+});
+
+describe("handleBack", () => {
+  it("closes the menu when it is open", () => {
+    const { shell, menu } = build({}, fakeMenu(true));
+    shell.handleBack();
+    expect(menu?.close).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes help when help is open and the menu is not", () => {
+    const closeHelp = vi.fn();
+    const { shell, menu } = build({ helpOpen: () => true, closeHelp });
+    shell.handleBack();
+    expect(closeHelp).toHaveBeenCalledTimes(1);
+    expect(menu?.open).not.toHaveBeenCalled();
+  });
+
+  it("closes the menu before help when both are open", () => {
+    const closeHelp = vi.fn();
+    const { shell, menu } = build(
+      { helpOpen: () => true, closeHelp },
+      fakeMenu(true),
+    );
+    shell.handleBack();
+    expect(menu?.close).toHaveBeenCalledTimes(1);
+    expect(closeHelp).not.toHaveBeenCalled();
+  });
+
+  it("opens the menu otherwise", () => {
+    const { shell, menu } = build();
+    shell.handleBack();
+    expect(menu?.open).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing while blocked", () => {
+    const closeHelp = vi.fn();
+    const { shell, menu } = build(
+      { blocked: () => true, helpOpen: () => true, closeHelp },
+      fakeMenu(true),
+    );
+    shell.handleBack();
+    expect(menu?.open).not.toHaveBeenCalled();
+    expect(menu?.close).not.toHaveBeenCalled();
+    expect(closeHelp).not.toHaveBeenCalled();
+  });
+
+  it("does nothing with no menu", () => {
+    const closeHelp = vi.fn();
+    const { shell } = build({ helpOpen: () => true, closeHelp }, null);
+    shell.handleBack();
+    expect(closeHelp).not.toHaveBeenCalled();
+  });
+});
+
+describe("the menu", () => {
+  it("is built on env.ui and disposed with the shell", () => {
+    const { shell, menu, createMenu, ui } = build();
+    expect(createMenu).toHaveBeenCalledTimes(1);
+    expect(createMenu.mock.calls[0]?.[0]).toBe(ui);
+    expect(shell.menu).toBe(menu);
+    shell.dispose();
+    expect(menu?.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the start-over items as no-ops when the screen does not give them", () => {
+    const { seen } = build();
+    expect(() => seen()?.on.restartFight()).not.toThrow();
+    expect(() => seen()?.on.restartSummer()).not.toThrow();
+  });
+
+  it("passes where, arc, leaveNote and the handlers through", () => {
+    const help = vi.fn();
+    const e = fakeEnv();
+    const { run } = fakeRun("life");
+    let seen: GameMenuOptions | null = null;
+    createScreenShell(
+      e.env,
+      run,
+      {
+        menu: { ...CONFIG, leaveNote: "Done.", on: { help } },
+        otherOpen: () => false,
+        pick: () => false,
+        onPickCancel: () => {},
+        onOther: () => {},
+      },
+      {
+        createMenu: (_r, o) => {
+          seen = o;
+          return fakeMenu();
+        },
+      },
+    );
+    const o = seen as unknown as GameMenuOptions;
+    expect(o.where).toEqual(CONFIG.where);
+    expect(o.arc).toBe(CONFIG.arc);
+    expect(o.leaveNote).toBe("Done.");
+    o.on.help();
+    expect(help).toHaveBeenCalled();
+  });
+
+  it("builds no facilitator block when facilitator mode is off", () => {
+    const { seen } = build();
+    expect(seen()?.facilitator).toBeUndefined();
+  });
+});
+
+describe("lifetime", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("disposes what it owns in reverse order, functions and objects alike", () => {
+    const { shell } = build({}, null);
+    const order: string[] = [];
+    shell.own({ dispose: () => order.push("a") });
+    shell.own(() => order.push("b"));
+    shell.own({ dispose: () => order.push("c") });
+    shell.dispose();
+    expect(order).toEqual(["c", "b", "a"]);
+  });
+
+  it("aborts the signal before the first dispose", () => {
+    const { shell } = build({}, null);
+    let abortedAtFirst: boolean | null = null;
+    shell.own(() => {
+      abortedAtFirst = shell.signal.aborted;
+    });
+    expect(shell.signal.aborted).toBe(false);
+    shell.dispose();
+    expect(abortedAtFirst).toBe(true);
+  });
+
+  it("clears every panel slot and ui after the registered things", () => {
+    const { shell, panels, ui, calls } = build({}, null);
+    shell.own(() => calls.push("own"));
+    shell.dispose();
+    for (const s of SLOTS)
+      expect(panels[s]?.replaceChildren).toHaveBeenCalledTimes(1);
+    expect(ui.replaceChildren).toHaveBeenCalledTimes(1);
+    expect(calls[0]).toBe("own");
+    expect(calls).toHaveLength(1 + SLOTS.length + 1);
+  });
+
+  it("later runs the function once after the delay", () => {
+    const { shell } = build({}, null);
+    const fn = vi.fn();
+    shell.later(fn, 100);
+    vi.advanceTimersByTime(99);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fn).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(1000);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("later never runs after dispose", () => {
+    const { shell } = build({}, null);
+    const fn = vi.fn();
+    shell.later(fn, 100);
+    shell.dispose();
+    vi.advanceTimersByTime(1000);
+    expect(fn).not.toHaveBeenCalled();
+    shell.later(fn, 10);
+    vi.advanceTimersByTime(1000);
+    expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("dispose twice does nothing the second time", () => {
+    const { shell, panels, ui } = build({}, null);
+    const d = vi.fn();
+    shell.own(d);
+    shell.dispose();
+    shell.dispose();
+    expect(d).toHaveBeenCalledTimes(1);
+    expect(ui.replaceChildren).toHaveBeenCalledTimes(1);
+    expect(panels.dock?.replaceChildren).toHaveBeenCalledTimes(1);
+  });
+
+  it("disposes a thing registered after dispose immediately", () => {
+    const { shell } = build({}, null);
+    shell.dispose();
+    const d = vi.fn();
+    shell.own({ dispose: d });
+    expect(d).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns what it was given, so a screen can write const v = shell.own(view)", () => {
+    const { shell } = build({}, null);
+    const v = { dispose() {} };
+    expect(shell.own(v)).toBe(v);
+  });
+
+  it("keeps disposing the rest when one throws, then rethrows", () => {
+    const { shell, ui } = build({}, null);
+    const last = vi.fn();
+    shell.own(last);
+    shell.own(() => {
+      throw new Error("boom");
+    });
+    expect(() => shell.dispose()).toThrow("boom");
+    expect(last).toHaveBeenCalledTimes(1);
+    expect(ui.replaceChildren).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("nextWeek", () => {
+  it("runs the week on, then goes where the campaign says (life)", () => {
+    const e = fakeEnv();
+    const { run, next } = fakeRun("life");
+    const shell = createScreenShell(e.env, run, {
+      menu: null,
+      otherOpen: () => false,
+      pick: () => false,
+      onPickCancel: () => {},
+      onOther: () => {},
+    });
+    shell.nextWeek();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(e.go).toHaveBeenCalledWith({ mode: "life", run });
+    expect(next.mock.invocationCallOrder[0]).toBeLessThan(
+      e.go.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("goes to the summary when the campaign is done", () => {
+    const e = fakeEnv();
+    const { run } = fakeRun("done");
+    const shell = createScreenShell(e.env, run, {
+      menu: null,
+      otherOpen: () => false,
+      pick: () => false,
+      onPickCancel: () => {},
+      onOther: () => {},
+    });
+    shell.nextWeek();
+    expect(e.go).toHaveBeenCalledWith({ mode: "summary", run });
+  });
+
+  it("throws on a screen with no run", () => {
+    const e = fakeEnv();
+    const shell = createScreenShell(e.env, null, {
+      menu: null,
+      otherOpen: () => false,
+      pick: () => false,
+      onPickCancel: () => {},
+      onOther: () => {},
+    });
+    expect(() => shell.nextWeek()).toThrow();
+  });
+});
+
+describe("gameMenuOptions", () => {
+  it("adds the facilitator block only when facilitator mode is on", () => {
+    const go = vi.fn();
+    expect(
+      gameMenuOptions({ go }, null, CONFIG, false).facilitator,
+    ).toBeUndefined();
+    const f = gameMenuOptions({ go }, null, CONFIG, true).facilitator;
+    expect(f?.session).toBeUndefined();
+    f?.toTitle();
+    expect(go).toHaveBeenCalledWith({ mode: "title" });
+  });
+
+  it("gives a run's session to the facilitator block", () => {
+    const { run } = fakeRun("life");
+    const f = gameMenuOptions({ go: vi.fn() }, run, CONFIG, true).facilitator;
+    expect(f?.session?.fileName).toBeTruthy();
+  });
+});

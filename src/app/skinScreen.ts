@@ -13,18 +13,15 @@ import {
   type SkinStep,
   type SkinTile,
 } from "../sim/skin/rules";
-import { createGameMenu } from "../ui/gameMenu";
 import { createHelp } from "../ui/help";
 import { createMenu } from "../ui/menu";
 import { createOutcomeOverlay } from "../ui/outcome";
 import { restartRequest } from "./arcModel";
-import { facilitator, resetForNewPlayer } from "./facilitator";
-import { escapeAction, menuItems, whereLines } from "./gameMenuModel";
-import { backAction } from "./navGuardModel";
+import { menuItems, whereLines } from "./gameMenuModel";
 import { outcomeExtraFor } from "./outcomeExtra";
-import { sessionOptions } from "./sessionOptions";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv, ScreenRequest } from "./screen";
+import { createScreenShell } from "./screenShell";
 import {
   boardOf,
   canPlay,
@@ -68,21 +65,10 @@ export function mountSkin(
   let rng = rngFromSeed(seed);
   let started = false;
   let busy = false;
-  let disposed = false;
   let moves = 0;
   let resolved = false;
   /** The highlighted tile (pointer hover or keyboard), shown only while it can be played. */
   let lit: number | null = null;
-  const ac = new AbortController();
-  const { signal } = ac;
-  const timers = new Set<ReturnType<typeof setTimeout>>();
-  const later = (ms: number, fn: () => void) => {
-    const id = setTimeout(() => {
-      timers.delete(id);
-      if (!disposed) fn();
-    }, ms);
-    timers.add(id);
-  };
 
   const board = boardOf(state);
   const view = createBoardView(scene, { board });
@@ -128,43 +114,54 @@ export function mountSkin(
   // The campaign game has the same menu and Back catch as the other play screens; the debug
   // standalone entry has no title to go back to, so neither.
   const help = run ? createHelp(ui, { lines: SKIN_HELP }) : null;
-  const menu =
-    run && help && !run.standalone
-      ? createGameMenu(ui, {
-          where: whereLines({
+  const shell = createScreenShell(env, run ?? null, {
+    menu:
+      run && help && !run.standalone
+        ? {
+            where: whereLines({
+              arc: run.arc,
+              variant: run.variant,
+              week: {
+                cycle: run.campaign().cycle,
+                cycles: run.campaign().cycles,
+              },
+            }),
             arc: run.arc,
-            variant: run.variant,
-            week: {
-              cycle: run.campaign().cycle,
-              cycles: run.campaign().cycles,
+            // The "life" item set: the skirmish has no "start this fight over".
+            items: () =>
+              menuItems({ arc: run.arc, screen: "life", fightOver: false }),
+            on: {
+              help: () => help.open(),
+              restartSummer: () => env.go(restartRequest(run)),
+              chooseArc: () => {
+                run.ui("leave", "to the arc list");
+                env.go({ mode: "arcs", variant: run.variant });
+              },
+              changeCharacter: () => {
+                run.ui("leave", "to the title");
+                env.go({ mode: "title" });
+              },
             },
-          }),
-          arc: run.arc,
-          // The "life" item set: the skirmish has no "start this fight over".
-          items: () =>
-            menuItems({ arc: run.arc, screen: "life", fightOver: false }),
-          on: {
-            help: () => help.open(),
-            restartFight: () => {},
-            restartSummer: () => env.go(restartRequest(run)),
-            chooseArc: () => {
-              run.ui("leave", "to the arc list");
-              env.go({ mode: "arcs", variant: run.variant });
-            },
-            changeCharacter: () => {
-              run.ui("leave", "to the title");
-              env.go({ mode: "title" });
-            },
-          },
-          facilitator: facilitator.on
-            ? {
-                session: sessionOptions(run),
-                reset: resetForNewPlayer,
-                toTitle: () => env.go({ mode: "title" }),
-              }
-            : undefined,
-        })
-      : null;
+          }
+        : null,
+    // The outcome card owns Escape once the game has been resolved.
+    otherOpen: () => resolved,
+    pick: () => started && lit !== null,
+    helpOpen: () => help?.isOpen() ?? false,
+    closeHelp: () => help?.close(),
+    // Escape clears the highlight first; with nothing to clear the shell opens the menu.
+    onPickCancel: () => clearLit(),
+    // Not opened by the shell (help or the outcome card up, or no menu): the old handler still
+    // cleared the highlight, but never under help and never before Start.
+    onOther: () => {
+      if (help?.isOpen() || !started) return;
+      clearLit();
+    },
+  });
+  shell.own(view);
+  shell.own(pieces);
+  if (help) shell.own(help);
+  shell.listen();
 
   const draw = (shown: readonly SkinTile[], pop: readonly number[] = []) => {
     const at: SkinState = { ...state, tiles: shown };
@@ -186,6 +183,13 @@ export function mountSkin(
         : "";
   };
 
+  /** Escape's own reaction: clear the highlight, unless focus is in a form field. */
+  const clearLit = () => {
+    const t = document.activeElement;
+    if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
+    highlight(null, true);
+  };
+
   const play = (tile: number | null) => {
     if (!started || tile === null || !canPlay(state, tile, busy)) return;
     moves++;
@@ -196,14 +200,7 @@ export function mountSkin(
     ? {
         run,
         overlay: createOutcomeOverlay(ui, {
-          onNext: () => {
-            run.next();
-            env.go(
-              run.campaign().mode === "done"
-                ? { mode: "summary", run }
-                : { mode: "life", run },
-            );
-          },
+          onNext: () => shell.nextWeek(),
           onPlayAgain: () => {},
           onNewSeed: () => {},
           onReplay: () => {},
@@ -243,8 +240,10 @@ export function mountSkin(
     highlight(lit);
     status.textContent = statusLine(state, true);
     const frames = stepFrames(state, step);
-    frames.forEach((f, k) => later(k * WAVE_MS, () => draw(f.tiles, f.pop)));
-    later(frames.length * WAVE_MS, () => {
+    frames.forEach((f, k) =>
+      shell.later(() => draw(f.tiles, f.pop), k * WAVE_MS),
+    );
+    shell.later(() => {
       state = step.state;
       status.textContent = statusLine(state);
       draw(state.tiles);
@@ -254,20 +253,23 @@ export function mountSkin(
         return;
       }
       if (state.toMove === "germ") {
-        later(REPLY_MS, () => {
+        shell.later(() => {
           const pick = chooseMove(state, req.tier, rng);
           rng = pick.rng;
           animate(playMove(state, pick.tile));
-        });
+        }, REPLY_MS);
         return;
       }
       busy = false;
       highlight(lit);
-    });
+    }, frames.length * WAVE_MS);
   };
 
   // Pointer events (not mouse) so touch works; the canvas must not pan or zoom on touch.
   canvas.style.touchAction = "none";
+  shell.own(() => {
+    canvas.style.touchAction = "";
+  });
   const pickAt = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
     return tileAt(
@@ -285,7 +287,7 @@ export function mountSkin(
     (e) => {
       if (started) highlight(pickAt(e));
     },
-    { signal },
+    { signal: shell.signal },
   );
   canvas.addEventListener(
     "pointerdown",
@@ -295,31 +297,19 @@ export function mountSkin(
       highlight(tile);
       play(tile);
     },
-    { signal },
+    { signal: shell.signal },
   );
   canvas.addEventListener(
     "pointerleave",
     () => {
       if (started) highlight(null);
     },
-    { signal },
+    { signal: shell.signal },
   );
   window.addEventListener(
     "keydown",
     (e) => {
       if (help?.isOpen()) return;
-      if (e.key === "Escape") {
-        // Clear the highlight first; with nothing to clear, open the menu (not over the outcome).
-        const act = escapeAction({
-          menuOpen: false,
-          otherOpen: e.defaultPrevented || menu === null || resolved,
-          pick: started && lit !== null,
-        });
-        if (act === "openMenu") {
-          menu?.open();
-          return;
-        }
-      }
       if (!started) return;
       const t = e.target as HTMLElement | null;
       if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
@@ -336,14 +326,12 @@ export function mountSkin(
         e.preventDefault();
         if (busy) return;
         highlight(cycleTile(state, lit, e.shiftKey ? -1 : 1), true);
-      } else if (e.key === "Escape") {
-        highlight(null, true);
       }
     },
-    { signal },
+    { signal: shell.signal },
   );
 
-  const intro = createMenu(ui);
+  const intro = shell.own(createMenu(ui));
   intro.show({
     title: TITLE,
     paragraphs: [
@@ -373,31 +361,7 @@ export function mountSkin(
       pieces.tick(dt);
     },
     setStats: () => {},
-    back: menu
-      ? () => {
-          const act = backAction({
-            menuOpen: menu.isOpen(),
-            helpOpen: help?.isOpen() ?? false,
-            blocked: false,
-          });
-          if (act === "openMenu") menu.open();
-          else if (act === "closeMenu") menu.close();
-          else if (act === "closeHelp") help?.close();
-        }
-      : undefined,
-    dispose() {
-      disposed = true;
-      ac.abort();
-      for (const id of timers) clearTimeout(id);
-      timers.clear();
-      view.dispose();
-      pieces.dispose();
-      intro.dispose();
-      help?.dispose();
-      menu?.dispose();
-      panels.dock.replaceChildren();
-      panels.bar.replaceChildren();
-      ui.replaceChildren();
-    },
+    back: shell.menu ? () => shell.handleBack() : undefined,
+    dispose: () => shell.dispose(),
   };
 }

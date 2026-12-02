@@ -26,6 +26,7 @@ import {
   parseEvent,
   parseStart,
   resumeTarget,
+  screenAfterWeek,
 } from "./arcModel";
 import { clearHeld, heldRun, holdRun } from "./heldRun";
 import {
@@ -172,11 +173,7 @@ function mount(req: ScreenRequest) {
     if (to === "nextWeek") {
       // The skirmish was played and resolved; Next on its card is what is left.
       run.next();
-      return mount(
-        run.campaign().mode === "done"
-          ? { mode: "summary", run }
-          : { mode: "life", run },
-      );
+      return mount(screenAfterWeek(run));
     }
     return mount(to === "battle" ? { mode: "battle", run } : { mode: to, run });
   }

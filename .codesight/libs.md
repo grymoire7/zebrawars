@@ -66,6 +66,14 @@
   - function basePlaneUnits: (board) => void
   - function createAuraTexture: (planeUnits) => THREE.CanvasTexture
   - function createTissueTexture: (planeUnits) => THREE.CanvasTexture
+- `src/render/viewTestKit.ts`
+  - function fakeScene: () => void
+  - function ownedBy: (group) => Set<Disposable>
+  - function spriteMaterials: (group) => Set<Disposable>
+  - function watchFreed: (things) => Set<Disposable>
+  - function vec3
+  - interface Disposable
+  - _...2 more_
 - `src/sim/battle/bots.ts`
   - function playBattle: (bot, start, seed, support) => void
   - interface BotTurn

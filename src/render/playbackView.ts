@@ -25,6 +25,11 @@ export interface PlaybackView {
   tick(dtSeconds: number): void;
   /** Tissue health to show mid-playback, ticking with TissueDamaged. */
   tissue(): number | null;
+  /**
+   * Playback makes no geometry, materials or textures: it only poses the views it is handed, and
+   * the screen disposes those. This drops its own state and frees nothing else.
+   */
+  dispose(): void;
 }
 
 interface Views {
@@ -890,5 +895,15 @@ export function createPlaybackView(v: Views): PlaybackView {
       for (const c of summaryTiles) v.board.setPulse(c, 0.9 * (1 - q));
     },
     tissue: () => tissueShown,
+    dispose() {
+      pb = null;
+      caches = [];
+      children = [];
+      formed = [];
+      revealed = [];
+      tissueShown = null;
+      summaryTiles = [];
+      summaryT = -1;
+    },
   };
 }

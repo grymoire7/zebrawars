@@ -17,6 +17,11 @@ export interface TelegraphView {
   update(state: BattleState, marks?: readonly TelegraphMark[]): void;
   /** Fades the marks back (during playback) so the action reads over them. */
   setDim(dim: boolean): void;
+  /**
+   * Leaves the scene and frees the geometry and materials it made. The text labels use the shared
+   * label cache (labels.ts), so they are left alone.
+   */
+  dispose(): void;
 }
 
 // Shape carries the meaning (solid straight arrow = spread, dotted arc = spore, X + bar = blocked);
@@ -407,6 +412,27 @@ export function createTelegraphView(
     setDim(dim) {
       dimmed = dim;
       for (const [m, o] of baseOpacity) m.opacity = dim ? o * 0.35 : o;
+    },
+    dispose() {
+      group.clear();
+      scene.remove(group);
+      baseOpacity.clear();
+      for (const g of [
+        boxGeo,
+        ghostGeo,
+        ringGeo,
+        coneGeo,
+        diamondGeo,
+        dotGeo,
+        doorRingGeo,
+        doorHaloGeo,
+        glyphGeo,
+        spikeGeo,
+        sealGeo,
+      ])
+        g.dispose();
+      for (const m of [...Object.values(mats), ...Object.values(kindMats)])
+        m.dispose();
     },
   };
 }
