@@ -214,11 +214,7 @@ export function mountSkin(
       // The campaign is untouched until the game ends, and only once.
       if (resolved) return;
       resolved = true;
-      run.resolveSkin(
-        state.winner === "player" ? "cleared" : "loose",
-        moves,
-        skin.id,
-      );
+      run.resolveSkin(state.winner === "player" ? "cleared" : "loose", moves);
       const result = run.campaign().result;
       if (result?.kind !== "skirmish")
         throw new Error("skin skirmish ended without a skirmish result");

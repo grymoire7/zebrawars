@@ -184,3 +184,15 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   and a campaign played through. Until then these screens are checked by eye. The shell already
   lets a screen's lifetime (timers, listeners, panel clearing, dispose order) be tested without
   either, since it takes the environment as an argument.
+
+### Skin week (after the sim took it over)
+
+- `playCampaign`'s balance bot plays lung skirmishes only, so a skin week has no balance coverage in
+  the campaign tests. Covering it needs a policy for how a bot plays skin (the skin bots exist in
+  `src/sim/skin/bots.ts`).
+- A skin week left mid-game now leaves a `BattleStarted` (with `game: "skin"`) and no
+  `BattleEnded` in the session log, as a lung skirmish always has. Anything reading the log should
+  expect an unmatched start.
+- By eye, not yet seen after this change: a finished skin game's outcome card and Next, and week 2
+  offering a different board than week 1 (both covered by sim tests only).
+

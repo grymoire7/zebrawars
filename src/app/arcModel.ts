@@ -112,6 +112,8 @@ export function heldLine(c: Campaign, variant: VariantId): string {
         : `${week}, day ${day}`;
   } else if (c.mode === "battle") {
     where = `${week}, a fight is waiting`;
+  } else if (c.mode === "skin") {
+    where = `${week}, a skirmish is waiting`;
   } else {
     where = `${week}, after the week's fight`;
   }
@@ -150,8 +152,9 @@ export function pickerChoices(
 /** Which screen picks a held summer up: the campaign's own mode decides. */
 export function resumeTarget(
   c: Campaign,
-): "life" | "battle" | "quiet" | "summary" | "nextWeek" {
+): "life" | "battle" | "skin" | "quiet" | "summary" | "nextWeek" {
   if (c.mode === "life") return "life";
+  if (c.mode === "skin") return "skin";
   if (c.mode === "battle") return "battle";
   if (c.mode === "done") return "summary";
   if (c.result?.kind === "quiet") return "quiet";

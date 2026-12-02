@@ -13,7 +13,7 @@ import { mountBattle } from "./battleScreen";
 import { mountInterlude } from "./interludeScreen";
 import { mountLife } from "./lifeScreen";
 import { mountSkin } from "./skinScreen";
-import { parseSkin, skinForWeek } from "./skinModel";
+import { parseSkin } from "./skinModel";
 import { parseGoal, parseReservoirs } from "./campaignModel";
 import { createRun, type Run } from "./run";
 import { afterPart, type PartAReadings } from "./tutorialModel";
@@ -175,6 +175,8 @@ function mount(req: ScreenRequest) {
       run.next();
       return mount(screenAfterWeek(run));
     }
+    // A held skirmish remounts its skin game, on the board and seed the campaign holds.
+    if (to === "skin") return mount({ mode: "skinWeek", run });
     return mount(to === "battle" ? { mode: "battle", run } : { mode: to, run });
   }
   // With the epilogue hidden it cannot be reached, whoever asks.
@@ -318,10 +320,10 @@ function mount(req: ScreenRequest) {
   if (req.mode === "skinWeek") {
     // Played for the run in progress, so no debug query goes in the address.
     setMode(null);
-    const { boardId, tier, seed } = skinForWeek(
-      req.run.campaign(),
-      req.run.lastSkinBoard(),
-    );
+    const week = req.run.campaign().skin;
+    if (!week)
+      throw new Error("skinWeek mounted without a skin week in the campaign");
+    const { boardId, tier, seed } = week;
     screen = mountSkin(env, { mode: "skin", boardId, tier, seed }, req.run);
     setUrl(url);
     return;

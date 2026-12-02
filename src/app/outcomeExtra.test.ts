@@ -5,6 +5,7 @@ import {
   createCampaign,
   endWeek,
   resolveSkin,
+  startSkin,
   type Campaign,
   type CampaignOptions,
 } from "../sim/campaign";
@@ -28,7 +29,7 @@ const skin = (
   seed: number,
   grade: "cleared" | "loose",
   opts: Partial<CampaignOptions> = {},
-) => resolveSkin(homeWeek(seed, opts), grade, 5).state;
+) => resolveSkin(startSkin(homeWeek(seed, opts)).state, grade, 5).state;
 
 const fightRow = (c: Campaign) =>
   outcomeExtraFor(c).week?.find((r) => r.label === "Fight")?.text ?? "";

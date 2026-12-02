@@ -289,6 +289,12 @@ describe("held summer", () => {
       /after the week's fight/,
     );
   });
+  it("names a waiting skirmish and resumes it on the skin game", () => {
+    const c = camp();
+    const skin = { ...c, mode: "skin" as const };
+    expect(heldLine(skin, "xl")).toMatch(/a skirmish is waiting/);
+    expect(resumeTarget(skin)).toBe("skin");
+  });
   it("offers Continue only with a held run", () => {
     expect(continueChoice(null)).toBeNull();
     const item = continueChoice({ campaign: camp(), variant: "xl" });

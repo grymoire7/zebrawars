@@ -18,11 +18,7 @@ import {
   tileLabel,
   tileMark,
   tileView,
-  skinForWeek,
-  skinTierFor,
 } from "./skinModel";
-import { createCampaign, type Campaign } from "../sim/campaign";
-import { createLife } from "../sim/life/calendar";
 
 const start = (): SkinState => newGame(boardById("corners"));
 // corners: tile 0 blocked, tile 1 open with capacity 2, tile 6 capacity 4.
@@ -275,76 +271,5 @@ describe("cycleTile", () => {
     };
     expect(cycleTile(done, null, 1)).toBeNull();
     expect(cycleTile(done, 3, -1)).toBeNull();
-  });
-});
-
-describe("skinTierFor", () => {
-  const lifeAt = (points: number) => {
-    const life = createLife({ seed: 1, goalTarget: 10 });
-    return { ...life, goal: { ...life.goal, points } };
-  };
-  it("is claim at the target and above, press below", () => {
-    expect(skinTierFor(lifeAt(9))).toBe("press");
-    expect(skinTierFor(lifeAt(10))).toBe("claim");
-    expect(skinTierFor(lifeAt(14))).toBe("claim");
-  });
-});
-
-describe("skinForWeek", () => {
-  const camp = (seed: number, cycle = 1): Campaign => ({
-    ...createCampaign({ seed }).state,
-    cycle,
-  });
-  const freeze = <T>(o: T): T => {
-    if (o && typeof o === "object") {
-      Object.values(o).forEach(freeze);
-      Object.freeze(o);
-    }
-    return o;
-  };
-  it("is deterministic and does not mutate its input", () => {
-    const c = freeze(camp(7, 3));
-    const before = structuredClone(c);
-    expect(skinForWeek(c, null)).toEqual(skinForWeek(c, null));
-    expect(c).toEqual(before);
-  });
-  it("gives different game seeds to different run seeds in the same cycle", () => {
-    expect(skinForWeek(camp(5, 2), null).seed).not.toBe(
-      skinForWeek(camp(6, 2), null).seed,
-    );
-  });
-  it("is the claim tier once the goal is met", () => {
-    const base = camp(3, 2);
-    const c: Campaign = {
-      ...base,
-      life: {
-        ...base.life,
-        goal: { ...base.life.goal, points: base.life.goal.target },
-      },
-    };
-    expect(skinForWeek(c, null).tier).toBe("claim");
-  });
-  it("seeds by run seed and cycle", () => {
-    expect(skinForWeek(camp(5, 2), null).seed).toBe(
-      skinForWeek(camp(5, 2), null).seed,
-    );
-    const seeds = new Set(
-      [1, 2, 3, 4, 5, 6, 7, 8].map((n) => skinForWeek(camp(5, n), null).seed),
-    );
-    expect(seeds.size).toBe(8);
-  });
-  it("never repeats the last board", () => {
-    for (let seed = 1; seed <= 200; seed++) {
-      for (let cycle = 1; cycle <= 8; cycle++) {
-        const last = SKIN_BOARDS[(seed + cycle) % SKIN_BOARDS.length].id;
-        expect(skinForWeek(camp(seed, cycle), last).boardId).not.toBe(last);
-      }
-    }
-  });
-  it("picks a known board with no last board, and the tier follows the life", () => {
-    const c = camp(3, 2);
-    const w = skinForWeek(c, null);
-    expect(SKIN_BOARDS.map((b) => b.id)).toContain(w.boardId);
-    expect(w.tier).toBe(skinTierFor(c.life));
   });
 });

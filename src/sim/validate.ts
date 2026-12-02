@@ -248,7 +248,8 @@ export function validateCampaign(c: Campaign): string[] {
     problems.push(...validateBattle(c.battle).map((p) => `battle: ${p}`));
   const skin = c.result?.kind === "skirmish" && c.result.game === "skin";
   if (skin) problems.push(...skinProblems(c));
-  if ((skin ? "skirmish" : (c.battle?.kind ?? null)) !== c.battleKind)
+  const inSkin = c.mode === "skin";
+  if ((skin || inSkin ? "skirmish" : (c.battle?.kind ?? null)) !== c.battleKind)
     problems.push("battleKind and battle disagree");
   if (
     c.result &&
@@ -258,10 +259,17 @@ export function validateCampaign(c: Campaign): string[] {
     problems.push("result and battleKind disagree");
   if (c.battle?.kind === "skirmish" && c.loadout?.reservoirs.length)
     problems.push("a skirmish with reservoirs on its board");
+  if (!inSkin && c.skin !== null)
+    problems.push(`${c.mode} mode keeps a skin week`);
   switch (c.mode) {
     case "life":
       if (c.battle || c.loadout || c.result)
         problems.push("life mode keeps a battle or result");
+      break;
+    case "skin":
+      if (c.skin === null) problems.push("skin mode without a skin week");
+      if (c.battle || c.loadout || c.result)
+        problems.push("skin mode keeps a battle, loadout or result");
       break;
     case "battle":
       if (!c.battle || !c.loadout)
