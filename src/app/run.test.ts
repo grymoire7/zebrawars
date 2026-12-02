@@ -90,19 +90,31 @@ describe("createRun skin skirmish", () => {
     throw new Error("no skirmish week found");
   };
 
-  it("remembers the pick, lungs by default, and starts with no skin board", () => {
+  it("remembers the pick, lungs by default", () => {
     const run = createRun({ seed: 1 });
     expect(run.skirmishPick()).toBe("lung");
-    expect(run.lastSkinBoard()).toBeNull();
     run.setSkirmishPick("skin");
     expect(run.skirmishPick()).toBe("skin");
   });
 
-  it("resolves a skin skirmish into an outcome, logs it and records the board", () => {
+  it("startSkin moves the campaign to skin mode and logs the step", () => {
     const run = skirmishRun();
-    run.resolveSkin("cleared", 4, "plus");
+    const entries = run.log().entries.length;
+    run.startSkin();
+    const c = run.campaign();
+    expect(c.mode).toBe("skin");
+    expect(c.skin).not.toBeNull();
+    expect(run.log().entries.length).toBeGreaterThan(entries);
+    expect(run.lastEvents().some((e) => e.type === "BattleStarted")).toBe(true);
+  });
+
+  it("resolves a skin skirmish into an outcome, logs it and the campaign keeps the board", () => {
+    const run = skirmishRun();
+    run.startSkin();
+    const board = run.campaign().skin?.boardId;
+    run.resolveSkin("cleared", 4);
     expect(run.campaign().mode).toBe("outcome");
-    expect(run.lastSkinBoard()).toBe("plus");
+    expect(run.campaign().lastSkinBoard).toBe(board);
     const entry = run
       .log()
       .entries.find(
@@ -111,13 +123,13 @@ describe("createRun skin skirmish", () => {
     expect(entry).toBeDefined();
   });
 
-  it("leaves the last skin board alone when the step fails", () => {
+  it("leaves the run alone when a step fails", () => {
     const run = createRun({ seed: 1 });
     const entries = run.log().entries.length;
     const campaign = run.campaign();
-    expect(() => run.resolveSkin("cleared", 4, "plus")).toThrow();
+    expect(() => run.resolveSkin("cleared", 4)).toThrow();
+    expect(() => run.startSkin()).toThrow();
     expect(run.log().entries).toHaveLength(entries);
     expect(run.campaign()).toEqual(campaign);
-    expect(run.lastSkinBoard()).toBeNull();
   });
 });

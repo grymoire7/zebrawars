@@ -540,6 +540,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     onStartBattle: (choice) => {
       if (choice) run.setSkirmishPick(choice);
       if (choice === "skin") {
+        run.startSkin();
         env.go({ mode: "skinWeek", run });
         return;
       }

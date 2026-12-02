@@ -88,14 +88,10 @@ export interface Run {
   /** Where the week-end card sends a skirmish; kept for the rest of the run. */
   skirmishPick(): SkirmishPick;
   setSkirmishPick(pick: SkirmishPick): void;
-  /** The skin board played last, so the next skirmish can offer a different one. */
-  lastSkinBoard(): string | null;
-  /** Hands back a skin skirmish played on the board, as a skirmish outcome. */
-  resolveSkin(
-    grade: "cleared" | "loose",
-    moves: number,
-    boardId: string,
-  ): CampaignStep;
+  /** Commits the week to its skin skirmish; the campaign decides the board, tier and seed. */
+  startSkin(): CampaignStep;
+  /** Hands back the skin skirmish played, as a skirmish outcome. */
+  resolveSkin(grade: "cleared" | "loose", moves: number): CampaignStep;
   turn(info: TurnInfo): void;
   probe(turn: number, note: string): void;
   ui(action: string, detail: string): void;
@@ -147,7 +143,6 @@ export function createRun(opts: RunOptions): Run {
     return step;
   };
   let pick: SkirmishPick = "lung";
-  let lastBoard: string | null = null;
   return {
     standalone: opts.standalone ?? false,
     seed: opts.seed,
@@ -166,16 +161,8 @@ export function createRun(opts: RunOptions): Run {
     setSkirmishPick(p) {
       pick = p;
     },
-    lastSkinBoard: () => lastBoard,
-    resolveSkin(grade, moves, boardId) {
-      // Until the screens call startSkin themselves: start the week, then resolve it. Both steps
-      // are built before either is taken, so a refusal leaves the run and its log untouched.
-      const started = startSkin(campaign);
-      const resolved = resolveSkin(started.state, grade, moves);
-      take(started);
-      lastBoard = boardId;
-      return take(resolved);
-    },
+    startSkin: () => take(startSkin(campaign)),
+    resolveSkin: (grade, moves) => take(resolveSkin(campaign, grade, moves)),
     turn(info) {
       add({ t: elapsed(), cycle: campaign.cycle, type: "turn", ...info });
     },
