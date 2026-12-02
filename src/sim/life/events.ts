@@ -51,8 +51,16 @@ const WORDS: Record<
   },
 };
 
+// PARAMS is constant, so each definition is built once.
+const EVENT_DEFS = new Map<EventId, EventDef>();
+
 export function eventDef(id: EventId): EventDef {
-  return { id, ...WORDS[id], ...PARAMS.life.events[id] };
+  let def = EVENT_DEFS.get(id);
+  if (!def) {
+    def = { id, ...WORDS[id], ...PARAMS.life.events[id] };
+    EVENT_DEFS.set(id, def);
+  }
+  return def;
 }
 
 /**

@@ -228,23 +228,32 @@ export function isCardId(id: string): id is CardId {
   return Object.hasOwn(TEXT, id);
 }
 
+// PARAMS is constant, and the planner asks for the same few definitions millions of times
+// (cardDef was 60% of a balance run's CPU), so each is built once.
+const CARD_DEFS = new Map<CardId, CardDef>();
+
 export function cardDef(id: CardId): CardDef {
-  const t = TEXT[id];
-  const n = PARAMS.life.cards[id];
-  return {
-    id,
-    ...t,
-    points: n.points,
-    energy: n.energy,
-    exposure: {
-      kind: t.kinds[0] ?? "strep",
-      kinds: t.kinds,
-      chance: n.chance,
-      size: n.size,
-      count: n.count,
-      at: n.at,
-    },
-  };
+  let def = CARD_DEFS.get(id);
+  if (!def) {
+    const t = TEXT[id];
+    const n = PARAMS.life.cards[id];
+    def = {
+      id,
+      ...t,
+      points: n.points,
+      energy: n.energy,
+      exposure: {
+        kind: t.kinds[0] ?? "strep",
+        kinds: t.kinds,
+        chance: n.chance,
+        size: n.size,
+        count: n.count,
+        at: n.at,
+      },
+    };
+    CARD_DEFS.set(id, def);
+  }
+  return def;
 }
 
 /** The versions a hand card can be played as: itself first, then its smarter version. */

@@ -9,3 +9,4 @@ dist/
 docs/**/*.pdf
 **/__pycache__/
 
+.vitest/
