@@ -209,3 +209,21 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   `lifeOdds.ts`, `lifePlan.ts`, `lifeWeek.ts` and `lifeStatus.ts`. They are historical, so they were
   left as written.
 
+
+### Routing and the history guard (after they left `main.ts`)
+
+- `mount` in `src/app/main.ts` is now only an executor of `planRoute`'s plan, but the executor
+  itself (dispose, build the scene root, set the address, hold or clear the run, call the right
+  `mountX`) has no test; it is checked by eye. A DOM test environment (see the play-screens item
+  above) would cover it. The startup code (`parseStart`, `parseMode` into the first `go`) is the
+  same: untested wiring.
+- Browser Back twice from a campaign week: the first Back opens the menu, the second tried to
+  leave the page (the "Leave site?" warning for the held summer) instead of closing the menu. It
+  behaves the same on `main` before this work, so it predates it. The likely cause is Chrome
+  skipping history entries pushed without a click, which the guard's re-push after each Back is;
+  not confirmed. Worth a look in a real browser, and on the Android back gesture.
+- No shipped arc is a single-fight arc, so `planRoute`'s single-fight path is tested only with a
+  stand-in `arcById`, and `main.ts`'s `arcFight` case without a `part` has never run for real.
+- By eye, not yet seen after the routing change: Arc 1 part B and the arc-complete screen, the quiet
+  week and summary cards, the epilogue, a reload of each `?mode=` debug URL, and Back from the
+  title, a fight and the skin game.
