@@ -82,8 +82,9 @@ export function mountInterlude(
         },
       },
     },
-    // Nothing here to cancel, so Escape opens the menu.
-    otherOpen: () => help.isOpen(),
+    // The card owns Escape: it reads as a message to dismiss, and there is nothing under it to
+    // return to, so Escape does nothing (the menu button and Back still open the menu).
+    otherOpen: () => true,
     pick: () => false,
     helpOpen: () => help.isOpen(),
     closeHelp: () => help.close(),

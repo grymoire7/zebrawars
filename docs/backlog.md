@@ -165,3 +165,9 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   250 ms per wave, so a long chain still takes several seconds; shorten `WAVE_MS` under `calm()`.
 - Balance test: the ullage/ullage mirror run duplicates the (ullage, ullage) cell, and the moves
   columns pool random-player and ullage-player games.
+
+- **The interlude cards (the two-week summary, the quiet week, the epilogue) are a wall of text.**
+  Their buttons sit below the fold, and it is not obvious that the card scrolls, so players try Escape
+  to dismiss what looks like a message with no options. Escape now does nothing on these cards (it
+  used to open the menu over them, which was surprising). Redesign them so the actions are visible
+  without scrolling and the summary reads at a glance.
