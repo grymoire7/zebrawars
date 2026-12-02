@@ -41,7 +41,7 @@ import {
   type LifePanelModel,
   type LifeSlotModel,
 } from "../ui/lifePanel";
-import { lifeStatusModel, particleCount } from "./lifeModel";
+import { lifeStatusModel } from "./lifeStatus";
 import {
   scoreLine,
   weekEndText,
@@ -67,7 +67,13 @@ import {
   type Pending,
   type PickEffect,
 } from "./lifePlan";
-import { exposureShift, luckLine, oddsText, weekOdds } from "./lifeOdds";
+import {
+  exposureShift,
+  luckLine,
+  oddsText,
+  particleCount,
+  weekOdds,
+} from "./lifeOdds";
 import { createStatusStrip } from "../ui/statusStrip";
 import type { Screen, ScreenEnv } from "./screen";
 import { createScreenShell } from "./screenShell";

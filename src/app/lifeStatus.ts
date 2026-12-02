@@ -15,22 +15,10 @@ import {
 } from "./lifeOdds";
 import { homeBy11Effect } from "./lifePlan";
 
-// Pure helpers that turn life-phase state into plain words and numbers for the calendar UI and
-// the body inset. Nothing here touches the DOM or three.js.
+// The status strip model: Points, Energy, Medication, Exposure and Score for the life screen.
+// Nothing here touches the DOM or three.js.
 
 const L = PARAMS.life;
-
-const MAX_PARTICLES = 40;
-const PARTICLES_PER_PATHOGEN = 30;
-
-/** Preview dots for a card: proportional to the pathogens it brings on average, never 0 if risky. */
-export function particleCount(expectedPathogens: number): number {
-  if (expectedPathogens <= 0) return 0;
-  return Math.min(
-    MAX_PARTICLES,
-    Math.max(1, Math.round(expectedPathogens * PARTICLES_PER_PATHOGEN)),
-  );
-}
 
 // ---- The status strip: Points, Energy, Medication, Exposure and Score (B1a design, section 2.2). ----
 

@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-02 05:36 — re-run after significant changes
+> **Last scanned:** 2026-12-02 05:49 — re-run after significant changes
 
 ---
 
@@ -447,13 +447,13 @@
 
 - `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/battleModel.test.ts`, `src/app/battleModel.ts` +63 more
 - `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +57 more
-- `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeModel.test.ts`, `src/app/lifeModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts` +22 more
+- `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePlan.test.ts`, `src/app/lifePlan.ts` +22 more
 - `src/sim/pathogens.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/coachModel.ts`, `src/app/info.ts`, `src/app/lifeOdds.ts` +20 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +19 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +18 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.test.ts` +16 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
-- `src/sim/life/calendar.ts` ← `src/app/battleScreen.ts`, `src/app/lifeModel.test.ts`, `src/app/lifeModel.test.ts`, `src/app/lifeModel.ts`, `src/app/lifeOdds.test.ts` +15 more
+- `src/sim/life/calendar.ts` ← `src/app/battleScreen.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePlan.test.ts`, `src/app/lifePlan.test.ts` +15 more
 - `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeOdds.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +15 more
 
 ---

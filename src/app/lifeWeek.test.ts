@@ -11,7 +11,6 @@ import {
   dayBeatLines,
   eventBanner,
 } from "./lifeWeek";
-import { friendlyProblem } from "./lifePlan";
 
 const put = (
   l: LifeState,
@@ -61,11 +60,6 @@ describe("lifeBeats for the life event", () => {
     expect(
       lifeBeats([{ type: "MedsSkipped", day: 2, cause: "slipped" }]),
     ).toEqual(["Game night ran late; the evening pills slipped."]);
-  });
-  it("capitalises a taken-slot problem", () => {
-    expect(friendlyProblem("that slot is taken by Exam review")).toBe(
-      "That slot is taken by Exam review",
-    );
   });
 });
 

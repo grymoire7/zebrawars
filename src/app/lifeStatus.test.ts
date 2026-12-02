@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createLife, placeCard } from "../sim/life/calendar";
 import { slipChanceFor } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
-import { particleCount, lifeStatusModel } from "./lifeModel";
+import { lifeStatusModel } from "./lifeStatus";
 import { medTone } from "./lifeOdds";
 
 const put = (
@@ -13,15 +13,6 @@ const put = (
   s: number,
   c: Parameters<typeof placeCard>[3],
 ) => placeCard(l, d, s, c).state;
-
-describe("particleCount", () => {
-  it("scales with expected pathogens, so the smarter version brings fewer", () => {
-    expect(particleCount(0.9)).toBeGreaterThan(particleCount(0.15));
-    expect(particleCount(0)).toBe(0);
-    expect(particleCount(0.001)).toBe(1);
-    expect(particleCount(50)).toBeLessThanOrEqual(40);
-  });
-});
 
 describe("the Medication status cell", () => {
   const med = (l: LifeState) =>

@@ -32,6 +32,11 @@ describe("friendlyProblem", () => {
     );
     expect(friendlyProblem("odd")).toBe("odd");
   });
+  it("capitalises a taken-slot problem", () => {
+    expect(friendlyProblem("that slot is taken by Exam review")).toBe(
+      "That slot is taken by Exam review",
+    );
+  });
 });
 
 describe("placementCheck", () => {

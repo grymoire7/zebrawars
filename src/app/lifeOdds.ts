@@ -242,3 +242,15 @@ export function medStateWord(doses: number, window: number): string {
 
 export const medDoses = (level: number) =>
   Math.round(level * PARAMS.life.meds.window);
+
+const MAX_PARTICLES = 40;
+const PARTICLES_PER_PATHOGEN = 30;
+
+/** Preview dots for a card: proportional to the pathogens it brings on average, never 0 if risky. */
+export function particleCount(expectedPathogens: number): number {
+  if (expectedPathogens <= 0) return 0;
+  return Math.min(
+    MAX_PARTICLES,
+    Math.max(1, Math.round(expectedPathogens * PARTICLES_PER_PATHOGEN)),
+  );
+}

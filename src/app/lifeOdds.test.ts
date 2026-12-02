@@ -11,8 +11,9 @@ import {
   chargesText,
   medStateWord,
   medTone,
+  particleCount,
 } from "./lifeOdds";
-import { lifeStatusModel } from "./lifeModel";
+import { lifeStatusModel } from "./lifeStatus";
 
 const put = (
   l: LifeState,
@@ -379,5 +380,14 @@ describe("stillHardLine", () => {
       stillHardLine("contained", "full", { band: "likely" }, 3),
     ).toBeNull();
     expect(stillHardLine("neededBackup", "full", some, 2)).toBeNull();
+  });
+});
+
+describe("particleCount", () => {
+  it("scales with expected pathogens, so the smarter version brings fewer", () => {
+    expect(particleCount(0.9)).toBeGreaterThan(particleCount(0.15));
+    expect(particleCount(0)).toBe(0);
+    expect(particleCount(0.001)).toBe(1);
+    expect(particleCount(50)).toBeLessThanOrEqual(40);
   });
 });
