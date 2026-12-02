@@ -575,19 +575,25 @@ export function mountBattle(
             outcomeOverlay.show(
               outcome,
               status,
-              extra,
-              arcEnd?.label,
-              tutorial
-                ? {
-                    summary: partBSummary(
-                      arcById(arcEnd.arc),
-                      outcome.grade,
-                      status.reason === "backup",
-                    ),
-                    rows,
-                    note: SKIPPED_LINE,
-                  }
-                : undefined,
+              extra
+                ? { kind: "week", extra }
+                : arcEnd
+                  ? {
+                      kind: "arc",
+                      label: arcEnd.label,
+                      card: tutorial
+                        ? {
+                            summary: partBSummary(
+                              arcById(arcEnd.arc),
+                              outcome.grade,
+                              status.reason === "backup",
+                            ),
+                            rows,
+                            note: SKIPPED_LINE,
+                          }
+                        : undefined,
+                    }
+                  : { kind: "standalone" },
             );
         }
       }

@@ -43,15 +43,18 @@ export interface ArcCard {
   readonly note?: string;
 }
 
+/**
+ * Which card a full battle ends on. A standalone battle offers play again and a new seed; a
+ * campaign week carries its extra and goes Next; an arc's single battle goes Next under the arc's
+ * label, with a before-and-now card only in the Arc 1 tutorial.
+ */
+export type OutcomeCard =
+  | { readonly kind: "standalone" }
+  | { readonly kind: "week"; readonly extra: OutcomeExtra }
+  | { readonly kind: "arc"; readonly label: string; readonly card?: ArcCard };
+
 export interface OutcomeOverlay {
-  show(
-    outcome: BattleOutcome,
-    status: BattleStatus,
-    extra?: OutcomeExtra,
-    /** An arc's single battle: the Next button ends the arc under this label. */
-    arcEnd?: string,
-    arcCard?: ArcCard,
-  ): void;
+  show(outcome: BattleOutcome, status: BattleStatus, card: OutcomeCard): void;
   /** A skirmish's card: gentle copy, an energy line, never carry rows or reasons. */
   showSkirmish(outcome: SkirmishOutcome, extra?: OutcomeExtra): void;
   hide(): void;
@@ -112,7 +115,7 @@ export function skirmishCard(
   };
 }
 
-const ENDED = {
+export const ENDED = {
   noFreePathogens: "No loose germs were left.",
   maxTurns: "The turns ran out.",
 } as const;
@@ -135,10 +138,75 @@ export function outcomeHeading(
   return GRADE[grade];
 }
 
-const BACKUP_REASON = {
+export const BACKUP_REASON = {
   tissue: "The tissue was worn down by heat and infection.",
   freePathogens: "Some germs were still loose when the battle ended.",
 } as const;
+
+export const TISSUE_UNHARMED = " (unharmed)";
+export const tissueLost = (lost: number): string => ` (${lost} lost)`;
+export const START_NEXT = (energy: number): string =>
+  ` You start next with ${energy} energy.`;
+
+/** What a full battle's card says and shows; pure so it needs no DOM. */
+export interface OutcomeCardView {
+  title: string;
+  summary: string;
+  reasons: string[];
+  /** The "Carrying forward" rows. */
+  showCarryRows: boolean;
+  /** The "what that means" box (a campaign week). */
+  showMeaning: boolean;
+  /** Part B's before and now table. */
+  showCompare: boolean;
+  /** The Next button's label; undefined when Next is hidden. */
+  next: string | undefined;
+  again: boolean;
+  fresh: boolean;
+  replay: boolean;
+  stats: { visible: boolean; text: string };
+}
+
+export function outcomeCardView(
+  outcome: BattleOutcome,
+  status: BattleStatus,
+  card: OutcomeCard,
+): OutcomeCardView {
+  const g = outcomeHeading(outcome.grade, status.reason);
+  const extra = card.kind === "week" ? card.extra : undefined;
+  const arcCard = card.kind === "arc" ? card.card : undefined;
+  const reasons = [
+    status.reason && status.reason !== "backup" ? ENDED[status.reason] : "",
+    ...outcome.backupReasons.map((r) => BACKUP_REASON[r]),
+  ].filter(Boolean);
+  const { tissue } = outcome;
+  const standalone = card.kind === "standalone";
+  return {
+    title: g.title,
+    summary: arcCard?.summary ?? g.summary,
+    reasons,
+    showCarryRows: !arcCard,
+    showMeaning: !!extra,
+    showCompare: !!arcCard,
+    next:
+      card.kind === "week"
+        ? card.extra.nextLabel
+        : card.kind === "arc"
+          ? card.label
+          : undefined,
+    again: standalone,
+    fresh: standalone,
+    replay: true,
+    stats: {
+      visible: !arcCard,
+      text:
+        `Tissue ${tissue.health} of ${tissue.max}` +
+        (tissue.lost > 0 ? tissueLost(tissue.lost) : TISSUE_UNHARMED) +
+        `. Energy carried forward: ${outcome.energy}. Turns played: ${outcome.turnsPlayed}.` +
+        (extra && !extra.lastWeek ? START_NEXT(extra.energyNext) : ""),
+    },
+  };
+}
 
 const WHERE = {
   swarm: "still carried by a swarm",
@@ -362,42 +430,34 @@ export function createOutcomeOverlay(
   };
 
   return {
-    show(outcome, status, extra, arcEnd, arcCard) {
-      const g = outcomeHeading(outcome.grade, status.reason);
-      title.textContent = g.title;
-      summary.textContent = arcCard?.summary ?? g.summary;
-      compare.replaceChildren(...(arcCard ? table(arcCard) : []));
-      const lines = [
-        status.reason && status.reason !== "backup" ? ENDED[status.reason] : "",
-        ...outcome.backupReasons.map((r) => BACKUP_REASON[r]),
-      ].filter(Boolean);
+    show(outcome, status, card) {
+      const v = outcomeCardView(outcome, status, card);
+      const extra = card.kind === "week" ? card.extra : undefined;
+      const arcCard = card.kind === "arc" ? card.card : undefined;
+      title.textContent = v.title;
+      summary.textContent = v.summary;
+      compare.replaceChildren(
+        ...(v.showCompare && arcCard ? table(arcCard) : []),
+      );
       reasons.replaceChildren(
-        ...lines.map((t) => {
+        ...v.reasons.map((t) => {
           const li = document.createElement("li");
           li.textContent = t;
           return li;
         }),
       );
-      reasons.style.display = lines.length > 0 ? "" : "none";
+      reasons.style.display = v.reasons.length > 0 ? "" : "none";
       carry.replaceChildren(
-        ...(arcCard ? [] : rows(outcome)),
-        ...(extra ? [meaning(extra)] : []),
+        ...(v.showCarryRows ? rows(outcome) : []),
+        ...(v.showMeaning && extra ? [meaning(extra)] : []),
       );
-      next.style.display = extra || arcEnd ? "" : "none";
-      again.style.display = extra || arcEnd ? "none" : "";
-      fresh.style.display = extra || arcEnd ? "none" : "";
-      replay.style.display = "";
-      if (extra) next.textContent = extra.nextLabel;
-      else if (arcEnd) next.textContent = arcEnd;
-      const { tissue } = outcome;
-      stats.style.display = arcCard ? "none" : "";
-      stats.textContent =
-        `Tissue ${tissue.health} of ${tissue.max}` +
-        (tissue.lost > 0 ? ` (${tissue.lost} lost)` : " (unharmed)") +
-        `. Energy carried forward: ${outcome.energy}. Turns played: ${outcome.turnsPlayed}.` +
-        (extra && !extra.lastWeek
-          ? ` You start next with ${extra.energyNext} energy.`
-          : "");
+      next.style.display = v.next !== undefined ? "" : "none";
+      again.style.display = v.again ? "" : "none";
+      fresh.style.display = v.fresh ? "" : "none";
+      replay.style.display = v.replay ? "" : "none";
+      if (v.next !== undefined) next.textContent = v.next;
+      stats.style.display = v.stats.visible ? "" : "none";
+      stats.textContent = v.stats.text;
       fill(extra);
     },
     showSkirmish(outcome, extra) {

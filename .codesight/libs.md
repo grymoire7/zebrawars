@@ -370,11 +370,11 @@
 - `src/ui/outcome.ts`
   - function skirmishCard: (outcome, extra?) => void
   - function outcomeHeading: (grade, reason) => void
+  - function outcomeCardView: (outcome, status, card) => OutcomeCardView
   - function createOutcomeOverlay: (root, handlers) => OutcomeOverlay
-  - interface OutcomeHandlers
-  - interface OutcomeExtra
-  - interface CompareRow
-  - _...4 more_
+  - function tissueLost
+  - function START_NEXT
+  - _...12 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip
