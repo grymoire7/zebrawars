@@ -202,7 +202,7 @@ export function chargesText(c: MedCharges): string {
   return parts.length > 0 ? parts.join(", ") : "no charges";
 }
 
-/** The state word for a medication level made of `doses` of `window` doses. */
+/** Mixes two `#rrggbb` colours: `t` 0 is `a`, 1 is `b`. */
 const lerpHex = (a: string, b: string, t: number): string => {
   const ch = (h: string, i: number) =>
     parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
@@ -233,6 +233,7 @@ export function medTone(chance: number): string {
   return stops[stops.length - 1][1].toLowerCase();
 }
 
+/** The state word for a medication level made of `doses` of `window` doses. */
 export function medStateWord(doses: number, window: number): string {
   if (doses >= window) return "full";
   if (doses <= 0) return "none";
