@@ -48,24 +48,26 @@ import {
   lifeStatusModel,
   particleCount,
   pct,
-  placementCheck,
-  slotName,
-  NO_PENDING,
-  clearPending,
-  selectActivity,
-  tapActivity,
-  tapSlot,
-  type Pending,
-  type PickEffect,
   weekPlayStops,
   stopBanner,
-  earliestDoctorSlot,
-  earlyHomeCardLine,
-  blockedTitle,
   eventBanner,
   type StopBanner,
   weekSummary,
 } from "./lifeModel";
+import {
+  blockedTitle,
+  clearPending,
+  earliestDoctorSlot,
+  earlyHomeCardLine,
+  NO_PENDING,
+  placementCheck,
+  selectActivity,
+  slotName,
+  tapActivity,
+  tapSlot,
+  type Pending,
+  type PickEffect,
+} from "./lifePlan";
 import { exposureShift, luckLine, oddsText, weekOdds } from "./lifeOdds";
 import { createStatusStrip } from "../ui/statusStrip";
 import type { Screen, ScreenEnv } from "./screen";
