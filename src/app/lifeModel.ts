@@ -1,6 +1,5 @@
 import { exposurePreview } from "../sim/life/preview";
 import { plannedChoices } from "../sim/score";
-import type { MedCharges } from "../sim/types";
 import type { StatusCell, StatusModel } from "../ui/statusStrip";
 import {
   energyPlan,
@@ -19,11 +18,19 @@ import type {
   LifeEvent,
   LifeState,
 } from "../sim/life/types";
-import type { BattleGrade, BattleKind } from "../sim/types";
+import type { BattleKind } from "../sim/types";
 import { bodyBeats } from "./campaignModel";
 import { PARAMS } from "../sim/params";
-import { PALETTE } from "../theme/palette";
 import { organismList, organismName } from "../sim/organisms";
+import {
+  chargesText,
+  medDoses,
+  medStateWord,
+  medTone,
+  unique,
+  weekOdds,
+  weekOddsWith,
+} from "./lifeOdds";
 import type { PathogenKindId } from "../sim/pathogens";
 
 // Pure helpers that turn life-phase state into plain words and numbers for the calendar UI and
@@ -36,16 +43,6 @@ export const slotName = (slot: number) =>
   slot === EVENING ? "Evening" : "Daytime";
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
-
-const unique = (kinds: readonly PathogenKindId[]) => [...new Set(kinds)];
-
-/** Honest odds in words, e.g. "45% chance of exposure to Aspergillus". */
-export function oddsText(
-  chance: number,
-  kinds: readonly PathogenKindId[],
-): string {
-  return `${Math.round(chance * 100)}% chance of exposure to ${organismList(unique(kinds))}`;
-}
 
 const MAX_PARTICLES = 40;
 const PARTICLES_PER_PATHOGEN = 30;
@@ -519,175 +516,6 @@ export function weekEndText(
   return { due: true, line, button: "Start the battle", choices: [] };
 }
 
-export type ExposureWord = "none" | "low" | "some" | "likely";
-
-export interface WeekOdds {
-  /** 1 - product(1 - chance) over every played roll and pending card, 0..1, unrounded. */
-  readonly chance: number;
-  /** The chance rounded to 5 ("35%"), or "under 5%" when non-zero but below 5. */
-  readonly value: string;
-  /** none, low, some or likely before the week is played; what happened once a day is played. */
-  readonly state: string;
-  /** The band from the rounded value, whatever happened since: none, low, some or likely. */
-  readonly band: ExposureWord;
-  /** A carried reservoir exists. Never part of the percentage. */
-  readonly leftover: boolean;
-}
-
-/**
- * The Exposure cell: the chance something from this week's plan comes home with you. Played cards
- * count with the odds they rolled at, pending ones with the odds on their cards. The doctor card
- * brings nothing in and a leftover is only a tag, so neither moves the number. The state word comes
- * from the rounded value, so the word never disagrees with the number beside it.
- */
-export function weekOdds(life: LifeState): WeekOdds {
-  return oddsFrom(life, pendingChances(life));
-}
-
-/** The odds of the cards still to play, in play order. */
-const pendingChances = (life: LifeState): number[] =>
-  exposurePreview(life).pending.map((p) => p.preview.chance);
-
-/** The rounded text and band the Exposure cell shows for a chance (0..1). */
-export function oddsLabel(chance: number): Pick<WeekOdds, "value" | "band"> {
-  const rounded = Math.round(chance * 20) * 5;
-  const value =
-    chance > 0 && rounded === 0 ? "under 5%" : `${Math.min(100, rounded)}%`;
-  const band: ExposureWord =
-    chance <= 0
-      ? "none"
-      : rounded < 20
-        ? "low"
-        : rounded < 50
-          ? "some"
-          : "likely";
-  return { value, band };
-}
-
-/** The Exposure cell for the played rolls plus these pending chances. */
-function oddsFrom(life: LifeState, pending: readonly number[]): WeekOdds {
-  let none = 1;
-  for (const r of life.rolls) none *= 1 - r.chance;
-  for (const c of pending) none *= 1 - c;
-  const chance = 1 - none;
-  const { value, band: word } = oddsLabel(chance);
-  const came = life.exposures.length > 0;
-  const state =
-    life.day === 0
-      ? word
-      : came
-        ? "came home"
-        : life.day >= L.days
-          ? "stayed away"
-          : "so far clear";
-  return {
-    chance,
-    value,
-    state,
-    band: word,
-    leftover: life.reservoirs.length > 0,
-  };
-}
-
-/**
- * The Exposure cell as it would read with `card` in the plan (the before/after preview, design
- * 3.4). A card already planned is swapped for this version, never counted twice; one already
- * played, or the doctor, changes nothing. Leftovers and the doctor never move it.
- */
-export function weekOddsWith(life: LifeState, card: CardId | null): WeekOdds {
-  if (!card || cardDef(card).doctor) return weekOdds(life);
-  const at = findPlaced(life, card);
-  if (at && at.day < life.day) return weekOdds(life);
-  const week = exposurePreview(life).pending;
-  const others = week
-    .filter((p) => !(at && p.day === at.day && p.slot === at.slot))
-    .map((p) => p.preview.chance);
-  return oddsFrom(life, [...others, cardDef(card).exposure.chance]);
-}
-
-export interface ExposureShift {
-  readonly before: WeekOdds;
-  readonly after: WeekOdds;
-  /** "Exposure 35% to 65%." or "Exposure stays at 35%." by the rounded values shown. */
-  readonly text: string;
-}
-
-/** The pair a picked card shows: the plan's odds now and with the card added (or swapped in). */
-export function exposureShift(life: LifeState, card: CardId): ExposureShift {
-  const before = weekOdds(life);
-  const after = weekOddsWith(life, card);
-  const text =
-    before.value === after.value
-      ? `Exposure stays at ${before.value}.`
-      : `Exposure ${before.value} to ${after.value}.`;
-  return { before, after, text };
-}
-
-/** Why a battle began beyond a new exposure, for the luck line's extra sentences. */
-export interface LuckCauses {
-  /** A leftover flared up. */
-  readonly flared: boolean;
-  /** The doctor found a leftover. */
-  readonly doctorFound: boolean;
-}
-
-/**
- * The luck line (outcomes design 2.3): the week's odds beside what happened, said once, with no
- * advice. `landed` is whether something new came home; a flared leftover is only worth a sentence
- * when nothing new came.
- */
-export function luckLine(
-  odds: Pick<WeekOdds, "value" | "band">,
-  landed: boolean,
-  causes: LuckCauses,
-): string {
-  const lines: string[] = [];
-  const at = odds.value.startsWith("under") ? odds.value : `at ${odds.value}`;
-  if (odds.band === "none") {
-    lines.push(
-      landed
-        ? "Something came home."
-        : "A quiet week at home. Nothing came home.",
-    );
-  } else if (odds.band === "likely") {
-    lines.push(
-      landed
-        ? `A big week: ${odds.value} odds, and something came home.`
-        : `A big week: ${odds.value} odds, and nothing came home. Lucky one.`,
-    );
-  } else {
-    lines.push(
-      landed
-        ? `Your plan kept the odds ${at}. Something came home anyway. That happens.`
-        : `Your plan kept the odds ${at}, and nothing came home.`,
-    );
-  }
-  if (causes.flared && !landed)
-    lines.push("Nothing new came home, but something left over flared up.");
-  if (causes.doctorFound)
-    lines.push(
-      "The doctor found something left over, so you fought it on your terms.",
-    );
-  return lines.join(" ");
-}
-
-/**
- * The "still hard" line (2.3): a full battle that ended Contained or Backup arrived after a careful
- * week (odds under 50% and the routine kept, 3 of 3). Nothing for a careless week.
- */
-export function stillHardLine(
-  grade: BattleGrade,
-  kind: BattleKind,
-  odds: Pick<WeekOdds, "band">,
-  medDosesKept: number,
-): string | null {
-  const careful =
-    odds.band !== "likely" && medDosesKept >= PARAMS.life.meds.window;
-  return kind === "full" && grade !== "cleared" && careful
-    ? "Your plan and your routine were strong. Some fights are just hard."
-    : null;
-}
-
 /** The energy as a signed amount: a cost has a minus, a refund a plus. */
 export function energyDelta(cost: number): string {
   if (cost > 0) return `-${cost} energy`;
@@ -701,56 +529,6 @@ export function scoreLine(points: number, cost: number, score: number): string {
 }
 
 // ---- The status strip: Points, Energy, Medication, Exposure and Score (B1a design, section 2.2). ----
-
-/** "2 antifungal, 1 antibacterial", or "no charges". Shared by the life and battle strips. */
-export function chargesText(c: MedCharges): string {
-  const parts = [
-    c.antifungal > 0 ? `${c.antifungal} antifungal` : "",
-    c.antibacterial > 0 ? `${c.antibacterial} antibacterial` : "",
-    c.strong > 0 ? `${c.strong} strong` : "",
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : "no charges";
-}
-
-/** The state word for a medication level made of `doses` of `window` doses. */
-const lerpHex = (a: string, b: string, t: number): string => {
-  const ch = (h: string, i: number) =>
-    parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-  const mix = (i: number) =>
-    Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t)
-      .toString(16)
-      .padStart(2, "0");
-  return `#${mix(0)}${mix(1)}${mix(2)}`;
-};
-
-/**
- * The Medication bar's colour for the chance that every dose in the window is taken: green when it
- * is sure, fading to yellow at 75%, orange at 50% and red at 30% and below.
- */
-export function medTone(chance: number): string {
-  const stops: readonly (readonly [number, string])[] = [
-    [1, PALETTE.med],
-    [0.75, PALETTE.spread],
-    [0.5, PALETTE.heat],
-    [0.3, PALETTE["warn-line"]],
-  ];
-  for (let i = 0; i < stops.length - 1; i++) {
-    const [hi, from] = stops[i];
-    const [lo, to] = stops[i + 1];
-    if (chance >= lo)
-      return lerpHex(from, to, (hi - Math.min(chance, hi)) / (hi - lo));
-  }
-  return stops[stops.length - 1][1].toLowerCase();
-}
-
-export function medStateWord(doses: number, window: number): string {
-  if (doses >= window) return "full";
-  if (doses <= 0) return "none";
-  return doses * 2 >= window ? "reduced" : "low";
-}
-
-export const medDoses = (level: number) =>
-  Math.round(level * PARAMS.life.meds.window);
 
 const energyWord = (energy: number) =>
   energy >= 4 ? "plenty" : energy >= 2 ? "some" : "low";

@@ -43,13 +43,9 @@ import {
 } from "../ui/lifePanel";
 import {
   scoreLine,
-  luckLine,
   weekEndText,
-  weekOdds,
   dayBeatLines,
   lifeStatusModel,
-  exposureShift,
-  oddsText,
   particleCount,
   pct,
   placementCheck,
@@ -70,6 +66,7 @@ import {
   type StopBanner,
   weekSummary,
 } from "./lifeModel";
+import { exposureShift, luckLine, oddsText, weekOdds } from "./lifeOdds";
 import { createStatusStrip } from "../ui/statusStrip";
 import type { Screen, ScreenEnv } from "./screen";
 import { createScreenShell } from "./screenShell";

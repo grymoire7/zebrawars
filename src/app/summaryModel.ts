@@ -5,7 +5,7 @@ import { showsTissue } from "../sim/skirmish";
 import type { ScoreCardModel } from "../ui/interlude";
 import type { RecordResult } from "./bestScores";
 import type { ArcDef } from "./arcs";
-import { oddsLabel, type WeekOdds } from "./lifeModel";
+import { oddsLabel, type WeekOdds } from "./lifeOdds";
 
 // The campaign-complete score view (docs/specs/b1a-design.md 1.6). Plain and non-blaming:
 // Choices is "what you chose", Outcome is "how it went"; nothing is subtracted or shamed.
