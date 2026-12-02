@@ -280,6 +280,11 @@
   - interface SkinTile
   - _...4 more_
 - `src/sim/skin/testSupport.ts` — function stateFrom: (rows, toMove) => SkinState
+- `src/sim/skin/week.ts`
+  - function skinTierFor: (goal) => SkinTier
+  - function skinWeekFor: (input) => WeekSkin
+  - interface WeekSkin
+  - interface SkinWeekInput
 - `src/sim/skirmish.ts`
   - function skirmishFromBattle: (outcome) => SkirmishOutcome
   - function skinSkirmish: (grade, moves) => SkirmishOutcome

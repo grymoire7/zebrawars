@@ -13,7 +13,8 @@ import { mountBattle } from "./battleScreen";
 import { mountInterlude } from "./interludeScreen";
 import { mountLife } from "./lifeScreen";
 import { mountSkin } from "./skinScreen";
-import { parseSkin, skinForWeek } from "./skinModel";
+import { parseSkin } from "./skinModel";
+import { skinWeekFor } from "../sim/skin/week";
 import { parseGoal, parseReservoirs } from "./campaignModel";
 import { createRun, type Run } from "./run";
 import { afterPart, type PartAReadings } from "./tutorialModel";
@@ -318,10 +319,13 @@ function mount(req: ScreenRequest) {
   if (req.mode === "skinWeek") {
     // Played for the run in progress, so no debug query goes in the address.
     setMode(null);
-    const { boardId, tier, seed } = skinForWeek(
-      req.run.campaign(),
-      req.run.lastSkinBoard(),
-    );
+    const c = req.run.campaign();
+    const { boardId, tier, seed } = skinWeekFor({
+      seed: c.seed,
+      cycle: c.cycle,
+      goal: c.life.goal,
+      lastBoardId: req.run.lastSkinBoard(),
+    });
     screen = mountSkin(env, { mode: "skin", boardId, tier, seed }, req.run);
     setUrl(url);
     return;
