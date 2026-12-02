@@ -227,3 +227,20 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - By eye, not yet seen after the routing change: Arc 1 part B and the arc-complete screen, the quiet
   week and summary cards, the epilogue, a reload of each `?mode=` debug URL, and Back from the
   title, a fight and the skin game.
+
+
+### Outcome card and skin rules (after the narrowing)
+
+- The skin rules text has one named source in `src/app/skinModel.ts`, but only the bursting
+  sentence is shared word for word. The goal and move sentences are still worded differently in the
+  help dialog, the intro card and the legend, because the work kept every player-facing word as it
+  was. Pick one wording for each and collapse the constants.
+- Other screens' copy is still inline (the quiet-week and summary cards in `interludeScreen.ts`,
+  the menus, the life screen). Moving it into named constants would make the tests match the
+  constants, and make a later i18n pass easier.
+- `outcomeCardView` is tested, but the overlay that paints it (the compare table, the carry rows
+  and the "meaning" box) is DOM code with no test; it is checked by eye.
+- Seen by eye: the standalone, campaign-week and Arc 1 Part B (Part A skipped) cards, and the skin
+  intro and legend. Not seen: the skin help dialog (it needs a campaign skin week), Part B's
+  before-and-now table with real Part A rows (Part A has to be played first), and the cards for an
+  all-clear and a contained grade.
