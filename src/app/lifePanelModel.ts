@@ -1,0 +1,238 @@
+import { findPlaced, weekOver } from "../sim/life/calendar";
+import { doctorPreview } from "../sim/life/body";
+import { cardDef } from "../sim/life/cards";
+import { battleDue } from "../sim/life/loadout";
+import { cardPreview } from "../sim/life/preview";
+import type { CardId, HandCardId, LifeState } from "../sim/life/types";
+import { PARAMS } from "../sim/params";
+import { cardChoices } from "../sim/score";
+import type { LifePanelModel, LifeSlotModel } from "../ui/lifePanel";
+import {
+  aftermathDetail,
+  aftermathTitle,
+  doctorLines,
+  DOCTOR_NUDGE,
+  symptomText,
+} from "./campaignModel";
+import { exposureShift, luckLine, oddsText, weekOdds } from "./lifeOdds";
+import {
+  blockedTitle,
+  earlyHomeCardLine,
+  placementCheck,
+  slotName,
+  type Pending,
+} from "./lifePlan";
+import {
+  eventBanner,
+  pct,
+  scoreLine,
+  weekEndText,
+  weekSummary,
+  type SkirmishPick,
+  type StopBanner,
+} from "./lifeWeek";
+
+const L = PARAMS.life;
+
+/** What the life screen owns that the panel shows: the life state plus the screen's own view state. */
+export interface LifePanelInput {
+  readonly life: LifeState;
+  /** The activity and slot currently picked. */
+  readonly pending: Pending;
+  /** The last rejected action's message, or "". */
+  readonly message: string;
+  readonly banner: StopBanner | null;
+  readonly bookNote: string;
+  readonly beats: { day: string; lines: string[] }[];
+  /** The version the player chose for each hand card not yet placed. */
+  readonly chosen: ReadonlyMap<HandCardId, CardId>;
+  readonly standalone: boolean;
+  readonly skirmishPick: SkirmishPick;
+}
+
+/** The week screen's panel model: what the panel renders for this life state and screen view. */
+export function lifePanelModel(input: LifePanelInput): LifePanelModel {
+  const {
+    life,
+    pending,
+    message,
+    banner,
+    bookNote,
+    beats,
+    chosen,
+    standalone,
+    skirmishPick,
+  } = input;
+  // The activity currently picked, if any (the slot half of the pick lives in `pending.slot`).
+  const selOf = (): HandCardId | "rest" | null =>
+    pending.activity as HandCardId | "rest" | null;
+  const placed = (base: HandCardId) => findPlaced(life, base);
+  const versionOf = (base: HandCardId): CardId =>
+    placed(base)?.placement.card ?? chosen.get(base) ?? base;
+  const here = (day: number, slot: number) =>
+    `Day ${day + 1} ${slotName(slot).toLowerCase()}`;
+  // The picked card to preview in the Exposure cell: an activity with no slot yet (not rest, not the doctor).
+  const pickCard = (): CardId | null => {
+    const sel = selOf();
+    if (!sel || sel === "rest" || pending.slot) return null;
+    const v = versionOf(sel);
+    return cardDef(v).doctor ? null : v;
+  };
+  const pickShift = (): string => {
+    const v = pickCard();
+    return v ? ` ${exposureShift(life, v).text}` : "";
+  };
+  const canBookBanner = () =>
+    banner?.kind === "symptom" &&
+    life.hand.includes("doctor") &&
+    !life.doctor &&
+    !placed("doctor");
+
+  const sel = selOf();
+  const over = weekOver(life);
+  const grid = Array.from({ length: L.days }, (_, day) =>
+    Array.from({ length: L.slotsPerDay }, (_, slot): LifeSlotModel => {
+      const p = life.plan[day][slot];
+      const base = sel && sel !== "rest" ? sel : null;
+      const played = day < life.day;
+      let target: LifeSlotModel["target"] = null;
+      if (base && !played) {
+        const c = placementCheck(life, day, slot, versionOf(base));
+        target = { ok: c.ok, reason: c.reasons[0] ?? "" };
+      }
+      return {
+        day,
+        slot,
+        name: slotName(slot),
+        card: p
+          ? {
+              version: p.card,
+              label: cardDef(p.card).label,
+              points: cardDef(p.card).points,
+            }
+          : null,
+        played,
+        today: day === life.day,
+        blocked: blockedTitle(life, day, slot),
+        pending: pending.slot?.day === day && pending.slot.slot === slot,
+        target,
+      };
+    }),
+  );
+  const hand = life.hand.map((base) => {
+    const version = versionOf(base);
+    const pv = cardPreview(life, version);
+    const at = placed(base);
+    const other = pv.otherVersion ? cardPreview(life, pv.otherVersion) : null;
+    const isDoctor = cardDef(version).doctor === true;
+    return {
+      doctor: isDoctor
+        ? doctorLines(doctorPreview(life, at ? at.day : life.day))
+        : null,
+      base,
+      version,
+      label: pv.label,
+      people: pv.people,
+      blurb: pv.blurb,
+      facts: scoreLine(pv.points, pv.energy, cardChoices(version).total),
+      odds: oddsText(pv.chance, pv.kinds),
+      chance: pv.chance,
+      doseRisk: pv.doseRisk ? pv.doseRisk.text : null,
+      alt: other
+        ? {
+            version: other.card,
+            text: pv.smarter
+              ? `Back to: ${other.label}`
+              : `Try instead: ${other.label}`,
+            odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, cardChoices(other.card).total)}${pv.doseRisk && !other.doseRisk ? (at ? `. ${earlyHomeCardLine(life, at.day)}` : ". No late night, the pills stay on routine") : ""}`,
+          }
+        : null,
+      placedAt: at ? here(at.day, at.slot) : null,
+      selected: sel === base,
+      played: !!at && at.day < life.day,
+    };
+  });
+  const due = battleDue(life);
+  const s = weekSummary(life);
+  const end = weekEndText(due.battleKind, due.reasons, pct(s.medLevel));
+  const symptomLines = life.symptoms.map(symptomText);
+  const notes: string[] = [];
+  if (life.doctor) {
+    notes.push(
+      life.doctor.finding === "reservoir"
+        ? `You saw the doctor (${life.doctor.timing}) and they found something. It goes into the battle out in the open, with strong backup.`
+        : `You saw the doctor (${life.doctor.timing}). It was only a virus.`,
+    );
+  } else if (symptomLines.length > 0) {
+    notes.push("Symptoms showed up this week, and you did not see the doctor.");
+  }
+  const hintBase = pending.slot
+    ? `${here(pending.slot.day, pending.slot.slot)} is chosen. Now pick an activity.`
+    : sel === "rest"
+      ? "Now tap a time slot to clear it for a rest."
+      : sel
+        ? `Now tap a time slot for ${cardDef(versionOf(sel)).label}.${pickShift()}`
+        : "";
+  return {
+    title: over ? `Week ${life.week} is done` : `Week ${life.week}`,
+    over,
+    day: over ? null : life.day,
+    hint: message ? `Can't do that: ${message}` : hintBase,
+    help: "Tap an activity, then a time slot. Or tap a time slot first. Tap a planned activity to take it off.",
+    restSelected: sel === "rest",
+    hand,
+    grid,
+    beats,
+    summary: over
+      ? {
+          landed: s.landed.map((x) => x.text),
+          dodged: s.dodged,
+          medPct: pct(s.medLevel),
+          streak: s.streak,
+          goalText: `${s.points} of ${s.target} points.`,
+          metGoal: s.metGoal,
+          notes,
+          luck: luckLine(weekOdds(life), due.reasons.includes("exposure"), {
+            flared: due.reasons.includes("reservoir"),
+            doctorFound: due.reasons.includes("doctor"),
+          }),
+          battle: { due: end.due, line: end.line },
+        }
+      : null,
+    playLabel: life.day === 0 ? "Play the week" : "Play the rest of the week",
+    playDayLabel:
+      L.days - life.day > 1 ? `Play day ${life.day + 1} only` : null,
+    feel: {
+      lines: symptomLines,
+      nudge:
+        life.hand.includes("doctor") &&
+        !life.doctor &&
+        !over &&
+        !canBookBanner()
+          ? DOCTOR_NUDGE
+          : null,
+    },
+    banner:
+      banner && !over
+        ? {
+            text: banner.text,
+            canBook: canBookBanner(),
+            note: bookNote,
+          }
+        : null,
+    event: eventBanner(life),
+    skirmish:
+      !standalone && end.choices.length > 0
+        ? { choices: end.choices, pick: skirmishPick }
+        : null,
+    endLabel: due.due ? end.button : standalone ? "" : end.button,
+    aftermath:
+      life.aftermath && life.day === 0
+        ? {
+            title: aftermathTitle(life.aftermath),
+            text: aftermathDetail(life.aftermath),
+          }
+        : null,
+    canAgain: standalone,
+  };
+}
