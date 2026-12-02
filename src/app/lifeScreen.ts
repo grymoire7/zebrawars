@@ -23,8 +23,7 @@ import { PARAMS } from "../sim/params";
 import { cardChoices } from "../sim/score";
 import { createDebugPanel } from "../ui/debugPanel";
 import { sessionOptions } from "./sessionOptions";
-import { createGameMenu } from "../ui/gameMenu";
-import { facilitator, resetForNewPlayer } from "./facilitator";
+import { facilitator } from "./facilitator";
 import { restartRequest } from "./arcModel";
 import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import {
@@ -35,8 +34,7 @@ import {
   symptomText,
   weekOpening,
 } from "./campaignModel";
-import { escapeAction, menuItems, whereLines } from "./gameMenuModel";
-import { backAction } from "./navGuardModel";
+import { menuItems, whereLines } from "./gameMenuModel";
 import type { Run } from "./run";
 import {
   createLifePanel,
@@ -74,6 +72,7 @@ import {
 } from "./lifeModel";
 import { createStatusStrip } from "../ui/statusStrip";
 import type { Screen, ScreenEnv } from "./screen";
+import { createScreenShell } from "./screenShell";
 
 const L = PARAMS.life;
 
@@ -94,8 +93,6 @@ const kept = new WeakMap<Run, KeptView>();
 export function mountLife(env: ScreenEnv, run: Run): Screen {
   const { canvas, root, panels, ui } = env;
   document.getElementById("app")?.classList.add("life");
-  const ac = new AbortController();
-  const { signal } = ac;
   let life: LifeState = run.campaign().life;
   let pending: Pending = NO_PENDING;
   let hover: CardId | null = null;
@@ -135,42 +132,61 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     seenKey: LIFE_SEEN_KEY,
   });
   // The debug standalone entry has no title to go back to, so no menu.
-  const menu = run.standalone
-    ? null
-    : createGameMenu(ui, {
-        where: whereLines({
+  const shell = createScreenShell(env, run, {
+    menu: run.standalone
+      ? null
+      : {
+          where: whereLines({
+            arc: run.arc,
+            variant: run.variant,
+            week: {
+              cycle: run.campaign().cycle,
+              cycles: run.campaign().cycles,
+            },
+          }),
           arc: run.arc,
-          variant: run.variant,
-          week: {
-            cycle: run.campaign().cycle,
-            cycles: run.campaign().cycles,
-          },
-        }),
-        arc: run.arc,
-        items: () =>
-          menuItems({ arc: run.arc, screen: "life", fightOver: false }),
-        on: {
-          help: () => help.open(),
-          restartFight: () => {},
-          // A new run with the same seed, held in place of this one (as the arc picker starts it).
-          restartSummer: () => env.go(restartRequest(run)),
-          chooseArc: () => {
-            run.ui("leave", "to the arc list");
-            env.go({ mode: "arcs", variant: run.variant });
-          },
-          changeCharacter: () => {
-            run.ui("leave", "to the title");
-            env.go({ mode: "title" });
+          items: () =>
+            menuItems({ arc: run.arc, screen: "life", fightOver: false }),
+          on: {
+            help: () => help.open(),
+            // A new run with the same seed, held in place of this one (as the arc picker starts it).
+            restartSummer: () => env.go(restartRequest(run)),
+            chooseArc: () => {
+              run.ui("leave", "to the arc list");
+              env.go({ mode: "arcs", variant: run.variant });
+            },
+            changeCharacter: () => {
+              run.ui("leave", "to the title");
+              env.go({ mode: "title" });
+            },
           },
         },
-        facilitator: facilitator.on
-          ? {
-              session: sessionOptions(run),
-              reset: resetForNewPlayer,
-              toTitle: () => env.go({ mode: "title" }),
-            }
-          : undefined,
-      });
+    otherOpen: () => false,
+    pick: () => !!(pending.activity || pending.slot),
+    helpOpen: () => help.isOpen(),
+    closeHelp: () => help.close(),
+    onPickCancel: () => {
+      pending = clearPending();
+      draw();
+    },
+    onOther: () => {},
+  });
+  shell.own(() => {
+    kept.set(run, {
+      cycle: run.campaign().cycle,
+      beats,
+      banner,
+      bookNote,
+      chosen: [...chosen],
+    });
+    document.getElementById("app")?.classList.remove("life");
+  });
+  shell.own(help);
+  shell.own(inset);
+  shell.own(() => {
+    canvas.removeAttribute("role");
+    canvas.removeAttribute("aria-label");
+  });
   const apply = (fn: (l: LifeState) => LifeStep): LifeEvent[] => {
     try {
       const step = run.life(fn);
@@ -569,6 +585,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       });
 
   const strip = createStatusStrip(panels.status);
+  shell.own(() => strip.clear());
   const earlierScore = () =>
     run.campaign().history.reduce((n, h) => n + h.score.total, 0);
 
@@ -580,58 +597,12 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   draw();
   help.showFirstTime();
 
-  window.addEventListener(
-    "keydown",
-    (e) => {
-      if (e.key !== "Escape") return;
-      const act = escapeAction({
-        menuOpen: false,
-        // Help closes itself on this same Escape (it calls preventDefault), so skip then too.
-        otherOpen: help.isOpen() || e.defaultPrevented || menu === null,
-        pick: !!(pending.activity || pending.slot),
-      });
-      if (act === "cancelPick") {
-        pending = clearPending();
-        draw();
-      } else if (act === "openMenu") menu?.open();
-    },
-    { signal },
-  );
+  shell.listen();
 
   return {
     setStats: (text) => debug?.setStats(text),
     tick: (dt) => inset.tick(dt),
-    back: menu
-      ? () => {
-          const act = backAction({
-            menuOpen: menu.isOpen(),
-            helpOpen: help.isOpen(),
-            blocked: false,
-          });
-          if (act === "openMenu") menu.open();
-          else if (act === "closeMenu") menu.close();
-          else if (act === "closeHelp") help.close();
-        }
-      : undefined,
-    dispose() {
-      ac.abort();
-      kept.set(run, {
-        cycle: run.campaign().cycle,
-        beats,
-        banner,
-        bookNote,
-        chosen: [...chosen],
-      });
-      document.getElementById("app")?.classList.remove("life");
-      help.dispose();
-      menu?.dispose();
-      inset.dispose();
-      canvas.removeAttribute("role");
-      canvas.removeAttribute("aria-label");
-      strip.clear();
-      panels.scroll.replaceChildren();
-      panels.bar.replaceChildren();
-      ui.replaceChildren();
-    },
+    back: shell.menu ? () => shell.handleBack() : undefined,
+    dispose: () => shell.dispose(),
   };
 }
