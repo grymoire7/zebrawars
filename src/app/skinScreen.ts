@@ -32,6 +32,9 @@ import {
   tileLabel,
   tileMark,
   tileView,
+  skinHelpLines,
+  skinIntroParagraph,
+  skinLegend,
 } from "./skinModel";
 
 /** One wave of spreading on screen. */
@@ -40,16 +43,6 @@ const WAVE_MS = 250;
 const REPLY_MS = 450;
 
 const TITLE = "Skin skirmish";
-
-const SKIN_HELP: readonly (readonly [string, string])[] = [
-  ["Your goal", "Hold every open tile on the board. You go first."],
-  ["Your move", "Tap an empty tile or one of yours to add a dot."],
-  [
-    "Bursting",
-    "A tile with more dots than open neighbors bursts, sends one dot to each, and takes them over.",
-  ],
-  ["Inflamed tiles", "No one can play on an inflamed tile."],
-];
 
 /** The skin skirmish: a 5x5 territory game against a few cells of C. acnes, on the game board. */
 export function mountSkin(
@@ -89,7 +82,7 @@ export function mountSkin(
   const legend = el(
     "p",
     "margin:0;font-size:14px;text-align:center;color:#173e57;",
-    `+ your neutrophils · × ${acnesShort()} · inflamed: no one can play there`,
+    skinLegend(acnesShort()),
   );
   // Names the highlighted tile for a screen reader; the board itself is a picture.
   const tileNote = el("p", "", "");
@@ -113,7 +106,7 @@ export function mountSkin(
 
   // The campaign game has the same menu and Back catch as the other play screens; the debug
   // standalone entry has no title to go back to, so neither.
-  const help = run ? createHelp(ui, { lines: SKIN_HELP }) : null;
+  const help = run ? createHelp(ui, { lines: skinHelpLines() }) : null;
   const shell = createScreenShell(env, run ?? null, {
     menu:
       run && help && !run.standalone
@@ -330,11 +323,7 @@ export function mountSkin(
   const intro = shell.own(createMenu(ui));
   intro.show({
     title: TITLE,
-    paragraphs: [
-      `Your neutrophils against ${acnesName()}. You go first: tap an empty tile or one of yours to add a dot. ` +
-        "A tile with more dots than open neighbors bursts, sends one dot to each, and takes them over. " +
-        "Hold every open tile to win.",
-    ],
+    paragraphs: [skinIntroParagraph(acnesName())],
     overBoard: { look: "Look at the board", show: "Show the rules" },
     buttons: [
       {
