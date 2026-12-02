@@ -24,6 +24,7 @@ import type {
 } from "./life/types";
 import { difficultyOf, type DifficultyId } from "./difficulty";
 import { PARAMS } from "./params";
+import { skinWeekFor, type WeekSkin } from "./skin/week";
 import {
   campaignScore,
   weekScore,
@@ -53,7 +54,7 @@ import type {
 
 const C = PARAMS.campaign;
 
-export type CampaignMode = "life" | "battle" | "outcome" | "done";
+export type CampaignMode = "life" | "skin" | "battle" | "outcome" | "done";
 
 /** "quiet": the only week with no battle, a viral doctor visit with nothing landed. */
 export type CycleResult =
@@ -117,6 +118,10 @@ export interface Campaign {
   readonly battleKind: BattleKind | null;
   /** The battle in play, or as it ended (outcome mode); null without one. */
   readonly battle: BattleState | null;
+  /** The week's skin game, set in skin mode only. */
+  readonly skin: WeekSkin | null;
+  /** The skin board played last, so the next skin week offers another; survives the week. */
+  readonly lastSkinBoard: string | null;
   /** Set in outcome mode (and kept in done mode for the last week). */
   readonly result: CycleResult | null;
   readonly history: readonly CycleRecord[];
@@ -226,6 +231,8 @@ export function createCampaign(opts: CampaignOptions): CampaignStep {
     loadout: null,
     battleKind: null,
     battle: null,
+    skin: null,
+    lastSkinBoard: null,
     result: null,
     history: [],
   };
@@ -285,32 +292,29 @@ export function endWeek(c: Campaign): CampaignStep {
 }
 
 /**
- * A skirmish played on the skin board: the campaign stayed in life mode meanwhile, and this writes
- * the same outcome a lung skirmish would (with no battle state behind it).
+ * Once the week is over and a skirmish is due: moves to skin mode with the week's skin game
+ * (board, tier, seed) decided by skinWeekFor. The campaign waits there for resolveSkin.
  */
-export function resolveSkin(
-  c: Campaign,
-  grade: "cleared" | "loose",
-  moves: number,
-): CampaignStep {
+export function startSkin(c: Campaign): CampaignStep {
   expectMode(c, "life");
   if (!weekOver(c.life)) throw new Error("the week is not over");
   if (battleDue(c.life).battleKind !== "skirmish")
     throw new Error("no skirmish is due");
-  const outcome = skinSkirmish(grade, moves);
+  const skin = skinWeekFor({
+    seed: c.seed,
+    cycle: c.cycle,
+    goal: c.life.goal,
+    lastBoardId: c.lastSkinBoard,
+  });
   return {
     state: {
       ...c,
-      mode: "outcome",
+      mode: "skin",
       loadout: null,
       battleKind: "skirmish",
       battle: null,
-      result: {
-        kind: "skirmish",
-        game: "skin",
-        reasons: [],
-        outcome,
-      },
+      skin,
+      lastSkinBoard: skin.boardId,
     },
     events: [
       {
@@ -320,6 +324,37 @@ export function resolveSkin(
         reasons: [],
         hiddenTokens: 0,
       },
+    ],
+  };
+}
+
+/**
+ * A skirmish played on the skin board, from skin mode: writes the same outcome a lung skirmish
+ * would (with no battle state behind it).
+ */
+export function resolveSkin(
+  c: Campaign,
+  grade: "cleared" | "loose",
+  moves: number,
+): CampaignStep {
+  expectMode(c, "skin");
+  const outcome = skinSkirmish(grade, moves);
+  return {
+    state: {
+      ...c,
+      mode: "outcome",
+      loadout: null,
+      battleKind: "skirmish",
+      battle: null,
+      skin: null,
+      result: {
+        kind: "skirmish",
+        game: "skin",
+        reasons: [],
+        outcome,
+      },
+    },
+    events: [
       { type: "BattleEnded", battleKind: "skirmish", game: "skin", outcome },
     ],
   };
@@ -513,6 +548,7 @@ export function nextCycle(c: Campaign): CampaignStep {
     loadout: null,
     battleKind: null,
     battle: null,
+    skin: null,
     result: null,
     history,
   };

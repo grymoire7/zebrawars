@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   createCampaign,
+  endWeek,
   resolveSkin,
+  startSkin,
   type Campaign,
   type CycleResult,
 } from "./campaign";
@@ -14,7 +16,15 @@ function skinWeek(seed: number): Campaign {
     ...CAMPAIGN_BOTS.home(() => 0),
     doctor: "never",
   });
-  return resolveSkin(c, "cleared", 7).state;
+  return resolveSkin(startSkin(c).state, "cleared", 7).state;
+}
+
+function inSkin(seed: number): Campaign {
+  const c = playLifeWeek(createCampaign({ seed }).state, {
+    ...CAMPAIGN_BOTS.home(() => 0),
+    doctor: "never",
+  });
+  return startSkin(c).state;
 }
 
 describe("validating a skirmish result", () => {
@@ -64,5 +74,36 @@ describe("validating a skirmish result", () => {
       } as unknown as CycleResult,
     };
     expect(validateCampaign(full)).toContain("result and battleKind disagree");
+  });
+});
+
+describe("validating skin mode", () => {
+  it("accepts a campaign in skin mode", () => {
+    expect(validateCampaign(inSkin(7))).toEqual([]);
+  });
+
+  it("rejects each impossible skin-mode state", () => {
+    const c = inSkin(7);
+    expect(validateCampaign({ ...c, skin: null })).not.toEqual([]);
+    expect(validateCampaign({ ...c, battleKind: "full" })).not.toEqual([]);
+    expect(validateCampaign({ ...c, battleKind: null })).not.toEqual([]);
+    const loadout = { reservoirs: [] } as unknown as Campaign["loadout"];
+    expect(validateCampaign({ ...c, loadout })).not.toEqual([]);
+    const other = createCampaign({ seed: 7 }).state;
+    const battle = endWeek(
+      playLifeWeek(
+        other,
+        CAMPAIGN_BOTS.risky(() => 0.5),
+      ),
+    ).state.battle;
+    expect(battle).not.toBeNull();
+    expect(validateCampaign({ ...c, battle })).not.toEqual([]);
+  });
+
+  it("rejects a skin outside skin mode", () => {
+    const c = inSkin(7);
+    expect(validateCampaign({ ...c, mode: "life" })).not.toEqual([]);
+    const done = skinWeek(7);
+    expect(validateCampaign({ ...done, skin: c.skin })).not.toEqual([]);
   });
 });

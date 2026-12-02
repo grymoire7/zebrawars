@@ -13,6 +13,7 @@ import {
   lifeAction,
   nextCycle,
   resolveSkin,
+  startSkin,
   syncBattle,
   type Campaign,
   type CampaignOptions,
@@ -47,6 +48,7 @@ import { handFor } from "./life/cards";
 import type { LifeEvent, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { wallOf } from "./pathogens";
+import { skinWeekFor } from "./skin/week";
 import {
   appendEntry,
   createSessionLog,
@@ -838,7 +840,7 @@ describe("difficulty", () => {
 
 describe("skin skirmishes", () => {
   const skin = (seed: number, grade: "cleared" | "loose", moves = 7) =>
-    resolveSkin(homeSkirmish(seed).before, grade, moves);
+    resolveSkin(startSkin(homeSkirmish(seed).before).state, grade, moves);
 
   it("resolves a cleared skin skirmish like a lung one", () => {
     const step = skin(3, "cleared", 7);
@@ -862,10 +864,7 @@ describe("skin skirmishes", () => {
       reasons: [],
       outcome,
     });
-    expect(step.events.map((e) => e.type)).toEqual([
-      "BattleStarted",
-      "BattleEnded",
-    ]);
+    expect(step.events.map((e) => e.type)).toEqual(["BattleEnded"]);
     for (const e of step.events)
       expect(e).toMatchObject({ battleKind: "skirmish", game: "skin" });
     const o = (c.result as { outcome: object }).outcome;
@@ -932,7 +931,7 @@ describe("skin skirmishes", () => {
       const { before, step } = homeSkirmish(seed, { reservoirs: [STAPH1] });
       if (step.state.battleKind !== "skirmish") continue;
       checked++;
-      const c = check(resolveSkin(before, "cleared", 3));
+      const c = check(resolveSkin(startSkin(before).state, "cleared", 3));
       expect(carryPreview(c).kept).toEqual(
         carryReservoirs(before.life.reservoirs).kept,
       );
@@ -955,14 +954,20 @@ describe("skin skirmishes", () => {
       if (battleDue(c.life).battleKind === "full") full = c;
     }
     expect(full).not.toBeNull();
-    const cases: Campaign[] = [inBattle, inOutcome, early, full as Campaign];
+    const cases: Campaign[] = [
+      inBattle,
+      inOutcome,
+      early,
+      full as Campaign,
+      home.before,
+    ];
     for (const c of cases) {
       const copy = JSON.parse(JSON.stringify(c)) as Campaign;
       expect(() => resolveSkin(c, "cleared", 3)).toThrow();
       expect(c).toEqual(copy);
     }
     for (const moves of [0, -1, 2.5]) {
-      const c = home.before;
+      const c = startSkin(home.before).state;
       const copy = JSON.parse(JSON.stringify(c)) as Campaign;
       expect(() => resolveSkin(c, "cleared", moves)).toThrow();
       expect(c).toEqual(copy);
@@ -1009,8 +1014,9 @@ describe("skin skirmishes", () => {
   });
 
   it("the session log tells the games apart", () => {
-    const step = skin(8, "cleared");
-    const log = logStep(createSessionLog(8, 10), step, 0);
+    const started = startSkin(homeSkirmish(8).before);
+    const step = resolveSkin(started.state, "cleared", 7);
+    const log = logStep(logStep(createSessionLog(8, 10), started, 0), step, 0);
     expect(log.entries.find((e) => e.type === "outcome")).toMatchObject({
       battleKind: "skirmish",
       result: "cleared",
@@ -1045,7 +1051,11 @@ describe("skin skirmishes", () => {
           skirmishes++;
           if (c.cycle % 2 === 1) {
             c = check(
-              resolveSkin(c, c.cycle % 4 === 1 ? "cleared" : "loose", 3),
+              resolveSkin(
+                startSkin(c).state,
+                c.cycle % 4 === 1 ? "cleared" : "loose",
+                3,
+              ),
             );
           } else {
             c = check(endWeek(c));
@@ -1061,5 +1071,93 @@ describe("skin skirmishes", () => {
       const sum = campaignSummary(c).skirmishes;
       expect(sum.cleared + sum.loose).toBe(skirmishes);
     }
+  });
+});
+
+describe("starting a skin week", () => {
+  it("moves a finished skirmish week into skin mode and logs the start", () => {
+    const { before } = homeSkirmish(3);
+    const step = startSkin(before);
+    const c = check(step);
+    expect(c).toMatchObject({
+      mode: "skin",
+      loadout: null,
+      battle: null,
+      battleKind: "skirmish",
+    });
+    expect(c.skin).toEqual(
+      skinWeekFor({
+        seed: before.seed,
+        cycle: before.cycle,
+        goal: before.life.goal,
+        lastBoardId: before.lastSkinBoard,
+      }),
+    );
+    expect(c.lastSkinBoard).toBe(c.skin?.boardId);
+    expect(step.events).toEqual([
+      {
+        type: "BattleStarted",
+        battleKind: "skirmish",
+        game: "skin",
+        reasons: [],
+        hiddenTokens: 0,
+      },
+    ]);
+  });
+
+  it("refuses outside life mode, before the week is over, and with no skirmish due", () => {
+    const home = homeSkirmish(6);
+    let full: Campaign | null = null;
+    for (let seed = 1; seed <= 300 && !full; seed++) {
+      const c = playLifeWeek(
+        createCampaign({ seed }).state,
+        CAMPAIGN_BOTS.risky(() => 0.5),
+      );
+      if (battleDue(c.life).battleKind === "full") full = c;
+    }
+    expect(full).not.toBeNull();
+    const cases: Campaign[] = [
+      home.step.state,
+      startSkin(home.before).state,
+      createCampaign({ seed: 6 }).state,
+      full as Campaign,
+    ];
+    for (const c of cases) {
+      const copy = JSON.parse(JSON.stringify(c)) as Campaign;
+      expect(() => startSkin(c)).toThrow();
+      expect(c).toEqual(copy);
+    }
+  });
+
+  it("resolves only from skin mode", () => {
+    const { before } = homeSkirmish(3);
+    expect(() => resolveSkin(before, "cleared", 3)).toThrow();
+    const c = resolveSkin(startSkin(before).state, "cleared", 3).state;
+    expect(c.skin).toBeNull();
+    expect(c.mode).toBe("outcome");
+  });
+
+  it("keeps the board across weeks, clears the skin, and offers another board next", () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { before } = homeSkirmish(seed);
+      const started = startSkin(before).state;
+      const next = check(nextCycle(check(resolveSkin(started, "cleared", 3))));
+      expect(next.skin).toBeNull();
+      expect(next.lastSkinBoard).toBe(started.skin?.boardId);
+      const week2 = playLifeWeek(next, {
+        ...CAMPAIGN_BOTS.home(() => 0),
+        doctor: "never",
+      });
+      if (battleDue(week2.life).battleKind !== "skirmish") continue;
+      expect(startSkin(week2).state.skin?.boardId).not.toBe(
+        started.skin?.boardId,
+      );
+    }
+  });
+
+  it("nextCycle clears a skin left on the campaign", () => {
+    const { before } = homeSkirmish(3);
+    const c = resolveSkin(startSkin(before).state, "loose", 3).state;
+    expect(nextCycle(c).state.skin).toBeNull();
   });
 });

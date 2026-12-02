@@ -4,6 +4,7 @@ import {
   lifeAction,
   nextCycle,
   resolveSkin,
+  startSkin,
   syncBattle,
   type Campaign,
   type CampaignEvent,
@@ -167,9 +168,13 @@ export function createRun(opts: RunOptions): Run {
     },
     lastSkinBoard: () => lastBoard,
     resolveSkin(grade, moves, boardId) {
-      const step = take(resolveSkin(campaign, grade, moves));
+      // Until the screens call startSkin themselves: start the week, then resolve it. Both steps
+      // are built before either is taken, so a refusal leaves the run and its log untouched.
+      const started = startSkin(campaign);
+      const resolved = resolveSkin(started.state, grade, moves);
+      take(started);
       lastBoard = boardId;
-      return step;
+      return take(resolved);
     },
     turn(info) {
       add({ t: elapsed(), cycle: campaign.cycle, type: "turn", ...info });

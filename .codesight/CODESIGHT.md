@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-02 04:16 — re-run after significant changes
+> **Last scanned:** 2026-12-02 04:29 — re-run after significant changes
 
 ---
 
@@ -150,10 +150,10 @@
   - function createCampaign: (opts) => CampaignStep
   - function lifeAction: (c, step) => void
   - function endWeek: (c) => CampaignStep
+  - function startSkin: (c) => CampaignStep
   - function resolveSkin: (c, grade, moves) => CampaignStep
   - function battleTurn: (c, orders, support) => CampaignStep
-  - function syncBattle: (c, battle) => CampaignStep
-  - _...13 more_
+  - _...14 more_
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
