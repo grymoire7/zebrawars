@@ -34,9 +34,9 @@ import {
 } from "./campaignModel";
 import { settings, type Run } from "./run";
 import { sessionOptions } from "./sessionOptions";
+import { createScreenShell } from "./screenShell";
 import { createDebugPanel } from "../ui/debugPanel";
-import { createGameMenu } from "../ui/gameMenu";
-import { facilitator, resetForNewPlayer } from "./facilitator";
+import { facilitator } from "./facilitator";
 import { restartRequest } from "./arcModel";
 import { createHelp } from "../ui/help";
 import { createHud } from "../ui/hud";
@@ -53,8 +53,7 @@ import {
   type TutorialPart,
 } from "./tutorialModel";
 import { incomingKey, nextArrival } from "./arrivalModel";
-import { escapeAction, menuItems, whereLines } from "./gameMenuModel";
-import { backAction } from "./navGuardModel";
+import { menuItems, whereLines } from "./gameMenuModel";
 import { arcById, type ArcId, type VariantId } from "./arcs";
 import { createStatusStrip } from "../ui/statusStrip";
 import { createCoachStrip } from "../ui/coachStrip";
@@ -107,8 +106,6 @@ export function mountBattle(
   // In a campaign the Campaign owns the battle; the controller plays it and hands it back.
   const start = run ? (run.campaign().battle ?? undefined) : given;
   const { canvas, camera, root: scene, ui, panels } = env;
-  const ac = new AbortController();
-  const { signal } = ac;
 
   // Arc 1 teaches less: no first-time How to play, no wall off, a quieter side panel and outcome.
   const tutorial = arcEnd?.part !== undefined;
@@ -143,11 +140,6 @@ export function mountBattle(
     reducedMotion: motionQuery.matches,
     walls: !tutorial,
   });
-  motionQuery.addEventListener(
-    "change",
-    (e) => controller.setReducedMotion(e.matches),
-    { signal },
-  );
   const state = controller.state();
 
   const { board } = state;
@@ -194,44 +186,75 @@ export function mountBattle(
         },
       }
     : arcEnd;
-  const menu = inPlay
-    ? createGameMenu(ui, {
-        where: whereLines(
-          arcEnd?.part && !run ? { ...inPlay, part: arcEnd.part } : inPlay,
-        ),
-        arc: inPlay.arc,
-        items: () =>
-          menuItems({
-            arc: inPlay.arc,
-            screen: "battle",
-            fightOver: controller.over(),
-          }),
-        on: {
-          help: () => help.open(),
-          restartFight: () => restartFight(),
-          restartSummer: () => {
-            // A new run with the same seed, held in place of this one (as the arc picker starts it).
-            if (run) env.go(restartRequest(run));
+  // Escape and the shortcuts leave a text field alone (the debug panel's inputs).
+  const typing = () => {
+    const t = document.activeElement;
+    return !!t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName);
+  };
+  const shell = createScreenShell(env, run ?? null, {
+    menu: inPlay
+      ? {
+          where: whereLines(
+            arcEnd?.part && !run ? { ...inPlay, part: arcEnd.part } : inPlay,
+          ),
+          arc: inPlay.arc,
+          items: () =>
+            menuItems({
+              arc: inPlay.arc,
+              screen: "battle",
+              fightOver: controller.over(),
+            }),
+          on: {
+            help: () => help.open(),
+            restartFight: () => restartFight(),
+            restartSummer: () => {
+              // A new run with the same seed, held in place of this one (as the arc picker starts it).
+              if (run) env.go(restartRequest(run));
+            },
+            // The held run restarts this fight at turn 1 on Continue; the log says so.
+            chooseArc: () => {
+              run?.ui("leave", "to the arc list");
+              env.go({ mode: "arcs", variant: inPlay.variant });
+            },
+            changeCharacter: () => {
+              run?.ui("leave", "to the title");
+              env.go({ mode: "title" });
+            },
           },
-          // The held run restarts this fight at turn 1 on Continue; the log says so.
-          chooseArc: () => {
-            run?.ui("leave", "to the arc list");
-            env.go({ mode: "arcs", variant: inPlay.variant });
-          },
-          changeCharacter: () => {
-            run?.ui("leave", "to the title");
-            env.go({ mode: "title" });
-          },
-        },
-        facilitator: facilitator.on
-          ? {
-              session: run ? sessionOptions(run) : undefined,
-              reset: resetForNewPlayer,
-              toTitle: () => env.go({ mode: "title" }),
-            }
-          : undefined,
-      })
-    : null;
+        }
+      : null,
+    // A finished fight's card handles its own Escape, so the menu waits for its button then.
+    otherOpen: () => outcomeShown || probe.isOpen() || typing(),
+    pick: () =>
+      controller.selected() !== null ||
+      controller.charges().some((c) => c.selected),
+    helpOpen: () => help.isOpen(),
+    closeHelp: () => help.close(),
+    blocked: () => probe.isOpen(),
+    onPickCancel: () => controller.select(null),
+    // Clear a selected swarm or charge, also under the outcome card or with no menu; but not while
+    // help or a probe is open, or in a text field.
+    onOther: () => {
+      if (help.isOpen() || probe.isOpen() || typing()) return;
+      controller.select(null);
+    },
+  });
+  motionQuery.addEventListener(
+    "change",
+    (e) => controller.setReducedMotion(e.matches),
+    { signal: shell.signal },
+  );
+  // Disposed in reverse: the views last in, the menu, help and the strips first out.
+  shell.own(view);
+  shell.own(auraView);
+  shell.own(pathogenView);
+  shell.own(granulomaView);
+  shell.own(swarmView);
+  shell.own(telegraphView);
+  shell.own(orderView);
+  shell.own(fxView);
+  shell.own(playbackView);
+  shell.own(help);
   // Arc 1's coach line: its state lives for this part only (a new part mounts a new screen).
   let coach: CoachState = START_COACH;
   const coachStrip = tutorial
@@ -283,7 +306,7 @@ export function mountBattle(
       },
       onSpeed: (speed) => controller.setSpeed(speed),
       // The debug battle keeps Reset in its bar; arc play has Start this fight over in the menu.
-      onReset: menu ? undefined : () => controller.reset(),
+      onReset: shell.menu ? undefined : () => controller.reset(),
       onSelect: (id) => controller.select(id),
       onWallOff: () => controller.wallOff(),
       onPickCharge: (charge) => controller.pickCharge(charge as ChargeKind),
@@ -384,12 +407,7 @@ export function mountBattle(
         arcEnd?.onDone();
         return;
       }
-      run.next();
-      env.go(
-        run.campaign().mode === "done"
-          ? { mode: "summary", run }
-          : { mode: "life", run },
-      );
+      shell.nextWeek();
     },
     onPlayAgain: () => controller.reset(),
     onNewSeed: () => {
@@ -720,7 +738,7 @@ export function mountBattle(
       updateReadout();
       controller.hover(hovered);
     },
-    { signal },
+    { signal: shell.signal },
   );
   canvas.addEventListener(
     "pointerdown",
@@ -730,7 +748,7 @@ export function mountBattle(
       controller.hover(hovered);
       controller.tap(hovered);
     },
-    { signal },
+    { signal: shell.signal },
   );
   window.addEventListener(
     "keydown",
@@ -750,22 +768,11 @@ export function mountBattle(
         controller.cycle(e.shiftKey ? -1 : 1);
       } else if (e.key === "w" || e.key === "W") {
         controller.wallOff();
-      } else if (e.key === "Escape") {
-        // Clear a selected swarm or charge first; with nothing to clear, open the menu. A finished
-        // fight's card handles its own Escape, so the menu waits for its button then.
-        const act = escapeAction({
-          menuOpen: false,
-          otherOpen: outcomeShown || e.defaultPrevented || menu === null,
-          pick:
-            controller.selected() !== null ||
-            controller.charges().some((c) => c.selected),
-        });
-        if (act === "openMenu") menu?.open();
-        else controller.select(null);
       }
     },
-    { signal },
+    { signal: shell.signal },
   );
+  shell.listen();
   canvas.addEventListener(
     "pointerleave",
     () => {
@@ -774,8 +781,16 @@ export function mountBattle(
       updateReadout();
       controller.hover(null);
     },
-    { signal },
+    { signal: shell.signal },
   );
+
+  shell.own(strip);
+  shell.own(probe);
+  if (storyMenu) shell.own(storyMenu);
+  shell.own(() => status.clear());
+  if (coachStrip) shell.own(() => coachStrip.clear());
+  // Last in, first out: the turn in progress is logged before anything is torn down.
+  shell.own(flushTurn);
 
   return {
     setStats: (text) => debug?.setStats(text),
@@ -801,33 +816,8 @@ export function mountBattle(
       auraView.tick(dt);
       view.tick(dt);
     },
-    back: menu
-      ? () => {
-          const act = backAction({
-            menuOpen: menu.isOpen(),
-            helpOpen: help.isOpen(),
-            blocked: probe.isOpen(),
-          });
-          if (act === "openMenu") menu.open();
-          else if (act === "closeMenu") menu.close();
-          else if (act === "closeHelp") help.close();
-        }
-      : undefined,
-    dispose() {
-      ac.abort();
-      flushTurn();
-      strip.dispose();
-      probe.dispose();
-      help.dispose();
-      menu?.dispose();
-      storyMenu?.dispose();
-      status.clear();
-      coachStrip?.clear();
-      panels.scroll.replaceChildren();
-      panels.bar.replaceChildren();
-      panels.dock.replaceChildren();
-      ui.replaceChildren();
-    },
+    back: shell.menu ? () => shell.handleBack() : undefined,
+    dispose: () => shell.dispose(),
   };
 }
 
