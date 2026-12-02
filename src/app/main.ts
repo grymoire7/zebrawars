@@ -14,20 +14,14 @@ import { mountInterlude } from "./interludeScreen";
 import { mountLife } from "./lifeScreen";
 import { mountSkin } from "./skinScreen";
 import { parseSkin } from "./skinModel";
-import { parseGoal, parseReservoirs } from "./campaignModel";
+import { runOptionsFromQuery } from "./runOptions";
 import { createRun, type Run } from "./run";
 import { afterPart, type PartAReadings } from "./tutorialModel";
 import { arcById, type ArcId, type VariantId } from "./arcs";
 import { initFacilitator } from "./facilitator";
 import { epilogue, initEpilogue } from "./epilogue";
 import { mountMenu } from "./menuScreens";
-import {
-  parseDifficulty,
-  parseEvent,
-  parseStart,
-  resumeTarget,
-  screenAfterWeek,
-} from "./arcModel";
+import { parseStart, resumeTarget, screenAfterWeek } from "./arcModel";
 import { clearHeld, heldRun, holdRun } from "./heldRun";
 import {
   DEFAULT_OPTIONS,
@@ -69,9 +63,6 @@ const ctx = createScene(canvas, { width: extent.width, depth: extent.height });
 let screen: Screen | null = null;
 let root: THREE.Scene | null = null;
 
-const urlVariant = (q: URLSearchParams): VariantId =>
-  q.get("variant") === "ar" ? "ar" : "xl";
-
 function newRun(
   standalone: boolean,
   seed?: number,
@@ -79,24 +70,15 @@ function newRun(
   arc?: ArcId,
   difficulty?: DifficultyId,
 ): Run {
-  const q = new URLSearchParams(window.location.search);
-  const raw = q.get("seed");
-  const fromUrl =
-    raw !== null && Number.isFinite(Number(raw)) ? Number(raw) : null;
-  const med = q.has("med") ? Number(q.get("med")) : NaN;
-  const week = Number(q.get("week"));
-  return createRun({
-    event: parseEvent(q.get("event")),
-    week: Number.isInteger(week) && week >= 1 ? week : undefined,
-    seed: seed ?? fromUrl ?? PARAMS.defaultSeed,
-    reservoirs: parseReservoirs(q.get("reservoirs")),
-    med: Number.isFinite(med) ? Math.min(1, Math.max(0, med)) : undefined,
-    goalTarget: parseGoal(q.get("goal")),
-    variant: variant ?? urlVariant(q),
-    arc,
-    difficulty: difficulty ?? parseDifficulty(q.get("difficulty")),
-    standalone,
-  });
+  return createRun(
+    runOptionsFromQuery(new URLSearchParams(window.location.search), {
+      seed,
+      variant,
+      arc,
+      difficulty,
+      standalone,
+    }),
+  );
 }
 
 // Back during play. Play screens (those with a game menu) sit on one extra history entry, the
