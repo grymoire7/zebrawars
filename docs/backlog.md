@@ -298,3 +298,26 @@ delete the item.
   `skirmish.loose`), `src/app/run.ts:94`, `src/app/skinScreen.ts:210`, `src/app/interludeScreen.ts`
   (152, 164), `src/app/campaignModel.ts:311` and `src/ui/outcome.ts:87`. Check whether saved runs or
   session logs store `"loose"` before renaming. The prose "loose germs" can stay.
+- **weekOutcome to weekOutcomeScore.** `weekOutcome()` (`src/sim/score.ts:161`) returns the Outcome
+  score, not an outcome; also `OutcomeParts`, `WeekScore.outcome`, `CampaignScore.outcome` and the
+  "Outcome" labels in `src/app/summaryModel.ts`, `arcModel.ts:64` and `battleModel.ts`. Player-facing
+  "Choices" and "Outcome" may stay inside a block already labelled as a score. The HUD and life-panel
+  "Score" cells show only the Choices score so far ("Outcome next"): label them accordingly.
+- **points to living points.** Bare "points" means living points in `src/app/lifeWeek.ts:272-274`
+  (card face "+4 points, -2 energy, +40 score"), `lifeStatus.ts`, `summaryModel.ts:116`
+  ("N of T points") and `campaignModel.ts:344`, but means score in `src/app/arcModel.ts:64`
+  ("N points (Choices ..., Outcome ...)"): say "score" there, and "living points" for the rest.
+- **goal to battle aim (battle sense).** `src/ui/help.ts:27` ("Your goal" for clearing the board) and
+  `src/app/skinModel.ts:147` (`SKIN_HELP_GOAL_LABEL`) use "goal" for the battle aim. The player-facing
+  label may stay; rename the identifier. `--zw-goal` / `color: "goal"` (`battleModel.ts:114`,
+  `lifeStatus.ts:64,147`, `arcModel.ts:269`, `palette.ts`) is a colour token shared by both senses:
+  check which it means before renaming.
+- **skinTissueLost is a stand-in.** `PARAMS.campaign.skirmish.skinTissueLost` (`src/sim/params.ts:516`),
+  used in `src/sim/skirmish.ts` (14-45) and `validate.ts:223`, is not skin tissue health: the skin
+  skirmish has none, so the figure only lets it score like a lung skirmish. Name it as a stand-in.
+- **carry wording.** "Carrying forward" (the reservoir rows), "carried-over spot" and "still carried by a
+  swarm" are all used for different things in `src/ui/outcome.ts` (111, 156, 205-212, 344),
+  `src/app/campaignModel.ts` (218, 225, 337) and `interludeScreen.ts` (130-168). The glossary term for
+  a reservoir carried into later weeks is Reservoir; energy is "the energy you start next week with".
+  The `PARAMS.campaign.carry` group and `carryPreview` (`outcomeExtra.ts`, `interludeScreen.ts`) name
+  reservoirs and energy together: split or rename. The swarm "load" sense goes with the battle cluster.

@@ -20,11 +20,11 @@ _Avoid_: mini-battle
 A skirmish played on the lung board, with a battle state behind it.
 
 **Skin skirmish**:
-A skirmish played on the skin board against C. acnes. It has no tissue of its own, so it scores like a lung skirmish.
+A skirmish played on the skin board against C. acnes. It has no tissue health of its own, so it scores like a lung skirmish.
 _Avoid_: acne game
 
 **Outcome**:
-The graded result of a battle, full or skirmish, and what the campaign records for the week: grade, energy, tissue lost and turns played.
+The graded result of a battle, full or skirmish, and what the campaign records for the week: grade, the energy the player starts the next week with, tissue health and turns played.
 _Avoid_: result (bare)
 
 **Outcome card**:
@@ -46,11 +46,16 @@ _Avoid_: reflect (as a name for the outcome card or any other single screen)
 The screen at the end of a campaign, with the score, the goals met and a line for each week.
 _Avoid_: week summary (no such screen)
 
+**Aftermath**:
+What the week after a skirmish that left loose germs opens with: the player feels worn out or a spot flares up, and loses 1 energy that week. It is not a symptom and hides no germs.
+_Avoid_: symptom (it never brings the doctor), flare-up (one of its two forms, not its name)
+
 **Quiet week**:
 The one week with no battle, when a viral doctor visit finds nothing landed.
 
 **Reservoir**:
 A hidden pathogen carried from a battle into the following weeks. A skirmish never creates or touches one.
+_Avoid_: carry-over, carried load (a germ's load inside a swarm is a different thing)
 
 ## Campaign
 
@@ -77,6 +82,17 @@ _Avoid_: card (bare; it also names the full-screen cards. "Activity card" is fin
 **Doctor visit**:
 The activity that reveals hidden germs. The doctor may find the symptom was only viral, which leaves nothing to fight.
 _Avoid_: doctor card (say "activity card" for the tile), the doctor (bare)
+
+**Energy**:
+The player's reserve for planning a week. Activities spend it and rests give a little back; it never goes below zero. How a battle ended sets how much the player starts the next week with.
+_Avoid_: health (energy is not a measure of health), stamina
+
+**Tissue**:
+The lung tissue a battle protects. Heat and loose germs wear it down; the skin board is tissue too, but the skin skirmish has no tissue health of its own.
+
+**Tissue health**:
+The reading of how much tissue is left, out of 20. It starts full, and backup arrives when it falls to 10. Tissue lost is the other side of the same number (20 minus tissue health).
+_Avoid_: tissue kept, tissue score
 
 **Rest**:
 The activity that gives a little energy back. A time slot left empty counts as one, and the player can also pick it to clear a filled slot.
@@ -106,3 +122,29 @@ _Avoid_: round
 **Life phase**:
 The planning half of a week, before any battle.
 _Avoid_: phase (bare), planning phase
+
+## Scoring
+
+**Score**:
+The points total for a week or a campaign: the Choices score plus the Outcome score. Nothing is subtracted.
+_Avoid_: points (bare, for the total; "points" means living points), grade (a grade is a category, not a number)
+
+**Living points**:
+What an activity adds toward the week's goal. They are not score, though they feed the Choices score.
+_Avoid_: points (bare; it is also used for score), life points
+
+**Goal**:
+The week's target in living points. Meeting it earns a bonus in the Choices score, and the summary counts the goals met.
+_Avoid_: target, aim (that is the battle's)
+
+**Battle aim**:
+What the player is trying to do in a fight: clear the germs from the board before the tissue wears out.
+_Avoid_: goal (that is the week's living-points target)
+
+**Choices score**:
+The part of the score the player controls: the points lived, the odds pushed, the routine kept and the goal bonus. Luck never changes it.
+_Avoid_: choices (bare, outside a score block)
+
+**Outcome score**:
+The part of the score that includes the dice: the tissue health, the battle's grade and nothing left carried over. It is worth points; an outcome is the battle's graded result.
+_Avoid_: outcome (bare, outside a score block), result score
