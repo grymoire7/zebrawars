@@ -30,7 +30,7 @@ import { skinSkirmish, skirmishFromBattle } from "../sim/skirmish";
 const entry = (total: number): BestEntry => ({
   total,
   choices: total - 10,
-  outcome: 10,
+  outcomeScore: 10,
   runs: 1,
   at: "2026-11-06T00:00:00.000Z",
 });

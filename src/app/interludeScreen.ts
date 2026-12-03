@@ -27,7 +27,12 @@ import { sessionOptions } from "./sessionOptions";
 /** Each finished run is recorded once, however often its summary is mounted. */
 const recorded = new WeakMap<Run, RecordResult>();
 
-function recordOnce(run: Run, total: number, choices: number, outcome: number) {
+function recordOnce(
+  run: Run,
+  total: number,
+  choices: number,
+  outcomeScore: number,
+) {
   const done = recorded.get(run);
   if (done) return done;
   const c = run.campaign();
@@ -35,7 +40,7 @@ function recordOnce(run: Run, total: number, choices: number, outcome: number) {
     run,
     c.history[0]?.score.version ?? PARAMS.score.version,
   );
-  const rec = recordRun(id, { total, choices, outcome });
+  const rec = recordRun(id, { total, choices, outcomeScore });
   recorded.set(run, rec);
   return rec;
 }

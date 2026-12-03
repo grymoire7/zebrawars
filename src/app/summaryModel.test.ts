@@ -30,7 +30,7 @@ const week: WeekScore = {
   outcomeScore: { tissue: 40, fight: 40, clear: 20, total: 100 },
   total: 315,
 };
-const entry = { total: 600, choices: 300, outcome: 300, runs: 2, at: "x" };
+const entry = { total: 600, choices: 300, outcomeScore: 300, runs: 2, at: "x" };
 const rec = (over: Partial<RecordResult>): RecordResult => ({
   entry,
   previous: entry,

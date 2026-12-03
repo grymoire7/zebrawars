@@ -20,8 +20,8 @@ export interface BestEntry {
   readonly total: number;
   /** Best Choices on its own; it can come from a different run than the best total. */
   readonly choices: number;
-  /** The Outcome of the run that holds the best total. */
-  readonly outcome: number;
+  /** The Outcome score of the run that holds the best total. */
+  readonly outcomeScore: number;
   /** Finished runs recorded on this id. */
   readonly runs: number;
   /** ISO date of the latest record. */
@@ -31,7 +31,7 @@ export interface BestEntry {
 export interface RunScore {
   readonly total: number;
   readonly choices: number;
-  readonly outcome: number;
+  readonly outcomeScore: number;
 }
 
 export interface RecordResult {
@@ -79,7 +79,7 @@ function validEntry(e: unknown): e is BestEntry {
   return (
     isNum(o.total) &&
     isNum(o.choices) &&
-    isNum(o.outcome) &&
+    isNum(o.outcomeScore) &&
     isNum(o.runs) &&
     typeof o.at === "string"
   );
@@ -131,9 +131,9 @@ export function recordRun(
     choices: newBestChoices
       ? score.choices
       : (previous?.choices ?? score.choices),
-    outcome: newBestTotal
-      ? score.outcome
-      : (previous?.outcome ?? score.outcome),
+    outcomeScore: newBestTotal
+      ? score.outcomeScore
+      : (previous?.outcomeScore ?? score.outcomeScore),
     runs: (previous?.runs ?? 0) + 1,
     at: now().toISOString(),
   };

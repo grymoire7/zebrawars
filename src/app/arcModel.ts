@@ -62,7 +62,7 @@ export function bestsText(
   );
   if (mine.length === 0) return [];
   return mine.slice(0, max).map(({ entry }) => {
-    return `${entry.total} score (${CHOICES_SCORE_LABEL} ${entry.choices}, ${OUTCOME_SCORE_LABEL} ${entry.outcome})`;
+    return `${entry.total} score (${CHOICES_SCORE_LABEL} ${entry.choices}, ${OUTCOME_SCORE_LABEL} ${entry.outcomeScore})`;
   });
 }
 

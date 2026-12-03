@@ -32,7 +32,7 @@ const id = bestId({ scoreVersion: 1, arc: "summer", variant: "xl", seed: 1 });
 const run = (total: number, choices: number) => ({
   total,
   choices,
-  outcome: total - choices,
+  outcomeScore: total - choices,
 });
 
 describe("bestId", () => {
@@ -62,7 +62,7 @@ describe("recordRun", () => {
     expect(r.entry).toMatchObject({
       total: 600,
       choices: 300,
-      outcome: 320,
+      outcomeScore: 320,
       runs: 2,
     });
   });
@@ -134,7 +134,7 @@ describe("recordRun", () => {
   });
 
   it("drops malformed entries but keeps valid ones", () => {
-    const good = { total: 1, choices: 1, outcome: 0, runs: 1, at: "x" };
+    const good = { total: 1, choices: 1, outcomeScore: 0, runs: 1, at: "x" };
     const s = fake(
       JSON.stringify({ v: 1, entries: { a: good, b: { total: "9" } } }),
     );
