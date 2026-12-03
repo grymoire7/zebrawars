@@ -244,3 +244,26 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   intro and legend. Not seen: the skin help dialog (it needs a campaign skin week), Part B's
   before-and-now table with real Part A rows (Part A has to be played first), and the cards for an
   all-clear and a contained grade.
+
+## Glossary alignment (from the GLOSSARY.md sessions)
+
+Code and docs that still use a word the glossary avoids. Align the code with the glossary term, then
+delete the item.
+
+- **character to disease.** `changeCharacter` (menu item id) in `src/app/gameMenuModel.ts`,
+  `gameMenu.ts`, `screenShell.ts`, `battleScreen.ts`, `interludeScreen.ts`, `skinScreen.ts` and
+  `lifeScreen.ts`; "per-character" in comments and docs in `src/app/arcs.ts`, `src/sim/types.ts`,
+  `campaign.ts`, `params.ts` and `life/loadout.ts`. The player-facing label already reads "Change
+  disease". The `arcs.ts` comment says "form of CGD": say "disease variant".
+- **pathogen to germ.** About 43 files use `pathogen` for what the glossary calls a germ: `src/sim`
+  (`pathogens.ts`, `battle/`, `life/`), `src/render` (`pathogenView.ts`, `telegraphView.ts`),
+  `src/app` and `src/ui`. Includes `PathogenKindId`, `PATHOGEN_KINDS` and the `organisms.ts` name
+  layer (`organism` is also avoided). `PathogenForm` (round, rod, mold) is a germ's shape: rename it
+  so it cannot be mistaken for the avoided "form" of a disease variant. `organisms.test.ts` forbids
+  "pathogen" in player-facing string literals; keep it passing through the rename.
+- **phase.** The glossary defines only "life phase". Rename the playback `Phase` type
+  (`move`, `engulf`, `pathogen`, `tick`) in `src/render/playback.ts` and the `Phase` function type
+  in `src/sim/battle/resolve.ts`, for example to `ResolveStep`. Bare "phase" should not mean either.
+- **Unchecked words.** `round` never appears as a game term in `src/`. The shape uses ("round dots")
+  are fine.
+

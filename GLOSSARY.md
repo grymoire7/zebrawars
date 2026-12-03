@@ -32,3 +32,29 @@ The one week with no battle, when a viral doctor visit finds nothing landed.
 
 **Reservoir**:
 A hidden pathogen carried from a battle into the following weeks. A skirmish never creates or touches one.
+
+## The player's condition
+
+**Disease**:
+The condition the player picks on the title screen and plays a run as.
+_Avoid_: character (in player-facing text; it survives only as an internal term in code identifiers and per-character parameters)
+
+**Disease variant**:
+A variant of a disease, such as X-linked or autosomal recessive CGD. It changes the disease's numbers, not its mechanics.
+_Avoid_: form, subtype
+
+## Battle
+
+**Germ**:
+What attacks the player's immune cells in a battle. A specific kind, such as Streptococcus, goes by its own name.
+_Avoid_: pathogen, organism
+
+**Turn**:
+One round of orders and resolution inside a battle, full or skirmish. A turn is never a week.
+_Avoid_: round
+
+## Week
+
+**Life phase**:
+The planning half of a week, before any battle.
+_Avoid_: phase (bare), planning phase
