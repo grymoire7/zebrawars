@@ -10,6 +10,8 @@ import {
   broughtItems,
   dosesForMed,
   doctorLines,
+  DOCTOR_NUDGE,
+  DOCTOR_NO_SLOT_NOTE,
   medTier,
   parseReservoirs,
   probeDue,
@@ -93,7 +95,12 @@ describe("symptoms and the doctor", () => {
       bodyBeats([{ ...base, finding: "reservoir", revealed: 2 }])[0],
     ).toContain(`2 ${HIDDEN_GERM}s`);
   });
-  it("the doctor card never says whether anything is hiding", () => {
+  it("player-facing doctor text says doctor visit, never doctor card", () => {
+    for (const t of [DOCTOR_NUDGE, DOCTOR_NO_SLOT_NOTE]) {
+      expect(t.toLowerCase()).not.toContain("doctor card");
+    }
+  });
+  it("the doctor visit never says whether anything is hiding", () => {
     const lines = doctorLines({
       timing: "early",
       energy: -1,

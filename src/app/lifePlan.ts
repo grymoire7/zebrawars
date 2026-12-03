@@ -139,7 +139,7 @@ export function placementCheck(
   return { day, slot, ok: reasons.length === 0, reasons };
 }
 
-/** The earliest empty slot from today on where the doctor card is allowed, or null. */
+/** The earliest empty slot from today on where the doctor visit is allowed, or null. */
 export function earliestDoctorSlot(
   life: LifeState,
 ): { day: number; slot: number } | null {

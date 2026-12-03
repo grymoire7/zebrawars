@@ -24,7 +24,7 @@ import { sessionOptions } from "./sessionOptions";
 import { facilitator } from "./facilitator";
 import { restartRequest } from "./arcModel";
 import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
-import { weekOpening } from "./campaignModel";
+import { DOCTOR_NO_SLOT_NOTE, weekOpening } from "./campaignModel";
 import { menuItems, whereLines } from "./gameMenuModel";
 import type { Run } from "./run";
 import { createLifePanel, type LifePanelModel } from "../ui/lifePanel";
@@ -356,8 +356,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     onBookDoctor: () => {
       const at = earliestDoctorSlot(life);
       if (!at) {
-        bookNote =
-          "The doctor needs an empty time slot with enough energy, and none is free. Clear a time slot in your week, then tap the doctor card.";
+        bookNote = DOCTOR_NO_SLOT_NOTE;
         draw();
         return;
       }

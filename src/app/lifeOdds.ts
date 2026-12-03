@@ -40,7 +40,7 @@ export interface WeekOdds {
 
 /**
  * The Exposure cell: the chance something from this week's plan comes home with you. Played cards
- * count with the odds they rolled at, pending ones with the odds on their cards. The doctor card
+ * count with the odds they rolled at, pending ones with the odds on their cards. The doctor visit
  * brings nothing in and a leftover is only a tag, so neither moves the number. The state word comes
  * from the rounded value, so the word never disagrees with the number beside it.
  */

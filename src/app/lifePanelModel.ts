@@ -71,7 +71,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     placed(base)?.placement.card ?? chosen.get(base) ?? base;
   const here = (day: number, slot: number) =>
     `Day ${day + 1} ${slotName(slot).toLowerCase()}`;
-  // The picked card to preview in the Exposure cell: an activity with no slot yet (not rest, not the doctor).
+  // The picked card to preview in the Exposure cell: an activity with no slot yet (not rest, and not the doctor visit, which brings nothing in to preview).
   const pickCard = (): CardId | null => {
     const sel = selOf();
     if (!sel || sel === "rest" || pending.slot) return null;

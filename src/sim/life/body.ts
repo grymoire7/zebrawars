@@ -134,7 +134,7 @@ export interface DoctorPreview {
 }
 
 /**
- * The doctor card's face for a visit on `day` (default today). It never says whether anything
+ * The doctor visit's activity card face for a visit on `day` (default today). It never says whether anything
  * is hiding: the visit is how the player finds out.
  */
 export function doctorPreview(

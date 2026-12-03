@@ -249,7 +249,7 @@ describe("weekOddsWith and exposureShift", () => {
     expect(weekOddsWith(l, "yard").chance).toBeCloseTo(0.45, 10);
   });
 
-  it("never moves for the doctor card or no pick", () => {
+  it("never moves for the doctor visit or no pick", () => {
     const l = put(fresh(), 0, 0, "yard");
     expect(weekOddsWith(l, "doctor")).toEqual(weekOdds(l));
     expect(weekOddsWith(l, null)).toEqual(weekOdds(l));

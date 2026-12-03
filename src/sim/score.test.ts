@@ -345,7 +345,7 @@ describe("cardChoices", () => {
     );
   });
 
-  it("is nothing for the doctor card", () => {
+  it("is nothing for the doctor visit", () => {
     expect(cardChoices("doctor").total).toBe(0);
   });
 });

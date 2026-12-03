@@ -33,7 +33,7 @@ export interface LifeCardModel {
     readonly odds: string;
   } | null;
   readonly placedAt: string | null;
-  /** The doctor card's body; replaces the odds, since a visit brings nothing in. */
+  /** The doctor visit's activity card body; replaces the odds, since a visit brings nothing in. */
   readonly doctor: readonly string[] | null;
   readonly selected: boolean;
   readonly played: boolean;
@@ -105,7 +105,7 @@ export interface LifePanelModel {
   readonly playLabel: string;
   /** The one-day button's label, or null when only one day is left (the week button does it). */
   readonly playDayLabel: string | null;
-  /** How you feel this week, in plain words; the nudge is a gentle pointer to the doctor card. */
+  /** How you feel this week, in plain words; the nudge is a gentle pointer to the doctor visit. */
   readonly feel: {
     readonly lines: readonly string[];
     readonly nudge: string | null;

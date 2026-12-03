@@ -480,7 +480,7 @@ export const PARAMS = {
    *   makes a full battle due and that token starts visible; unflared ones start hidden. A week
    *   with no exposure, no flare and no doctor finding skirmishes, and its reservoirs carry on
    *   (grown).
-   * - doctor: the doctor card comes into hand with the first symptom and takes a slot. Within
+   * - doctor: the doctor visit comes into hand with the first symptom and takes a slot. Within
    *   `earlyDays` of that symptom it is early and costs `earlyEnergy` (-1: as restful as the rest
    *   it replaces, so an early visit costs only the slot); later it costs `lateEnergy` and the
    *   reservoir has grown meanwhile. Either way it reveals every token, adds

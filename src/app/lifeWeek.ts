@@ -148,7 +148,7 @@ const joinWords = (xs: readonly string[]) =>
 
 /**
  * Why "Play the week" stopped, in words, from the events of the day just played. Null when nothing but the week's end stopped it. `canBook` says the
- * doctor card is still free to place, which decides whether the text offers it.
+ * doctor visit is still free to place, which decides whether the text offers it.
  */
 export function stopBanner(
   events: readonly LifeEvent[],

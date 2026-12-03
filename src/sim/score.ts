@@ -74,7 +74,7 @@ function doseKept(
 
 /**
  * What choosing a card adds to Choices: its life points, plus (for a smarter version) the landing
- * chance it avoids against its base card. No luck, so it is the same every week. The doctor card
+ * chance it avoids against its base card. No luck, so it is the same every week. The doctor visit
  * adds nothing here: its bonus depends on the day and on what is found.
  */
 export function cardChoices(card: CardId): {
