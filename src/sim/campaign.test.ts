@@ -905,7 +905,7 @@ describe("skin skirmishes", () => {
       ["cleared", true],
       ["notCleared", false],
     ] as const) {
-      const lost = PARAMS.campaign.skirmish.skinTissueLost[grade];
+      const lost = PARAMS.campaign.skirmish.skinTissueStandIn[grade];
       const skinTotal = nextCycle(check(skin(4, grade, 5))).state.history[0]
         .score.outcomeScore;
       expect(skinTotal.tissue).toBe(S.perTissue * (max - lost));

@@ -12,7 +12,7 @@
 
 ## Decisions settled with Tracy
 
-1. Keep the stand-in tissue (`PARAMS.campaign.skirmish.skinTissueLost`) as a deliberate scoring rule. Drop the fake `freePathogens`, `reservoirs`, `battle: null`, and the invented `BattleStatus`.
+1. Keep the stand-in tissue (`PARAMS.campaign.skirmish.skinTissueStandIn`) as a deliberate scoring rule. Drop the fake `freePathogens`, `reservoirs`, `battle: null`, and the invented `BattleStatus`.
 2. `game` becomes plain data, `"lung" | "skin"`, set on every skirmish. Behaviour questions are answered by the helpers in `src/sim/skirmish.ts`, not by testing `game` at call sites.
 3. Sim shape first, then one consumer per commit. The type change is compile-forced, so Task 2 carries the minimal compile fixes in the app and ui files; Tasks 3 to 6 then swap each consumer's `game` branch for a helper.
 4. Name: **Skirmish outcome** (`GLOSSARY.md`). `BattleOutcome` stays for full battles and for the live battle's `gradeOutcome`.
@@ -24,7 +24,7 @@
 ## Global Constraints
 
 - Branch `refactor/skirmish-outcome` (main is the default branch). Conventional commits. No tag, no version bump, no push.
-- No scoring change and no `scoreVersion` bump. A skin skirmish still scores 40 cleared and 20 loose, and its tissue still comes from `skinTissueLost` (cleared 0, loose 7).
+- No scoring change and no `scoreVersion` bump. A skin skirmish still scores 40 cleared and 20 loose, and its tissue still comes from `skinTissueStandIn` (cleared 0, loose 7).
 - `src/sim` stays pure and plain JSON; it never imports from `src/app`, `src/render` or `src/ui`.
 - The lung battle path behaves as before: `controller.outcome()` and `gradeOutcome` still return a `BattleOutcome`; the campaign converts it when it records a skirmish. Existing tests stay green; change them only where a task says so.
 - **The skirmish grade narrows to `"cleared" | "loose"`.** Every consumer already collapses the lung skirmish's grades to those two (`score.ts`, `campaignModel.ts`, `summaryModel.ts`, `lostSkirmish`, the card copy). This is the one call the grilling did not name; flag it in review.
@@ -147,6 +147,6 @@ Nothing consumes this yet, so the tree stays green.
 **Files:**
 - Modify: `CHANGELOG.md` (only if the file records refactors; otherwise skip), `docs/backlog.md`
 
-- [ ] **Step 1:** In `docs/backlog.md`, remove the stand-in tissue entry commit 016961b added, and note that `skinTissueLost` is now a deliberate scoring rule in `GLOSSARY.md`'s Skirmish outcome entry if the wording needs it.
+- [ ] **Step 1:** In `docs/backlog.md`, remove the stand-in tissue entry commit 016961b added, and note that `skinTissueStandIn` is now a deliberate scoring rule in `GLOSSARY.md`'s Skirmish outcome entry if the wording needs it.
 - [ ] **Step 2:** Log anything deferred as a one-line backlog item (for example, narrowing `OutcomeOverlay.show` for full battles).
 - [ ] **Step 3: Commit** `docs: record the skirmish outcome and clear the stand-in tissue note`.

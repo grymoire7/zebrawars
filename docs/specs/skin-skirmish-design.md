@@ -296,7 +296,7 @@ Decided by Tracy (plan 3 will build on these):
 - No change to scoring: a skin skirmish scores as a lung skirmish (40 cleared, 20 loose), no
   `scoreVersion` bump.
 - A skin skirmish records the lung skirmish's median tissue loss per grade
-  (`PARAMS.campaign.skirmish.skinTissueLost`: cleared 0, loose 7, measured over home-week lung
+  (`PARAMS.campaign.skirmish.skinTissueStandIn`: cleared 0, loose 7, measured over home-week lung
   skirmishes, seeds 1 to 200), so it scores like a lung one, tissue included. No `scoreVersion`
   bump: the lung scoring is unchanged and skin totals now match it. The tissue numbers are a
   stand-in, since the skin game has no tissue; the Fight row shows the words without a tissue count.

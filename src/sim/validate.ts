@@ -220,7 +220,7 @@ function skinProblems(c: Campaign): string[] {
     problems.push(`a skin skirmish graded ${String(o.grade)}`);
   if (c.loadout !== null) problems.push("a skin skirmish with a loadout");
   const max = PARAMS.maxTissueHealth;
-  const lost = PARAMS.campaign.skirmish.skinTissueLost[o.grade];
+  const lost = PARAMS.campaign.skirmish.skinTissueStandIn[o.grade];
   if (
     o.tissue.health !== max - lost ||
     o.tissue.max !== max ||

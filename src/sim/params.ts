@@ -513,7 +513,7 @@ export const PARAMS = {
        * cleared 0, notCleared 6 to 11 with a median of 7). The skin game has no tissue, so a skin
        * skirmish records these as a stand-in and scores like a lung one.
        */
-      skinTissueLost: { cleared: 0, notCleared: 7 },
+      skinTissueStandIn: { cleared: 0, notCleared: 7 },
     },
     symptoms: {
       earlySize: 2,

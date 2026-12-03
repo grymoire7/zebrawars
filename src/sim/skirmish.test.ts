@@ -51,7 +51,7 @@ describe("skinSkirmish", () => {
     expect(skinSkirmish("cleared", 9)).toEqual({
       game: "skin",
       grade: "cleared",
-      tissue: { health: MAX, max: MAX, lost: C.skinTissueLost.cleared },
+      tissue: { health: MAX, max: MAX, lost: C.skinTissueStandIn.cleared },
       energy: C.energy.cleared,
       turnsPlayed: 9,
     });
@@ -61,9 +61,9 @@ describe("skinSkirmish", () => {
     const o = skinSkirmish("notCleared", 12);
     expect(o.grade).toBe("notCleared");
     expect(o.tissue).toEqual({
-      health: MAX - C.skinTissueLost.notCleared,
+      health: MAX - C.skinTissueStandIn.notCleared,
       max: MAX,
-      lost: C.skinTissueLost.notCleared,
+      lost: C.skinTissueStandIn.notCleared,
     });
     expect(o.energy).toBe(C.energy.notCleared);
   });

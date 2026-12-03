@@ -11,7 +11,7 @@ export interface SkirmishOutcome {
   readonly game: SkirmishGame;
   /** A skirmish is cleared or the germs are still loose; there is no middle grade. */
   readonly grade: "cleared" | "notCleared";
-  /** The skin game has no tissue, so its loss is a stand-in (PARAMS.campaign.skirmish.skinTissueLost). */
+  /** The skin game has no tissue, so its loss is a stand-in (PARAMS.campaign.skirmish.skinTissueStandIn). */
   readonly tissue: BattleOutcome["tissue"];
   readonly energy: number;
   readonly turnsPlayed: number;
@@ -38,7 +38,7 @@ export function skinSkirmish(
   if (!Number.isInteger(moves) || moves < 1)
     throw new Error("moves must be a whole number of at least 1");
   const max = PARAMS.maxTissueHealth;
-  const lost = S.skinTissueLost[grade];
+  const lost = S.skinTissueStandIn[grade];
   return {
     game: "skin",
     grade,
