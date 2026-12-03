@@ -37,7 +37,7 @@ export interface TurnResult {
   readonly status: BattleStatus;
 }
 
-type Phase = (battle: BattleState) => {
+type ResolveStep = (battle: BattleState) => {
   state: BattleState;
   events: SimEvent[];
 };
@@ -80,7 +80,7 @@ export function applyOrders(
  * - A target holding a pathogen or granuloma does nothing and emits nothing. The first intent
  *   in order wins a shared tile; generateIntents never produces one, so this is a safety net.
  */
-const runIntents: Phase = (battle) => {
+const runIntents: ResolveStep = (battle) => {
   const { board } = battle;
   const events: SimEvent[] = [];
   const pathogens: Pathogen[] = [...battle.pathogens];
@@ -235,20 +235,20 @@ function runArrivals(
 }
 
 /** Player orders, pathogen intents, then the inflammation and damage tick. */
-function runPhases(
+function runSteps(
   battle: BattleState,
   orders: readonly Order[],
   support: SupportOrder | null,
 ): { state: BattleState; events: SimEvent[] } {
   const events: SimEvent[] = [];
   let state = battle;
-  const phases: Phase[] = [
+  const steps: ResolveStep[] = [
     (s) => applyOrders(s, orders, support),
     runIntents,
     (s) => applyInflammation(s, battle),
   ];
-  for (const phase of phases) {
-    const r = phase(state);
+  for (const step of steps) {
+    const r = step(state);
     state = r.state;
     events.push(...r.events);
   }
@@ -283,7 +283,7 @@ export function resolveTurn(
   if (problems.length > 0) {
     throw new Error(`invalid orders: ${problems.join("; ")}`);
   }
-  const r = runPhases(battle, orders, support);
+  const r = runSteps(battle, orders, support);
   const next = { ...r.state, turn: r.state.turn + 1 };
   const status = battleStatus(next);
   const state = status.over ? next : generateIntents(next);
@@ -306,7 +306,7 @@ export interface InflammationPreview {
 
 /**
  * Where inflammation will rise or fall if the turn ends with `orders` and `support` (invalid ones
- * ignored), and what it costs. Uses the same phases as resolveTurn, except that hidden germs are
+ * ignored), and what it costs. Uses the same steps as resolveTurn, except that hidden germs are
  * not revealed (so the preview never leaks one); inflammation never depends on a roll.
  */
 export function inflammationPreview(

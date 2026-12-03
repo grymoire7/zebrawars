@@ -11,10 +11,10 @@ import type {
 } from "../sim/types";
 import type { PathogenKindId } from "../sim/pathogens";
 
-export type Phase = "move" | "engulf" | "pathogen" | "tick";
+export type ResolveStep = "move" | "engulf" | "pathogen" | "tick";
 
 interface BeatBase {
-  readonly phase: Phase;
+  readonly step: ResolveStep;
   /** Seconds from the start of playback (after compression). */
   readonly start: number;
   readonly duration: number;
@@ -145,15 +145,15 @@ export type Beat = BeatBase &
 
 export type BeatKind = Beat["kind"];
 
-export interface PhaseSpan {
-  readonly phase: Phase;
+export interface ResolveStepSpan {
+  readonly step: ResolveStep;
   readonly start: number;
   readonly end: number;
 }
 
 export interface Timeline {
   readonly beats: readonly Beat[];
-  readonly phases: readonly PhaseSpan[];
+  readonly steps: readonly ResolveStepSpan[];
   /** Total seconds at 1x, tail included. 0 when there is nothing to play. */
   readonly duration: number;
   /** Factor applied to fit MAX_DURATION (1 = uncompressed). */
@@ -183,7 +183,7 @@ export const TIMING = {
   arriveBlocked: 0.75,
   pathogenStagger: 0.24,
   tick: 0.55,
-  phaseGap: 0.18,
+  stepGap: 0.18,
   tail: 0.3,
   maxDuration: 4,
 } as const;
@@ -198,10 +198,10 @@ type Draft = DistributiveOmit<Beat, "start" | "duration" | "reveal"> & {
   revealAt: number;
 };
 
-const PHASES: readonly Phase[] = ["move", "engulf", "pathogen", "tick"];
+const STEPS: readonly ResolveStep[] = ["move", "engulf", "pathogen", "tick"];
 
 /**
- * Groups events into beats by phase, staggers them, and compresses the whole thing to at most
+ * Groups events into beats by step, staggers them, and compresses the whole thing to at most
  * TIMING.maxDuration. `before` supplies what events leave out (start sizes, where a blocked
  * pathogen sits, swarm positions, starting tissue health).
  */
@@ -209,7 +209,7 @@ export function buildTimeline(
   before: BattleState,
   events: readonly SimEvent[],
 ): Timeline {
-  const drafts: Record<Phase, Draft[]> = {
+  const drafts: Record<ResolveStep, Draft[]> = {
     move: [],
     engulf: [],
     pathogen: [],
@@ -231,7 +231,7 @@ export function buildTimeline(
         const steps = Math.max(1, e.path.length - 1);
         drafts.move.push({
           kind: "move",
-          phase: "move",
+          step: "move",
           swarmId: e.swarmId,
           path: e.path,
           events: [i],
@@ -267,7 +267,7 @@ export function buildTimeline(
         const p = pathogen.get(e.pathogenId);
         drafts.engulf.push({
           kind: "engulf",
-          phase: "engulf",
+          step: "engulf",
           swarmId: e.swarmId,
           pathogenId: e.pathogenId,
           from: swarmAt.get(e.swarmId) ?? p?.at ?? { x: 0, y: 0 },
@@ -286,7 +286,7 @@ export function buildTimeline(
       case "Revealed":
         drafts.engulf.push({
           kind: "reveal",
-          phase: "engulf",
+          step: "engulf",
           pathogenId: e.pathogenId,
           at: e.at,
           swarmId: e.swarmId,
@@ -318,7 +318,7 @@ export function buildTimeline(
         }
         drafts.engulf.push({
           kind: "dose",
-          phase: "engulf",
+          step: "engulf",
           charge: e.charge,
           target: e.target,
           at: e.at,
@@ -336,7 +336,7 @@ export function buildTimeline(
       case "Killed":
         drafts.engulf.push({
           kind: "killed",
-          phase: "engulf",
+          step: "engulf",
           pathogenId: e.pathogenId,
           at: e.at,
           events: [i],
@@ -347,7 +347,7 @@ export function buildTimeline(
       case "Walled":
         drafts.engulf.push({
           kind: "walled",
-          phase: "engulf",
+          step: "engulf",
           swarmId: e.swarmId,
           granulomaId: e.granulomaId,
           at: e.at,
@@ -378,7 +378,7 @@ export function buildTimeline(
         }
         drafts.engulf.push({
           kind: "carried",
-          phase: "engulf",
+          step: "engulf",
           swarmId: e.swarmId,
           at: swarmAt.get(e.swarmId) ?? { x: 0, y: 0 },
           rolls: idx.filter((n) => events[n]!.type === "ResidualKill").length,
@@ -394,7 +394,7 @@ export function buildTimeline(
       case "Grew":
         drafts.pathogen.push({
           kind: "grow",
-          phase: "pathogen",
+          step: "pathogen",
           pathogenId: e.pathogenId,
           at: pathogen.get(e.pathogenId)?.at ?? { x: 0, y: 0 },
           sizeBefore: sizes.get(e.pathogenId) ?? e.size,
@@ -409,7 +409,7 @@ export function buildTimeline(
       case "Spored":
         drafts.pathogen.push({
           kind: e.type === "Spread" ? "spread" : "spore",
-          phase: "pathogen",
+          step: "pathogen",
           pathogenId: e.pathogenId,
           newPathogenId: e.newPathogenId,
           from: e.from,
@@ -427,7 +427,7 @@ export function buildTimeline(
       case "Blocked":
         drafts.pathogen.push({
           kind: "blocked",
-          phase: "pathogen",
+          step: "pathogen",
           pathogenId: e.pathogenId,
           intent: e.intent,
           from: pathogen.get(e.pathogenId)?.at ?? e.at,
@@ -441,7 +441,7 @@ export function buildTimeline(
       case "Arrived":
         drafts.pathogen.push({
           kind: "arrive",
-          phase: "pathogen",
+          step: "pathogen",
           pathogenId: e.pathogenId,
           germ: e.kind,
           at: e.at,
@@ -455,7 +455,7 @@ export function buildTimeline(
       case "ArrivalBlocked":
         drafts.pathogen.push({
           kind: "arriveBlocked",
-          phase: "pathogen",
+          step: "pathogen",
           germ: e.kind,
           at: e.at,
           size: e.size,
@@ -479,7 +479,7 @@ export function buildTimeline(
         } else {
           inflamed.set(key, {
             kind: "inflame",
-            phase: "tick",
+            step: "tick",
             at: e.at,
             inflammation: e.inflammation,
             events: [i],
@@ -492,7 +492,7 @@ export function buildTimeline(
       case "TissueDamaged":
         drafts.tick.push({
           kind: "tissue",
-          phase: "tick",
+          step: "tick",
           from: tissue,
           to: e.tissueHealth,
           events: [i],
@@ -507,23 +507,23 @@ export function buildTimeline(
   }
   drafts.tick.unshift(...inflamed.values());
 
-  const stagger: Record<Phase, number> = {
+  const stagger: Record<ResolveStep, number> = {
     move: 0,
     engulf: TIMING.engulfStagger,
     pathogen: TIMING.pathogenStagger,
     tick: 0,
   };
   const beats: Beat[] = [];
-  const phases: PhaseSpan[] = [];
+  const steps: ResolveStepSpan[] = [];
   let cursor = 0;
-  for (const phase of PHASES) {
-    const list = drafts[phase];
+  for (const step of STEPS) {
+    const list = drafts[step];
     if (list.length === 0) continue;
-    if (phases.length > 0) cursor += TIMING.phaseGap;
+    if (steps.length > 0) cursor += TIMING.stepGap;
     const start = cursor;
     let end = start;
     list.forEach((d, n) => {
-      const s = start + n * stagger[phase];
+      const s = start + n * stagger[step];
       const { revealAt, duration, ...rest } = d;
       beats.push({
         ...rest,
@@ -533,15 +533,15 @@ export function buildTimeline(
       } as Beat);
       end = Math.max(end, s + duration);
     });
-    phases.push({ phase, start, end });
+    steps.push({ step, start, end });
     cursor = end;
   }
   if (beats.length === 0) {
-    return { beats, phases, duration: 0, compression: 1 };
+    return { beats, steps, duration: 0, compression: 1 };
   }
   const raw = cursor + TIMING.tail;
   const k = raw > TIMING.maxDuration ? TIMING.maxDuration / raw : 1;
-  if (k === 1) return { beats, phases, duration: raw, compression: 1 };
+  if (k === 1) return { beats, steps, duration: raw, compression: 1 };
   return {
     beats: beats.map((b) => ({
       ...b,
@@ -549,7 +549,7 @@ export function buildTimeline(
       duration: b.duration * k,
       reveal: b.reveal * k,
     })),
-    phases: phases.map((p) => ({ ...p, start: p.start * k, end: p.end * k })),
+    steps: steps.map((p) => ({ ...p, start: p.start * k, end: p.end * k })),
     duration: TIMING.maxDuration,
     compression: k,
   };

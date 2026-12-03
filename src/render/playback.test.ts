@@ -8,7 +8,7 @@ import {
   buildTimeline,
   createPlayback,
   TIMING,
-  type Phase,
+  type ResolveStep,
 } from "./playback";
 
 const load = (seed = 1) => loadScenario("first-board", seed) as BattleState;
@@ -19,7 +19,7 @@ const ORDERS: Order[] = [
   { type: "move", swarmId: "s3", to: { x: 5, y: 4 } },
 ];
 
-const PHASE_ORDER: Phase[] = ["move", "engulf", "pathogen", "tick"];
+const STEP_ORDER: ResolveStep[] = ["move", "engulf", "pathogen", "tick"];
 
 function spam(before: BattleState): SimEvent[] {
   const events: SimEvent[] = [];
@@ -53,14 +53,14 @@ describe("buildTimeline", () => {
       ...events,
       { type: "TissueDamaged", amount: 1, tissueHealth: 19 },
     ]);
-    const phases = t.beats.map((b) => b.phase);
-    const ranks = phases.map((p) => PHASE_ORDER.indexOf(p));
+    const steps = t.beats.map((b) => b.step);
+    const ranks = steps.map((p) => STEP_ORDER.indexOf(p));
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
-    expect(phases).toContain("move");
-    expect(phases).toContain("engulf");
-    expect(phases).toContain("tick");
-    for (let i = 1; i < t.phases.length; i++) {
-      expect(t.phases[i]!.start).toBeGreaterThanOrEqual(t.phases[i - 1]!.end);
+    expect(steps).toContain("move");
+    expect(steps).toContain("engulf");
+    expect(steps).toContain("tick");
+    for (let i = 1; i < t.steps.length; i++) {
+      expect(t.steps[i]!.start).toBeGreaterThanOrEqual(t.steps[i - 1]!.end);
     }
   });
 
@@ -170,8 +170,8 @@ describe("buildTimeline: wall-off and carried loads", () => {
     const t = buildTimeline(before, events);
     const b = t.beats.find((x) => x.kind === "walled");
     expect(b?.kind === "walled" && b.granulomaId).toBe("g5");
-    expect(b?.phase).toBe("engulf");
-    expect(t.beats.find((x) => x.kind === "inflame")?.phase).toBe("tick");
+    expect(b?.step).toBe("engulf");
+    expect(t.beats.find((x) => x.kind === "inflame")?.step).toBe("tick");
     expect(t.beats.flatMap((x) => x.events).sort()).toEqual([0, 1]);
   });
 
@@ -322,7 +322,7 @@ describe("createPlayback", () => {
 });
 
 describe("buildTimeline: reveals and doses", () => {
-  it("gives Revealed a reveal beat in the engulf phase", () => {
+  it("gives Revealed a reveal beat in the engulf step", () => {
     const before = load();
     const events: SimEvent[] = [
       {
@@ -344,7 +344,7 @@ describe("buildTimeline: reveals and doses", () => {
     ];
     const t = buildTimeline(before, events);
     const b = t.beats.find((x) => x.kind === "reveal");
-    expect(b?.phase).toBe("engulf");
+    expect(b?.step).toBe("engulf");
     expect(b?.kind === "reveal" && b.pathogenId).toBe("p5");
     expect(b?.events).toEqual([1]);
     const move = t.beats.find((x) => x.kind === "move")!;
@@ -432,7 +432,7 @@ describe("buildTimeline: reveals and doses", () => {
 });
 
 describe("arrival beats", () => {
-  it("plays Arrived and ArrivalBlocked in the pathogen phase", () => {
+  it("plays Arrived and ArrivalBlocked in the pathogen step", () => {
     const before = load();
     const events: SimEvent[] = [
       {
@@ -454,7 +454,7 @@ describe("arrival beats", () => {
     ];
     const t = buildTimeline(before, events);
     expect(t.beats.map((b) => b.kind)).toEqual(["arrive", "arriveBlocked"]);
-    expect(t.beats.every((b) => b.phase === "pathogen")).toBe(true);
+    expect(t.beats.every((b) => b.step === "pathogen")).toBe(true);
     const [a] = t.beats;
     expect(a?.kind === "arrive" && a.bonus).toBe(1);
     const pb = createPlayback(before, events, before);

@@ -50,7 +50,7 @@
   - function buildTimeline: (before, events) => Timeline
   - function beatProgress: (beat, t) => number
   - function createPlayback: (before, events, after, speed) => Playback
-  - interface PhaseSpan
+  - interface ResolveStepSpan
   - interface Timeline
   - interface Playback
   - _...6 more_
