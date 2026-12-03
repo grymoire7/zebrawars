@@ -100,19 +100,19 @@ describe("charge orders", () => {
       "antifungal",
     ]);
     c.pickCharge("antibacterial");
-    const p1 = base.pathogens[0]!.at;
+    const p1 = base.germs[0]!.at;
     expect(c.dose().targets).toContainEqual(p1);
     c.tap(p1);
     expect(c.chargeOrder()).toMatchObject({
       charge: "antibacterial",
-      pathogenId: "p1",
+      germId: "p1",
     });
     expect(c.dose().queued).toEqual(p1);
     c.pickCharge("antibacterial");
-    c.tap(base.pathogens[3]!.at);
+    c.tap(base.germs[3]!.at);
     expect(c.chargeOrder()).toMatchObject({
       charge: "antibacterial",
-      pathogenId: "p4",
+      germId: "p4",
     });
     c.clearChargeOrder();
     expect(c.chargeOrder()).toBeNull();
@@ -130,9 +130,9 @@ describe("charge orders", () => {
   it("resolves the dose with the turn and spends the charge", () => {
     const c = make();
     c.pickCharge("antibacterial");
-    c.tap(base.pathogens[0]!.at);
+    c.tap(base.germs[0]!.at);
     c.endTurn();
-    expect(c.state().pathogens.some((p) => p.id === "p1")).toBe(false);
+    expect(c.state().germs.some((p) => p.id === "p1")).toBe(false);
     expect(c.state().meds.charges.antibacterial).toBe(0);
     expect(c.chargeOrder()).toBeNull();
   });
@@ -140,10 +140,10 @@ describe("charge orders", () => {
   it("refuses an end turn whose dose is invalid and says why", () => {
     const c = make();
     c.pickCharge("antibacterial");
-    c.tap(base.pathogens[0]!.at);
+    c.tap(base.germs[0]!.at);
     c.select("s1");
     c.tap({ x: 1, y: 3 });
-    c.tap(base.pathogens[0]!.at);
+    c.tap(base.germs[0]!.at);
     c.endTurn();
     expect(c.problems().some((t) => t.includes("engulfing"))).toBe(true);
     expect(c.state().turn).toBe(1);
@@ -156,8 +156,8 @@ describe("charge orders", () => {
       {
         type: "charge",
         charge: "antibacterial",
-        target: "pathogen",
-        pathogenId: "p1",
+        target: "germ",
+        germId: "p1",
       },
       false,
     );
@@ -166,16 +166,16 @@ describe("charge orders", () => {
       describeEvent({
         type: "ChargeUsed",
         charge: "antifungal",
-        target: "pathogen",
+        target: "germ",
         at: { x: 1, y: 1 },
-        pathogenId: "p2",
+        germId: "p2",
         swarmId: null,
       }),
     ).toContain("antifungal");
     expect(
       describeEvent({
         type: "Revealed",
-        pathogenId: "p5",
+        germId: "p5",
         at: { x: 1, y: 1 },
         kind: "strep",
         size: 2,

@@ -47,7 +47,7 @@ import {
 import { handFor } from "./life/cards";
 import type { LifeEvent, LifeState } from "./life/types";
 import { PARAMS } from "./params";
-import { wallOf } from "./pathogens";
+import { wallOf } from "./germs";
 import { skinWeekFor } from "./skin/week";
 import {
   appendEntry,
@@ -95,7 +95,7 @@ describe("staph and the lake", () => {
       if (life.exposures.length === 0) continue;
       expect(life.exposures.map((e) => e.kind)).toEqual(["strep", "staph"]);
       const battle = battleFromLoadout(loadoutFromLife(life));
-      expect(battle.pathogens.map((p) => p.kind)).toEqual(["strep", "staph"]);
+      expect(battle.germs.map((p) => p.kind)).toEqual(["strep", "staph"]);
       return;
     }
     throw new Error("no lake exposure happened in 50 seeds");
@@ -244,7 +244,7 @@ describe("the doctor", () => {
     expect(state.reservoirs[0]).toMatchObject({ size: 2, hidden: false });
     expect(battleDue(state).reasons).toEqual(["doctor"]);
     const battle = battleFromLoadout(loadoutFromLife(state));
-    expect(battle.pathogens.every((p) => !p.hidden)).toBe(true);
+    expect(battle.germs.every((p) => !p.hidden)).toBe(true);
     expect(battle.meds.charges.strong).toBe(PARAMS.meds.doctorStrongCharges);
   });
 
@@ -425,9 +425,7 @@ describe("campaign transitions", () => {
       if (due.battleKind !== "full" || due.reasons.includes("reservoir"))
         continue;
       c = check(endWeek(c));
-      const tokens = (c.battle as BattleState).pathogens.filter(
-        (p) => p.hidden,
-      );
+      const tokens = (c.battle as BattleState).germs.filter((p) => p.hidden);
       expect(tokens.map((p) => p.kind)).toEqual(["aspergillus"]);
       return;
     }
@@ -518,10 +516,10 @@ describe("skirmishes", () => {
       expect(c).toMatchObject({ mode: "battle", battleKind: "skirmish" });
       expect(b).toMatchObject({ kind: "skirmish", maxTurns: S.maxTurns });
       // The threats come in two groups: the first on the board, the rest arriving.
-      const threats = b.pathogens.length + b.arrivals.length;
+      const threats = b.germs.length + b.arrivals.length;
       expect(threats).toBeGreaterThanOrEqual(S.threats.min);
       expect(threats).toBeLessThanOrEqual(S.threats.max);
-      expect(b.pathogens).toHaveLength(PARAMS.waves.skirmishFirst);
+      expect(b.germs).toHaveLength(PARAMS.waves.skirmishFirst);
       for (const a of b.arrivals) {
         expect(a).toMatchObject({
           turn: 1 + PARAMS.waves.skirmishDelay,
@@ -529,7 +527,7 @@ describe("skirmishes", () => {
           size: S.threats.size,
         });
       }
-      for (const p of b.pathogens) {
+      for (const p of b.germs) {
         expect(p).toMatchObject({
           kind: S.threats.kind,
           size: S.threats.size,
@@ -545,7 +543,7 @@ describe("skirmishes", () => {
     const layouts = new Set(
       Array.from({ length: 30 }, (_, i) =>
         JSON.stringify(
-          (homeSkirmish(i + 1).step.state.battle as BattleState).pathogens.map(
+          (homeSkirmish(i + 1).step.state.battle as BattleState).germs.map(
             (p) => p.at,
           ),
         ),
@@ -636,7 +634,7 @@ describe("skirmishes", () => {
       checked++;
       let c = check(step);
       expect(
-        (c.battle as BattleState).pathogens.every((p) => p.kind === "strep"),
+        (c.battle as BattleState).germs.every((p) => p.kind === "strep"),
       ).toBe(true);
       c = finishSkirmish(c, seed, seed % 2 === 0);
       const kept = carryPreview(c).kept;
@@ -870,7 +868,7 @@ describe("skin skirmishes", () => {
     for (const e of step.events)
       expect(e).toMatchObject({ battleKind: "skirmish", game: "skin" });
     const o = (c.result as { outcome: object }).outcome;
-    expect(o).not.toHaveProperty("freePathogens");
+    expect(o).not.toHaveProperty("freeGerms");
     expect(o).not.toHaveProperty("reservoirs");
   });
 

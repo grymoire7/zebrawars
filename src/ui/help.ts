@@ -1,4 +1,4 @@
-import { formNoun, organismDescription, organismName } from "../sim/organisms";
+import { shapeNoun, germDescription, germName } from "../sim/germNames";
 
 export interface Help {
   open(): void;
@@ -47,7 +47,7 @@ export const BATTLE_LINES: readonly (readonly [string, string])[] = [
   ],
   [
     "Charges",
-    `Medication also gives you charges: antibacterial kills a ${formNoun("bacterium")} (shelled or not), antifungal kills a ${formNoun("mold")}, and a strong charge (from a doctor visit) kills either. A charge only works on small germs (size 2 or less, strong up to 4). Once a turn, pick a charge under the board, then tap a green diamond: a germ, or a loaded swarm (which clears one carried germ). No dice are rolled, and a hit germ does nothing that turn. Tap the diamond again, or press Take it back, to undo it.`,
+    `Medication also gives you charges: antibacterial kills a ${shapeNoun("bacterium")} (shelled or not), antifungal kills a ${shapeNoun("mold")}, and a strong charge (from a doctor visit) kills either. A charge only works on small germs (size 2 or less, strong up to 4). Once a turn, pick a charge under the board, then tap a green diamond: a germ, or a loaded swarm (which clears one carried germ). No dice are rolled, and a hit germ does nothing that turn. Tap the diamond again, or press Take it back, to undo it.`,
   ],
   [
     "Hidden germs",
@@ -59,7 +59,7 @@ export const BATTLE_LINES: readonly (readonly [string, string])[] = [
   ],
   [
     "Engulfing",
-    `${organismName("strep")}, ${organismDescription("strep")}, is killed when engulfed. A germ with a pale ring (a shell) is not: engulfing it loads your swarm instead, whether it is ${organismName("aspergillus")}, ${organismName("staph")} or ${organismName("burkholderia")}. Loaded swarms move slower.`,
+    `${germName("strep")}, ${germDescription("strep")}, is killed when engulfed. A germ with a pale ring (a shell) is not: engulfing it loads your swarm instead, whether it is ${germName("aspergillus")}, ${germName("staph")} or ${germName("burkholderia")}. Loaded swarms move slower.`,
   ],
   [
     "Wall off",

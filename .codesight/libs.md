@@ -17,6 +17,10 @@
   - interface Point2
   - const CELL_POINTS
 - `src/render/fxView.ts` — function createFxView: (scene) => FxView, interface FxView
+- `src/render/germView.ts`
+  - function createGermView: (scene, tilePosition) => void
+  - interface GermView
+  - const KIND_COLOR: Record<GermKindId, number>
 - `src/render/granulomaView.ts` — function createGranulomaView: (scene, tilePosition) => void, interface GranulomaView
 - `src/render/insetView.ts` — function createInsetView: (root, state) => InsetView, interface InsetView
 - `src/render/labels.ts`
@@ -34,10 +38,6 @@
   - function createOrderView: (scene, tilePosition) => void
   - interface DoseMarks
   - interface OrderView
-- `src/render/pathogenView.ts`
-  - function createPathogenView: (scene, tilePosition) => void
-  - interface PathogenView
-  - const KIND_COLOR: Record<PathogenKindId, number>
 - `src/render/pieces.ts`
   - function addBead: (body, fill, outline, sphere, x, y, z, r) => void
   - function dotRadius: (n) => number
@@ -112,7 +112,7 @@
   - function moveOptions: (battle, swarmId, orders) => Reach[]
   - _...16 more_
 - `src/sim/battle/outcome.ts`
-  - function freePathogens: (battle) => number
+  - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
   - function battleStatus: (battle) => BattleStatus
   - function reservoirs: (battle) => Reservoir[]
@@ -157,6 +157,22 @@
   - type DifficultyId
   - const DIFFICULTIES: readonly DifficultyId[]
 - `src/sim/enumerate.ts` — function enumeratePlans: (base, hand) => Plan[], interface Plan
+- `src/sim/germNames.ts`
+  - function germList: (kinds) => string
+  - function shapeNoun: (shape, plural) => string
+  - function germName
+  - function germScientific
+  - function germShort
+  - function germDescription
+  - _...9 more_
+- `src/sim/germs.ts`
+  - function isGermKindId: (kind) => kind is GermKindId
+  - function germKind: (kind) => GermKindDef
+  - function wallOf: (p) => Wall
+  - interface GermKindDef
+  - type Wall
+  - type GermShape
+  - _...2 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number
@@ -182,7 +198,7 @@
   - function blockedBy: (life, day, slot) => EventId | null
   - _...25 more_
 - `src/sim/life/cards.ts`
-  - function exposureKind: (card, i) => PathogenKindId
+  - function exposureKind: (card, i) => GermKindId
   - function handFor: (week) => readonly HandCardId[]
   - function isCardId: (id) => id is CardId
   - function cardDef: (id) => CardDef
@@ -212,22 +228,6 @@
   - function exposurePreview: (life) => WeekPreview
   - interface CardPreview
   - interface WeekPreview
-- `src/sim/organisms.ts`
-  - function organismList: (kinds) => string
-  - function formNoun: (form, plural) => string
-  - function organismName
-  - function organismScientific
-  - function organismShort
-  - function organismDescription
-  - _...9 more_
-- `src/sim/pathogens.ts`
-  - function isPathogenKindId: (kind) => kind is PathogenKindId
-  - function pathogenKind: (kind) => PathogenKindDef
-  - function wallOf: (p) => Wall
-  - interface PathogenKindDef
-  - type Wall
-  - type PathogenForm
-  - _...2 more_
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState
   - function rngNext: (rng) => void

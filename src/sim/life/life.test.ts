@@ -101,7 +101,7 @@ describe("cards", () => {
       const d = cardDef(id);
       expect(d.exposure.chance).toBeGreaterThan(0);
       expect(d.exposure.chance).toBeLessThan(1);
-      expect(d.exposure.size).toBeLessThanOrEqual(PARAMS.maxPathogenSize);
+      expect(d.exposure.size).toBeLessThanOrEqual(PARAMS.maxGermSize);
       expect(d.exposure.at.length).toBeGreaterThan(0);
       expect(d.label && d.people && d.blurb).toBeTruthy();
     }
@@ -536,7 +536,7 @@ describe("exposure", () => {
       chance: L.cards.lake.chance,
       size: L.cards.lake.size,
       count: L.cards.lake.count,
-      expectedPathogens: L.cards.lake.chance * L.cards.lake.count,
+      expectedGerms: L.cards.lake.chance * L.cards.lake.count,
       points: L.cards.lake.points,
       otherVersion: "beach",
       smarter: false,
@@ -547,7 +547,7 @@ describe("exposure", () => {
     });
   });
 
-  it("previews the week: odds of any exposure, planned points and expected pathogens", () => {
+  it("previews the week: odds of any exposure, planned points and expected germs", () => {
     const s = run(
       createLife({ event: null, seed: 1 }),
       place(0, 0, "yard"),
@@ -559,7 +559,7 @@ describe("exposure", () => {
     expect(p.chanceAnyExposure).toBeCloseTo(1 - (1 - y) * (1 - b));
     expect(p.chanceBattle).toBeCloseTo(p.chanceAnyExposure);
     expect(p.points.planned).toBe(L.cards.yard.points + L.cards.beach.points);
-    expect(p.expectedPathogens.aspergillus).toBeCloseTo(y);
+    expect(p.expectedGerms.aspergillus).toBeCloseTo(y);
     expect(p.pending.map((x) => x.preview.card)).toEqual(["yard", "beach"]);
     expect(
       exposurePreview(createLife({ event: null, seed: 1 })).chanceBattle,
@@ -605,7 +605,7 @@ describe("exposure", () => {
     }
   });
 
-  it("brings `count` pathogens of the card's kind and size when it lands", () => {
+  it("brings `count` germs of the card's kind and size when it lands", () => {
     const end = finish(
       placeCard(createLife({ event: null, seed: 1 }), 0, 0, "lake").state,
     );
@@ -758,7 +758,7 @@ describe("loadoutFromLife and battleDue", () => {
       expect(new Set(keys).size).toBe(keys.length);
       const battle = battleFromLoadout(loadout);
       expect(validateBattle(battle)).toEqual([]);
-      expect(battle.pathogens).toHaveLength(life.exposures.length);
+      expect(battle.germs).toHaveLength(life.exposures.length);
       expect(battle.meds.level).toBe(life.medLevel);
     }
     expect(battles).toBeGreaterThan(100);

@@ -1,15 +1,15 @@
 import type { TelegraphMark } from "../sim/battle/intents";
 import { carriedKillChance, swarmMoveRange } from "../sim/battle/orders";
 import { PARAMS } from "../sim/params";
-import { organismName, organismSub } from "../sim/organisms";
-import { pathogenKind } from "../sim/pathogens";
+import { germName, germSub } from "../sim/germNames";
+import { germKind } from "../sim/germs";
 import { sameCoord } from "../sim/board";
 import { arrivalCard, arrivalId, isDue } from "./arrivalModel";
 import type { BattleState, Coord, Order, SwarmId } from "../sim/types";
 
 export interface InfoRef {
   /** "arrival" ids are the incoming mark ids ("arrive:<index>"). */
-  readonly kind: "pathogen" | "swarm" | "arrival";
+  readonly kind: "germ" | "swarm" | "arrival";
   readonly id: string;
 }
 
@@ -42,12 +42,12 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
 
-/** The swarm, pathogen or incoming mark on a tile (in that order), or null. */
+/** The swarm, germ or incoming mark on a tile (in that order), or null. */
 export function entityAt(battle: BattleState, at: Coord): InfoRef | null {
   const s = battle.swarms.find((w) => sameCoord(w.at, at));
   if (s) return { kind: "swarm", id: s.id };
-  const p = battle.pathogens.find((q) => !q.hidden && sameCoord(q.at, at));
-  if (p) return { kind: "pathogen", id: p.id };
+  const p = battle.germs.find((q) => !q.hidden && sameCoord(q.at, at));
+  if (p) return { kind: "germ", id: p.id };
   const i = battle.arrivals.findIndex(
     (a) => isDue(a, battle) && sameCoord(a.door, at),
   );
@@ -101,7 +101,7 @@ export function endTurnHint(holding: number): string {
  * "" when a germ is on the board (the holding hint applies) or the fight is about to end.
  */
 export function waitingHint(battle: BattleState): string {
-  if (battle.pathogens.some((p) => !p.hidden)) return "";
+  if (battle.germs.some((p) => !p.hidden)) return "";
   if (battle.swarms.some((w) => w.load.length > 0))
     return "(waiting on a swallowed germ)";
   if (battle.arrivals.length > 0) return "(a germ is still due to arrive)";
@@ -126,7 +126,7 @@ const nextTurn = (m: TelegraphMark | undefined, size: number): string => {
     : `spread to ${dest} (new size ${m.childSize})`;
 };
 
-/** The info card for a pathogen or swarm; null if it is gone. */
+/** The info card for a germ or swarm; null if it is gone. */
 export function infoFor(
   battle: BattleState,
   marks: readonly TelegraphMark[],
@@ -134,17 +134,17 @@ export function infoFor(
   orders: readonly Order[] = [],
 ): InfoCard | null {
   if (ref.kind === "arrival") {
-    const mark = marks.find((m) => m.pathogenId === ref.id);
+    const mark = marks.find((m) => m.germId === ref.id);
     return mark ? arrivalCard(battle, mark) : null;
   }
-  if (ref.kind === "pathogen") {
-    const p = battle.pathogens.find((q) => q.id === ref.id);
+  if (ref.kind === "germ") {
+    const p = battle.germs.find((q) => q.id === ref.id);
     if (!p || p.hidden) return null;
-    const kind = pathogenKind(p.kind);
-    const mark = marks.find((m) => m.pathogenId === p.id);
+    const kind = germKind(p.kind);
+    const mark = marks.find((m) => m.germId === p.id);
     return {
-      title: `${organismName(p.kind)} ${p.id}`,
-      sub: organismSub(p.kind),
+      title: `${germName(p.kind)} ${p.id}`,
+      sub: germSub(p.kind),
       lines: [
         `Size ${p.size}`,
         mark?.type === "stall" && !mark.cancelledBy && !mark.cancelledByCharge
@@ -159,7 +159,7 @@ export function infoFor(
   const s = battle.swarms.find((w) => w.id === ref.id);
   if (!s) return null;
   const order = orders.find((o) => o.swarmId === s.id);
-  const carried = s.load.map((c) => organismName(c.kind));
+  const carried = s.load.map((c) => germName(c.kind));
   const lines = [
     s.load.length > 0
       ? `Load ${s.load.length}/${PARAMS.loadCap}: ${carried.join(", ")}`

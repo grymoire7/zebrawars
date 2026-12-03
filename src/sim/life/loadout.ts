@@ -1,6 +1,6 @@
 import { sameCoord } from "../board";
 import { PARAMS } from "../params";
-import type { PathogenKindId } from "../pathogens";
+import type { GermKindId } from "../germs";
 import { rngInt, type RngState } from "../rng";
 import type { Arrival, BattleKind, Coord } from "../types";
 import { missedDosesOf } from "./meds";
@@ -11,9 +11,9 @@ import type { BattleReason, LifeState } from "./types";
 // The only bridge from the life phase into a battle: plain JSON, read by battleFromLoadout
 // (battle/setup.ts). The debug panel and scenario presets build one directly.
 
-/** One pathogen the player was exposed to by an activity this week. */
+/** One germ the player was exposed to by an activity this week. */
 export interface Exposure {
-  readonly kind: PathogenKindId;
+  readonly kind: GermKindId;
   /** Starting size before the loadout's `load` bonus. */
   readonly size: number;
   /** Where it enters; omitted = the first free tile of PARAMS.setup.doors. */
@@ -22,7 +22,7 @@ export interface Exposure {
 
 /** Something left from an earlier battle that starts this one on the board. */
 export interface CarriedReservoir {
-  readonly kind: PathogenKindId;
+  readonly kind: GermKindId;
   readonly size: number;
   /** Starts as a hidden germ unless a doctor visit reveals it. */
   readonly hidden: boolean;
@@ -44,7 +44,7 @@ export interface Loadout {
   readonly arrivals?: readonly Arrival[];
   /**
    * Doses missed in the med window before the battle (loadoutFromLife sets it): added to the size
-   * of every exposure and arrival, first and second groups alike (capped at PARAMS.maxPathogenSize;
+   * of every exposure and arrival, first and second groups alike (capped at PARAMS.maxGermSize;
    * reservoirs are not affected). 0 = as listed.
    */
   readonly load: number;
@@ -139,7 +139,7 @@ export function fullWaves(exposures: readonly Exposure[]): Arrival[] {
 
 /**
  * Builds the battle's loadout from the life phase as it stands (normally once the week is over):
- * the week-end med level, every pathogen the player was exposed to, the carried reservoirs, the doctor flag and
+ * the week-end med level, every germ the player was exposed to, the carried reservoirs, the doctor flag and
  * the energy left. Active reservoirs start visible. Each exposure takes the first tile of its
  * card's `at` list not yet taken, else the setup default. `load` is the doses missed in the med window. Once the week is over
  * with a skirmish due, it is the skirmish's instead: its threats only, carried reservoirs left off

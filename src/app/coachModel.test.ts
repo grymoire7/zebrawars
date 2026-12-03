@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { organismName } from "../sim/organisms";
+import { germName } from "../sim/germNames";
 import { resolveTurn } from "../sim/battle/resolve";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent } from "../sim/types";
@@ -56,7 +56,7 @@ const engulfStrep = (b: BattleState): Order => {
   return {
     type: "engulf",
     swarmId: "s1",
-    pathogenId: t.pathogenId,
+    germId: t.germId,
     from: t.from,
   };
 };
@@ -68,13 +68,13 @@ const afterTurn1 = (start: BattleState) =>
 const SEALED_ENGULF: SimEvent = {
   type: "Engulfed",
   swarmId: "s2",
-  pathogenId: "p1",
+  germId: "p1",
   wall: "sealed",
 };
 const LEAKY_ENGULF: SimEvent = {
   type: "Engulfed",
   swarmId: "s1",
-  pathogenId: "p2",
+  germId: "p2",
   wall: "leaky",
 };
 
@@ -101,9 +101,7 @@ describe("A2 and A2b", () => {
   const s = doneState("A1");
   it("names the germ in reach when the picked swarm can swallow one", () => {
     const i = input("a", A(), { selected: "s1" });
-    expect(textOf(s, i)).toBe(
-      `Tap the ${organismName("strep")} to swallow it.`,
-    );
+    expect(textOf(s, i)).toBe(`Tap the ${germName("strep")} to swallow it.`);
   });
   it("points at the bright tiles when no germ is in reach", () => {
     const i = input("a", A(), { selected: "s3" });
@@ -232,7 +230,7 @@ describe("A5b", () => {
   it("shows at the start of turn 3 if nothing shelled was swallowed", () => {
     expect(turn3().turn).toBe(3);
     expect(textOf(s, input("a", turn3()))).toBe(
-      `The ${organismName("aspergillus")} has a shell. Try swallowing it and see what happens.`,
+      `The ${germName("aspergillus")} has a shell. Try swallowing it and see what happens.`,
     );
   });
   it("does not show before turn 3", () => {
@@ -318,7 +316,7 @@ describe("B2b", () => {
   const s = doneState("B1", "B2");
   it("shows when the antifungal is picked, naming the germ it can finish", () => {
     expect(textOf(s, input("b", B(), { charge: "antifungal" }))).toBe(
-      `Now tap the green diamond on the ${organismName("aspergillus")}.`,
+      `Now tap the green diamond on the ${germName("aspergillus")}.`,
     );
   });
   it("does not show for the antibacterial or with no charge picked", () => {
@@ -337,8 +335,8 @@ describe("B2b", () => {
         chargeOrder: {
           type: "charge",
           charge: "antifungal",
-          target: "pathogen",
-          pathogenId: "p1",
+          target: "germ",
+          germId: "p1",
         },
       }),
     );
@@ -517,7 +515,7 @@ describe("the real tutorial boards", () => {
     st = advanceCoach(st, sel);
     expect(coachMark(st, sel)).toMatchObject({
       id: "A2",
-      text: `Tap the ${organismName("strep")} to swallow it.`,
+      text: `Tap the ${germName("strep")} to swallow it.`,
     });
     const ordered = input("a", b, { selected: "s1", orders: [engulfStrep(b)] });
     st = advanceCoach(st, ordered);
@@ -529,9 +527,9 @@ describe("the real tutorial boards", () => {
   });
   it("part B turn 1 opens on B1, then B2, then B2b, then B3 with the stalled mold", () => {
     const b = B();
-    expect(
-      b.intents.some((x) => x.type === "stall" && x.pathogenId === "p1"),
-    ).toBe(true);
+    expect(b.intents.some((x) => x.type === "stall" && x.germId === "p1")).toBe(
+      true,
+    );
     let st = advanceCoach(START_COACH, input("b", b));
     expect(coachMark(st, input("b", b))?.id).toBe("B1");
     st = dismissCoach(st, "B1");
@@ -543,8 +541,8 @@ describe("the real tutorial boards", () => {
       chargeOrder: {
         type: "charge",
         charge: "antifungal",
-        target: "pathogen",
-        pathogenId: "p1",
+        target: "germ",
+        germId: "p1",
       },
     });
     st = advanceCoach(st, queued);

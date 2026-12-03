@@ -1,7 +1,7 @@
 import { createBoardView } from "../render/boardView";
 import { createSkinPieceView } from "../render/skinPieceView";
 import { coordOf } from "../sim/board";
-import { acnesName, acnesShort } from "../sim/organisms";
+import { acnesName, acnesShort } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
 import { rngFromSeed } from "../sim/rng";
 import { boardById, pickBoard } from "../sim/skin/boards";

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createPathogenView } from "./pathogenView";
+import { createGermView } from "./germView";
 import {
   fakeDocument,
   fakeScene,
@@ -18,13 +18,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 const KINDS = ["strep", "staph", "burkholderia", "aspergillus"] as const;
 
-describe("pathogen view dispose", () => {
+describe("germ view dispose", () => {
   it("leaves the scene and frees its geometry and materials but not the shared badges", () => {
     const scene = fakeScene();
-    const view = createPathogenView(scene as never, (c) => vec3(c.x, 0, c.y));
+    const view = createGermView(scene as never, (c) => vec3(c.x, 0, c.y));
     // Every kind at once, so every kind material, the rim and the outline are attached.
     view.update({
-      pathogens: KINDS.map((kind, i) => ({
+      germs: KINDS.map((kind, i) => ({
         id: `p${i}`,
         kind,
         size: i + 1,

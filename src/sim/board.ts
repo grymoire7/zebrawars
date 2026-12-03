@@ -42,7 +42,7 @@ export function allCoords(board: Board): Coord[] {
 }
 
 // 4-neighbour only, no diagonals. On an angled camera diagonal arrows are hard to read, and
-// "stand in the way" only works if a pathogen has few enough exits that swarms can cover them.
+// "stand in the way" only works if a germ has few enough exits that swarms can cover them.
 // Fixed order N, E, S, W keeps paths and results deterministic.
 const STEPS: readonly Coord[] = [
   { x: 0, y: -1 },
@@ -150,17 +150,15 @@ export function shortestPath(
 }
 
 /**
- * Movement blockers for one swarm. Granulomas and visible pathogens are walls. Other swarms can
- * be passed through but not shared. Hidden pathogens are ignored so movement never leaks them;
+ * Movement blockers for one swarm. Granulomas and visible germs are walls. Other swarms can
+ * be passed through but not shared. Hidden germs are ignored so movement never leaks them;
  * what happens on contact is a T9 rule.
  */
 export function swarmBlockers(battle: BattleState, swarmId: SwarmId): Blockers {
   const { board } = battle;
   const blocked = new Set<TileId>([
     ...battle.granulomas.map((g) => tileId(board, g.at)),
-    ...battle.pathogens
-      .filter((p) => !p.hidden)
-      .map((p) => tileId(board, p.at)),
+    ...battle.germs.filter((p) => !p.hidden).map((p) => tileId(board, p.at)),
   ]);
   const noStop = new Set<TileId>(
     battle.swarms

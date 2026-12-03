@@ -285,7 +285,7 @@ export function endWeek(c: Campaign): CampaignStep {
         battleKind: battle.kind,
         ...(battle.kind === "skirmish" ? { game: "lung" as const } : {}),
         reasons: due.reasons,
-        hiddenGerms: battle.pathogens.filter((p) => p.hidden).length,
+        hiddenGerms: battle.germs.filter((p) => p.hidden).length,
       },
     ],
   };

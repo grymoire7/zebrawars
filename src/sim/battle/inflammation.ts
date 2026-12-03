@@ -4,7 +4,7 @@ import type { BattleState, Coord, SimEvent, Tile } from "../types";
 
 const I = PARAMS.inflammation;
 
-export type InflammationCause = "crowd" | "load" | "pathogen" | "granuloma";
+export type InflammationCause = "crowd" | "load" | "germ" | "granuloma";
 
 export interface TileHeat {
   readonly at: Coord;
@@ -26,7 +26,7 @@ const touching = (a: Coord, b: Coord) =>
 
 /**
  * Every tile whose inflammation the tick would change on `battle` (the state after orders and
- * pathogen intents), row-major. See PARAMS.inflammation for the rules.
+ * germ intents), row-major. See PARAMS.inflammation for the rules.
  */
 export function inflammationChanges(
   battle: BattleState,
@@ -46,15 +46,15 @@ export function inflammationChanges(
     add(s.at, crowd * I.crowdRise, "crowd");
     if (s.load.length > 0) add(s.at, I.loadRise, "load");
   }
-  for (const p of battle.pathogens) {
-    if (!p.hidden) add(p.at, I.pathogenRise, "pathogen");
+  for (const p of battle.germs) {
+    if (!p.hidden) add(p.at, I.germRise, "germ");
   }
   const old = new Set(start.granulomas.map((g) => g.id));
   for (const g of battle.granulomas) {
     if (!old.has(g.id)) add(g.at, I.granulomaRise, "granuloma");
   }
   const floors = new Set(battle.granulomas.map((g) => tileId(board, g.at)));
-  const order: InflammationCause[] = ["crowd", "load", "pathogen", "granuloma"];
+  const order: InflammationCause[] = ["crowd", "load", "germ", "granuloma"];
 
   return board.tiles.flatMap((tile, id): TileHeat[] => {
     const before = tile.inflammation;

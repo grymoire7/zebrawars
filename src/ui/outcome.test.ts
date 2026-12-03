@@ -24,9 +24,7 @@ describe("outcomeHeading", () => {
   });
 
   it("keeps the grade copy for other endings", () => {
-    expect(outcomeHeading("cleared", "noFreePathogens").title).toBe(
-      "All clear",
-    );
+    expect(outcomeHeading("cleared", "noFreeGerms").title).toBe("All clear");
     expect(outcomeHeading("neededBackup", "maxTurns").title).toBe(
       "Backup arrived",
     );
@@ -44,7 +42,7 @@ const extra: OutcomeExtra = {
 const lungBattle = (grade: BattleOutcome["grade"]): BattleOutcome => ({
   grade,
   backupReasons: [],
-  freePathogens: 0,
+  freeGerms: 0,
   reservoirs: [],
   tissue: { health: 90, max: 100, lost: 10 },
   energy: 6,
@@ -74,11 +72,11 @@ describe("skirmishCard", () => {
     expect(skirmishCard(skinSkirmish("cleared", 5)).next).toBeUndefined();
   });
 
-  it("reports energy only: no tissue, turns or free pathogens", () => {
+  it("reports energy only: no tissue, turns or free germs", () => {
     const stats = skirmishCard(skinSkirmish("notCleared", 5), extra).stats;
     expect(stats).toMatch(/^Energy carried forward: \d+\./);
     expect(stats).toContain("You start next with 8 energy.");
-    expect(stats).not.toMatch(/tissue|turns|pathogen|germ/i);
+    expect(stats).not.toMatch(/tissue|turns|germ|germ/i);
     const last = skirmishCard(skinSkirmish("notCleared", 5), {
       ...extra,
       lastWeek: true,
@@ -187,23 +185,20 @@ describe("outcomeCardView", () => {
   it("reason lines: the ending, then each backup reason; none for backup or absent", () => {
     const o = {
       ...lungBattle("neededBackup"),
-      backupReasons: [
-        "tissue",
-        "freePathogens",
-      ] as BattleOutcome["backupReasons"],
+      backupReasons: ["tissue", "freeGerms"] as BattleOutcome["backupReasons"],
     };
     const card = { kind: "standalone" } as const;
     expect(outcomeCardView(o, status("maxTurns"), card).reasons).toEqual([
       ENDED.maxTurns,
       BACKUP_REASON.tissue,
-      BACKUP_REASON.freePathogens,
+      BACKUP_REASON.freeGerms,
     ]);
-    expect(outcomeCardView(o, status("noFreePathogens"), card).reasons[0]).toBe(
-      ENDED.noFreePathogens,
+    expect(outcomeCardView(o, status("noFreeGerms"), card).reasons[0]).toBe(
+      ENDED.noFreeGerms,
     );
     expect(outcomeCardView(o, status("backup"), card).reasons).toEqual([
       BACKUP_REASON.tissue,
-      BACKUP_REASON.freePathogens,
+      BACKUP_REASON.freeGerms,
     ]);
     expect(
       outcomeCardView(lungBattle("cleared"), status(null), card).reasons,

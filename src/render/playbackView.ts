@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { PARAMS } from "../sim/params";
-import type { BattleState, Coord, GranulomaId, PathogenId } from "../sim/types";
+import type { BattleState, Coord, GranulomaId, GermId } from "../sim/types";
 import type { BoardView } from "./boardView";
 import type { FxView } from "./fxView";
 import type { GranulomaView } from "./granulomaView";
-import { KIND_COLOR, type PathogenView } from "./pathogenView";
+import { KIND_COLOR, type GermView } from "./germView";
 import { beatProgress, type Beat, type Playback } from "./playback";
 import { calm } from "./motion";
 import type { SwarmView } from "./swarmView";
@@ -35,7 +35,7 @@ export interface PlaybackView {
 interface Views {
   board: BoardView;
   swarms: SwarmView;
-  pathogens: PathogenView;
+  germs: GermView;
   granulomas: GranulomaView;
   fx: FxView;
   tilePosition: (c: Coord) => THREE.Vector3;
@@ -93,16 +93,16 @@ interface Cache {
 export function createPlaybackView(v: Views): PlaybackView {
   let pb: Playback | null = null;
   let caches: Cache[] = [];
-  let children: PathogenId[] = [];
+  let children: GermId[] = [];
   let formed: GranulomaId[] = [];
-  let revealed: PathogenId[] = [];
+  let revealed: GermId[] = [];
   let tissueShown: number | null = null;
   let summaryTiles: Coord[] = [];
   let summaryT = -1;
   const tmp = new THREE.Vector3();
 
-  const colorOf = (state: BattleState, id: PathogenId) => {
-    const p = state.pathogens.find((q) => q.id === id);
+  const colorOf = (state: BattleState, id: GermId) => {
+    const p = state.germs.find((q) => q.id === id);
     return p ? KIND_COLOR[p.kind] : GROW;
   };
 
@@ -121,18 +121,18 @@ export function createPlaybackView(v: Views): PlaybackView {
       case "engulf":
         a = pos(beat.from);
         b = pos(beat.at);
-        color = colorOf(before, beat.pathogenId);
+        color = colorOf(before, beat.germId);
         break;
       case "spread":
       case "spore":
         a = pos(beat.from);
         b = pos(beat.to);
-        color = colorOf(before, beat.pathogenId);
+        color = colorOf(before, beat.germId);
         break;
       case "blocked":
         a = pos(beat.from);
         b = pos(beat.at);
-        color = colorOf(before, beat.pathogenId);
+        color = colorOf(before, beat.germId);
         break;
       case "arrive":
       case "arriveBlocked":
@@ -238,7 +238,7 @@ export function createPlaybackView(v: Views): PlaybackView {
       scale *= 1 - easeIn(seg(p, 0.55, 0.78));
       dy = -0.12 * seg(p, 0.55, 0.78);
     }
-    v.pathogens.setPose(beat.pathogenId, scale, 1, 0, dy, 0);
+    v.germs.setPose(beat.germId, scale, 1, 0, dy, 0);
 
     const cy = at.y + TOKEN_Y;
     if (roll && p > 0.36) {
@@ -312,7 +312,7 @@ export function createPlaybackView(v: Views): PlaybackView {
 
   /**
    * A pill arcs from Zoreo's mouth onto the target (or, with him off screen, a drop falls from
-   * above). A pathogen squashes, hops and vanishes; a carried load is cleared.
+   * above). A germ squashes, hops and vanishes; a carried load is cleared.
    */
   const dose = (c: Cache, t: number, p: number) => {
     const beat = c.beat;
@@ -320,7 +320,7 @@ export function createPlaybackView(v: Views): PlaybackView {
     const time = (x: number) => beat.start + beat.duration * x;
     const hit = 0.65;
     const flown = seg(p, 0.05, hit);
-    const killed = beat.target === "pathogen";
+    const killed = beat.target === "germ";
     const hasMouth = c.b.distanceToSquared(c.a) > 0.01;
     const target = tmp.set(c.a.x, c.a.y + TOKEN_Y, c.a.z);
     if (p < hit && flown > 0) {
@@ -351,13 +351,13 @@ export function createPlaybackView(v: Views): PlaybackView {
       }
       v.fx.ring(c.a.x, c.a.y + 0.04, c.a.z, 0.5, 0.35 * flown, DOSE);
     }
-    if (killed && beat.pathogenId) {
+    if (killed && beat.germId) {
       // Squash on impact, a small hop, then gone.
       const after = 1 - hit;
       const squash = 1 - 0.4 * bump(seg(p, hit, hit + after * 0.22));
       const hop = 0.3 * bump(seg(p, hit + after * 0.22, hit + after * 0.67));
       const scale = 1 - easeIn(seg(p, hit + after * 0.67, hit + after * 0.93));
-      v.pathogens.setPose(beat.pathogenId, scale, squash, 0, hop, 0);
+      v.germs.setPose(beat.germId, scale, squash, 0, hop, 0);
     }
     const pose = beat.swarmId ? v.swarms.pose(beat.swarmId) : null;
     if (pose && !killed) {
@@ -407,8 +407,8 @@ export function createPlaybackView(v: Views): PlaybackView {
       case "engulf":
         return engulf(c, t, p);
       case "killed": {
-        v.pathogens.setPose(
-          beat.pathogenId,
+        v.germs.setPose(
+          beat.germId,
           1 - easeIn(seg(p, 0.15, 0.35)),
           1,
           0,
@@ -431,7 +431,7 @@ export function createPlaybackView(v: Views): PlaybackView {
       case "reveal": {
         // The token pops out of hiding with a small ping.
         const pop = back(seg(p, 0.1, 0.55));
-        v.pathogens.setPose(beat.pathogenId, Math.max(0, pop), 1, 0, 0, 0);
+        v.germs.setPose(beat.germId, Math.max(0, pop), 1, 0, 0, 0);
         const q = seg(p, 0.15, 1);
         v.fx.ring(
           c.a.x,
@@ -520,18 +520,15 @@ export function createPlaybackView(v: Views): PlaybackView {
       }
       case "grow": {
         const g = seg(p, 0.05, 0.85);
-        v.pathogens.setPose(
-          beat.pathogenId,
+        v.germs.setPose(
+          beat.germId,
           1 + 0.3 * bump(g),
           1 + 0.12 * bump(g * 2),
           0,
           0,
           0,
         );
-        v.pathogens.setSize(
-          beat.pathogenId,
-          p >= 0.45 ? beat.size : beat.sizeBefore,
-        );
+        v.germs.setSize(beat.germId, p >= 0.45 ? beat.size : beat.sizeBefore);
         const q = seg(p, 0.4, 1);
         v.fx.ring(
           c.a.x,
@@ -556,16 +553,16 @@ export function createPlaybackView(v: Views): PlaybackView {
       case "spore": {
         // Parent winds up (squash and lean), then pays its cost as the child leaves.
         const wind = bump(seg(p, 0, 0.35));
-        v.pathogens.setPose(
-          beat.pathogenId,
+        v.germs.setPose(
+          beat.germId,
           1,
           1 - 0.2 * wind,
           c.dir.x * 0.1 * wind,
           0,
           c.dir.z * 0.1 * wind,
         );
-        v.pathogens.setSize(
-          beat.pathogenId,
+        v.germs.setSize(
+          beat.germId,
           p >= 0.5 ? beat.parentSize : beat.parentSizeBefore,
         );
         const land = seg(p, 0.75, 1);
@@ -574,8 +571,8 @@ export function createPlaybackView(v: Views): PlaybackView {
           const u = easeOut(seg(p, 0.2, 0.75));
           if (p > 0.2) {
             const scale = p < 0.75 ? 0.25 + 0.5 * u : 0.75 + 0.25 * back(land);
-            v.pathogens.setPose(
-              beat.newPathogenId,
+            v.germs.setPose(
+              beat.newGermId,
               scale,
               1,
               (c.a.x - c.b.x) * (1 - u),
@@ -609,7 +606,7 @@ export function createPlaybackView(v: Views): PlaybackView {
             }
           }
           if (p >= 0.75) {
-            v.pathogens.setPose(beat.newPathogenId, back(land), 1, 0, 0, 0);
+            v.germs.setPose(beat.newGermId, back(land), 1, 0, 0, 0);
           }
           v.fx.ring(
             c.b.x,
@@ -634,7 +631,7 @@ export function createPlaybackView(v: Views): PlaybackView {
       }
       case "blocked": {
         const wind = bump(seg(p, 0, 0.3));
-        v.pathogens.setPose(beat.pathogenId, 1, 1 - 0.18 * wind, 0, 0, 0);
+        v.germs.setPose(beat.germId, 1, 1 - 0.18 * wind, 0, 0, 0);
         const hit = 0.45;
         const pose = v.swarms.pose(beat.swarmId);
         if (pose) pose.jolt = bump(seg(p, hit, hit + 0.3));
@@ -695,8 +692,8 @@ export function createPlaybackView(v: Views): PlaybackView {
       case "arrive": {
         // The germ drops in at the door with a small overshoot and a lime ping.
         const u = seg(p, 0.1, 0.65);
-        v.pathogens.setPose(
-          beat.pathogenId,
+        v.germs.setPose(
+          beat.germId,
           Math.max(0, back(u)),
           1,
           0,
@@ -821,9 +818,9 @@ export function createPlaybackView(v: Views): PlaybackView {
       caches = next.timeline.beats.map((b, i) => cache(b, i, before));
       children = next.timeline.beats.flatMap((b) =>
         b.kind === "spread" || b.kind === "spore"
-          ? [b.newPathogenId]
+          ? [b.newGermId]
           : b.kind === "arrive"
-            ? [b.pathogenId]
+            ? [b.germId]
             : [],
       );
       const born = new Set(children);
@@ -831,15 +828,15 @@ export function createPlaybackView(v: Views): PlaybackView {
         b.kind === "walled" ? [b.granulomaId] : [],
       );
       revealed = next.timeline.beats.flatMap((b) =>
-        b.kind === "reveal" ? [b.pathogenId] : [],
+        b.kind === "reveal" ? [b.germId] : [],
       );
       v.board.update(before);
       v.swarms.update(before, true);
-      v.pathogens.update(before, [
-        ...before.pathogens.map((p) =>
+      v.germs.update(before, [
+        ...before.germs.map((p) =>
           revealed.includes(p.id) ? { ...p, hidden: false } : p,
         ),
-        ...next.after.pathogens.filter((p) => born.has(p.id)),
+        ...next.after.germs.filter((p) => born.has(p.id)),
       ]);
       v.granulomas.update(before, [
         ...before.granulomas,
@@ -851,12 +848,12 @@ export function createPlaybackView(v: Views): PlaybackView {
     frame(t) {
       if (!pb) return;
       v.swarms.clearPoses();
-      v.pathogens.clearPoses();
+      v.germs.clearPoses();
       v.granulomas.clearPoses();
       v.board.clearPulses();
       v.fx.reset();
-      for (const id of children) v.pathogens.setPose(id, 0, 1, 0, 0, 0);
-      for (const id of revealed) v.pathogens.setPose(id, 0, 1, 0, 0, 0);
+      for (const id of children) v.germs.setPose(id, 0, 1, 0, 0, 0);
+      for (const id of revealed) v.germs.setPose(id, 0, 1, 0, 0, 0);
       for (const id of formed) v.granulomas.setPose(id, 0);
       tissueShown = pb.before.tissueHealth;
       for (const c of caches) {
@@ -872,7 +869,7 @@ export function createPlaybackView(v: Views): PlaybackView {
       revealed = [];
       tissueShown = null;
       v.swarms.clearPoses();
-      v.pathogens.clearPoses();
+      v.germs.clearPoses();
       v.granulomas.clearPoses();
       v.board.clearPulses();
       v.fx.reset();

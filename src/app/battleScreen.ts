@@ -3,8 +3,8 @@ import { createBoardView } from "../render/boardView";
 import { createFxView } from "../render/fxView";
 import { createGranulomaView } from "../render/granulomaView";
 import { createOrderView } from "../render/orderView";
-import { organismName } from "../sim/organisms";
-import { createPathogenView } from "../render/pathogenView";
+import { germName } from "../sim/germNames";
+import { createGermView } from "../render/germView";
 import type { Playback } from "../render/playback";
 import { clientToNdc, hitPlane } from "../render/launch";
 import { createPlaybackView } from "../render/playbackView";
@@ -18,9 +18,9 @@ import {
   isScenarioName,
 } from "../sim/scenarios";
 import { battleStatus } from "../sim/battle/outcome";
-import { PATHOGEN_KINDS, type PathogenKindId } from "../sim/pathogens";
+import { GERM_KINDS, type GermKindId } from "../sim/germs";
 
-const PATHOGEN_ORDER = Object.keys(PATHOGEN_KINDS) as PathogenKindId[];
+const GERM_ORDER = Object.keys(GERM_KINDS) as GermKindId[];
 import type { BattleState, ChargeKind, Coord } from "../sim/types";
 import type { Screen, ScreenEnv } from "./screen";
 import { battleDueReasons } from "../sim/life/calendar";
@@ -148,7 +148,7 @@ export function mountBattle(
     width: board.width,
     depth: board.height,
   });
-  const pathogenView = createPathogenView(scene, view.tilePosition);
+  const germView = createGermView(scene, view.tilePosition);
   const granulomaView = createGranulomaView(scene, view.tilePosition);
   const swarmView = createSwarmView(scene, view.tilePosition);
   const telegraphView = createTelegraphView(scene, view.tilePosition);
@@ -157,7 +157,7 @@ export function mountBattle(
   const playbackView = createPlaybackView({
     board: view,
     swarms: swarmView,
-    pathogens: pathogenView,
+    germs: germView,
     granulomas: granulomaView,
     fx: fxView,
     tilePosition: view.tilePosition,
@@ -247,7 +247,7 @@ export function mountBattle(
   // Disposed in reverse: the views last in, the menu, help and the strips first out.
   shell.own(view);
   shell.own(auraView);
-  shell.own(pathogenView);
+  shell.own(germView);
   shell.own(granulomaView);
   shell.own(swarmView);
   shell.own(telegraphView);
@@ -443,7 +443,7 @@ export function mountBattle(
     w: NonNullable<ReturnType<typeof controller.wallCard>>,
   ) => {
     const n = w.contents.length;
-    const what = w.contents.map((c) => organismName(c.kind)).join(", ");
+    const what = w.contents.map((c) => germName(c.kind)).join(", ");
     return [
       n > 0
         ? `Seals what ${w.swarmId} carries (${what}) into a granuloma on this tile.`
@@ -485,7 +485,7 @@ export function mountBattle(
     // During playback the playback view owns the board, tokens and swarms.
     if (!playing && s !== shown) {
       view.update(s);
-      pathogenView.update(s);
+      germView.update(s);
       granulomaView.update(s);
       swarmView.update(s, snap);
       shown = s;
@@ -493,7 +493,7 @@ export function mountBattle(
     // The pre-turn telegraph stays up (dimmed) while the turn plays out over it.
     if (!playing || began) telegraphView.update(s, controller.marks());
     telegraphView.setDim(playing !== null);
-    pathogenView.setGrowing(
+    germView.setGrowing(
       playing
         ? []
         : controller
@@ -505,7 +505,7 @@ export function mountBattle(
                 m.type !== "stall" &&
                 (m.type === "grow" || !m.to),
             )
-            .map((m) => m.pathogenId),
+            .map((m) => m.germId),
     );
     const statuses = controller.statuses();
     const idle =
@@ -652,8 +652,8 @@ export function mountBattle(
       key: {
         aura: s.meds.aura > 0,
         charges: controller.charges().length > 0,
-        kinds: PATHOGEN_ORDER.filter((k) =>
-          s.pathogens.some((p) => !p.hidden && p.kind === k),
+        kinds: GERM_ORDER.filter((k) =>
+          s.germs.some((p) => !p.hidden && p.kind === k),
         ),
         heatLevels: heatKey(s, forecast?.rising.length ?? 0).levels,
         forecast: (forecast?.rising.length ?? 0) > 0,
@@ -816,7 +816,7 @@ export function mountBattle(
         );
       }
       playbackView.tick(dt);
-      pathogenView.tick(dt);
+      germView.tick(dt);
       swarmView.tick(dt);
       orderView.tick(dt);
       auraView.tick(dt);

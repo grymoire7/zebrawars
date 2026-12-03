@@ -20,7 +20,7 @@ describe("playback view dispose", () => {
     const view = createPlaybackView({
       board: watch("board"),
       swarms: watch("swarms"),
-      pathogens: watch("pathogens"),
+      germs: watch("germs"),
       granulomas: watch("granulomas"),
       fx: watch("fx"),
       tilePosition: (c: { x: number; y: number }) => vec3(c.x, 0, c.y),

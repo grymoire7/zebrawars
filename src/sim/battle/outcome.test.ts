@@ -16,7 +16,7 @@ function load(seed = 1): BattleState {
   return loadScenario("duel", seed) as BattleState;
 }
 
-/** Both pathogens next to a swarm: s1 kills p1, s3 engulfs p2. */
+/** Both germs next to a swarm: s1 kills p1, s3 engulfs p2. */
 function bothInReach(residualKillChance: number): {
   battle: BattleState;
   orders: Order[];
@@ -25,8 +25,8 @@ function bothInReach(residualKillChance: number): {
   return {
     battle,
     orders: [
-      { type: "engulf", swarmId: "s1", pathogenId: "p1", from: { x: 1, y: 3 } },
-      { type: "engulf", swarmId: "s3", pathogenId: "p2", from: { x: 5, y: 3 } },
+      { type: "engulf", swarmId: "s1", germId: "p1", from: { x: 1, y: 3 } },
+      { type: "engulf", swarmId: "s3", germId: "p2", from: { x: 5, y: 3 } },
     ],
   };
 }
@@ -59,7 +59,7 @@ describe("battleStatus", () => {
     // s1 kills the strep, s3 swallows the mold, which then keeps the fight open.
     const { battle, orders } = bothInReach(0);
     const r = resolveTurn(battle, orders);
-    expect(r.state.pathogens).toEqual([]);
+    expect(r.state.germs).toEqual([]);
     expect(r.state.swarms.find((s) => s.id === "s3")?.load).toEqual([MOLD]);
     expect(r.status.over).toBe(false);
     expect(r.state.intents).toEqual([]);
@@ -67,14 +67,14 @@ describe("battleStatus", () => {
     const walled = resolveTurn(r.state, [{ type: "wallOff", swarmId: "s3" }]);
     expect(walled.status).toEqual({
       over: true,
-      reason: "noFreePathogens",
+      reason: "noFreeGerms",
       turnsLeft: 0,
     });
     const hiddenOnly: BattleState = {
       ...load(),
-      pathogens: load().pathogens.map((p) => ({ ...p, hidden: true })),
+      germs: load().germs.map((p) => ({ ...p, hidden: true })),
     };
-    expect(battleStatus(hiddenOnly).reason).toBe("noFreePathogens");
+    expect(battleStatus(hiddenOnly).reason).toBe("noFreeGerms");
   });
 
   it("keeps the fight open while a sealed germ is alive inside a swarm, up to the clock", () => {
@@ -101,13 +101,13 @@ describe("battleStatus", () => {
     expect(aliveInside(next.state)).toBe(0);
     expect(next.status).toMatchObject({
       over: true,
-      reason: "noFreePathogens",
+      reason: "noFreeGerms",
     });
     expect(gradeOutcome(next.state).grade).toBe("cleared");
   });
 
   it("is not over while an arrival is pending, and over once it has landed and been cleared", () => {
-    const base = { ...load(), pathogens: [], intents: [] } as BattleState;
+    const base = { ...load(), germs: [], intents: [] } as BattleState;
     const due: BattleState = {
       ...base,
       arrivals: [{ turn: 2, kind: "strep", size: 1, door: { x: 3, y: 0 } }],
@@ -164,7 +164,7 @@ describe("gradeOutcome", () => {
     expect(gradeOutcome(state)).toEqual({
       grade: "cleared",
       backupReasons: [],
-      freePathogens: 0,
+      freeGerms: 0,
       reservoirs: [],
       tissue: {
         health: state.tissueHealth,
@@ -188,7 +188,7 @@ describe("gradeOutcome", () => {
   });
 
   it("is contained by a granuloma or a hidden germ too", () => {
-    const empty: BattleState = { ...load(), pathogens: [] };
+    const empty: BattleState = { ...load(), germs: [] };
     expect(gradeOutcome(empty).grade).toBe("cleared");
     const walled: BattleState = {
       ...empty,
@@ -197,21 +197,19 @@ describe("gradeOutcome", () => {
     expect(gradeOutcome(walled).grade).toBe("contained");
     const hidden: BattleState = {
       ...load(),
-      pathogens: [{ ...load().pathogens[1], hidden: true }],
+      germs: [{ ...load().germs[1], hidden: true }],
     };
     expect(gradeOutcome(hidden).grade).toBe("contained");
   });
 
-  it("needs backup when free pathogens remain or tissue is too low", () => {
+  it("needs backup when free germs remain or tissue is too low", () => {
     // Doing nothing: tissue wears down to the backup line before the clock runs out.
     let battle = load();
     while (!battleStatus(battle).over) battle = resolveTurn(battle, []).state;
     const idle = gradeOutcome(battle);
     expect(idle.grade).toBe("neededBackup");
-    expect(idle.backupReasons).toContain("freePathogens");
-    expect(idle.freePathogens).toBe(
-      battle.pathogens.filter((p) => !p.hidden).length,
-    );
+    expect(idle.backupReasons).toContain("freeGerms");
+    expect(idle.freeGerms).toBe(battle.germs.filter((p) => !p.hidden).length);
     expect(idle.energy).toBe(PARAMS.outcome.energy.neededBackup);
 
     // Out of time with germs still loose is backup too, for that one reason.
@@ -225,12 +223,12 @@ describe("gradeOutcome", () => {
     );
     expect(slow.status.reason).toBe("maxTurns");
     const late = gradeOutcome(slow.state);
-    expect(late.backupReasons).toEqual(["freePathogens"]);
+    expect(late.backupReasons).toEqual(["freeGerms"]);
     expect(late.turnsPlayed).toBe(PARAMS.maxTurns);
 
     const hurt: BattleState = {
       ...load(),
-      pathogens: [],
+      germs: [],
       tissueHealth: PARAMS.outcome.backupTissueHealth,
     };
     expect(gradeOutcome(hurt)).toMatchObject({
@@ -252,7 +250,7 @@ describe("reservoirs", () => {
         s.id === "s2" ? { ...s, load: [MOLD, { ...MOLD, size: 1 }] } : s,
       ),
       granulomas: [{ id: "g7", at: { x: 0, y: 0 }, contents: [MOLD] }],
-      pathogens: [{ ...base.pathogens[1], hidden: true }],
+      germs: [{ ...base.germs[1], hidden: true }],
     };
     expect(reservoirs(battle)).toEqual([
       { kind: "aspergillus", size: 2, source: "swarm", sourceId: "s2" },
@@ -287,13 +285,13 @@ describe("whole battles", () => {
         {
           type: "engulf",
           swarmId: "s1",
-          pathogenId: "p1",
+          germId: "p1",
           from: { x: 1, y: 3 },
         },
         {
           type: "engulf",
           swarmId: "s3",
-          pathogenId: "p2",
+          germId: "p2",
           from: { x: 5, y: 3 },
         },
       ],
@@ -316,8 +314,8 @@ describe("validateBattle T7 rules", () => {
     const base = load();
     const g = { id: "g7", at: base.swarms[0].at, contents: [MOLD] };
     expect(validateBattle({ ...base, granulomas: [g] })).toEqual([]);
-    const onPathogen = { ...g, at: base.pathogens[0].at };
-    expect(validateBattle({ ...base, granulomas: [onPathogen] })).toEqual([
+    const onGerm = { ...g, at: base.germs[0].at };
+    expect(validateBattle({ ...base, granulomas: [onGerm] })).toEqual([
       "p1 overlaps g7 at 1,2",
     ]);
     expect(

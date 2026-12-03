@@ -30,9 +30,9 @@ const bFor = (residual: number) =>
     residualKillChance: residual,
   });
 const intentOf = (b: BattleState, id: string) =>
-  b.intents.find((i) => i.pathogenId === id)?.type;
+  b.intents.find((i) => i.germId === id)?.type;
 const unfinished = (o: BattleOutcome) =>
-  o.freePathogens > 0 || o.reservoirs.length > 0;
+  o.freeGerms > 0 || o.reservoirs.length > 0;
 /** Bots that make choices, plus the random baseline run over many bot seeds. */
 const PLAYERS = Object.keys(BOTS).filter((n) => n !== "hold" && n !== "random");
 const RANDOM_RUNS = 100;
@@ -57,7 +57,7 @@ describe("the scenarios", () => {
     });
     const same = (b: BattleState) => ({
       swarms: b.swarms,
-      pathogens: b.pathogens,
+      germs: b.germs,
       arrivals: b.arrivals,
       rng: b.rng,
     });
@@ -100,7 +100,7 @@ describe("the pinned seed", () => {
         {
           type: "engulf",
           swarmId: "s1",
-          pathogenId: "p2",
+          germId: "p2",
           from: { x: 1, y: 4 },
         },
         { type: "move", swarmId: "s2", to: { x: 3, y: 3 } },
@@ -110,7 +110,7 @@ describe("the pinned seed", () => {
     for (const orders of orderSets) {
       const next = resolveTurn(A(), orders, null).state;
       expect(next.turn).toBe(2);
-      expect(next.pathogens.find((p) => p.id === "p1")?.size).toBe(3);
+      expect(next.germs.find((p) => p.id === "p1")?.size).toBe(3);
       expect(intentOf(next, "p1")).toBe("spore");
     }
   });
@@ -141,7 +141,7 @@ describe("part A, before the diagnosis", () => {
       expect(unfinished(outcome)).toBe(true);
       // The mold is somewhere: on the board, inside a swarm or walled off.
       expect(
-        final.pathogens.some((p) => p.kind === "aspergillus") ||
+        final.germs.some((p) => p.kind === "aspergillus") ||
           final.swarms.some((s) =>
             s.load.some((c) => c.kind === "aspergillus"),
           ) ||

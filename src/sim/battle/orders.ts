@@ -10,7 +10,7 @@ import {
   type Reach,
 } from "../board";
 import { PARAMS } from "../params";
-import { wallOf, type Wall } from "../pathogens";
+import { wallOf, type Wall } from "../germs";
 import { rngNext } from "../rng";
 import { inflammationAt } from "./inflammation";
 import type {
@@ -19,8 +19,8 @@ import type {
   Coord,
   Granuloma,
   Order,
-  Pathogen,
-  PathogenId,
+  Germ,
+  GermId,
   SimEvent,
   Swarm,
   SwarmId,
@@ -38,7 +38,7 @@ export interface OrderCheck {
 
 /**
  * Steps a swarm may move this turn: 0 while busy, otherwise the base range less
- * `loadedMovePenalty` per contained pathogen, less `inflammationMovePenalty` if it stands on a
+ * `loadedMovePenalty` per contained germ, less `inflammationMovePenalty` if it stands on a
  * tile at the slow threshold, never below `minLoadedMoveRange`.
  */
 export function moveRange(
@@ -92,7 +92,7 @@ function moveProblem(
  * A sealed engulf needs a free load slot; a leaky one kills outright, so a full swarm may still
  * take it. Null when allowed.
  */
-function capProblem(swarm: Swarm, p: Pathogen): string | null {
+function capProblem(swarm: Swarm, p: Germ): string | null {
   return wallOf(p) === "sealed" && swarm.load.length >= PARAMS.loadCap
     ? `${swarm.id} is full (${swarm.load.length}/${PARAMS.loadCap})`
     : null;
@@ -103,13 +103,13 @@ function engulfProblem(
   swarm: Swarm,
   order: EngulfOrder,
   claimed: ReadonlyMap<string, SwarmId>,
-  targeted: ReadonlyMap<PathogenId, SwarmId>,
+  targeted: ReadonlyMap<GermId, SwarmId>,
 ): { reason: string | null; path: Coord[] | null } {
   const fail = (reason: string) => ({ reason, path: null });
   if (swarm.busyTurns > 0) return fail(`${swarm.id} is busy`);
   // Hidden and missing read the same, so a rejection never leaks a hidden germ.
-  const p = battle.pathogens.find((q) => q.id === order.pathogenId);
-  if (!p || p.hidden) return fail(`no pathogen ${order.pathogenId}`);
+  const p = battle.germs.find((q) => q.id === order.germId);
+  if (!p || p.hidden) return fail(`no germ ${order.germId}`);
   const taker = targeted.get(p.id);
   if (taker) return fail(`${taker} is already engulfing ${p.id}`);
   const full = capProblem(swarm, p);
@@ -139,7 +139,7 @@ function wallOffProblem(battle: BattleState, swarm: Swarm): string | null {
 /**
  * Checks each order in list order and returns one result per order.
  * - One order per swarm: a later order for the same swarm is rejected.
- * - A move needs a free swarm and a legal path within moveRange. Pathogens and granulomas block;
+ * - A move needs a free swarm and a legal path within moveRange. Germs and granulomas block;
  *   other swarms can be passed through.
  * - A move may not end on any swarm's current tile, even one that is moving away this turn. So
  *   swaps and follow-the-leader chains are illegal, every move is legal on its own, and
@@ -147,9 +147,9 @@ function wallOffProblem(battle: BattleState, swarm: Swarm): string | null {
  * - Two moves may not share a destination: the earlier valid one in the list keeps it. An
  *   engulf's `from` tile counts as a destination.
  * - A wall-off needs a free swarm with a load, not already standing on a granuloma.
- * - An engulf needs a free swarm, a visible pathogen edge-adjacent to the tile it ends on (after
- *   its optional `from` move), no earlier engulf on the same pathogen, and a free load slot if the
- *   pathogen is sealed.
+ * - An engulf needs a free swarm, a visible germ edge-adjacent to the tile it ends on (after
+ *   its optional `from` move), no earlier engulf on the same germ, and a free load slot if the
+ *   germ is sealed.
  */
 export function validateOrders(
   battle: BattleState,
@@ -157,7 +157,7 @@ export function validateOrders(
 ): OrderCheck[] {
   const seen = new Set<SwarmId>();
   const claimed = new Map<string, SwarmId>();
-  const targeted = new Map<PathogenId, SwarmId>();
+  const targeted = new Map<GermId, SwarmId>();
   return orders.map((order): OrderCheck => {
     const fail = (reason: string): OrderCheck => ({
       order,
@@ -174,7 +174,7 @@ export function validateOrders(
     if (order.type === "engulf") {
       const r = engulfProblem(battle, swarm, order, claimed, targeted);
       if (r.reason === null) {
-        targeted.set(order.pathogenId, swarm.id);
+        targeted.set(order.germId, swarm.id);
         if (r.path) claimed.set(key(r.path[r.path.length - 1]), swarm.id);
       }
       return { order, ...r };
@@ -267,15 +267,15 @@ export function applyMoves(
   for (const c of validateOrders(battle, orders)) {
     if (c.path) paths.set(c.order.swarmId, c.path);
   }
-  const hidden = reveal ? battle.pathogens.filter((p) => p.hidden) : [];
-  const found = new Set<PathogenId>();
+  const hidden = reveal ? battle.germs.filter((p) => p.hidden) : [];
+  const found = new Set<GermId>();
   const ends = new Map<SwarmId, Coord>();
   const events: SimEvent[] = [];
   const swarms = battle.swarms.map((s) => {
     const planned = paths.get(s.id);
     if (!planned) return s;
     let path = planned;
-    const met: Pathogen[] = [];
+    const met: Germ[] = [];
     if (hidden.length > 0) {
       for (let k = 1; k < planned.length; k++) {
         const step = planned[k];
@@ -305,7 +305,7 @@ export function applyMoves(
       found.add(h.id);
       events.push({
         type: "Revealed",
-        pathogenId: h.id,
+        germId: h.id,
         at: h.at,
         kind: h.kind,
         size: h.size,
@@ -314,25 +314,25 @@ export function applyMoves(
     }
     return path.length > 1 ? { ...s, at: end } : s;
   });
-  const pathogens =
+  const germs =
     found.size === 0
-      ? battle.pathogens
-      : battle.pathogens.map((p) =>
+      ? battle.germs
+      : battle.germs.map((p) =>
           found.has(p.id) ? { ...p, hidden: false } : p,
         );
-  return { state: { ...battle, swarms, pathogens }, events };
+  return { state: { ...battle, swarms, germs }, events };
 }
 
-/** Valid engulf orders among `orders`, in swarm (list) order, with each target pathogen. */
+/** Valid engulf orders among `orders`, in swarm (list) order, with each target germ. */
 export function validEngulfs(
   battle: BattleState,
   orders: readonly Order[],
-): { order: EngulfOrder; pathogen: Pathogen }[] {
+): { order: EngulfOrder; germ: Germ }[] {
   return validateOrders(battle, orders).flatMap((c) => {
     if (c.reason !== null || c.order.type !== "engulf") return [];
     const order = c.order;
-    const pathogen = battle.pathogens.find((p) => p.id === order.pathogenId);
-    return pathogen ? [{ order, pathogen }] : [];
+    const germ = battle.germs.find((p) => p.id === order.germId);
+    return germ ? [{ order, germ }] : [];
   });
 }
 
@@ -346,10 +346,10 @@ const bySwarm = (a: { order: Order }, b: { order: Order }) =>
 /**
  * Applies the valid engulfs among `orders` in swarm order. Run on the state after moves, with the
  * pre-move state's checks (`before`), so validity is the same one the player saw.
- * - Leaky: Engulfed, Killed. The whole pathogen dies whatever its size.
+ * - Leaky: Engulfed, Killed. The whole germ dies whatever its size.
  * - Sealed: Engulfed, then one roll on `rng.resolution` against residualKillChance (always made,
  *   so the stream advances the same way whatever the chance): ResidualKill, then Killed on a
- *   success or Loaded on a failure. The pathogen leaves the board either way, so its intent is
+ *   success or Loaded on a failure. The germ leaves the board either way, so its intent is
  *   cancelled.
  */
 export function applyEngulfs(
@@ -360,10 +360,10 @@ export function applyEngulfs(
   const engulfs = validEngulfs(before, orders).sort(bySwarm);
   if (engulfs.length === 0) return { state: after, events: [] };
   const events: SimEvent[] = [];
-  const gone = new Set<PathogenId>();
+  const gone = new Set<GermId>();
   const loads = new Map<SwarmId, readonly Contained[]>();
   let rng = after.rng.resolution;
-  for (const { order, pathogen: p } of engulfs) {
+  for (const { order, germ: p } of engulfs) {
     // A move cut short by a revealed token can leave the swarm out of reach: the engulf fizzles.
     const swarmNow = after.swarms.find((s) => s.id === order.swarmId);
     if (!swarmNow || !isAdjacent(swarmNow.at, p.at)) continue;
@@ -371,7 +371,7 @@ export function applyEngulfs(
     events.push({
       type: "Engulfed",
       swarmId: order.swarmId,
-      pathogenId: p.id,
+      germId: p.id,
       wall,
     });
     gone.add(p.id);
@@ -390,7 +390,7 @@ export function applyEngulfs(
     if (killed) {
       events.push({
         type: "Killed",
-        pathogenId: p.id,
+        germId: p.id,
         at: p.at,
         cause: "engulf",
       });
@@ -408,8 +408,8 @@ export function applyEngulfs(
         const load = loads.get(s.id);
         return load ? { ...s, load } : s;
       }),
-      pathogens: after.pathogens.filter((p) => !gone.has(p.id)),
-      intents: after.intents.filter((i) => !gone.has(i.pathogenId)),
+      germs: after.germs.filter((p) => !gone.has(p.id)),
+      intents: after.intents.filter((i) => !gone.has(i.germId)),
       rng: { ...after.rng, resolution: rng },
     },
     events,
@@ -541,15 +541,15 @@ export type EngulfOutcome = "kills" | "loads" | "residualRoll";
 export interface EngulfPreview {
   /** null = valid. When set, the other fields still describe the would-be result. */
   readonly reason: string | null;
-  readonly pathogenId: PathogenId;
+  readonly germId: GermId;
   readonly wall: Wall;
   readonly outcome: EngulfOutcome;
-  /** Chance the pathogen dies: 1 for leaky, residualKillChance for sealed. */
+  /** Chance the germ dies: 1 for leaky, residualKillChance for sealed. */
   readonly killChance: number;
   /** The `from` move's path, or null when engulfing in place. */
   readonly path: readonly Coord[] | null;
   /**
-   * The swarm's load and next-turn move range if the pathogen is loaded (unchanged if it dies),
+   * The swarm's load and next-turn move range if the germ is loaded (unchanged if it dies),
    * counting the current inflammation of the tile it engulfs from.
    */
   readonly loadIfLoaded: readonly Contained[];
@@ -569,7 +569,7 @@ export function engulfOutcome(
 /**
  * Previews `order` as if added to the pending `orders` (replacing this swarm's own order, and
  * checked after the others, so a target or tile another swarm already holds is reported).
- * Returns null only if the swarm or pathogen does not exist or is hidden.
+ * Returns null only if the swarm or germ does not exist or is hidden.
  */
 export function engulfPreview(
   battle: BattleState,
@@ -577,7 +577,7 @@ export function engulfPreview(
   order: EngulfOrder,
 ): EngulfPreview | null {
   const swarm = battle.swarms.find((s) => s.id === order.swarmId);
-  const p = battle.pathogens.find((q) => q.id === order.pathogenId);
+  const p = battle.germs.find((q) => q.id === order.germId);
   if (!swarm || !p || p.hidden) return null;
   const checks = validateOrders(battle, [
     ...orders.filter((o) => o.swarmId !== order.swarmId),
@@ -593,7 +593,7 @@ export function engulfPreview(
   const heat = inflammationAt(battle, order.from ?? swarm.at);
   return {
     reason: check.reason,
-    pathogenId: p.id,
+    germId: p.id,
     wall,
     outcome: engulfOutcome(wall, battle.residualKillChance),
     killChance: wall === "leaky" ? 1 : battle.residualKillChance,
@@ -605,7 +605,7 @@ export function engulfPreview(
 }
 
 export interface EngulfTarget {
-  readonly pathogenId: PathogenId;
+  readonly germId: GermId;
   readonly wall: Wall;
   readonly outcome: EngulfOutcome;
   /** The tile to use as `from`: null if already adjacent, else the nearest legal approach tile. */
@@ -615,8 +615,8 @@ export interface EngulfTarget {
 }
 
 /**
- * Pathogens the swarm can legally engulf this turn given the other swarms' pending orders, in
- * pathogen order, each with the `from` tile to use. Empty if the swarm is busy or missing.
+ * Germs the swarm can legally engulf this turn given the other swarms' pending orders, in
+ * germ order, each with the `from` tile to use. Empty if the swarm is busy or missing.
  */
 export function engulfTargets(
   battle: BattleState,
@@ -626,7 +626,7 @@ export function engulfTargets(
   const swarm = battle.swarms.find((s) => s.id === swarmId);
   if (!swarm || swarm.busyTurns > 0) return [];
   const others = orders.filter((o) => o.swarmId !== swarmId);
-  const taken = new Set(validEngulfs(battle, others).map((e) => e.pathogen.id));
+  const taken = new Set(validEngulfs(battle, others).map((e) => e.germ.id));
   const approaches: { at: Coord | null; steps: number }[] = [
     { at: null, steps: 0 },
     ...moveOptions(battle, swarmId, orders)
@@ -636,7 +636,7 @@ export function engulfTargets(
           a.steps - b.steps || compareCoords(a.at as Coord, b.at as Coord),
       ),
   ];
-  return battle.pathogens.flatMap((p): EngulfTarget[] => {
+  return battle.germs.flatMap((p): EngulfTarget[] => {
     if (p.hidden || taken.has(p.id) || capProblem(swarm, p)) return [];
     const froms = approaches
       .filter((a) => isAdjacent(a.at ?? swarm.at, p.at))
@@ -645,7 +645,7 @@ export function engulfTargets(
     const wall = wallOf(p);
     return [
       {
-        pathogenId: p.id,
+        germId: p.id,
         wall,
         outcome: engulfOutcome(wall, battle.residualKillChance),
         from: froms[0],

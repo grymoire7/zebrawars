@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOTS, playBattle } from "../sim/battle/bots";
-import { organismName } from "../sim/organisms";
+import { germName } from "../sim/germNames";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState } from "../sim/types";
 import { ARCS } from "./arcs";
@@ -88,7 +88,7 @@ describe("part A's story card", () => {
     expect(r.left).toEqual(["aspergillus"]);
     expect(card.title).toBe(STORY_TITLE);
     expect(card.button).toBe(STORY_BUTTON);
-    expect(text(card)).toContain(organismName("aspergillus"));
+    expect(text(card)).toContain(germName("aspergillus"));
     expect(text(card)).toMatch(/kept coming back/);
     expect(text(card)).toMatch(/The missing tool had a name: CGD/);
   });
@@ -103,7 +103,7 @@ describe("part A's story card", () => {
   it("falls back to the plain line when nothing shelled is left", () => {
     const card = partAStoryCard({ finished: ["strep"], left: [] });
     expect(text(card)).toContain(
-      `They finished off the ${organismName("strep")} with no trouble.`,
+      `They finished off the ${germName("strep")} with no trouble.`,
     );
     expect(text(card)).toMatch(/took everything they had/);
     expect(text(card)).not.toMatch(/kept coming back/);

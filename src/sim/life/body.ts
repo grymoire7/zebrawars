@@ -1,5 +1,5 @@
 import { PARAMS } from "../params";
-import { pathogenKind } from "../pathogens";
+import { germKind } from "../germs";
 import { rngFromSeed, rngNext } from "../rng";
 import { chargesFor } from "../battle/setup";
 import type { MedCharges } from "../types";
@@ -84,7 +84,7 @@ export function scheduledSymptoms(
   };
   for (const r of reservoirs) {
     add({
-      kind: pathogenKind(r.kind).form === "mold" ? "lowFever" : "soreSpot",
+      kind: germKind(r.kind).shape === "mold" ? "lowFever" : "soreSpot",
       day: r.symptomDay,
     });
   }

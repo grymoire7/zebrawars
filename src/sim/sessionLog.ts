@@ -8,7 +8,7 @@ import type {
   EventId,
   Symptom,
 } from "./life/types";
-import type { PathogenKindId } from "./pathogens";
+import type { GermKindId } from "./germs";
 import type { SkirmishGame } from "./skirmish";
 import type { BattleGrade, BattleKind, Order, ChargeOrder } from "./types";
 
@@ -83,7 +83,7 @@ export type SessionEntry =
       readonly card: CardId;
       readonly chance: number;
       readonly exposed: boolean;
-      readonly kinds: readonly PathogenKindId[];
+      readonly kinds: readonly GermKindId[];
     })
   | (InCycle & {
       readonly type: "battleStarted";

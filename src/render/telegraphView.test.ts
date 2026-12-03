@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const mark = (over: Record<string, unknown>) => ({
-  pathogenId: "p1",
+  germId: "p1",
   type: "grow",
   from: { x: 1, y: 1 },
   to: null,
@@ -42,7 +42,7 @@ describe("telegraph view dispose", () => {
     // One of every kind of mark, blocked and open, so every shape and material is attached.
     const to = { x: 3, y: 1 };
     const arrive = (kind: string, blockedBy: string | null) =>
-      mark({ type: "arrive", pathogenId: "arrive:0", kind, blockedBy });
+      mark({ type: "arrive", germId: "arrive:0", kind, blockedBy });
     view.update(state, [
       mark({ type: "grow" }),
       mark({ type: "stall" }),

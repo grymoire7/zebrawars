@@ -8,7 +8,7 @@ import {
   tileId,
 } from "../board";
 import { PARAMS } from "../params";
-import { pathogenKind, type PathogenKindId } from "../pathogens";
+import { germKind, type GermKindId } from "../germs";
 import { rngInt, rngNext, type RngState } from "../rng";
 import type {
   BattleState,
@@ -16,8 +16,8 @@ import type {
   Coord,
   Intent,
   Order,
-  Pathogen,
-  PathogenId,
+  Germ,
+  GermId,
   ChargeOrder,
   SwarmId,
   TileId,
@@ -26,14 +26,14 @@ import { applyMoves, validEngulfs } from "./orders";
 import { chargeOrderProblem } from "./chargeOrder";
 
 /**
- * Tiles a spread or spore may target right now: in bounds and holding no pathogen (hidden ones
+ * Tiles a spread or spore may target right now: in bounds and holding no germ (hidden ones
  * included) or granuloma, and not the door of an arrival due this turn or the next (a spread landing there would block it). Swarm tiles stay legal; a
  * swarm there blocks the action at resolve.
  */
 export function landingBlockers(battle: BattleState): Set<TileId> {
   const { board } = battle;
   return new Set([
-    ...battle.pathogens.map((p) => tileId(board, p.at)),
+    ...battle.germs.map((p) => tileId(board, p.at)),
     ...battle.granulomas.map((g) => tileId(board, g.at)),
     ...battle.arrivals
       .filter((a) => a.turn <= battle.turn + 1)
@@ -44,13 +44,12 @@ export function landingBlockers(battle: BattleState): Set<TileId> {
 /** Candidate targets, row-major (spread: N, E, S, W) so a rolled index always means the same tile. */
 function targetsFor(
   battle: BattleState,
-  p: Pathogen,
+  p: Germ,
   taken: ReadonlySet<TileId>,
 ): Coord[] {
   const { board } = battle;
   const free = (c: Coord) => inBounds(board, c) && !taken.has(tileId(board, c));
-  if (!pathogenKind(p.kind).canSpore)
-    return neighbors(board, p.at).filter(free);
+  if (!germKind(p.kind).canSpore) return neighbors(board, p.at).filter(free);
   const { sporeMinDistance, sporeMaxDistance } = PARAMS.intents[p.kind];
   return allCoords(board)
     .filter((c) => {
@@ -60,28 +59,28 @@ function targetsFor(
     .sort(compareCoords);
 }
 
-/** The chance a visible pathogen stalls each turn under `aura` (0..1). Always under 1. */
+/** The chance a visible germ stalls each turn under `aura` (0..1). Always under 1. */
 export function stallChance(aura: number): number {
   return Math.min(1, Math.max(0, aura)) * PARAMS.meds.auraStallChance;
 }
 
 /**
  * The stall roll comes first and is always made, so the same seed lines up across med levels: a
- * pathogen that stalls at a weaker aura also stalls at a stronger one on that roll.
+ * germ that stalls at a weaker aura also stalls at a stronger one on that roll.
  */
 function rollIntent(
   battle: BattleState,
-  p: Pathogen,
+  p: Germ,
   taken: ReadonlySet<TileId>,
   rng: RngState,
 ): { intent: Intent | null; rng: RngState } {
   const stall = rngNext(rng);
   rng = stall.rng;
   if (stall.value < stallChance(battle.meds.aura)) {
-    return { intent: { type: "stall", pathogenId: p.id }, rng };
+    return { intent: { type: "stall", germId: p.id }, rng };
   }
   const b = PARAMS.intents[p.kind];
-  const canGrow = p.size < PARAMS.maxPathogenSize;
+  const canGrow = p.size < PARAMS.maxGermSize;
   const targets =
     p.size >= b.actMinSize && p.size - b.actCost >= 1
       ? targetsFor(battle, p, taken)
@@ -96,8 +95,8 @@ function rollIntent(
     const pick = rngInt(rng, targets.length);
     return {
       intent: {
-        type: pathogenKind(p.kind).canSpore ? "spore" : "spread",
-        pathogenId: p.id,
+        type: germKind(p.kind).canSpore ? "spore" : "spread",
+        germId: p.id,
         to: targets[pick.value],
         size: b.childSize,
         cost: b.actCost,
@@ -109,8 +108,8 @@ function rollIntent(
   return {
     intent: {
       type: "grow",
-      pathogenId: p.id,
-      amount: Math.min(b.growAmount, PARAMS.maxPathogenSize - p.size),
+      germId: p.id,
+      amount: Math.min(b.growAmount, PARAMS.maxGermSize - p.size),
     },
     rng,
   };
@@ -118,14 +117,14 @@ function rollIntent(
 
 /**
  * Rolls the telegraph for the coming resolve from `rng.intents` only: at most one intent per
- * visible pathogen, in pathogen (id) order. Under the med aura a pathogen may stall instead. Each new target is taken, so no two intents share a
- * tile. A pathogen at max size with nowhere to go gets no intent.
+ * visible germ, in germ (id) order. Under the med aura a germ may stall instead. Each new target is taken, so no two intents share a
+ * tile. A germ at max size with nowhere to go gets no intent.
  */
 export function generateIntents(battle: BattleState): BattleState {
   const taken = landingBlockers(battle);
   const intents: Intent[] = [];
   let rng = battle.rng.intents;
-  for (const p of battle.pathogens) {
+  for (const p of battle.germs) {
     if (p.hidden) continue;
     const r = rollIntent(battle, p, taken, rng);
     rng = r.rng;
@@ -143,29 +142,29 @@ export function initBattle(battle: BattleState): BattleState {
 }
 
 /**
- * What the telegraph draws for one pathogen, or for an arrival due this turn (type "arrive":
- * `from` and `to` are both its door, `pathogenId` is "arrive:<index>" and `kind` is set).
+ * What the telegraph draws for one germ, or for an arrival due this turn (type "arrive":
+ * `from` and `to` are both its door, `germId` is "arrive:<index>" and `kind` is set).
  */
 export interface TelegraphMark {
-  readonly pathogenId: PathogenId;
+  readonly germId: GermId;
   readonly type: Intent["type"] | "arrive";
   /** Set on arrive marks only. */
-  readonly kind?: PathogenKindId;
+  readonly kind?: GermKindId;
   readonly from: Coord;
   /** Target tile for spread/spore, null for grow and stall. */
   readonly to: Coord | null;
-  /** The pathogen's size after the intent lands. */
+  /** The germ's size after the intent lands. */
   readonly sizeAfter: number;
-  /** Size of the new pathogen for spread/spore, 0 for grow and stall. */
+  /** Size of the new germ for spread/spore, 0 for grow and stall. */
   readonly childSize: number;
   /** The swarm that will stand on the target once `orders` move, which blocks it. */
   readonly blockedBy: SwarmId | null;
   /**
-   * The swarm whose pending engulf removes this pathogen first, so the intent will not happen.
+   * The swarm whose pending engulf removes this germ first, so the intent will not happen.
    * The other fields still describe the intent as telegraphed.
    */
   readonly cancelledBy: SwarmId | null;
-  /** The charge whose pending charge order kills this pathogen first, so the intent will not happen. */
+  /** The charge whose pending charge order kills this germ first, so the intent will not happen. */
   readonly cancelledByCharge: ChargeKind | null;
 }
 
@@ -182,10 +181,10 @@ export function telegraph(
 ): TelegraphMark[] {
   const battle = applyMoves(current, orders, false).state;
   const engulfedBy = new Map(
-    validEngulfs(current, orders).map((e) => [e.pathogen.id, e.order.swarmId]),
+    validEngulfs(current, orders).map((e) => [e.germ.id, e.order.swarmId]),
   );
   const charged =
-    chargeOrder?.target === "pathogen" &&
+    chargeOrder?.target === "germ" &&
     chargeOrderProblem(current, orders, chargeOrder) === null
       ? chargeOrder
       : null;
@@ -194,7 +193,7 @@ export function telegraph(
     const swarm = battle.swarms.find((s) => sameCoord(s.at, a.door));
     return [
       {
-        pathogenId: `arrive:${index}`,
+        germId: `arrive:${index}`,
         type: "arrive",
         kind: a.kind,
         from: a.door,
@@ -208,15 +207,14 @@ export function telegraph(
     ];
   });
   const marks = battle.intents.flatMap((i): TelegraphMark[] => {
-    const p = battle.pathogens.find((q) => q.id === i.pathogenId);
+    const p = battle.germs.find((q) => q.id === i.germId);
     if (!p) return [];
     const cancelledBy = engulfedBy.get(p.id) ?? null;
-    const cancelledByCharge =
-      charged?.pathogenId === p.id ? charged.charge : null;
+    const cancelledByCharge = charged?.germId === p.id ? charged.charge : null;
     if (i.type === "grow" || i.type === "stall") {
       return [
         {
-          pathogenId: p.id,
+          germId: p.id,
           type: i.type,
           from: p.at,
           to: null,
@@ -231,7 +229,7 @@ export function telegraph(
     const swarm = battle.swarms.find((s) => sameCoord(s.at, i.to));
     return [
       {
-        pathogenId: p.id,
+        germId: p.id,
         type: i.type,
         from: p.at,
         to: i.to,

@@ -15,11 +15,11 @@ const load = (seed = 1) => loadScenario("first-board", seed) as BattleState;
 
 // s1 walks up and engulfs the leaky p1; s3 walks toward the sealed p2.
 const ORDERS: Order[] = [
-  { type: "engulf", swarmId: "s1", pathogenId: "p1", from: { x: 1, y: 3 } },
+  { type: "engulf", swarmId: "s1", germId: "p1", from: { x: 1, y: 3 } },
   { type: "move", swarmId: "s3", to: { x: 5, y: 4 } },
 ];
 
-const STEP_ORDER: ResolveStep[] = ["move", "engulf", "pathogen", "tick"];
+const STEP_ORDER: ResolveStep[] = ["move", "engulf", "germ", "tick"];
 
 function spam(before: BattleState): SimEvent[] {
   const events: SimEvent[] = [];
@@ -33,8 +33,8 @@ function spam(before: BattleState): SimEvent[] {
   for (let i = 0; i < 12; i++) {
     events.push({
       type: "Spored",
-      pathogenId: "p2",
-      newPathogenId: `p${10 + i}`,
+      germId: "p2",
+      newGermId: `p${10 + i}`,
       from: { x: 5, y: 2 },
       to: { x: i % 7, y: 0 },
       size: 1,
@@ -46,7 +46,7 @@ function spam(before: BattleState): SimEvent[] {
 }
 
 describe("buildTimeline", () => {
-  it("plays moves, then engulfs, then pathogens, then the tick", () => {
+  it("plays moves, then engulfs, then germs, then the tick", () => {
     const before = load();
     const { events } = resolveTurn(before, ORDERS);
     const t = buildTimeline(before, [
@@ -64,7 +64,7 @@ describe("buildTimeline", () => {
     }
   });
 
-  it("starts moves together and staggers pathogens in telegraph order", () => {
+  it("starts moves together and staggers germs in telegraph order", () => {
     const before = load();
     const t = buildTimeline(before, spam(before));
     const moves = t.beats.filter((b) => b.kind === "move");
@@ -79,7 +79,7 @@ describe("buildTimeline", () => {
   it("folds an engulf and its outcome events into one beat", () => {
     const before = load();
     const events: SimEvent[] = [
-      { type: "Engulfed", swarmId: "s3", pathogenId: "p2", wall: "sealed" },
+      { type: "Engulfed", swarmId: "s3", germId: "p2", wall: "sealed" },
       { type: "ResidualKill", swarmId: "s3", chance: 0.1, success: false },
       {
         type: "Loaded",
@@ -109,9 +109,7 @@ describe("buildTimeline", () => {
 
   it("keeps a quiet turn short instead of padding it", () => {
     const before = load();
-    const t = buildTimeline(before, [
-      { type: "Grew", pathogenId: "p1", size: 3 },
-    ]);
+    const t = buildTimeline(before, [{ type: "Grew", germId: "p1", size: 3 }]);
     expect(t.compression).toBe(1);
     expect(t.duration).toBeLessThan(1.5);
   });
@@ -212,9 +210,9 @@ describe("buildTimeline: wall-off and carried loads", () => {
   it("keeps an engulf's own roll inside the engulf beat", () => {
     const before = load();
     const t = buildTimeline(before, [
-      { type: "Engulfed", swarmId: "s3", pathogenId: "p2", wall: "sealed" },
+      { type: "Engulfed", swarmId: "s3", germId: "p2", wall: "sealed" },
       { type: "ResidualKill", swarmId: "s3", chance: 0.1, success: true },
-      { type: "Killed", pathogenId: "p2", at: { x: 5, y: 2 }, cause: "engulf" },
+      { type: "Killed", germId: "p2", at: { x: 5, y: 2 }, cause: "engulf" },
     ]);
     expect(t.beats.map((b) => b.kind)).toEqual(["engulf"]);
   });
@@ -227,7 +225,7 @@ describe("buildTimeline: wall-off and carried loads", () => {
           {
             type: "engulf",
             swarmId: "s3",
-            pathogenId: "p2",
+            germId: "p2",
             from: { x: 5, y: 3 },
           },
         ],
@@ -335,7 +333,7 @@ describe("buildTimeline: reveals and doses", () => {
       },
       {
         type: "Revealed",
-        pathogenId: "p5",
+        germId: "p5",
         at: { x: 1, y: 4 },
         kind: "strep",
         size: 2,
@@ -345,7 +343,7 @@ describe("buildTimeline: reveals and doses", () => {
     const t = buildTimeline(before, events);
     const b = t.beats.find((x) => x.kind === "reveal");
     expect(b?.step).toBe("engulf");
-    expect(b?.kind === "reveal" && b.pathogenId).toBe("p5");
+    expect(b?.kind === "reveal" && b.germId).toBe("p5");
     expect(b?.events).toEqual([1]);
     const move = t.beats.find((x) => x.kind === "move")!;
     expect(b!.start).toBeGreaterThan(move.start);
@@ -353,17 +351,17 @@ describe("buildTimeline: reveals and doses", () => {
 
   it("folds ChargeUsed and the Killed after it into one dose beat", () => {
     const before = load();
-    const at = before.pathogens[1]!.at;
+    const at = before.germs[1]!.at;
     const events: SimEvent[] = [
       {
         type: "ChargeUsed",
         charge: "antifungal",
-        target: "pathogen",
+        target: "germ",
         at,
-        pathogenId: "p2",
+        germId: "p2",
         swarmId: null,
       },
-      { type: "Killed", pathogenId: "p2", at, cause: "charge" },
+      { type: "Killed", germId: "p2", at, cause: "charge" },
     ];
     const t = buildTimeline(before, events);
     expect(t.beats).toHaveLength(1);
@@ -396,7 +394,7 @@ describe("buildTimeline: reveals and doses", () => {
         charge: "antifungal",
         target: "load",
         at: before.swarms[2]!.at,
-        pathogenId: null,
+        germId: null,
         swarmId: "s3",
       },
       {
@@ -418,8 +416,8 @@ describe("buildTimeline: reveals and doses", () => {
       const chargeOrder: ChargeOrder = {
         type: "charge",
         charge: "antibacterial",
-        target: "pathogen",
-        pathogenId: "p1",
+        target: "germ",
+        germId: "p1",
       };
       const r = resolveTurn(before, [], chargeOrder);
       const t = buildTimeline(before, r.events);
@@ -432,12 +430,12 @@ describe("buildTimeline: reveals and doses", () => {
 });
 
 describe("arrival beats", () => {
-  it("plays Arrived and ArrivalBlocked in the pathogen step", () => {
+  it("plays Arrived and ArrivalBlocked in the germ step", () => {
     const before = load();
     const events: SimEvent[] = [
       {
         type: "Arrived",
-        pathogenId: "p9",
+        germId: "p9",
         kind: "staph",
         size: 3,
         bonus: 1,
@@ -454,7 +452,7 @@ describe("arrival beats", () => {
     ];
     const t = buildTimeline(before, events);
     expect(t.beats.map((b) => b.kind)).toEqual(["arrive", "arriveBlocked"]);
-    expect(t.beats.every((b) => b.step === "pathogen")).toBe(true);
+    expect(t.beats.every((b) => b.step === "germ")).toBe(true);
     const [a] = t.beats;
     expect(a?.kind === "arrive" && a.bonus).toBe(1);
     const pb = createPlayback(before, events, before);

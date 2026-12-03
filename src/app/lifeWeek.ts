@@ -9,9 +9,9 @@ import type {
 } from "../sim/life/types";
 import type { BattleKind } from "../sim/types";
 import { bodyBeats } from "./campaignModel";
-import { organismList, organismName } from "../sim/organisms";
+import { germList, germName } from "../sim/germNames";
 import { unique } from "./lifeOdds";
-import type { PathogenKindId } from "../sim/pathogens";
+import type { GermKindId } from "../sim/germs";
 
 // Week play and week end: the day's beats, why "Play the week" stops, and the end-of-week card text.
 // Nothing here touches the DOM or three.js.
@@ -91,8 +91,8 @@ export function lifeBeats(
       case "ExposureRolled":
         out.push(
           e.exposed
-            ? `You were exposed to ${organismName(e.kind)} (it was a ${pct(e.chance)} chance).`
-            : `No exposure to ${organismName(e.kind)} this time (${pct(e.chance)} chance).`,
+            ? `You were exposed to ${germName(e.kind)} (it was a ${pct(e.chance)} chance).`
+            : `No exposure to ${germName(e.kind)} this time (${pct(e.chance)} chance).`,
         );
         break;
       case "FrictionEvent":
@@ -190,7 +190,7 @@ export interface WeekSummary {
 export function weekSummary(life: LifeState): WeekSummary {
   const groups = new Map<
     string,
-    { card: CardId; kinds: PathogenKindId[]; n: number }
+    { card: CardId; kinds: GermKindId[]; n: number }
   >();
   for (const x of life.exposures) {
     const key = `${x.day}:${x.slot}`;
@@ -201,7 +201,7 @@ export function weekSummary(life: LifeState): WeekSummary {
   }
   return {
     exposed: [...groups.values()].map((g) => ({
-      text: `${labelOf(g.card)}: ${g.n} exposure${g.n > 1 ? "s" : ""} to ${organismList(unique(g.kinds))}`,
+      text: `${labelOf(g.card)}: ${g.n} exposure${g.n > 1 ? "s" : ""} to ${germList(unique(g.kinds))}`,
     })),
     dodged: life.rolls.filter((r) => !r.exposed).length,
     medLevel: life.medLevel,

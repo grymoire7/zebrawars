@@ -5,13 +5,13 @@ import type {
   ChargeKind,
   Coord,
   GranulomaId,
-  PathogenId,
+  GermId,
   SimEvent,
   SwarmId,
 } from "../sim/types";
-import type { PathogenKindId } from "../sim/pathogens";
+import type { GermKindId } from "../sim/germs";
 
-export type ResolveStep = "move" | "engulf" | "pathogen" | "tick";
+export type ResolveStep = "move" | "engulf" | "germ" | "tick";
 
 interface BeatBase {
   readonly step: ResolveStep;
@@ -36,7 +36,7 @@ export type Beat = BeatBase &
     | {
         readonly kind: "engulf";
         readonly swarmId: SwarmId;
-        readonly pathogenId: PathogenId;
+        readonly germId: GermId;
         /** Where the swarm stands when it engulfs (after its move). */
         readonly from: Coord;
         readonly at: Coord;
@@ -48,25 +48,25 @@ export type Beat = BeatBase &
       }
     | {
         readonly kind: "killed";
-        readonly pathogenId: PathogenId;
+        readonly germId: GermId;
         readonly at: Coord;
       }
     | {
         /** A swarm stepped next to a hidden germ: it turns visible. */
         readonly kind: "reveal";
-        readonly pathogenId: PathogenId;
+        readonly germId: GermId;
         readonly at: Coord;
         readonly swarmId: SwarmId;
       }
     | {
-        /** A charge: a dose from above onto a pathogen, or onto a swarm's carried load. */
+        /** A charge: a dose from above onto a germ, or onto a swarm's carried load. */
         readonly kind: "dose";
         readonly charge: ChargeKind;
-        readonly target: "pathogen" | "load";
+        readonly target: "germ" | "load";
         readonly at: Coord;
-        readonly pathogenId: PathogenId | null;
+        readonly germId: GermId | null;
         readonly swarmId: SwarmId | null;
-        /** Load count before and after (0 and 0 for a pathogen target). */
+        /** Load count before and after (0 and 0 for a germ target). */
         readonly loadBefore: number;
         readonly load: number;
       }
@@ -82,22 +82,22 @@ export type Beat = BeatBase &
         readonly swarmId: SwarmId;
         readonly at: Coord;
         readonly rolls: number;
-        /** At least one roll killed its pathogen. */
+        /** At least one roll killed its germ. */
         readonly success: boolean;
         /** Load count after the beat. */
         readonly load: number;
       }
     | {
         readonly kind: "grow";
-        readonly pathogenId: PathogenId;
+        readonly germId: GermId;
         readonly at: Coord;
         readonly sizeBefore: number;
         readonly size: number;
       }
     | {
         readonly kind: "spread" | "spore";
-        readonly pathogenId: PathogenId;
-        readonly newPathogenId: PathogenId;
+        readonly germId: GermId;
+        readonly newGermId: GermId;
         readonly from: Coord;
         readonly to: Coord;
         readonly size: number;
@@ -106,7 +106,7 @@ export type Beat = BeatBase &
       }
     | {
         readonly kind: "blocked";
-        readonly pathogenId: PathogenId;
+        readonly germId: GermId;
         readonly intent: "spread" | "spore";
         readonly from: Coord;
         readonly at: Coord;
@@ -115,8 +115,8 @@ export type Beat = BeatBase &
     | {
         /** A group arrived at its door (the new germ is in the after state). */
         readonly kind: "arrive";
-        readonly pathogenId: PathogenId;
-        readonly germ: PathogenKindId;
+        readonly germId: GermId;
+        readonly germ: GermKindId;
         readonly at: Coord;
         readonly size: number;
         /** Size added by missed doses (0 when none). */
@@ -125,7 +125,7 @@ export type Beat = BeatBase &
     | {
         /** A swarm on the door met the group: it died there or tries again next turn. */
         readonly kind: "arriveBlocked";
-        readonly germ: PathogenKindId;
+        readonly germ: GermKindId;
         readonly at: Coord;
         readonly size: number;
         readonly swarmId: SwarmId | null;
@@ -162,7 +162,7 @@ export interface Timeline {
 
 /**
  * Seconds at 1x. Moves are short and simultaneous; engulfs are the climax, staggered so each
- * flash or swell reads on its own; pathogens cascade in telegraph order with overlap.
+ * flash or swell reads on its own; germs cascade in telegraph order with overlap.
  */
 export const TIMING = {
   moveBase: 0.3,
@@ -181,7 +181,7 @@ export const TIMING = {
   blocked: 0.75,
   arrive: 0.7,
   arriveBlocked: 0.75,
-  pathogenStagger: 0.24,
+  germStagger: 0.24,
   tick: 0.55,
   stepGap: 0.18,
   tail: 0.3,
@@ -198,12 +198,12 @@ type Draft = DistributiveOmit<Beat, "start" | "duration" | "reveal"> & {
   revealAt: number;
 };
 
-const STEPS: readonly ResolveStep[] = ["move", "engulf", "pathogen", "tick"];
+const STEPS: readonly ResolveStep[] = ["move", "engulf", "germ", "tick"];
 
 /**
  * Groups events into beats by step, staggers them, and compresses the whole thing to at most
  * TIMING.maxDuration. `before` supplies what events leave out (start sizes, where a blocked
- * pathogen sits, swarm positions, starting tissue health).
+ * germ sits, swarm positions, starting tissue health).
  */
 export function buildTimeline(
   before: BattleState,
@@ -212,14 +212,14 @@ export function buildTimeline(
   const drafts: Record<ResolveStep, Draft[]> = {
     move: [],
     engulf: [],
-    pathogen: [],
+    germ: [],
     tick: [],
   };
   const swarmAt = new Map<SwarmId, Coord>(
     before.swarms.map((s) => [s.id, s.at]),
   );
-  const pathogen = new Map(before.pathogens.map((p) => [p.id, p]));
-  const sizes = new Map(before.pathogens.map((p) => [p.id, p.size]));
+  const germ = new Map(before.germs.map((p) => [p.id, p]));
+  const sizes = new Map(before.germs.map((p) => [p.id, p.size]));
   const loads = new Map(before.swarms.map((s) => [s.id, s.load.length]));
   let tissue = before.tissueHealth;
   const inflamed = new Map<number, Draft>();
@@ -257,19 +257,19 @@ export function buildTimeline(
           idx.push(j++);
         }
         const end = events[j];
-        if (end?.type === "Killed" && end.pathogenId === e.pathogenId) {
+        if (end?.type === "Killed" && end.germId === e.germId) {
           idx.push(j++);
         } else if (end?.type === "Loaded" && end.swarmId === e.swarmId) {
           outcome = "load";
           loads.set(e.swarmId, end.load.length);
           idx.push(j++);
         }
-        const p = pathogen.get(e.pathogenId);
+        const p = germ.get(e.germId);
         drafts.engulf.push({
           kind: "engulf",
           step: "engulf",
           swarmId: e.swarmId,
-          pathogenId: e.pathogenId,
+          germId: e.germId,
           from: swarmAt.get(e.swarmId) ?? p?.at ?? { x: 0, y: 0 },
           at: p?.at ?? swarmAt.get(e.swarmId) ?? { x: 0, y: 0 },
           outcome,
@@ -287,7 +287,7 @@ export function buildTimeline(
         drafts.engulf.push({
           kind: "reveal",
           step: "engulf",
-          pathogenId: e.pathogenId,
+          germId: e.germId,
           at: e.at,
           swarmId: e.swarmId,
           events: [i],
@@ -296,15 +296,15 @@ export function buildTimeline(
         });
         break;
       case "ChargeUsed": {
-        // Followed by Killed (pathogen target) or Loaded (load target).
+        // Followed by Killed (germ target) or Loaded (load target).
         const idx = [i];
         const next = events[i + 1];
         const loadBefore = e.swarmId ? (loads.get(e.swarmId) ?? 0) : 0;
         let load = loadBefore;
         if (
-          e.target === "pathogen" &&
+          e.target === "germ" &&
           next?.type === "Killed" &&
-          next.pathogenId === e.pathogenId
+          next.germId === e.germId
         ) {
           idx.push(i + 1);
         } else if (
@@ -322,7 +322,7 @@ export function buildTimeline(
           charge: e.charge,
           target: e.target,
           at: e.at,
-          pathogenId: e.pathogenId,
+          germId: e.germId,
           swarmId: e.swarmId,
           loadBefore,
           load,
@@ -337,7 +337,7 @@ export function buildTimeline(
         drafts.engulf.push({
           kind: "killed",
           step: "engulf",
-          pathogenId: e.pathogenId,
+          germId: e.germId,
           at: e.at,
           events: [i],
           duration: TIMING.grow,
@@ -392,45 +392,45 @@ export function buildTimeline(
         break;
       }
       case "Grew":
-        drafts.pathogen.push({
+        drafts.germ.push({
           kind: "grow",
-          step: "pathogen",
-          pathogenId: e.pathogenId,
-          at: pathogen.get(e.pathogenId)?.at ?? { x: 0, y: 0 },
-          sizeBefore: sizes.get(e.pathogenId) ?? e.size,
+          step: "germ",
+          germId: e.germId,
+          at: germ.get(e.germId)?.at ?? { x: 0, y: 0 },
+          sizeBefore: sizes.get(e.germId) ?? e.size,
           size: e.size,
           events: [i],
           duration: TIMING.grow,
           revealAt: 0.45,
         });
-        sizes.set(e.pathogenId, e.size);
+        sizes.set(e.germId, e.size);
         break;
       case "Spread":
       case "Spored":
-        drafts.pathogen.push({
+        drafts.germ.push({
           kind: e.type === "Spread" ? "spread" : "spore",
-          step: "pathogen",
-          pathogenId: e.pathogenId,
-          newPathogenId: e.newPathogenId,
+          step: "germ",
+          germId: e.germId,
+          newGermId: e.newGermId,
           from: e.from,
           to: e.to,
           size: e.size,
-          parentSizeBefore: sizes.get(e.pathogenId) ?? e.parentSize,
+          parentSizeBefore: sizes.get(e.germId) ?? e.parentSize,
           parentSize: e.parentSize,
           events: [i],
           duration: e.type === "Spread" ? TIMING.spread : TIMING.spore,
           revealAt: 0.75,
         });
-        sizes.set(e.pathogenId, e.parentSize);
-        sizes.set(e.newPathogenId, e.size);
+        sizes.set(e.germId, e.parentSize);
+        sizes.set(e.newGermId, e.size);
         break;
       case "Blocked":
-        drafts.pathogen.push({
+        drafts.germ.push({
           kind: "blocked",
-          step: "pathogen",
-          pathogenId: e.pathogenId,
+          step: "germ",
+          germId: e.germId,
           intent: e.intent,
-          from: pathogen.get(e.pathogenId)?.at ?? e.at,
+          from: germ.get(e.germId)?.at ?? e.at,
           at: e.at,
           swarmId: e.swarmId,
           events: [i],
@@ -439,10 +439,10 @@ export function buildTimeline(
         });
         break;
       case "Arrived":
-        drafts.pathogen.push({
+        drafts.germ.push({
           kind: "arrive",
-          step: "pathogen",
-          pathogenId: e.pathogenId,
+          step: "germ",
+          germId: e.germId,
           germ: e.kind,
           at: e.at,
           size: e.size,
@@ -453,9 +453,9 @@ export function buildTimeline(
         });
         break;
       case "ArrivalBlocked":
-        drafts.pathogen.push({
+        drafts.germ.push({
           kind: "arriveBlocked",
-          step: "pathogen",
+          step: "germ",
           germ: e.kind,
           at: e.at,
           size: e.size,
@@ -510,7 +510,7 @@ export function buildTimeline(
   const stagger: Record<ResolveStep, number> = {
     move: 0,
     engulf: TIMING.engulfStagger,
-    pathogen: TIMING.pathogenStagger,
+    germ: TIMING.germStagger,
     tick: 0,
   };
   const beats: Beat[] = [];

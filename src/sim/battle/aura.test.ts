@@ -50,13 +50,13 @@ describe("medication aura", () => {
     expect(grows(1)).toBeLessThan(grows(0));
   });
 
-  it("stalls a superset of pathogens on the first roll as the aura rises", () => {
+  it("stalls a superset of germs on the first roll as the aura rises", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const stalled = (level: number) =>
         at(seed, level)
           .intents.filter((i) => i.type === "stall")
-          .map((i) => i.pathogenId);
-      // Only the first pathogen's stall roll sits at the same stream position for every level.
+          .map((i) => i.germId);
+      // Only the first germ's stall roll sits at the same stream position for every level.
       const first = (level: number) => stalled(level).includes("p1");
       if (first(0.5)) expect(first(1)).toBe(true);
     }
@@ -69,8 +69,8 @@ describe("medication aura", () => {
       const stall = b.intents.find((i) => i.type === "stall");
       if (!stall) continue;
       found = true;
-      const p = b.pathogens.find((q) => q.id === stall.pathogenId);
-      const mark = telegraph(b).find((m) => m.pathogenId === stall.pathogenId);
+      const p = b.germs.find((q) => q.id === stall.germId);
+      const mark = telegraph(b).find((m) => m.germId === stall.germId);
       expect(mark).toMatchObject({
         type: "stall",
         to: null,
@@ -78,10 +78,10 @@ describe("medication aura", () => {
         childSize: 0,
       });
       const { state, events } = resolveTurn(b);
-      expect(state.pathogens.find((q) => q.id === p?.id)).toEqual(p);
-      expect(
-        events.some((e) => "pathogenId" in e && e.pathogenId === p?.id),
-      ).toBe(false);
+      expect(state.germs.find((q) => q.id === p?.id)).toEqual(p);
+      expect(events.some((e) => "germId" in e && e.germId === p?.id)).toBe(
+        false,
+      );
     }
     expect(found).toBe(true);
   });

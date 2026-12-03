@@ -61,9 +61,9 @@ describe("battleFromLoadout", () => {
     }
   });
 
-  it("keeps first-board as playtested: four pathogens, full meds, ids p1..p4", () => {
+  it("keeps first-board as playtested: four germs, full meds, ids p1..p4", () => {
     const b = battleFromLoadout(firstBoardLoadout(1));
-    expect(b.pathogens.map((p) => [p.id, p.kind, p.size])).toEqual([
+    expect(b.germs.map((p) => [p.id, p.kind, p.size])).toEqual([
       ["p1", "strep", 2],
       ["p2", "aspergillus", 3],
       ["p3", "strep", 3],
@@ -90,9 +90,9 @@ describe("battleFromLoadout", () => {
         load: 2,
       }),
     );
-    expect(b.pathogens.map((p) => [p.kind, p.size, p.at, p.hidden])).toEqual([
+    expect(b.germs.map((p) => [p.kind, p.size, p.at, p.hidden])).toEqual([
       ["aspergillus", 3, PARAMS.setup.doors[0], false],
-      ["strep", PARAMS.maxPathogenSize, PARAMS.setup.doors[1], false],
+      ["strep", PARAMS.maxGermSize, PARAMS.setup.doors[1], false],
       ["strep", 3, PARAMS.setup.doors[2], false],
     ]);
   });
@@ -107,7 +107,7 @@ describe("battleFromLoadout", () => {
         ],
       }),
     );
-    expect(b.pathogens.map((p) => p.at)).toEqual([
+    expect(b.germs.map((p) => p.at)).toEqual([
       PARAMS.setup.doors[1],
       PARAMS.setup.doors[0],
       PARAMS.setup.doors[2],
@@ -125,7 +125,7 @@ describe("battleFromLoadout", () => {
         ],
       }),
     );
-    const tokens = b.pathogens.slice(1);
+    const tokens = b.germs.slice(1);
     expect(tokens).toHaveLength(PARAMS.setup.maxReservoirs);
     expect(tokens.map((p) => [p.id, p.hidden, p.at])).toEqual([
       ["p2", true, PARAMS.setup.reservoirTiles[0]],
@@ -134,7 +134,7 @@ describe("battleFromLoadout", () => {
     for (const t of tokens)
       expect(b.swarms.some((s) => isAdjacent(s.at, t.at))).toBe(false);
     // Hidden tokens get no telegraph.
-    expect(b.intents.map((i) => i.pathogenId)).not.toContain("p2");
+    expect(b.intents.map((i) => i.germId)).not.toContain("p2");
     expect(validateBattle(b)).toEqual([]);
   });
 
@@ -147,7 +147,7 @@ describe("battleFromLoadout", () => {
         ],
       }),
     );
-    expect(b.pathogens[1].hidden).toBe(false);
+    expect(b.germs[1].hidden).toBe(false);
   });
 
   it("lets a doctor visit reveal every token and add a strong charge", () => {
@@ -157,11 +157,11 @@ describe("battleFromLoadout", () => {
     });
     const without = battleFromLoadout(loadout);
     const withDoctor = battleFromLoadout({ ...loadout, doctorVisit: true });
-    expect(without.pathogens[1].hidden).toBe(true);
-    expect(withDoctor.pathogens[1].hidden).toBe(false);
+    expect(without.germs[1].hidden).toBe(true);
+    expect(withDoctor.germs[1].hidden).toBe(false);
     expect(withDoctor.meds.charges.strong).toBe(1);
     expect(without.meds.charges.strong).toBe(0);
-    expect(withDoctor.intents.map((i) => i.pathogenId)).toContain("p2");
+    expect(withDoctor.intents.map((i) => i.germId)).toContain("p2");
   });
 
   it("sets the aura and charges from the med level", () => {
@@ -252,9 +252,9 @@ describe("doors", () => {
         ],
       }),
     );
-    for (const p of b.pathogens) expect(farFromSwarms(p.at)).toBe(true);
+    for (const p of b.germs) expect(farFromSwarms(p.at)).toBe(true);
     const turn1 = resolveTurn(b, []).state;
     // Nothing was engulfed or killed on turn 1; the germs are still all there.
-    expect(turn1.pathogens.length).toBeGreaterThanOrEqual(b.pathogens.length);
+    expect(turn1.germs.length).toBeGreaterThanOrEqual(b.germs.length);
   });
 });

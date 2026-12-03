@@ -1,12 +1,12 @@
 import type { TelegraphMark } from "../sim/battle/intents";
 import {
-  organismCount,
-  organismCountShort,
-  organismName,
-  organismScientific,
-  organismShort,
-} from "../sim/organisms";
-import { pathogenKind, type PathogenKindId } from "../sim/pathogens";
+  germCount,
+  germCountShort,
+  germName,
+  germScientific,
+  germShort,
+} from "../sim/germNames";
+import { germKind, type GermKindId } from "../sim/germs";
 import type { Arrival, BattleState, Coord } from "../sim/types";
 
 // Pure view-model text for the incoming-germ UI (battle-depth slice 4): the HUD's "Next:" line,
@@ -45,12 +45,10 @@ export function nextArrival(battle: BattleState): NextArrival {
   const group = battle.arrivals.filter(
     (a) => Math.max(a.turn, battle.turn) === when,
   );
-  const count = new Map<PathogenKindId, number>();
+  const count = new Map<GermKindId, number>();
   for (const a of group) count.set(a.kind, (count.get(a.kind) ?? 0) + 1);
-  const short = [...count]
-    .map(([k, n]) => organismCountShort(k, n))
-    .join(" + ");
-  const full = [...count].map(([k, n]) => organismCount(k, n)).join(" and ");
+  const short = [...count].map(([k, n]) => germCountShort(k, n)).join(" + ");
+  const full = [...count].map(([k, n]) => germCount(k, n)).join(" and ");
   const where = when <= battle.turn ? "this turn" : `turn ${when}`;
   return {
     text: `Next: ${short}, ${where}`,
@@ -74,7 +72,7 @@ export function turnText(battle: {
 
 /** What the board draws for one incoming mark. */
 export interface ArrivalMarkModel {
-  readonly kind: PathogenKindId;
+  readonly kind: GermKindId;
   readonly size: number;
   readonly bonus: number;
   readonly blocked: boolean;
@@ -89,7 +87,7 @@ export function arrivalMarkModel(
   mark: TelegraphMark,
 ): ArrivalMarkModel | null {
   if (mark.type !== "arrive" || !mark.kind) return null;
-  const index = Number(mark.pathogenId.slice("arrive:".length));
+  const index = Number(mark.germId.slice("arrive:".length));
   const a = battle.arrivals[index];
   const bonus = a ? arrivalBonus(battle, a) : 0;
   const blocked = mark.blockedBy !== null;
@@ -98,7 +96,7 @@ export function arrivalMarkModel(
     size: mark.sizeAfter,
     bonus,
     blocked,
-    badge: `${organismShort(mark.kind)} ${mark.sizeAfter}${bonus > 0 ? ` +${bonus}` : ""}`,
+    badge: `${germShort(mark.kind)} ${mark.sizeAfter}${bonus > 0 ? ` +${bonus}` : ""}`,
     caption: blocked ? "blocked" : "arrives",
   };
 }
@@ -110,8 +108,8 @@ export function arrivalCard(
 ): { title: string; sub: string; lines: string[] } | null {
   const m = arrivalMarkModel(battle, mark);
   if (!m) return null;
-  const def = pathogenKind(m.kind);
-  const index = Number(mark.pathogenId.slice("arrive:".length));
+  const def = germKind(m.kind);
+  const index = Number(mark.germId.slice("arrive:".length));
   const a = battle.arrivals[index];
   const turn = Math.max(a?.turn ?? battle.turn, battle.turn);
   const lines = [
@@ -135,8 +133,8 @@ export function arrivalCard(
     lines.push(`Stand a swarm on ${xy(mark.from)} to meet it at the door.`);
   }
   return {
-    title: `Incoming ${organismName(m.kind)}`,
-    sub: `${organismScientific(m.kind)} at door ${xy(mark.from)}`,
+    title: `Incoming ${germName(m.kind)}`,
+    sub: `${germScientific(m.kind)} at door ${xy(mark.from)}`,
     lines,
   };
 }

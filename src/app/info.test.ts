@@ -70,7 +70,7 @@ describe("endTurnHint", () => {
 });
 
 describe("waitingHint", () => {
-  const empty = { ...battle, pathogens: [], arrivals: [] };
+  const empty = { ...battle, germs: [], arrivals: [] };
   const withLoad = {
     ...empty,
     swarms: [
@@ -106,9 +106,9 @@ describe("waitingHint", () => {
 
 describe("infoFor", () => {
   const marks = telegraph(battle, []);
-  it("describes a pathogen with size and next action", () => {
-    const p = battle.pathogens[0]!;
-    const card = infoFor(battle, marks, { kind: "pathogen", id: p.id });
+  it("describes a germ with size and next action", () => {
+    const p = battle.germs[0]!;
+    const card = infoFor(battle, marks, { kind: "germ", id: p.id });
     expect(card?.lines[0]).toBe(`Size ${p.size}`);
     expect(card?.lines[1]).toMatch(/^Next turn: /);
   });
@@ -125,12 +125,12 @@ describe("infoFor", () => {
 });
 
 describe("entityAt", () => {
-  it("finds swarms and pathogens by tile", () => {
+  it("finds swarms and germs by tile", () => {
     expect(entityAt(battle, battle.swarms[0]!.at)).toEqual({
       kind: "swarm",
       id: battle.swarms[0]!.id,
     });
-    expect(entityAt(battle, battle.pathogens[0]!.at)?.kind).toBe("pathogen");
+    expect(entityAt(battle, battle.germs[0]!.at)?.kind).toBe("germ");
     expect(entityAt(battle, { x: -1, y: -1 })).toBeNull();
   });
 });
@@ -145,10 +145,10 @@ describe("heatKey", () => {
 });
 
 describe("infoFor with medication", () => {
-  const strep = battle.pathogens.find((p) => p.kind === "strep")!;
+  const strep = battle.germs.find((p) => p.kind === "strep")!;
   const mark = (over: object) => [
     {
-      pathogenId: strep.id,
+      germId: strep.id,
       type: "grow" as const,
       from: strep.at,
       to: null,
@@ -163,7 +163,7 @@ describe("infoFor with medication", () => {
 
   it("says a stalled germ is held back by medication", () => {
     const card = infoFor(battle, mark({ type: "stall" }), {
-      kind: "pathogen",
+      kind: "germ",
       id: strep.id,
     });
     expect(card?.lines.join(" ")).toContain("Held back by medication");
@@ -178,7 +178,7 @@ describe("infoFor with medication", () => {
         to: { x: 0, y: 0 },
         cancelledByCharge: "antibacterial",
       }),
-      { kind: "pathogen", id: strep.id },
+      { kind: "germ", id: strep.id },
     );
     expect(card?.lines.join(" ")).toContain(
       "antibacterial charge kills it first",

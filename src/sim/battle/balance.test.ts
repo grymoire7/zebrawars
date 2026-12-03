@@ -95,7 +95,7 @@ describe("balance bots on first-board by med level", () => {
     }
   });
 
-  it("sends a player who ignores sealed pathogens to backup without charges", () => {
+  it("sends a player who ignores sealed germs to backup without charges", () => {
     for (const { plain } of rows) {
       expect(plain.leakyOnly.grades.neededBackup).toBe(SEEDS);
     }

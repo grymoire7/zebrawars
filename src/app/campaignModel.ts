@@ -1,7 +1,7 @@
 import type { Campaign, CampaignEvent, CycleRecord } from "../sim/campaign";
 import { cardDef } from "../sim/life/cards";
 import type { CarriedReservoir } from "../sim/life/loadout";
-import { organismName } from "../sim/organisms";
+import { germName } from "../sim/germNames";
 import type {
   Aftermath,
   CardId,
@@ -10,11 +10,7 @@ import type {
   Symptom,
 } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
-import {
-  isPathogenKindId,
-  pathogenKind,
-  type PathogenKindId,
-} from "../sim/pathogens";
+import { isGermKindId, germKind, type GermKindId } from "../sim/germs";
 import type { MedCharges } from "../sim/types";
 
 // Pure helpers for the campaign UI: plain words for symptoms and the doctor, the "you brought"
@@ -201,7 +197,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     title: `Medication ${Math.round(life.medLevel * 100)}%`,
     detail: `${tier.name}; charges: ${charges}`,
   });
-  const byCard = new Map<string, { card: CardId; kinds: PathogenKindId[] }>();
+  const byCard = new Map<string, { card: CardId; kinds: GermKindId[] }>();
   for (const x of life.exposures) {
     const key = `${x.day}:${x.slot}`;
     const g = byCard.get(key) ?? { card: x.card, kinds: [] };
@@ -209,15 +205,12 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     byCard.set(key, g);
   }
   for (const g of byCard.values()) {
-    const sealed = g.kinds.filter(
-      (k) => pathogenKind(k).wall === "sealed",
-    ).length;
+    const sealed = g.kinds.filter((k) => germKind(k).wall === "sealed").length;
     items.push({
       icon: CARD_ICON[g.card],
       title: cardDef(g.card).label,
       detail:
-        g.kinds.map(organismName).join(" + ") +
-        (sealed > 0 ? " (shelled)" : ""),
+        g.kinds.map(germName).join(" + ") + (sealed > 0 ? " (shelled)" : ""),
     });
   }
   if (c.battleKind === "skirmish") {
@@ -241,7 +234,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
   for (const r of shown) {
     items.push({
       icon: "📍",
-      title: `Carried-over ${organismName(r.kind)}`,
+      title: `Carried-over ${germName(r.kind)}`,
       detail: r.active ? RESERVOIR_ACTIVE_DETAIL : "found by the doctor",
     });
   }
@@ -295,10 +288,10 @@ export function parseReservoirs(raw: string | null): CarriedReservoir[] {
   const out: CarriedReservoir[] = [];
   for (const part of raw.split(",")) {
     const [name, size] = part.trim().split(":");
-    if (!isPathogenKindId(name ?? "")) continue;
+    if (!isGermKindId(name ?? "")) continue;
     const n = Number(size);
     out.push({
-      kind: name as PathogenKindId,
+      kind: name as GermKindId,
       size: Number.isFinite(n) && n >= 1 ? Math.min(3, Math.round(n)) : 2,
       hidden: true,
     });
@@ -355,9 +348,7 @@ export function weekLine(h: CycleRecord): WeekLine {
     h.carried.length === 0
       ? "nothing carried over"
       : "carried: " +
-        h.carried
-          .map((r) => `${organismName(r.kind)} (size ${r.size})`)
-          .join(", ");
+        h.carried.map((r) => `${germName(r.kind)} (size ${r.size})`).join(", ");
   return {
     week: h.week,
     livingPoints: `${h.points} of ${h.goalTarget} living points${h.goalMet ? " (goal met)" : ""}`,

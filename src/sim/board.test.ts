@@ -138,13 +138,13 @@ describe("shortestPath", () => {
 });
 
 describe("swarmBlockers", () => {
-  it("walls off pathogens and granulomas, lets swarms pass, ignores hidden germs", () => {
+  it("walls off germs and granulomas, lets swarms pass, ignores hidden germs", () => {
     const base = loadScenario("first-board") as BattleState;
     const battle: BattleState = {
       ...base,
       granulomas: [{ id: "g9", at: { x: 3, y: 4 }, contents: [] }],
-      pathogens: [
-        ...base.pathogens,
+      germs: [
+        ...base.germs,
         {
           id: "p9",
           kind: "aspergillus",

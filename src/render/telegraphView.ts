@@ -4,12 +4,8 @@ import { labelSprite } from "./labels";
 import type { BattleState, Coord } from "../sim/types";
 import { hex } from "../theme/palette";
 import { arrivalMarkModel } from "../app/arrivalModel";
-import {
-  PATHOGEN_KINDS,
-  type PathogenKindDef,
-  type PathogenKindId,
-} from "../sim/pathogens";
-import { KIND_COLOR } from "./pathogenView";
+import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
+import { KIND_COLOR } from "./germView";
 
 export interface TelegraphView {
   readonly group: THREE.Group;
@@ -48,7 +44,7 @@ export function createTelegraphView(
   const group = new THREE.Group();
   scene.add(group);
 
-  // Drawn over tokens (no depth test) so an arrow is never hidden behind a pathogen.
+  // Drawn over tokens (no depth test) so an arrow is never hidden behind a germ.
   const mat = (color: number) =>
     new THREE.MeshBasicMaterial({
       color,
@@ -86,11 +82,11 @@ export function createTelegraphView(
     }),
   };
   const kindMats = Object.fromEntries(
-    (Object.keys(KIND_COLOR) as PathogenKindId[]).map((k) => [
+    (Object.keys(KIND_COLOR) as GermKindId[]).map((k) => [
       k,
       mat(KIND_COLOR[k]),
     ]),
-  ) as Record<PathogenKindId, THREE.MeshBasicMaterial>;
+  ) as Record<GermKindId, THREE.MeshBasicMaterial>;
   const baseOpacity = new Map<THREE.Material, number>(
     [...Object.values(mats), ...Object.values(kindMats)].map(
       (m) => [m, m.opacity] as const,
@@ -254,7 +250,7 @@ export function createTelegraphView(
   const drawArrive = (state: BattleState, m: TelegraphMark) => {
     const model = arrivalMarkModel(state, m);
     if (!model) return;
-    const def = PATHOGEN_KINDS[model.kind];
+    const def = GERM_KINDS[model.kind];
     const o = tileY(m.from, 0.06);
     const ringMat = model.blocked ? mats.blocked : mats.incoming;
     const halo = new THREE.Mesh(doorHaloGeo, mats.halo);
@@ -297,11 +293,11 @@ export function createTelegraphView(
       b.renderOrder = 10.2;
       group.add(b);
     };
-    if (def.form === "bacterium" && (def as PathogenKindDef).look === "rod") {
+    if (def.shape === "bacterium" && (def as GermKindDef).look === "rod") {
       ball(-0.2, 0, 0.09);
       ball(0, 0, 0.09);
       ball(0.2, 0, 0.09);
-    } else if (def.form === "bacterium") {
+    } else if (def.shape === "bacterium") {
       ball(-0.1, 0.06, 0.1);
       ball(0.1, 0.06, 0.1);
       ball(0, -0.1, 0.1);
@@ -403,7 +399,7 @@ export function createTelegraphView(
         if (m.type === "arrive") drawArrive(state, m);
         else if (m.type === "stall") drawStall(m);
         else if (m.type === "grow" || !m.to) {
-          const size = state.pathogens.find((p) => p.id === m.pathogenId)?.size;
+          const size = state.germs.find((p) => p.id === m.germId)?.size;
           drawGrow(m, size ?? m.sizeAfter);
         } else if (m.type === "spread") drawSpread(m, m.to);
         else drawSpore(m, m.to);

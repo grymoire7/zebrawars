@@ -1,26 +1,26 @@
 import * as THREE from "three";
 import { labelMaterial, sizeLabel } from "./labels";
 import {
-  PATHOGEN_KINDS,
-  type PathogenForm,
-  type PathogenKindDef,
-  type PathogenKindId,
-} from "../sim/pathogens";
-import type { BattleState, Coord, Pathogen, PathogenId } from "../sim/types";
+  GERM_KINDS,
+  type GermShape,
+  type GermKindDef,
+  type GermKindId,
+} from "../sim/germs";
+import type { BattleState, Coord, Germ, GermId } from "../sim/types";
 import { hex } from "../theme/palette";
 import { calm } from "./motion";
 import { addBead } from "./pieces";
 
-export interface PathogenView {
+export interface GermView {
   readonly group: THREE.Group;
   /**
-   * Rebuilds tokens from the pathogens given (state's by default). Reads only; never mutates it.
-   * Playback passes extra not-yet-born pathogens so it can grow them in.
+   * Rebuilds tokens from the germs given (state's by default). Reads only; never mutates it.
+   * Playback passes extra not-yet-born germs so it can grow them in.
    */
-  update(state: BattleState, pathogens?: readonly Pathogen[]): void;
+  update(state: BattleState, germs?: readonly Germ[]): void;
   /** Playback pose: uniform scale, vertical squash and a world offset from the tile. */
   setPose(
-    id: PathogenId,
+    id: GermId,
     scale: number,
     squash: number,
     dx: number,
@@ -28,11 +28,11 @@ export interface PathogenView {
     dz: number,
   ): void;
   /** Shows a different size (body scale and size badge) without rebuilding everything. */
-  setSize(id: PathogenId, size: number): void;
+  setSize(id: GermId, size: number): void;
   /** Resets every pose to rest. */
   clearPoses(): void;
-  /** Pathogens that will grow next turn swell slowly (a static token under reduced motion). */
-  setGrowing(ids: readonly PathogenId[]): void;
+  /** Germs that will grow next turn swell slowly (a static token under reduced motion). */
+  setGrowing(ids: readonly GermId[]): void;
   /** Gentle idle bob so tokens read as alive. */
   tick(dtSeconds: number): void;
   /**
@@ -42,9 +42,9 @@ export interface PathogenView {
   dispose(): void;
 }
 
-// Colour names the organism, shape names the growth form, and the rim names sealed vs leaky.
+// Colour names the germ, shape names the growth shape, and the rim names sealed vs leaky.
 // Staph is teal, not strep's orange, so the two round bacteria differ in hue as well as the rim.
-export const KIND_COLOR: Record<PathogenKindId, number> = {
+export const KIND_COLOR: Record<GermKindId, number> = {
   strep: hex("strep"),
   staph: hex("staph"),
   burkholderia: hex("burkholderia"),
@@ -74,10 +74,10 @@ const CLUSTER: readonly (readonly [number, number, number, number])[] = [
 const SPIKES = 12;
 const bodyScale = (size: number) => 0.7 + 0.2 * Math.min(size, 3);
 
-export function createPathogenView(
+export function createGermView(
   scene: THREE.Scene,
   tilePosition: (c: Coord) => THREE.Vector3,
-): PathogenView {
+): GermView {
   const group = new THREE.Group();
   scene.add(group);
 
@@ -86,7 +86,7 @@ export function createPathogenView(
   spikeGeo.translate(0, 0.15, 0);
   const rimGeo = new THREE.TorusGeometry(0.4, 0.045, 8, 28);
   rimGeo.rotateX(Math.PI / 2);
-  const mats: Record<PathogenKindId, THREE.MeshStandardMaterial> = {
+  const mats: Record<GermKindId, THREE.MeshStandardMaterial> = {
     strep: new THREE.MeshStandardMaterial({
       color: KIND_COLOR.strep,
       roughness: 0.6,
@@ -123,10 +123,10 @@ export function createPathogenView(
     readonly home: THREE.Vector3;
     size: number;
   }
-  const tokens = new Map<PathogenId, Token>();
+  const tokens = new Map<GermId, Token>();
   const bodies: THREE.Object3D[] = [];
   let clock = 0;
-  let growing = new Set<PathogenId>();
+  let growing = new Set<GermId>();
 
   const addSphere = (
     body: THREE.Group,
@@ -137,14 +137,12 @@ export function createPathogenView(
     r: number,
   ) => addBead(body, mat, outlineMat, sphereGeo, x, y, z, r);
 
-  const buildBody = (kind: PathogenKindId, form: PathogenForm): THREE.Group => {
+  const buildBody = (kind: GermKindId, shape: GermShape): THREE.Group => {
     const body = new THREE.Group();
     const mat = mats[kind];
-    if (form === "bacterium") {
+    if (shape === "bacterium") {
       const beads =
-        (PATHOGEN_KINDS[kind] as PathogenKindDef).look === "rod"
-          ? ROD
-          : CLUSTER;
+        (GERM_KINDS[kind] as GermKindDef).look === "rod" ? ROD : CLUSTER;
       for (const [x, y, z, r] of beads) addSphere(body, mat, x, y, z, r);
     } else {
       addSphere(body, mat, 0, 0.2, 0, 0.15);
@@ -186,10 +184,10 @@ export function createPathogenView(
     sizeLabel(t.badge, BADGE_HEIGHT);
   };
 
-  const buildToken = (p: Pathogen): Token => {
-    const def = PATHOGEN_KINDS[p.kind];
+  const buildToken = (p: Germ): Token => {
+    const def = GERM_KINDS[p.kind];
     const root = new THREE.Group();
-    const body = buildBody(p.kind, def.form);
+    const body = buildBody(p.kind, def.shape);
     root.add(body);
     bodies.push(body);
     if (def.wall === "sealed") {
@@ -216,9 +214,9 @@ export function createPathogenView(
 
   return {
     group,
-    update(state, pathogens = state.pathogens) {
+    update(state, germs = state.germs) {
       clear();
-      for (const p of pathogens) {
+      for (const p of germs) {
         if (p.hidden) continue;
         const t = buildToken(p);
         tokens.set(p.id, t);

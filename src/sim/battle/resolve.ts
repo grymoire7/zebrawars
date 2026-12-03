@@ -1,13 +1,13 @@
 import { distance, sameCoord, tileId } from "../board";
 import { PARAMS } from "../params";
-import { wallOf } from "../pathogens";
+import { wallOf } from "../germs";
 import type {
   Arrival,
   BattleState,
   Coord,
   BattleStatus,
   Order,
-  Pathogen,
+  Germ,
   SimEvent,
   ChargeOrder,
   SwarmId,
@@ -77,31 +77,31 @@ export function applyOrders(
 }
 
 /**
- * Surviving pathogens run their telegraphed intents in telegraph (pathogen id) order.
- * - An intent whose pathogen is gone (engulfed or charged) is cancelled; both also drop it.
+ * Surviving germs run their telegraphed intents in telegraph (germ id) order.
+ * - An intent whose germ is gone (engulfed or charged) is cancelled; both also drop it.
  * - A stall does nothing and emits nothing.
  * - A spread or spore onto a swarm emits Blocked; the parent pays no cost.
- * - A target holding a pathogen or granuloma does nothing and emits nothing. The first intent
+ * - A target holding a germ or granuloma does nothing and emits nothing. The first intent
  *   in order wins a shared tile; generateIntents never produces one, so this is a safety net.
  */
 const runIntents: ResolveStep = (battle) => {
   const { board } = battle;
   const events: SimEvent[] = [];
-  const pathogens: Pathogen[] = [...battle.pathogens];
+  const germs: Germ[] = [...battle.germs];
   const occupied = landingBlockers(battle);
   let nextId = battle.nextId;
 
   for (const intent of battle.intents) {
-    const index = pathogens.findIndex((p) => p.id === intent.pathogenId);
+    const index = germs.findIndex((p) => p.id === intent.germId);
     if (index < 0) continue;
-    const p = pathogens[index];
+    const p = germs[index];
 
     if (intent.type === "stall") continue;
     if (intent.type === "grow") {
-      const size = Math.min(PARAMS.maxPathogenSize, p.size + intent.amount);
+      const size = Math.min(PARAMS.maxGermSize, p.size + intent.amount);
       if (size === p.size) continue;
-      pathogens[index] = { ...p, size };
-      events.push({ type: "Grew", pathogenId: p.id, size });
+      germs[index] = { ...p, size };
+      events.push({ type: "Grew", germId: p.id, size });
       continue;
     }
 
@@ -109,7 +109,7 @@ const runIntents: ResolveStep = (battle) => {
     if (swarm) {
       events.push({
         type: "Blocked",
-        pathogenId: p.id,
+        germId: p.id,
         intent: intent.type,
         at: intent.to,
         swarmId: swarm.id,
@@ -120,12 +120,12 @@ const runIntents: ResolveStep = (battle) => {
     if (occupied.has(target)) continue;
     occupied.add(target);
 
-    const newPathogenId = `p${nextId++}`;
+    const newGermId = `p${nextId++}`;
     const parentSize = Math.max(1, p.size - intent.cost);
-    const size = Math.min(PARAMS.maxPathogenSize, intent.size);
-    pathogens[index] = { ...p, size: parentSize };
-    pathogens.push({
-      id: newPathogenId,
+    const size = Math.min(PARAMS.maxGermSize, intent.size);
+    germs[index] = { ...p, size: parentSize };
+    germs.push({
+      id: newGermId,
       kind: p.kind,
       size,
       at: intent.to,
@@ -133,19 +133,19 @@ const runIntents: ResolveStep = (battle) => {
     });
     events.push({
       type: intent.type === "spread" ? "Spread" : "Spored",
-      pathogenId: p.id,
-      newPathogenId,
+      germId: p.id,
+      newGermId,
       from: p.at,
       to: intent.to,
       size,
       parentSize,
     });
   }
-  const landed = runArrivals(battle, pathogens, nextId, events);
+  const landed = runArrivals(battle, germs, nextId, events);
   return {
     state: {
       ...battle,
-      pathogens: landed.pathogens,
+      germs: landed.germs,
       arrivals: landed.arrivals,
       intents: [],
       nextId: landed.nextId,
@@ -160,14 +160,14 @@ const runIntents: ResolveStep = (battle) => {
  */
 function freeDoor(
   battle: BattleState,
-  pathogens: readonly Pathogen[],
+  germs: readonly Germ[],
   pending: readonly Arrival[],
   from: Coord,
   turn: number,
 ): Coord {
   const taken = (c: Coord) =>
     battle.swarms.some((s) => sameCoord(s.at, c)) ||
-    pathogens.some((p) => sameCoord(p.at, c)) ||
+    germs.some((p) => sameCoord(p.at, c)) ||
     battle.granulomas.some((g) => sameCoord(g.at, c)) ||
     pending.some((a) => a.turn === turn && sameCoord(a.door, c));
   const free = PARAMS.setup.doors.filter((d) => !taken(d));
@@ -177,16 +177,16 @@ function freeDoor(
 }
 
 /**
- * Lands the arrivals due this turn, after the pathogens' intents (a spread never targets a due
+ * Lands the arrivals due this turn, after the germs' intents (a spread never targets a due
  * door). A swarm on the door blocks the group: leaky dies, sealed (or any group whose door holds a
- * pathogen or granuloma) tries again next turn at the nearest free door.
+ * germ or granuloma) tries again next turn at the nearest free door.
  */
 function runArrivals(
   battle: BattleState,
-  pathogens: Pathogen[],
+  germs: Germ[],
   nextId: number,
   events: SimEvent[],
-): { pathogens: Pathogen[]; arrivals: Arrival[]; nextId: number } {
+): { germs: Germ[]; arrivals: Arrival[]; nextId: number } {
   const arrivals: Arrival[] = [];
   const due = battle.arrivals.filter((a) => a.turn <= battle.turn);
   const later = battle.arrivals.filter((a) => a.turn > battle.turn);
@@ -194,11 +194,11 @@ function runArrivals(
   for (const a of due) {
     const swarm = battle.swarms.find((s) => sameCoord(s.at, a.door));
     const busy =
-      pathogens.some((p) => sameCoord(p.at, a.door)) ||
+      germs.some((p) => sameCoord(p.at, a.door)) ||
       battle.granulomas.some((g) => sameCoord(g.at, a.door));
     if (!swarm && !busy) {
       const id = `p${nextId++}`;
-      pathogens.push({
+      germs.push({
         id,
         kind: a.kind,
         size: a.size,
@@ -207,7 +207,7 @@ function runArrivals(
       });
       events.push({
         type: "Arrived",
-        pathogenId: id,
+        germId: id,
         kind: a.kind,
         size: a.size,
         ...(battle.missedDoses ? { bonus: battle.missedDoses } : {}),
@@ -229,16 +229,16 @@ function runArrivals(
       retries.push({
         ...a,
         turn,
-        door: freeDoor(battle, pathogens, [...later, ...retries], a.door, turn),
+        door: freeDoor(battle, germs, [...later, ...retries], a.door, turn),
       });
     }
   }
   arrivals.push(...later, ...retries);
   arrivals.sort((x, y) => x.turn - y.turn);
-  return { pathogens, arrivals, nextId };
+  return { germs, arrivals, nextId };
 }
 
-/** Player orders, pathogen intents, then the inflammation and damage tick. */
+/** Player orders, germ intents, then the inflammation and damage tick. */
 function runSteps(
   battle: BattleState,
   orders: readonly Order[],
@@ -272,7 +272,7 @@ export function turnProblems(
 
 /**
  * One turn, in the plan's order: player orders (moves, the charge, engulfs, wall-offs,
- * carried-load kill rolls; holds do nothing), pathogen intents, inflammation and damage, then
+ * carried-load kill rolls; holds do nothing), germ intents, inflammation and damage, then
  * turn + 1 and the next telegraph (none once the battle is over). Throws, before changing
  * anything, if the battle is already over or any order or the charge order is invalid; the error
  * lists every reason.

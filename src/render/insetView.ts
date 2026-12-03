@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { PARAMS } from "../sim/params";
-import { pathogenKind, type PathogenKindId } from "../sim/pathogens";
+import { germKind, type GermKindId } from "../sim/germs";
 import type { BattleState, Coord } from "../sim/types";
 import { createAuraView } from "./auraView";
 import { createBoardView } from "./boardView";
-import { KIND_COLOR } from "./pathogenView";
+import { KIND_COLOR } from "./germView";
 import { hex } from "../theme/palette";
 
 /** The body inset for the life screen: the slab at reduced detail, the aura, and preview dots. */
@@ -15,9 +15,9 @@ export interface InsetView {
   /** Dots drifting in from the nearest board edge toward `entry`; null clears them. */
   setPreview(
     p: {
-      readonly kind: PathogenKindId;
+      readonly kind: GermKindId;
       /** Each dot cycles through these (the lake brings two kinds); defaults to `kind`. */
-      readonly kinds?: readonly PathogenKindId[];
+      readonly kinds?: readonly GermKindId[];
       readonly count: number;
       readonly entry: Coord;
     } | null,
@@ -25,7 +25,7 @@ export interface InsetView {
   /** Carried reservoirs the sim reports; hidden ones are faint rings. */
   setReservoirs(
     list: readonly {
-      readonly kind: PathogenKindId;
+      readonly kind: GermKindId;
       readonly hidden: boolean;
       readonly at?: Coord;
     }[],
@@ -83,18 +83,18 @@ export function createInsetView(
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const dummy = new THREE.Object3D();
-  const bodyMat = (kind: PathogenKindId) =>
+  const bodyMat = (kind: GermKindId) =>
     new THREE.MeshStandardMaterial({
       color: KIND_COLOR[kind],
       roughness: 0.6,
       emissive: KIND_COLOR[kind],
       emissiveIntensity: 0.25,
     });
-  // One instanced draw per organism: colour names the organism, the shape names the form.
+  // One instanced draw per germ: colour names the germ, the shape names the form.
   const beadGeo = new THREE.SphereGeometry(0.8, 10, 8);
   const rodGeo = new THREE.CapsuleGeometry(0.55, 1.1, 4, 10);
   rodGeo.rotateZ(Math.PI / 2);
-  const bodies: Record<PathogenKindId, THREE.InstancedMesh> = {
+  const bodies: Record<GermKindId, THREE.InstancedMesh> = {
     strep: new THREE.InstancedMesh(beadGeo, bodyMat("strep"), MAX_DOTS),
     staph: new THREE.InstancedMesh(beadGeo, bodyMat("staph"), MAX_DOTS),
     // A stretched capsule lying along x: the rod.
@@ -128,7 +128,7 @@ export function createInsetView(
   }
 
   let preview: {
-    dots: readonly { kind: PathogenKindId; sealed: boolean }[];
+    dots: readonly { kind: GermKindId; sealed: boolean }[];
     count: number;
     from: THREE.Vector3;
     to: THREE.Vector3;
@@ -172,7 +172,7 @@ export function createInsetView(
       bodies[dot.kind].setMatrixAt(used[dot.kind]++, dummy.matrix);
       if (dot.sealed) rims.setMatrixAt(used.rims++, dummy.matrix);
     }
-    for (const k of Object.keys(bodies) as PathogenKindId[])
+    for (const k of Object.keys(bodies) as GermKindId[])
       bodies[k].count = used[k];
     rims.count = used.rims;
     for (const m of [...bodyList, rims]) m.instanceMatrix.needsUpdate = true;
@@ -201,7 +201,7 @@ export function createInsetView(
         return;
       }
       const dots = (p.kinds?.length ? p.kinds : [p.kind]).map((k) => {
-        const def = pathogenKind(k);
+        const def = germKind(k);
         return { kind: k, sealed: def.wall === "sealed" };
       });
       const to = board3.tilePosition(p.entry).clone();

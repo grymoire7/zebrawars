@@ -134,14 +134,14 @@ describe("the telegraph", () => {
 });
 
 describe("landing", () => {
-  it("lands the group in the intents phase with a new pathogen id", () => {
+  it("lands the group in the intents phase with a new germ id", () => {
     const b = atTurn(withArrivals([strep(3)]), 3);
     const r = resolveTurn(b, []);
-    const p = r.state.pathogens.find((q) => sameCoord(q.at, DOOR));
+    const p = r.state.germs.find((q) => sameCoord(q.at, DOOR));
     expect(p).toMatchObject({ kind: "strep", size: 1, hidden: false });
     expect(r.events).toContainEqual({
       type: "Arrived",
-      pathogenId: p?.id,
+      germId: p?.id,
       kind: "strep",
       size: 1,
       at: DOOR,
@@ -161,7 +161,7 @@ describe("landing", () => {
       swarmId: "s2",
       fate: "died",
     });
-    expect(r.state.pathogens.some((q) => sameCoord(q.at, DOOR))).toBe(false);
+    expect(r.state.germs.some((q) => sameCoord(q.at, DOOR))).toBe(false);
     expect(r.state.arrivals).toEqual([]);
   });
 
@@ -200,24 +200,24 @@ describe("the battle stays open", () => {
       {
         type: "engulf" as const,
         swarmId: "s1",
-        pathogenId: "p1",
+        germId: "p1",
         from: { x: 1, y: 3 },
       },
     ];
     // Clear the board by hand: the mold is killed by a charge-free shortcut (state edit).
     const cleared: BattleState = {
       ...b,
-      pathogens: b.pathogens.filter((p) => p.id === "p1"),
+      germs: b.germs.filter((p) => p.id === "p1"),
       intents: [],
     };
     const r = resolveTurn(generateIntents(cleared), orders);
-    expect(r.state.pathogens).toEqual([]);
+    expect(r.state.germs).toEqual([]);
     expect(r.status.over).toBe(false);
     const r2 = resolveTurn(r.state, []);
     expect(r2.status.over).toBe(false);
     // Turn 3: it lands, so the board is not clear; a swarm there ends it on turn 4.
     const r3 = resolveTurn(r2.state, []);
-    expect(r3.state.pathogens).toHaveLength(1);
+    expect(r3.state.germs).toHaveLength(1);
     expect(battleStatus(r3.state).over).toBe(false);
   });
 

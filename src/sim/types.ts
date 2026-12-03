@@ -1,4 +1,4 @@
-import type { PathogenKindId, Wall } from "./pathogens";
+import type { GermKindId, Wall } from "./germs";
 import type { RngState } from "./rng";
 
 // All sim state is plain JSON data: no classes, Maps, Sets or functions.
@@ -14,7 +14,7 @@ export interface Coord {
 export type TileId = number;
 
 export type SwarmId = string;
-export type PathogenId = string;
+export type GermId = string;
 export type GranulomaId = string;
 
 export interface Tile {
@@ -29,9 +29,9 @@ export interface Board {
   readonly tiles: readonly Tile[];
 }
 
-/** A sealed pathogen held in a swarm or granuloma. Left at battle end, it becomes a reservoir. */
+/** A sealed germ held in a swarm or granuloma. Left at battle end, it becomes a reservoir. */
 export interface Contained {
-  readonly kind: PathogenKindId;
+  readonly kind: GermKindId;
   readonly size: number;
 }
 
@@ -47,10 +47,10 @@ export interface Swarm {
   readonly busyTurns: number;
 }
 
-export interface Pathogen {
-  readonly id: PathogenId;
-  /** Key into PATHOGEN_KINDS; wall, form and names come from there. */
-  readonly kind: PathogenKindId;
+export interface Germ {
+  readonly id: GermId;
+  /** Key into GERM_KINDS; wall, form and names come from there. */
+  readonly kind: GermKindId;
   readonly size: number;
   readonly at: Coord;
   /**
@@ -67,27 +67,27 @@ export interface Granuloma {
 }
 
 /**
- * Pathogen intents. Every random choice (which intent, which tile) is already made here,
+ * Germ intents. Every random choice (which intent, which tile) is already made here,
  * so the telegraph shows exactly what will happen.
  */
 export type Intent =
   | {
       readonly type: "grow";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly amount: number;
     }
   | {
       readonly type: "spread";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly to: Coord;
-      /** Size of the new pathogen. */
+      /** Size of the new germ. */
       readonly size: number;
       /** Taken off the parent's size if the action lands (not when blocked). */
       readonly cost: number;
     }
   | {
       readonly type: "spore";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly to: Coord;
       readonly size: number;
       readonly cost: number;
@@ -95,7 +95,7 @@ export type Intent =
   | {
       /** Held back by the medication aura: it does nothing this turn (and emits no event). */
       readonly type: "stall";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
     };
 
 /** At most one order per swarm per turn; a swarm with no order holds. */
@@ -105,7 +105,7 @@ export type Order =
   | {
       readonly type: "engulf";
       readonly swarmId: SwarmId;
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       /** Tile to move to first (null = engulf from where it stands). Target must be adjacent to it. */
       readonly from: Coord | null;
     }
@@ -116,17 +116,17 @@ export type ChargeKind = "antibacterial" | "antifungal" | "strong";
 /**
  * Spending one charge. Not tied to a swarm, and at most one per turn, so it is passed to
  * resolveTurn beside the swarm orders rather than inside them.
- * - pathogen: kills a visible pathogen anywhere. Antibacterial takes leaky ones, antifungal sealed
+ * - germ: kills a visible germ anywhere. Antibacterial takes leaky ones, antifungal sealed
  *   ones, strong either.
- * - load: kills the oldest pathogen a swarm carries (antifungal or strong; only sealed ones are
+ * - load: kills the oldest germ a swarm carries (antifungal or strong; only sealed ones are
  *   ever carried).
  */
 export type ChargeOrder =
   | {
       readonly type: "charge";
       readonly charge: ChargeKind;
-      readonly target: "pathogen";
-      readonly pathogenId: PathogenId;
+      readonly target: "germ";
+      readonly germId: GermId;
     }
   | {
       readonly type: "charge";
@@ -146,9 +146,9 @@ export interface MedState {
   /** 0..1, from adherence in the life phase. */
   readonly level: number;
   /**
-   * 0..1 aura strength, equal to the level at setup. Each turn every visible pathogen stalls with
+   * 0..1 aura strength, equal to the level at setup. Each turn every visible germ stalls with
    * chance aura * PARAMS.meds.auraStallChance (rolled with its intent), so even a full aura only
-   * slows pathogens and never stops them.
+   * slows germs and never stops them.
    */
   readonly aura: number;
   readonly charges: MedCharges;
@@ -156,7 +156,7 @@ export interface MedState {
 
 /**
  * Separate streams so a resolution-time roll (residual kill) never shifts which intents
- * the pathogens pick. Same seed + different orders = same enemy behaviour.
+ * the germs pick. Same seed + different orders = same enemy behaviour.
  */
 export interface BattleRng {
   readonly intents: RngState;
@@ -164,14 +164,14 @@ export interface BattleRng {
 }
 
 /**
- * A group of one pathogen kind due at a door on `turn` (it lands in that turn's intents phase,
+ * A group of one germ kind due at a door on `turn` (it lands in that turn's intents phase,
  * after the player's orders). A swarm standing on the door blocks it: a leaky group dies there, a
  * sealed one comes back next turn at the nearest free door. A door that is taken some other way
- * (a pathogen or granuloma on it) also sends the group on to the next turn.
+ * (a germ or granuloma on it) also sends the group on to the next turn.
  */
 export interface Arrival {
   readonly turn: number;
-  readonly kind: PathogenKindId;
+  readonly kind: GermKindId;
   readonly size: number;
   readonly door: Coord;
 }
@@ -187,7 +187,7 @@ export interface BattleState {
   readonly maxTurns: number;
   readonly board: Board;
   readonly swarms: readonly Swarm[];
-  readonly pathogens: readonly Pathogen[];
+  readonly germs: readonly Germ[];
   readonly granulomas: readonly Granuloma[];
   /** Groups still to arrive, in turn order. The battle is not over while any are pending. */
   readonly arrivals: readonly Arrival[];
@@ -196,7 +196,7 @@ export interface BattleState {
    * in their sizes). Omitted = 0. Carried so the UI can say why germs came bigger.
    */
   readonly missedDoses?: number;
-  /** Telegraphed intents for the coming resolve, at most one per pathogen. */
+  /** Telegraphed intents for the coming resolve, at most one per germ. */
   readonly intents: readonly Intent[];
   readonly meds: MedState;
   readonly tissueHealth: number;
@@ -212,7 +212,7 @@ export type BattleGrade = "cleared" | "contained" | "neededBackup";
 export interface BattleStatus {
   readonly over: boolean;
   /** Why it ended; null while it goes on. */
-  readonly reason: "noFreePathogens" | "maxTurns" | "backup" | null;
+  readonly reason: "noFreeGerms" | "maxTurns" | "backup" | null;
   /** Turns still to play, counting the current one. 0 once over. */
   readonly turnsLeft: number;
 }
@@ -221,16 +221,16 @@ export interface BattleStatus {
 export interface Reservoir extends Contained {
   /** A swarm's load, a granuloma's contents, or a hidden germ never revealed. */
   readonly source: "swarm" | "granuloma" | "hidden";
-  /** Swarm, granuloma or pathogen id. */
+  /** Swarm, granuloma or germ id. */
   readonly sourceId: string;
 }
 
 export interface BattleOutcome {
   readonly grade: BattleGrade;
   /** Why the grade is neededBackup; empty otherwise. */
-  readonly backupReasons: readonly ("tissue" | "freePathogens")[];
-  /** Visible pathogens still on the board. */
-  readonly freePathogens: number;
+  readonly backupReasons: readonly ("tissue" | "freeGerms")[];
+  /** Visible germs still on the board. */
+  readonly freeGerms: number;
   readonly reservoirs: readonly Reservoir[];
   readonly tissue: {
     readonly health: number;
@@ -263,12 +263,12 @@ export type SimEvent =
   | {
       readonly type: "Engulfed";
       readonly swarmId: SwarmId;
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly wall: Wall;
     }
   | {
       readonly type: "Killed";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly at: Coord;
       readonly cause: "engulf" | "charge";
     }
@@ -285,13 +285,13 @@ export type SimEvent =
     }
   | {
       readonly type: "Grew";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly size: number;
     }
   | {
       readonly type: "Spread";
-      readonly pathogenId: PathogenId;
-      readonly newPathogenId: PathogenId;
+      readonly germId: GermId;
+      readonly newGermId: GermId;
       readonly from: Coord;
       readonly to: Coord;
       readonly size: number;
@@ -300,8 +300,8 @@ export type SimEvent =
     }
   | {
       readonly type: "Spored";
-      readonly pathogenId: PathogenId;
-      readonly newPathogenId: PathogenId;
+      readonly germId: GermId;
+      readonly newGermId: GermId;
       readonly from: Coord;
       readonly to: Coord;
       readonly size: number;
@@ -311,7 +311,7 @@ export type SimEvent =
   | {
       /** A swarm standing on the target tile stopped a spread or spore. */
       readonly type: "Blocked";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly intent: "spread" | "spore";
       readonly at: Coord;
       readonly swarmId: SwarmId;
@@ -319,8 +319,8 @@ export type SimEvent =
   | {
       /** A group arrived at its door (see Arrival). */
       readonly type: "Arrived";
-      readonly pathogenId: PathogenId;
-      readonly kind: PathogenKindId;
+      readonly germId: GermId;
+      readonly kind: GermKindId;
       /** Includes the missed-dose bonus. */
       readonly size: number;
       /** Size added by missed doses (0 when none), after the cap. */
@@ -333,7 +333,7 @@ export type SimEvent =
        * (null). "died" = a leaky group met a swarm; "delayed" = it tries again next turn.
        */
       readonly type: "ArrivalBlocked";
-      readonly kind: PathogenKindId;
+      readonly kind: GermKindId;
       readonly size: number;
       readonly at: Coord;
       readonly swarmId: SwarmId | null;
@@ -362,21 +362,21 @@ export type SimEvent =
        * setup instead, with no event.
        */
       readonly type: "Revealed";
-      readonly pathogenId: PathogenId;
+      readonly germId: GermId;
       readonly at: Coord;
-      readonly kind: PathogenKindId;
+      readonly kind: GermKindId;
       readonly size: number;
       readonly swarmId: SwarmId;
     }
   | {
       /**
-       * A charge was spent. Followed by Killed (cause "charge") for a pathogen target, or
+       * A charge was spent. Followed by Killed (cause "charge") for a germ target, or
        * Loaded with what is left for a load target.
        */
       readonly type: "ChargeUsed";
       readonly charge: ChargeKind;
-      readonly target: "pathogen" | "load";
+      readonly target: "germ" | "load";
       readonly at: Coord;
-      readonly pathogenId: PathogenId | null;
+      readonly germId: GermId | null;
       readonly swarmId: SwarmId | null;
     };

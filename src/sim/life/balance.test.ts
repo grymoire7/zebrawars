@@ -35,7 +35,7 @@ const SCORE: Record<Result, number> = {
 interface Row {
   points: number;
   goal: number;
-  pathogens: number;
+  germs: number;
   med: number;
   results: Record<Result, number>;
   score: number;
@@ -64,7 +64,7 @@ function survey(bot: LifeBot, week: number): Row {
   const row: Row = {
     points: 0,
     goal: 0,
-    pathogens: 0,
+    germs: 0,
     med: 0,
     results: {
       skirmish: 0,
@@ -80,7 +80,7 @@ function survey(bot: LifeBot, week: number): Row {
     const life = playWeek(bot, seed, week);
     row.points += life.goal.points / SEEDS;
     if (life.goal.points >= life.goal.target) row.goal += 1 / SEEDS;
-    row.pathogens += life.exposures.length / SEEDS;
+    row.germs += life.exposures.length / SEEDS;
     row.med += life.medLevel / SEEDS;
     const kind = battleDue(life).battleKind;
     const outcome = bestPlay(battleFromLoadout(loadoutFromLife(life)), seed);
@@ -109,7 +109,7 @@ function printTable(title: string, rows: Record<string, Row>): void {
         n.padEnd(15) +
         r.points.toFixed(1).padStart(5) +
         pct(r.goal) +
-        r.pathogens.toFixed(2).padStart(6) +
+        r.germs.toFixed(2).padStart(6) +
         r.med.toFixed(2).padStart(6) +
         RESULTS.map((k) => pct(share(r, k))).join("") +
         r.score.toFixed(2).padStart(6) +

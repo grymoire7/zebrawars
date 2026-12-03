@@ -2,13 +2,7 @@ import { createBoard, isAdjacent, sameCoord } from "../board";
 import type { Loadout } from "../life/loadout";
 import { PARAMS } from "../params";
 import { rngFromSeed } from "../rng";
-import type {
-  BattleState,
-  Coord,
-  MedCharges,
-  MedState,
-  Pathogen,
-} from "../types";
+import type { BattleState, Coord, MedCharges, MedState, Germ } from "../types";
 import { maxTurnsOf, validateBattle } from "../validate";
 import { initBattle } from "./intents";
 
@@ -32,7 +26,7 @@ export function medStateFor(medLevel: number, doctorVisit = false): MedState {
 
 /**
  * Builds the opening BattleState, first telegraph included. Swarms start on
- * PARAMS.setup.swarmStarts (always all of them: neutrophil count is not a lever). Pathogen ids run
+ * PARAMS.setup.swarmStarts (always all of them: neutrophil count is not a lever). Germ ids run
  * p1.. over exposures, then reservoirs. Exposures and arrivals grow by `load` (the missed doses, carried on `missedDoses`); the first `maxReservoirs`
  * reservoirs become tokens, hidden unless the doctor visit reveals them. Tiles left unset take
  * the first free tile of their list, skipping tiles next to a swarm; a token placed next to a
@@ -49,17 +43,16 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
     const c =
       at ??
       list.find((t) => !taken.some((u) => sameCoord(u, t)) && !nearSwarm(t));
-    if (!c) throw new Error("no free tile left for a pathogen");
+    if (!c) throw new Error("no free tile left for a germ");
     taken.push(c);
     return c;
   };
 
   const bonus = Math.max(0, loadout.load);
-  const grown = (size: number) =>
-    Math.min(PARAMS.maxPathogenSize, size + bonus);
-  const pathogens: Pathogen[] = [];
-  const add = (p: Omit<Pathogen, "id">) =>
-    pathogens.push({ id: `p${pathogens.length + 1}`, ...p });
+  const grown = (size: number) => Math.min(PARAMS.maxGermSize, size + bonus);
+  const germs: Germ[] = [];
+  const add = (p: Omit<Germ, "id">) =>
+    germs.push({ id: `p${germs.length + 1}`, ...p });
   for (const e of loadout.exposures) {
     add({
       kind: e.kind,
@@ -72,7 +65,7 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
     const at = place(r.at, PARAMS.setup.reservoirTiles);
     add({
       kind: r.kind,
-      size: Math.min(PARAMS.maxPathogenSize, r.size),
+      size: Math.min(PARAMS.maxGermSize, r.size),
       at,
       hidden: r.hidden && !loadout.doctorVisit && !nearSwarm(at),
     });
@@ -86,7 +79,7 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
     maxTurns: loadout.maxTurns ?? maxTurnsOf(kind),
     board: createBoard(PARAMS.boardWidth, PARAMS.boardHeight),
     swarms,
-    pathogens,
+    germs,
     granulomas: [],
     arrivals: (loadout.arrivals ?? [])
       .map((a) => ({ ...a, size: grown(a.size) }))
@@ -100,7 +93,7 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
       intents: rngFromSeed(loadout.seed),
       resolution: rngFromSeed(loadout.seed ^ 0x9e3779b9),
     },
-    nextId: pathogens.length + 1,
+    nextId: germs.length + 1,
   };
   const problems = validateBattle(battle);
   if (problems.length > 0) {

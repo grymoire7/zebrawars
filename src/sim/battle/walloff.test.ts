@@ -163,7 +163,7 @@ describe("wall off resolution", () => {
       const b = generateIntents({
         ...quiet(),
         granulomas: [g],
-        pathogens: [
+        germs: [
           {
             id: "p1",
             kind: "strep",
@@ -240,7 +240,7 @@ describe("carried loads", () => {
     const base = quiet();
     const engulfing = withSwarm(base, "s3", { at: { x: 5, y: 3 } });
     const engulfed = resolveTurn(engulfing, [
-      { type: "engulf", swarmId: "s3", pathogenId: "p2", from: null },
+      { type: "engulf", swarmId: "s3", germId: "p2", from: null },
     ]);
     expect(types(engulfed.events).filter((t) => t === "ResidualKill")).toEqual([
       "ResidualKill",
@@ -279,12 +279,12 @@ describe("inflammation", () => {
     expect(heatAt(state, 4, 4)).toBe(I.crowdRise);
   });
 
-  it("rises under a pathogen (not a hidden one) and under a loaded swarm", () => {
+  it("rises under a germ (not a hidden one) and under a loaded swarm", () => {
     const base = quiet();
     const battle = withSwarm(
       {
         ...base,
-        pathogens: base.pathogens.map((p) =>
+        germs: base.germs.map((p) =>
           p.id === "p2" ? { ...p, hidden: true } : p,
         ),
       },
@@ -292,7 +292,7 @@ describe("inflammation", () => {
       { load: [MOLD] },
     );
     const { state } = resolveTurn({ ...battle, intents: [] }, []);
-    expect(heatAt(state, 1, 2)).toBe(I.pathogenRise);
+    expect(heatAt(state, 1, 2)).toBe(I.germRise);
     expect(heatAt(state, 5, 2)).toBe(0);
     expect(heatAt(state, 5, 6)).toBe(I.loadRise);
   });
@@ -345,7 +345,7 @@ describe("inflammation", () => {
 
   it("heats and slows three swarms flooded into one spot", () => {
     let battle = quiet({
-      pathogens: [
+      germs: [
         { id: "p1", kind: "strep", size: 1, at: { x: 0, y: 0 }, hidden: false },
       ],
     });
@@ -375,8 +375,8 @@ describe("inflammationPreview", () => {
     const orders = [move("s1", 2, 4), move("s2", 3, 4)];
     const pv = inflammationPreview(battle, orders);
     expect(pv.rising.map((t) => [t.at, t.after, t.causes])).toEqual([
-      [{ x: 1, y: 2 }, 1, ["pathogen"]],
-      [{ x: 5, y: 2 }, 1, ["pathogen"]],
+      [{ x: 1, y: 2 }, 1, ["germ"]],
+      [{ x: 5, y: 2 }, 1, ["germ"]],
       [{ x: 2, y: 4 }, 2, ["crowd"]],
       [{ x: 3, y: 4 }, 2, ["crowd"]],
     ]);
@@ -405,7 +405,7 @@ describe("inflammationPreview", () => {
             ...engulfTargets(battle, s.id, orders).map((e): Order => ({
               type: "engulf",
               swarmId: s.id,
-              pathogenId: e.pathogenId,
+              germId: e.germId,
               from: e.from,
             })),
             ...moveOptions(battle, s.id, orders).map((r) =>

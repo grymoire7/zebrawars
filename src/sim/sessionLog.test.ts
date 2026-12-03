@@ -142,14 +142,14 @@ describe("an old log's turn entry", () => {
       support: {
         type: "support",
         charge: "antifungal",
-        target: "pathogen",
-        pathogenId: "p1",
+        target: "germ",
+        germId: "p1",
       },
     });
     const [e] = parseSessionLog(old).entries;
     expect(e).toMatchObject({
       type: "turn",
-      chargeOrder: { type: "charge", charge: "antifungal", pathogenId: "p1" },
+      chargeOrder: { type: "charge", charge: "antifungal", germId: "p1" },
     });
     expect(e).not.toHaveProperty("support");
   });

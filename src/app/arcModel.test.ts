@@ -352,7 +352,7 @@ describe("held summer", () => {
       outcome: skirmishFromBattle({
         grade: "cleared",
         backupReasons: [],
-        freePathogens: 0,
+        freeGerms: 0,
         reservoirs: [],
         tissue: { health: 20, max: 20, lost: 0 },
         energy: 2,

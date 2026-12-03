@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PARAMS } from "../sim/params";
-import { acnesDescription, acnesName, acnesShort } from "../sim/organisms";
+import { acnesDescription, acnesName, acnesShort } from "../sim/germNames";
 import { SKIN_BOARDS, boardById } from "../sim/skin/boards";
 import { chooseMove, SKIN_TIERS } from "../sim/skin/bots";
 import { newGame, playMove, type SkinState } from "../sim/skin/rules";

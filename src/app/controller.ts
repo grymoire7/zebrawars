@@ -24,7 +24,7 @@ import {
   turnProblems,
   type InflammationPreview,
 } from "../sim/battle/resolve";
-import { formNoun, organismName, organismSub } from "../sim/organisms";
+import { shapeNoun, germName, germSub } from "../sim/germNames";
 import {
   entityAt,
   infoFor,
@@ -70,8 +70,8 @@ export const CHARGE_LABEL: Record<ChargeKind, string> = {
 
 /** What the battle-bar button says: the action and its target, not the medicine's name. */
 export const CHARGE_BUTTON: Record<ChargeKind, string> = {
-  antibacterial: `Kill ${formNoun("bacterium", true)}`,
-  antifungal: `Kill ${formNoun("mold")}`,
+  antibacterial: `Kill ${shapeNoun("bacterium", true)}`,
+  antifungal: `Kill ${shapeNoun("mold")}`,
   strong: "Kill any",
 };
 
@@ -80,21 +80,21 @@ export function orderChargeOrderTargets(battle: BattleState, ui: OrderUi) {
   return ui.charge ? chargeOrderTargets(battle, ui.orders, ui.charge) : [];
 }
 
-/** Where a charge order lands (its pathogen or swarm), or null if that is gone or hidden. */
+/** Where a charge order lands (its germ or swarm), or null if that is gone or hidden. */
 export function chargeOrderAt(
   battle: BattleState,
   chargeOrder: ChargeOrder,
 ): Coord | null {
-  if (chargeOrder.target === "pathogen") {
-    const p = battle.pathogens.find((q) => q.id === chargeOrder.pathogenId);
+  if (chargeOrder.target === "germ") {
+    const p = battle.germs.find((q) => q.id === chargeOrder.germId);
     return p && !p.hidden ? p.at : null;
   }
   return battle.swarms.find((s) => s.id === chargeOrder.swarmId)?.at ?? null;
 }
 
 export function describeChargeOrder(o: ChargeOrder): string {
-  return o.target === "pathogen"
-    ? `${o.charge} -> ${o.pathogenId}`
+  return o.target === "germ"
+    ? `${o.charge} -> ${o.germId}`
     : `${o.charge} -> ${o.swarmId} load`;
 }
 
@@ -130,7 +130,7 @@ export function chargeOrderCardFor(
   const left = `${pv.chargesLeft} ${pv.charge} left after this.`;
   let text: string;
   if (pv.reason !== null) text = `Cannot use: ${pv.reason}.`;
-  else if (chargeOrder.target === "pathogen") {
+  else if (chargeOrder.target === "germ") {
     const cancel =
       pv.cancels && pv.cancels.type !== "stall"
         ? ` Its planned ${INTENT_WORD[pv.cancels.type]} does not happen.`
@@ -139,7 +139,7 @@ export function chargeOrderCardFor(
   } else {
     const after = pv.loadAfter?.length ?? 0;
     text =
-      `Clears ${organismName(pv.kills.kind)} from ${chargeOrder.swarmId}'s load, no dice. Load ${after}/${PARAMS.loadCap}. ` +
+      `Clears ${germName(pv.kills.kind)} from ${chargeOrder.swarmId}'s load, no dice. Load ${after}/${PARAMS.loadCap}. ` +
       `Move range ${swarmMoveRange(
         battle,
         battle.swarms.find((s) => s.id === chargeOrder.swarmId)!,
@@ -147,8 +147,8 @@ export function chargeOrderCardFor(
   }
   return {
     title:
-      chargeOrder.target === "pathogen"
-        ? `${CHARGE_LABEL[pv.charge]} charge on ${organismName(pv.kills.kind)} ${chargeOrder.pathogenId}`
+      chargeOrder.target === "germ"
+        ? `${CHARGE_LABEL[pv.charge]} charge on ${germName(pv.kills.kind)} ${chargeOrder.germId}`
         : `${CHARGE_LABEL[pv.charge]} charge on ${chargeOrder.swarmId}'s load`,
     text,
     pending,
@@ -184,8 +184,8 @@ const targetAt = (
   ui: OrderUi,
   at: Coord,
 ): EngulfTarget | undefined => {
-  const p = battle.pathogens.find((q) => sameCoord(q.at, at));
-  return p && orderTargets(battle, ui).find((t) => t.pathogenId === p.id);
+  const p = battle.germs.find((q) => sameCoord(q.at, at));
+  return p && orderTargets(battle, ui).find((t) => t.germId === p.id);
 };
 
 const swarmAt = (battle: BattleState, at: Coord) =>
@@ -250,7 +250,7 @@ export function tapTile(
   const target = sel && targetAt(battle, ui, at);
   if (sel && target) {
     const cur = ui.orders.find((o) => o.swarmId === sel.id);
-    if (cur?.type === "engulf" && cur.pathogenId === target.pathogenId) {
+    if (cur?.type === "engulf" && cur.germId === target.germId) {
       return { ...ui, orders: clearOrder(ui.orders, sel.id) };
     }
     return {
@@ -258,7 +258,7 @@ export function tapTile(
       orders: withOrder(ui.orders, {
         type: "engulf",
         swarmId: sel.id,
-        pathogenId: target.pathogenId,
+        germId: target.germId,
         from: target.from,
       }),
     };
@@ -306,8 +306,8 @@ export function describeOrder(o: Order): string {
       return `${o.swarmId} wall off`;
     case "engulf":
       return o.from
-        ? `${o.swarmId} -> ${xy(o.from)}, engulf ${o.pathogenId}`
-        : `${o.swarmId} engulf ${o.pathogenId}`;
+        ? `${o.swarmId} -> ${xy(o.from)}, engulf ${o.germId}`
+        : `${o.swarmId} engulf ${o.germId}`;
   }
 }
 
@@ -323,10 +323,10 @@ export interface OddsEntry {
   readonly swarmId: SwarmId;
   /** Generic label, e.g. "bacteria p2". */
   readonly title: string;
-  /** Organism name, for the secondary line and tooltip. */
-  readonly organism: string;
+  /** Germ name, for the secondary line and tooltip. */
+  readonly germ: string;
   readonly text: string;
-  /** 0..1 chance the pathogen dies. */
+  /** 0..1 chance the germ dies. */
   readonly killChance: number;
   /** A queued order (otherwise a hover/target preview). */
   readonly pending: boolean;
@@ -340,17 +340,17 @@ export function oddsFor(
   battle: BattleState,
   orders: readonly Order[],
   swarmId: SwarmId,
-  pathogenId: string,
+  germId: string,
   from: Coord | null,
   pending: boolean,
 ): OddsEntry | null {
   const swarm = battle.swarms.find((s) => s.id === swarmId);
-  const p = battle.pathogens.find((q) => q.id === pathogenId);
+  const p = battle.germs.find((q) => q.id === germId);
   if (!swarm || !p) return null;
   const pv = engulfPreview(battle, orders, {
     type: "engulf",
     swarmId,
-    pathogenId,
+    germId,
     from,
   });
   if (!pv) return null;
@@ -365,8 +365,8 @@ export function oddsFor(
   }
   return {
     swarmId,
-    title: `${organismName(p.kind)} ${p.id}`,
-    organism: organismSub(p.kind),
+    title: `${germName(p.kind)} ${p.id}`,
+    germ: germSub(p.kind),
     text,
     killChance: pv.killChance,
     pending,
@@ -425,13 +425,13 @@ export interface Controller {
   selected(): SwarmId | null;
   /** Legal destinations for the selected swarm. */
   options(): readonly Coord[];
-  /** Pathogens the selected swarm can engulf, with the tile to engulf from. */
+  /** Germs the selected swarm can engulf, with the tile to engulf from. */
   targets(): readonly EngulfTarget[];
   /** Odds for the hovered target, else the selected swarm's engulf order, else all engulf orders. */
   odds(): OddsEntry[];
   /** One status per swarm, for the order list. */
   statuses(): SwarmStatus[];
-  /** Info card for the hovered, else tapped, else selected pathogen or swarm. */
+  /** Info card for the hovered, else tapped, else selected germ or swarm. */
   info(): InfoCard | null;
   /** Pointer tile (null = off the board); only changes the odds and info panels. */
   hover(at: Coord | null): void;
@@ -566,7 +566,7 @@ export function createController(
       const sel = ui.selected;
       const ht = hoverTarget();
       if (sel && ht) {
-        const e = oddsFor(state, ui.orders, sel, ht.pathogenId, ht.from, false);
+        const e = oddsFor(state, ui.orders, sel, ht.germId, ht.from, false);
         return e ? [e] : [];
       }
       const engulfs = ui.orders.flatMap((o) =>
@@ -576,14 +576,7 @@ export function createController(
         ? engulfs.filter((o) => o.swarmId === sel)
         : engulfs;
       return shown.flatMap((o) => {
-        const e = oddsFor(
-          state,
-          ui.orders,
-          o.swarmId,
-          o.pathogenId,
-          o.from,
-          true,
-        );
+        const e = oddsFor(state, ui.orders, o.swarmId, o.germId, o.from, true);
         return e ? [e] : [];
       });
     },
@@ -628,7 +621,7 @@ export function createController(
     },
     hover(at) {
       if (playing()) return;
-      const before = hoverTarget()?.pathogenId;
+      const before = hoverTarget()?.germId;
       const beforeRef = hoverRef();
       const beforeChargeOrder = hoverChargeOrder()?.at;
       hovered = at;
@@ -636,7 +629,7 @@ export function createController(
       if (
         nowChargeOrder?.x !== beforeChargeOrder?.x ||
         nowChargeOrder?.y !== beforeChargeOrder?.y ||
-        hoverTarget()?.pathogenId !== before ||
+        hoverTarget()?.germId !== before ||
         !sameRef(hoverRef(), beforeRef)
       ) {
         onChange(c);
@@ -727,35 +720,35 @@ export function logLines(events: readonly SimEvent[]): string[] {
 export function describeEvent(e: SimEvent): string {
   switch (e.type) {
     case "Grew":
-      return `${e.pathogenId} grew to ${e.size}`;
+      return `${e.germId} grew to ${e.size}`;
     case "Spread":
-      return `${e.pathogenId} spread to ${xy(e.to)} (${e.newPathogenId})`;
+      return `${e.germId} spread to ${xy(e.to)} (${e.newGermId})`;
     case "Spored":
-      return `${e.pathogenId} spored to ${xy(e.to)} (${e.newPathogenId})`;
+      return `${e.germId} spored to ${xy(e.to)} (${e.newGermId})`;
     case "Blocked":
-      return `${e.pathogenId} ${e.intent} blocked at ${xy(e.at)} by ${e.swarmId}`;
+      return `${e.germId} ${e.intent} blocked at ${xy(e.at)} by ${e.swarmId}`;
     case "TissueDamaged":
       return `tissue -${e.amount} (${e.tissueHealth})`;
     case "SwarmMoved":
       return `${e.swarmId} moved to ${xy(e.path[e.path.length - 1]!)}`;
     case "Engulfed":
-      return `${e.swarmId} engulfed ${e.pathogenId} (${e.wall})`;
+      return `${e.swarmId} engulfed ${e.germId} (${e.wall})`;
     case "Killed":
       return e.cause === "charge"
-        ? `${e.pathogenId} killed by a charge at ${xy(e.at)}`
-        : `${e.pathogenId} killed at ${xy(e.at)}`;
+        ? `${e.germId} killed by a charge at ${xy(e.at)}`
+        : `${e.germId} killed at ${xy(e.at)}`;
     case "ChargeUsed":
-      return e.target === "pathogen"
-        ? `${e.charge} charge used on ${e.pathogenId}`
+      return e.target === "germ"
+        ? `${e.charge} charge used on ${e.germId}`
         : `${e.charge} charge used on ${e.swarmId}'s load`;
     case "Revealed":
-      return `${e.swarmId} revealed a hidden ${organismName(e.kind)} ${e.pathogenId} (size ${e.size}) at ${xy(e.at)}`;
+      return `${e.swarmId} revealed a hidden ${germName(e.kind)} ${e.germId} (size ${e.size}) at ${xy(e.at)}`;
     case "ResidualKill":
       return `${e.swarmId} residual kill: ${e.success ? "succeeded" : "failed"} (${pct(e.chance)})`;
     case "Arrived":
-      return `${organismName(e.kind)} ${e.pathogenId} (size ${e.size}) arrived at ${xy(e.at)}${e.bonus ? ` (+${e.bonus} from missed doses)` : ""}`;
+      return `${germName(e.kind)} ${e.germId} (size ${e.size}) arrived at ${xy(e.at)}${e.bonus ? ` (+${e.bonus} from missed doses)` : ""}`;
     case "ArrivalBlocked":
-      return `${organismName(e.kind)} arrival at ${xy(e.at)} ${e.fate === "died" ? "died on" : "delayed by"} ${e.swarmId ?? "something in the way"}`;
+      return `${germName(e.kind)} arrival at ${xy(e.at)} ${e.fate === "died" ? "died on" : "delayed by"} ${e.swarmId ?? "something in the way"}`;
     case "Walled":
       return `${e.swarmId} walled off a granuloma at ${xy(e.at)}`;
     case "Loaded":

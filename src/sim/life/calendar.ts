@@ -606,8 +606,8 @@ export function advanceDay(life: LifeState): LifeStep {
   if (!doctor) {
     reservoirs = reservoirs.map((r, index) => {
       let next = r;
-      if (day === growthDayOf(r) && r.size < PARAMS.maxPathogenSize) {
-        const size = Math.min(PARAMS.maxPathogenSize, r.size + C.growth);
+      if (day === growthDayOf(r) && r.size < PARAMS.maxGermSize) {
+        const size = Math.min(PARAMS.maxGermSize, r.size + C.growth);
         next = { ...next, size, grown: true };
         events.push({ type: "ReservoirGrew", day, index, size });
       }

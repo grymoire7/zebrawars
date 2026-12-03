@@ -24,7 +24,7 @@ describe("order view dispose", () => {
     const scene = fakeScene();
     const view = createOrderView(scene as never, (c) => vec3(c.x, 0, c.y));
     const orders: Order[] = [
-      { type: "engulf", swarmId: "s1", pathogenId: "p1", from: { x: 1, y: 3 } },
+      { type: "engulf", swarmId: "s1", germId: "p1", from: { x: 1, y: 3 } },
       { type: "move", swarmId: "s3", to: { x: 5, y: 4 } },
       { type: "hold", swarmId: "s2" },
       { type: "wallOff", swarmId: "s4" },
@@ -32,7 +32,7 @@ describe("order view dispose", () => {
     view.update(
       state,
       orders,
-      [{ pathogenId: "p1" }, { pathogenId: "p2" }] as never,
+      [{ germId: "p1" }, { germId: "p2" }] as never,
       ["s1"],
       { targets: [{ x: 2, y: 2 }], queued: { x: 3, y: 3 } },
     );

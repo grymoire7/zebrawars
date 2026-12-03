@@ -196,7 +196,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       inset.setPreview({
         kind: p.kind,
         kinds: p.kinds,
-        count: particleCount(p.expectedPathogens),
+        count: particleCount(p.expectedGerms),
         entry,
       });
       label += ` Previewing ${p.label}: ${oddsText(p.chance, p.kinds)}.`;

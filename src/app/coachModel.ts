@@ -1,6 +1,6 @@
 import { availableCharges } from "../sim/battle/chargeOrder";
-import { organismList, organismName } from "../sim/organisms";
-import { wallOf } from "../sim/pathogens";
+import { germList, germName } from "../sim/germNames";
+import { wallOf } from "../sim/germs";
 import type { BattleState, ChargeKind, SimEvent } from "../sim/types";
 import { incomingKey } from "./arrivalModel";
 import {
@@ -119,15 +119,13 @@ const RULES_A: readonly Rule[] = [
         text: `The bright tiles show where it can go. ${verb(i)} one to move closer.`,
       };
     // An easy kill first: name a germ without a shell if there is one in reach.
-    const kind = i.battle.pathogens.find(
-      (p) =>
-        wallOf(p) === "leaky" && targets.some((t) => t.pathogenId === p.id),
+    const kind = i.battle.germs.find(
+      (p) => wallOf(p) === "leaky" && targets.some((t) => t.germId === p.id),
     )?.kind;
-    const name = organismName(
+    const name = germName(
       kind ??
-        i.battle.pathogens.find((p) =>
-          targets.some((t) => t.pathogenId === p.id),
-        )!.kind,
+        i.battle.germs.find((p) => targets.some((t) => t.germId === p.id))!
+          .kind,
     );
     return { id: "A2", text: `${verb(i)} the ${name} to swallow it.` };
   },
@@ -161,16 +159,14 @@ const RULES_A: readonly Rule[] = [
     if (i.battle.turn < 3 || seenSwallowed(s, i)) return null;
     const shelled = [
       ...new Set(
-        i.battle.pathogens
-          .filter((p) => wallOf(p) === "sealed")
-          .map((p) => p.kind),
+        i.battle.germs.filter((p) => wallOf(p) === "sealed").map((p) => p.kind),
       ),
     ];
     return shelled.length === 0
       ? null
       : {
           id: "A5b",
-          text: `The ${organismList(shelled)} has a shell. Try swallowing it and see what happens.`,
+          text: `The ${germList(shelled)} has a shell. Try swallowing it and see what happens.`,
         };
   },
 ];
@@ -181,9 +177,9 @@ const RULES_B: readonly Rule[] = [
     if (i.ui.charge !== "antifungal") return null;
     const kinds = orderChargeOrderTargets(i.battle, i.ui).flatMap(
       ({ order }) => {
-        if (order.target === "pathogen")
-          return i.battle.pathogens
-            .filter((p) => p.id === order.pathogenId)
+        if (order.target === "germ")
+          return i.battle.germs
+            .filter((p) => p.id === order.germId)
             .map((p) => p.kind);
         return (
           i.battle.swarms
@@ -195,7 +191,7 @@ const RULES_B: readonly Rule[] = [
     if (kinds.length === 0) return null;
     return {
       id: "B2b",
-      text: `Now ${verb(i).toLowerCase()} the green diamond on the ${organismList([...new Set(kinds)])}.`,
+      text: `Now ${verb(i).toLowerCase()} the green diamond on the ${germList([...new Set(kinds)])}.`,
     };
   },
   // B1: part B starts.

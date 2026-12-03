@@ -14,8 +14,8 @@ const MAX = PARAMS.maxTissueHealth;
 
 const lung = (grade: BattleOutcome["grade"], lost: number): BattleOutcome => ({
   grade,
-  backupReasons: grade === "neededBackup" ? ["freePathogens"] : [],
-  freePathogens: grade === "neededBackup" ? 2 : 0,
+  backupReasons: grade === "neededBackup" ? ["freeGerms"] : [],
+  freeGerms: grade === "neededBackup" ? 2 : 0,
   reservoirs: [],
   tissue: { health: MAX - lost, max: MAX, lost },
   energy: C.energy[grade === "cleared" ? "cleared" : "notCleared"],

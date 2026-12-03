@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isAdjacent, reachableTiles, sameCoord, swarmBlockers } from "./board";
 import { PARAMS } from "./params";
-import { wallOf } from "./pathogens";
+import { wallOf } from "./germs";
 import { rngNext } from "./rng";
 import { loadScenario, SCENARIO_NAMES } from "./scenarios";
 import type { BattleState, GameState } from "./types";
@@ -39,9 +39,9 @@ describe.each(SCENARIO_NAMES)("scenario %s", (name) => {
   });
 });
 
-/** Pathogens some swarm can move next to and engulf on turn 1. */
+/** Germs some swarm can move next to and engulf on turn 1. */
 function turnOneTargets(battle: BattleState): string[] {
-  return battle.pathogens
+  return battle.germs
     .filter((p) =>
       battle.swarms.some((s) =>
         reachableTiles(
@@ -58,8 +58,8 @@ function turnOneTargets(battle: BattleState): string[] {
 describe("first-board", () => {
   const battle = loadScenario("first-board") as BattleState;
 
-  it("has three leaky and one sealed pathogen", () => {
-    expect(battle.pathogens.map(wallOf).sort()).toEqual([
+  it("has three leaky and one sealed germ", () => {
+    expect(battle.germs.map(wallOf).sort()).toEqual([
       "leaky",
       "leaky",
       "leaky",
@@ -72,7 +72,7 @@ describe("first-board", () => {
   });
 
   it("starts the mold at spore size, so turn 1 can telegraph a spore", () => {
-    const mold = battle.pathogens.find((p) => p.id === "p2");
+    const mold = battle.germs.find((p) => p.id === "p2");
     expect(mold?.size).toBe(PARAMS.intents.aspergillus.actMinSize);
   });
 });
@@ -80,8 +80,8 @@ describe("first-board", () => {
 describe("duel", () => {
   const battle = loadScenario("duel") as BattleState;
 
-  it("has one leaky and one sealed pathogen, both reachable on turn 1", () => {
-    expect(battle.pathogens.map(wallOf).sort()).toEqual(["leaky", "sealed"]);
+  it("has one leaky and one sealed germ, both reachable on turn 1", () => {
+    expect(battle.germs.map(wallOf).sort()).toEqual(["leaky", "sealed"]);
     expect(turnOneTargets(battle)).toEqual(["p1", "p2"]);
   });
 });
@@ -92,14 +92,14 @@ describe("skirmish", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const battle = loadScenario("skirmish", seed) as BattleState;
       expect(battle).toMatchObject({ kind: "skirmish", maxTurns: S.maxTurns });
-      const threats = battle.pathogens.length + battle.arrivals.length;
+      const threats = battle.germs.length + battle.arrivals.length;
       expect(threats).toBeGreaterThanOrEqual(S.threats.min);
       expect(threats).toBeLessThanOrEqual(S.threats.max);
-      expect(battle.pathogens).toHaveLength(PARAMS.waves.skirmishFirst);
-      expect(battle.pathogens.every((p) => wallOf(p) === "leaky")).toBe(true);
+      expect(battle.germs).toHaveLength(PARAMS.waves.skirmishFirst);
+      expect(battle.germs.every((p) => wallOf(p) === "leaky")).toBe(true);
       expect(battle.arrivals.every((a) => wallOf(a) === "leaky")).toBe(true);
       expect(turnOneTargets(battle)).toEqual([]);
-      for (const p of battle.pathogens) {
+      for (const p of battle.germs) {
         expect(PARAMS.setup.doors.some((d) => sameCoord(d, p.at))).toBe(true);
       }
     }
@@ -128,7 +128,7 @@ describe("validateBattle", () => {
       ...base,
       swarms: [
         ...base.swarms,
-        { id: "s4", at: base.pathogens[0].at, load: [], busyTurns: 0 },
+        { id: "s4", at: base.germs[0].at, load: [], busyTurns: 0 },
         { id: "s5", at: { x: 7, y: 0 }, load: [], busyTurns: 0 },
       ],
     };

@@ -7,9 +7,9 @@ import type {
   Reservoir,
 } from "../types";
 
-/** Visible pathogens still on the board. Hidden tokens are reservoirs, not free. */
-export function freePathogens(battle: BattleState): number {
-  return battle.pathogens.filter((p) => !p.hidden).length;
+/** Visible germs still on the board. Hidden tokens are reservoirs, not free. */
+export function freeGerms(battle: BattleState): number {
+  return battle.germs.filter((p) => !p.hidden).length;
 }
 
 /**
@@ -22,10 +22,10 @@ export function aliveInside(battle: BattleState): number {
 
 /**
  * Over once tissue health reaches the backup line (backup arrives at once), once "all clear" (no
- * visible pathogen on the board, nothing alive inside a swarm and no arrival still due; a swallowed
+ * visible germ on the board, nothing alive inside a swarm and no arrival still due; a swallowed
  * sealed germ keeps the fight open until its carried roll kills it, it is walled off or the clock
  * runs out), or once `maxTurns` turns have resolved (turn is then maxTurns + 1). Reasons in that
- * order of priority; the all-clear reason keeps the name "noFreePathogens".
+ * order of priority; the all-clear reason keeps the name "noFreeGerms".
  */
 export function battleStatus(battle: BattleState): BattleStatus {
   const turnsLeft = Math.max(0, battle.maxTurns - battle.turn + 1);
@@ -33,11 +33,11 @@ export function battleStatus(battle: BattleState): BattleStatus {
     return { over: true, reason: "backup", turnsLeft: 0 };
   }
   if (
-    freePathogens(battle) === 0 &&
+    freeGerms(battle) === 0 &&
     aliveInside(battle) === 0 &&
     battle.arrivals.length === 0
   ) {
-    return { over: true, reason: "noFreePathogens", turnsLeft: 0 };
+    return { over: true, reason: "noFreeGerms", turnsLeft: 0 };
   }
   if (turnsLeft === 0) return { over: true, reason: "maxTurns", turnsLeft };
   return { over: false, reason: null, turnsLeft };
@@ -56,7 +56,7 @@ export function reservoirs(battle: BattleState): Reservoir[] {
         sourceId: g.id,
       })),
     ),
-    ...battle.pathogens
+    ...battle.germs
       .filter((p) => p.hidden)
       .map((p) => ({
         kind: p.kind,
@@ -69,19 +69,19 @@ export function reservoirs(battle: BattleState): Reservoir[] {
 
 /**
  * Grades the battle as it stands (normally once battleStatus says it is over).
- * - neededBackup: tissue health at or below `outcome.backupTissueHealth`, or free pathogens left.
+ * - neededBackup: tissue health at or below `outcome.backupTissueHealth`, or free germs left.
  * - contained: otherwise, if any reservoir is left (load, granuloma or hidden germ).
  * - cleared: nothing left at all.
  * Energy follows the grade (PARAMS.outcome.energy); a skirmish pays its own, cleared or notCleared.
  */
 export function gradeOutcome(battle: BattleState): BattleOutcome {
-  const free = freePathogens(battle);
+  const free = freeGerms(battle);
   const left = reservoirs(battle);
-  const backupReasons: ("tissue" | "freePathogens")[] = [];
+  const backupReasons: ("tissue" | "freeGerms")[] = [];
   if (battle.tissueHealth <= PARAMS.outcome.backupTissueHealth) {
     backupReasons.push("tissue");
   }
-  if (free > 0) backupReasons.push("freePathogens");
+  if (free > 0) backupReasons.push("freeGerms");
   const grade: BattleGrade =
     backupReasons.length > 0
       ? "neededBackup"
@@ -91,7 +91,7 @@ export function gradeOutcome(battle: BattleState): BattleOutcome {
   return {
     grade,
     backupReasons,
-    freePathogens: free,
+    freeGerms: free,
     reservoirs: left,
     tissue: {
       health: battle.tissueHealth,

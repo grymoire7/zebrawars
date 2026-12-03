@@ -8,7 +8,7 @@ import {
   dotRadius,
   dotSlots,
 } from "./pieces";
-import { KIND_COLOR } from "./pathogenView";
+import { KIND_COLOR } from "./germView";
 import { SKIN_SIZE } from "../sim/skin/boards";
 import type { SkinTile } from "../sim/skin/rules";
 import type { Coord } from "../sim/types";

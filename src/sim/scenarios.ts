@@ -32,7 +32,7 @@ export function firstBoardLoadout(seed: number, medLevel = 1): Loadout {
 }
 
 /**
- * The T1-T6 board: one leaky and one sealed pathogen, the mold below spore size. Small enough to
+ * The T1-T6 board: one leaky and one sealed germ, the mold below spore size. Small enough to
  * teach engulf and load in a turn or two; rule tests use it as their fixture.
  */
 export function duelLoadout(seed: number, medLevel = 1): Loadout {

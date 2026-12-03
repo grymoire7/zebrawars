@@ -336,10 +336,10 @@ export function createOrderView(
         if (swarm) flatIdle(swarm.at);
       }
       const queued = new Set(
-        orders.flatMap((o) => (o.type === "engulf" ? [o.pathogenId] : [])),
+        orders.flatMap((o) => (o.type === "engulf" ? [o.germId] : [])),
       );
       for (const t of targets) {
-        const p = state.pathogens.find((q) => q.id === t.pathogenId);
+        const p = state.germs.find((q) => q.id === t.germId);
         if (p) drawReticle(p.at, queued.has(p.id));
       }
       for (const c of dose?.targets ?? []) {
@@ -355,7 +355,7 @@ export function createOrderView(
           const path = movePath(state, swarm.id, o.to);
           if (path) drawMove(path);
         } else if (o.type === "engulf") {
-          const p = state.pathogens.find((q) => q.id === o.pathogenId);
+          const p = state.germs.find((q) => q.id === o.germId);
           if (!p) continue;
           let end = swarm.at;
           if (o.from) {

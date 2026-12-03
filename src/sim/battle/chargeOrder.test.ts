@@ -20,14 +20,11 @@ function duel(seed = 1): BattleState {
   return { ...battleFromLoadout(duelLoadout(seed)), residualKillChance: 0 };
 }
 
-const kill = (
-  charge: ChargeOrder["charge"],
-  pathogenId: string,
-): ChargeOrder => ({
+const kill = (charge: ChargeOrder["charge"], germId: string): ChargeOrder => ({
   type: "charge",
   charge,
-  target: "pathogen",
-  pathogenId,
+  target: "germ",
+  germId,
 });
 const clear = (
   charge: ChargeOrder["charge"],
@@ -36,7 +33,7 @@ const clear = (
 const engulfP2: Order = {
   type: "engulf",
   swarmId: "s3",
-  pathogenId: "p2",
+  germId: "p2",
   from: { x: 5, y: 3 },
 };
 
@@ -48,8 +45,8 @@ function loaded(): BattleState {
     swarms: b.swarms.map((s) =>
       s.id === "s3" ? { ...s, load: [{ kind: "aspergillus", size: 2 }] } : s,
     ),
-    pathogens: b.pathogens.filter((p) => p.id !== "p2"),
-    intents: b.intents.filter((i) => i.pathogenId !== "p2"),
+    germs: b.germs.filter((p) => p.id !== "p2"),
+    intents: b.intents.filter((i) => i.germId !== "p2"),
   };
 }
 
@@ -83,13 +80,11 @@ describe("chargeOrderProblem", () => {
       "antifungal does not work on Streptococcus p1",
     );
     expect(chargeOrderProblem(b, [], kill("antibacterial", "p9"))).toBe(
-      "no pathogen p9",
+      "no germ p9",
     );
     const big = {
       ...b,
-      pathogens: b.pathogens.map((p) =>
-        p.id === "p2" ? { ...p, size: 3 } : p,
-      ),
+      germs: b.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
     };
     expect(chargeOrderProblem(big, [], kill("antifungal", "p2"))).toBe(
       "p2 is too big for antifungal (size 3, max 2)",
@@ -138,30 +133,30 @@ describe("chargeOrderProblem", () => {
 });
 
 describe("resolving a charge", () => {
-  it("kills the pathogen before it acts, cancels its intent and spends the charge", () => {
+  it("kills the germ before it acts, cancels its intent and spends the charge", () => {
     const b = duel();
     const { state, events } = resolveTurn(b, [], kill("antifungal", "p2"));
     expect(events.slice(0, 2)).toEqual([
       {
         type: "ChargeUsed",
         charge: "antifungal",
-        target: "pathogen",
+        target: "germ",
         at: { x: 5, y: 2 },
-        pathogenId: "p2",
+        germId: "p2",
         swarmId: null,
       },
-      { type: "Killed", pathogenId: "p2", at: { x: 5, y: 2 }, cause: "charge" },
+      { type: "Killed", germId: "p2", at: { x: 5, y: 2 }, cause: "charge" },
     ]);
     expect(
       events.some(
         (e) =>
-          "pathogenId" in e &&
-          e.pathogenId === "p2" &&
+          "germId" in e &&
+          e.germId === "p2" &&
           e.type !== "ChargeUsed" &&
           e.type !== "Killed",
       ),
     ).toBe(false);
-    expect(state.pathogens.map((p) => p.id)).toEqual(
+    expect(state.germs.map((p) => p.id)).toEqual(
       expect.not.arrayContaining(["p2"]),
     );
     expect(state.meds.charges).toEqual({
@@ -175,7 +170,7 @@ describe("resolving a charge", () => {
   it("resolves alongside engulfs, after moves", () => {
     const b = duel();
     const orders: Order[] = [
-      { type: "engulf", swarmId: "s1", pathogenId: "p1", from: { x: 1, y: 3 } },
+      { type: "engulf", swarmId: "s1", germId: "p1", from: { x: 1, y: 3 } },
     ];
     const { events, status } = resolveTurn(b, orders, kill("antifungal", "p2"));
     expect(events.map((e) => e.type).slice(0, 5)).toEqual([
@@ -185,8 +180,8 @@ describe("resolving a charge", () => {
       "Engulfed",
       "Killed",
     ]);
-    // Both pathogens gone, nothing carried: cleared with no dice.
-    expect(status.reason).toBe("noFreePathogens");
+    // Both germs gone, nothing carried: cleared with no dice.
+    expect(status.reason).toBe("noFreeGerms");
   });
 
   it("clears the oldest carried load it can, and the rest still rolls", () => {
@@ -213,7 +208,7 @@ describe("resolving a charge", () => {
         charge: "antifungal",
         target: "load",
         at: { x: 5, y: 6 },
-        pathogenId: null,
+        germId: null,
         swarmId: "s3",
       },
       {
@@ -250,15 +245,13 @@ describe("resolving a charge", () => {
 });
 
 describe("charge order previews", () => {
-  it("telegraph marks a charged pathogen's intent as cancelled", () => {
+  it("telegraph marks a charged germ's intent as cancelled", () => {
     const b = duel();
     const marks = telegraph(b, [], kill("antifungal", "p2"));
-    expect(marks.find((m) => m.pathogenId === "p2")?.cancelledByCharge).toBe(
+    expect(marks.find((m) => m.germId === "p2")?.cancelledByCharge).toBe(
       "antifungal",
     );
-    expect(
-      marks.find((m) => m.pathogenId === "p1")?.cancelledByCharge,
-    ).toBeNull();
+    expect(marks.find((m) => m.germId === "p1")?.cancelledByCharge).toBeNull();
     // An invalid charge order cancels nothing.
     expect(
       telegraph(b, [], kill("antifungal", "p1")).every(
@@ -275,7 +268,7 @@ describe("charge order previews", () => {
       chargesLeft: 1,
       at: { x: 5, y: 2 },
       kills: { kind: "aspergillus", size: 2 },
-      cancels: b.intents.find((i) => i.pathogenId === "p2"),
+      cancels: b.intents.find((i) => i.germId === "p2"),
       loadAfter: null,
       moveRangeAfter: null,
     });
@@ -294,7 +287,7 @@ describe("charge order previews", () => {
     expect(chargeOrderPreview(b, [], clear("antifungal", "s1"))).toBeNull();
   });
 
-  it("chargeOrderTargets lists every legal use, minus pathogens being engulfed", () => {
+  it("chargeOrderTargets lists every legal use, minus germs being engulfed", () => {
     const b = duel();
     expect(availableCharges(b)).toEqual(["antibacterial", "antifungal"]);
     expect(
@@ -310,7 +303,7 @@ describe("charge order previews", () => {
     expect(chargeOrderTargets(b, [], "strong")).toEqual([]);
   });
 
-  it("inflammationPreview counts the charged pathogen as gone", () => {
+  it("inflammationPreview counts the charged germ as gone", () => {
     const b = duel();
     const with_ = inflammationPreview(b, [], kill("antifungal", "p2"));
     const without = inflammationPreview(b);

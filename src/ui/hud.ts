@@ -1,12 +1,8 @@
 import type { BattleKind } from "../sim/types";
 import { turnText } from "../app/arrivalModel";
 import { createInfoTips } from "./infoTip";
-import { organismKeyText } from "../sim/organisms";
-import {
-  PATHOGEN_KINDS,
-  type PathogenKindDef,
-  type PathogenKindId,
-} from "../sim/pathogens";
+import { germKeyText } from "../sim/germNames";
+import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 export interface HudOrder {
   readonly swarmId: string;
   /** Status chip text: "no order", "move", "engulf", "wall off", "busy". */
@@ -55,7 +51,7 @@ export interface HudKey {
   /** At least one charge is left. */
   readonly charges: boolean;
   /** Germ kinds on the board right now (hidden ones left out), for the shape and rim key. */
-  readonly kinds: readonly PathogenKindId[];
+  readonly kinds: readonly GermKindId[];
   /** An incoming-germ ring is on the board. */
   readonly incoming: boolean;
   /** A swarm is standing on a door with a group due. */
@@ -64,7 +60,7 @@ export interface HudKey {
 
 export interface HudOdds {
   readonly title: string;
-  readonly organism: string;
+  readonly germ: string;
   readonly text: string;
   readonly killChance: number;
   readonly pending: boolean;
@@ -163,8 +159,8 @@ export const CHARGE_ROW_LABEL = "Charge";
 export const CLEAR_CHARGE_LABEL = "Clear the charge";
 export const chargeSetText = (charge: string): string =>
   `Charge set: ${charge}. Take it back`;
-/** Colour name for each organism in the on-screen key; matches the palette tokens. */
-export const GERM_COLOR_WORD: Record<PathogenKindId, string> = {
+/** Colour name for each germ in the on-screen key; matches the palette tokens. */
+export const GERM_COLOR_WORD: Record<GermKindId, string> = {
   strep: "Orange",
   staph: "Teal",
   aspergillus: "Violet",
@@ -406,12 +402,12 @@ export function createHud(
         : []),
     ];
     const germRows = k.kinds.map((id) => {
-      const def = PATHOGEN_KINDS[id];
+      const def = GERM_KINDS[id];
       const body =
-        def.form === "mold"
+        def.shape === "mold"
           ? `background:var(--zw-${id});clip-path:polygon(50% 0,62% 30%,100% 50%,62% 70%,50% 100%,38% 70%,0 50%,38% 30%);`
           : `background:var(--zw-${id});border-radius:50%;`;
-      const rod = (def as PathogenKindDef).look === "rod";
+      const rod = (def as GermKindDef).look === "rod";
       const sealed = def.wall === "sealed";
       const mark = el(
         "span",
@@ -423,9 +419,9 @@ export function createHud(
       mark.setAttribute("aria-hidden", "true");
       return keyRow(
         mark,
-        `${GERM_COLOR_WORD[id]} ${def.form === "mold" ? "spiky dots" : rod ? "rod-shaped dots" : "round dots"}` +
+        `${GERM_COLOR_WORD[id]} ${def.shape === "mold" ? "spiky dots" : rod ? "rod-shaped dots" : "round dots"}` +
           (sealed ? " with a ring" : "") +
-          `: ${organismKeyText(id)}`,
+          `: ${germKeyText(id)}`,
       );
     });
     keyBody.replaceChildren(
@@ -573,7 +569,7 @@ export function createHud(
           ? "border:2px solid var(--zw-order);"
           : "border-style:dashed;"),
     );
-    card.title = o.organism;
+    card.title = o.germ;
     const pct = Math.round(o.killChance * 100);
     const text = line(o.text);
     if (!o.valid) text.style.color = "var(--zw-warn)";
@@ -593,7 +589,7 @@ export function createHud(
     meter.append(track, el("span", "", `kill ${pct}%`));
     card.append(
       line(`Engulf ${o.title}`, "font-weight:600;"),
-      line(o.organism, "font-size:11px;opacity:0.65;"),
+      line(o.germ, "font-size:11px;opacity:0.65;"),
       text,
       meter,
     );

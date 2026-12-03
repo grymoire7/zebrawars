@@ -5,8 +5,8 @@ import type { CardId, LifeState } from "../sim/life/types";
 import type { BattleGrade, BattleKind, MedCharges } from "../sim/types";
 import { PARAMS } from "../sim/params";
 import { PALETTE } from "../theme/palette";
-import { organismList } from "../sim/organisms";
-import type { PathogenKindId } from "../sim/pathogens";
+import { germList } from "../sim/germNames";
+import type { GermKindId } from "../sim/germs";
 
 // The odds and medication wording: the exposure odds for a week, the luck lines, and the plain
 // words for medication levels. Nothing here touches the DOM or three.js.
@@ -17,14 +17,11 @@ const L = PARAMS.life;
 export const LEFTOVER_TURNED_ACTIVE_LINE =
   "You were not exposed to anything new, but something left over turned active.";
 
-export const unique = (kinds: readonly PathogenKindId[]) => [...new Set(kinds)];
+export const unique = (kinds: readonly GermKindId[]) => [...new Set(kinds)];
 
 /** Honest odds in words, e.g. "45% chance of exposure to Aspergillus". */
-export function oddsText(
-  chance: number,
-  kinds: readonly PathogenKindId[],
-): string {
-  return `${Math.round(chance * 100)}% chance of exposure to ${organismList(unique(kinds))}`;
+export function oddsText(chance: number, kinds: readonly GermKindId[]): string {
+  return `${Math.round(chance * 100)}% chance of exposure to ${germList(unique(kinds))}`;
 }
 
 export type ExposureWord = "none" | "low" | "some" | "likely";
@@ -247,13 +244,13 @@ export const medDoses = (level: number) =>
   Math.round(level * PARAMS.life.meds.window);
 
 const MAX_PARTICLES = 40;
-const PARTICLES_PER_PATHOGEN = 30;
+const PARTICLES_PER_GERM = 30;
 
-/** Preview dots for a card: proportional to the pathogens it brings on average, never 0 if risky. */
-export function particleCount(expectedPathogens: number): number {
-  if (expectedPathogens <= 0) return 0;
+/** Preview dots for a card: proportional to the germs it brings on average, never 0 if risky. */
+export function particleCount(expectedGerms: number): number {
+  if (expectedGerms <= 0) return 0;
   return Math.min(
     MAX_PARTICLES,
-    Math.max(1, Math.round(expectedPathogens * PARTICLES_PER_PATHOGEN)),
+    Math.max(1, Math.round(expectedGerms * PARTICLES_PER_GERM)),
   );
 }

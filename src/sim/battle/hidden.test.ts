@@ -47,8 +47,8 @@ const acts = (events: SimEvent[]) =>
 describe("hidden germs", () => {
   it("start hidden with no intent", () => {
     const b = board();
-    expect(b.pathogens[1]).toMatchObject({ id: "p2", hidden: true, at: TOKEN });
-    expect(b.intents.map((i) => i.pathogenId)).toEqual(["p1"]);
+    expect(b.germs[1]).toMatchObject({ id: "p2", hidden: true, at: TOKEN });
+    expect(b.intents.map((i) => i.germId)).toEqual(["p1"]);
   });
 
   it("stop a swarm that steps next to one, which reveals it", () => {
@@ -70,7 +70,7 @@ describe("hidden germs", () => {
       },
       {
         type: "Revealed",
-        pathogenId: "p2",
+        germId: "p2",
         at: TOKEN,
         kind: "aspergillus",
         size: 2,
@@ -78,9 +78,9 @@ describe("hidden germs", () => {
       },
     ]);
     expect(state.swarms[1].at).toEqual({ x: 3, y: 5 });
-    expect(state.pathogens[1].hidden).toBe(false);
+    expect(state.germs[1].hidden).toBe(false);
     // Visible now: it telegraphs from the next turn and can be engulfed.
-    expect(state.intents.map((i) => i.pathogenId)).toContain("p2");
+    expect(state.intents.map((i) => i.germId)).toContain("p2");
     expect(validateBattle(state)).toEqual([]);
   });
 
@@ -123,37 +123,37 @@ describe("hidden germs", () => {
     // s1 from 1,6 to 1,3 to engulf p1 at 1,2; with the token at 2,4, it stops at 1,4.
     const b = {
       ...board(),
-      pathogens: board().pathogens.map((p) =>
+      germs: board().germs.map((p) =>
         p.id === "p2" ? { ...p, at: { x: 2, y: 4 } } : p,
       ),
     };
     const orders: Order[] = [
-      { type: "engulf", swarmId: "s1", pathogenId: "p1", from: { x: 1, y: 3 } },
+      { type: "engulf", swarmId: "s1", germId: "p1", from: { x: 1, y: 3 } },
     ];
     expect(orderProblems(b, orders)).toEqual([]);
     const { state, events } = resolveTurn(b, orders);
     expect(state.swarms[0].at).toEqual({ x: 1, y: 4 });
     expect(events.some((e) => e.type === "Engulfed")).toBe(false);
-    expect(state.pathogens.map((p) => p.id)).toContain("p1");
+    expect(state.germs.map((p) => p.id)).toContain("p1");
   });
 
   it("never leak through validation reasons or previews", () => {
     const b = board();
-    const gone = { ...b, pathogens: b.pathogens.filter((p) => p.id !== "p2") };
-    const engulf = (pathogenId: string): Order => ({
+    const gone = { ...b, germs: b.germs.filter((p) => p.id !== "p2") };
+    const engulf = (germId: string): Order => ({
       type: "engulf",
       swarmId: "s1",
-      pathogenId,
+      germId,
       from: null,
     });
-    expect(orderProblems(b, [engulf("p2")])).toEqual(["no pathogen p2"]);
-    expect(orderProblems(b, [engulf("p9")])).toEqual(["no pathogen p9"]);
+    expect(orderProblems(b, [engulf("p2")])).toEqual(["no germ p2"]);
+    expect(orderProblems(b, [engulf("p9")])).toEqual(["no germ p9"]);
     expect(
       chargeOrderProblem(b, [], {
         type: "charge",
         charge: "antifungal",
-        target: "pathogen",
-        pathogenId: "p2",
+        target: "germ",
+        germId: "p2",
       }),
     ).toBe("no antifungal charge left");
     const charged = {
@@ -167,10 +167,10 @@ describe("hidden germs", () => {
       chargeOrderProblem(charged, [], {
         type: "charge",
         charge: "antifungal",
-        target: "pathogen",
-        pathogenId: "p2",
+        target: "germ",
+        germId: "p2",
       }),
-    ).toBe("no pathogen p2");
+    ).toBe("no germ p2");
     const orders: Order[] = [
       { type: "move", swarmId: "s2", to: { x: 3, y: 3 } },
     ];
@@ -211,7 +211,7 @@ describe("hidden germs", () => {
         const r = resolveTurn(battle, orders);
         expect(validateBattle(r.state)).toEqual([]);
         for (const s of r.state.swarms) {
-          for (const p of r.state.pathogens.filter((q) => q.hidden)) {
+          for (const p of r.state.germs.filter((q) => q.hidden)) {
             expect(sameCoord(s.at, p.at)).toBe(false);
             expect(isAdjacent(s.at, p.at)).toBe(false);
           }

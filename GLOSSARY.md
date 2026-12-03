@@ -1,6 +1,6 @@
 # Zebra Wars
 
-A game that teaches how an immune system fights a disease over a run of weeks. The player plans each week, then plays a small or full battle against the pathogens they were exposed to.
+A game that teaches how an immune system fights a disease over a run of weeks. The player plans each week, then plays a small or full battle against the germs they were exposed to.
 
 ## Language
 

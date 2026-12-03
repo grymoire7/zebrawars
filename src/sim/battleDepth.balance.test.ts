@@ -51,7 +51,7 @@ function survey(name: string): Record<BattleKind, Acc> {
       const hold = playBattle(BOTS.hold, start, seed).outcome;
       const all = playBattle(BOTS.engulfAll, start, seed).outcome;
       a.holdBackup += hold.grade === "neededBackup" ? 1 : 0;
-      a.holdLoose += hold.freePathogens > 0 ? 1 : 0;
+      a.holdLoose += hold.freeGerms > 0 ? 1 : 0;
       a.allLost += all.tissue.lost;
       a.allCleared += all.grade === "cleared" ? 1 : 0;
     });

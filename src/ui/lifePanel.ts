@@ -1,12 +1,8 @@
 import type { HudMounts } from "./hud";
 import { cardAccent, cardBadge, cardTint } from "./cardStyle";
 import { createInfoTips } from "./infoTip";
-import { organismKeyText } from "../sim/organisms";
-import {
-  PATHOGEN_KINDS,
-  type PathogenKindDef,
-  type PathogenKindId,
-} from "../sim/pathogens";
+import { germKeyText } from "../sim/germNames";
+import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import type { SkirmishPick, WeekEndText } from "../app/lifeWeek";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 
@@ -162,13 +158,13 @@ export interface LifePanel {
 const PANEL =
   "background:var(--zw-raised);border:1px solid var(--zw-line);border-radius:6px;";
 // Key order. A rank per kind, so adding a kind is a type error until it is placed.
-const KEY_RANK: Record<PathogenKindId, number> = {
+const KEY_RANK: Record<GermKindId, number> = {
   strep: 0,
   staph: 1,
   aspergillus: 2,
   burkholderia: 3,
 };
-const KEY_ORDER = (Object.keys(KEY_RANK) as PathogenKindId[]).sort(
+const KEY_ORDER = (Object.keys(KEY_RANK) as GermKindId[]).sort(
   (a, b) => KEY_RANK[a] - KEY_RANK[b],
 );
 const MINT = "var(--zw-med)";
@@ -279,10 +275,10 @@ export function createLifePanel(
       "Green glow: your medication",
     ),
     ...KEY_ORDER.map((id) => {
-      const def: PathogenKindDef = PATHOGEN_KINDS[id];
+      const def: GermKindDef = GERM_KINDS[id];
       const rod = def.look === "rod";
       const body =
-        def.form === "mold"
+        def.shape === "mold"
           ? `background:var(--zw-${id});clip-path:polygon(50% 0,62% 30%,100% 50%,62% 70%,50% 100%,38% 70%,0 50%,38% 30%);`
           : `border-radius:50%;background:var(--zw-${id});`;
       const sealed = def.wall === "sealed";
@@ -294,7 +290,7 @@ export function createLifePanel(
               ? "outline:2px solid var(--zw-sealed-rim);outline-offset:1px;"
               : ""),
         ),
-        `${KEY_COLOR[id]} ${def.form === "mold" ? "spiky" : rod ? "rod-shaped" : "round"} dots${sealed ? " with a ring" : ""}: ${organismKeyText(id)}${sealed ? " in a shell" : ""}`,
+        `${KEY_COLOR[id]} ${def.shape === "mold" ? "spiky" : rod ? "rod-shaped" : "round"} dots${sealed ? " with a ring" : ""}: ${germKeyText(id)}${sealed ? " in a shell" : ""}`,
       );
     }),
     keyRow(

@@ -60,7 +60,7 @@ const battle = (grade: BattleGrade, health: number): CycleResult => ({
   outcome: {
     grade,
     backupReasons: [],
-    freePathogens: 0,
+    freeGerms: 0,
     reservoirs: [],
     tissue: {
       health,

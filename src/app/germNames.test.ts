@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-// B2 enforcement: no player-facing pathogen word in a string literal outside the central module
-// (src/sim/organisms.ts). Comments and identifiers (strep:, KIND_COLOR.staph) are not scanned;
+// B2 enforcement: no player-facing germ word in a string literal outside the central module
+// (src/sim/germNames.ts). Comments and identifiers (strep:, KIND_COLOR.staph) are not scanned;
 // only text inside string and template literals is.
 
 const sources = import.meta.glob("/src/**/*.ts", {
@@ -15,14 +15,14 @@ const BANNED =
 
 /** Files that may say these words, each with the reason. */
 const FILE_ALLOWLIST: Record<string, string> = {
-  "/src/sim/organisms.ts": "the central module: the names live here",
+  "/src/sim/germNames.ts": "the central module: the names live here",
 };
 
 /** String literals that are ids, not text a player reads. */
 const ID_LITERALS: readonly [RegExp, string][] = [
-  [/^(?:strep|staph|aspergillus)$/, "pathogen kind ids (PATHOGEN_KINDS keys)"],
+  [/^(?:strep|staph|aspergillus)$/, "germ kind ids (GERM_KINDS keys)"],
   [/^(?:strep|staph|aspergillus)-ink$/, "palette token names"],
-  [/^(?:mold|bacterium)$/, "PathogenForm ids"],
+  [/^(?:mold|bacterium)$/, "GermShape ids"],
 ];
 
 /** Text of every string and template literal in a TypeScript source, comments skipped. */
@@ -87,12 +87,12 @@ export function literals(src: string): string[] {
 const isId = (s: string) =>
   s.includes("--zw-") || ID_LITERALS.some(([re]) => re.test(s));
 
-describe("organism names", () => {
+describe("germ names", () => {
   it("scans the real source tree", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(50);
   });
 
-  it("finds pathogen words in literals but not in comments or ids", () => {
+  it("finds germ words in literals but not in comments or ids", () => {
     const ok = literals(
       '// Staph here\n/* mold */ const a = { strep: 1 }; const b = "strep"; const c = `x ${"staph"}`;',
     );
@@ -114,7 +114,7 @@ describe("organism names", () => {
     ]);
   });
 
-  it("keeps pathogen words out of every string outside the central module", () => {
+  it("keeps germ words out of every string outside the central module", () => {
     const found: string[] = [];
     for (const [path, src] of Object.entries(sources)) {
       if (/\.test\.ts$/.test(path) || path in FILE_ALLOWLIST) continue;

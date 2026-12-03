@@ -1,5 +1,5 @@
 import { createBoard } from "../sim/board";
-import { acnesShort } from "../sim/organisms";
+import { acnesShort } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
 import type { Board, Coord } from "../sim/types";
 import { SKIN_SIZE, SKIN_BOARDS } from "../sim/skin/boards";

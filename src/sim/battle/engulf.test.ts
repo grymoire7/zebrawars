@@ -35,12 +35,12 @@ function load(seed = 1, residualKillChance?: number): BattleState {
 
 const engulf = (
   swarmId: string,
-  pathogenId: string,
+  germId: string,
   from: Coord | null,
 ): Extract<Order, { type: "engulf" }> => ({
   type: "engulf",
   swarmId,
-  pathogenId,
+  germId,
   from,
 });
 
@@ -67,10 +67,10 @@ const reasons = (battle: BattleState, orders: Order[]) =>
 /** p1 spreads to 0,2; p2 spores to 2,2. */
 function threatening(residual = 0): BattleState {
   const intents: Intent[] = [
-    { type: "spread", pathogenId: "p1", to: { x: 0, y: 2 }, size: 1, cost: 0 },
+    { type: "spread", germId: "p1", to: { x: 0, y: 2 }, size: 1, cost: 0 },
     {
       type: "spore",
-      pathogenId: "p2",
+      germId: "p2",
       to: { x: 2, y: 2 },
       size: 1,
       cost: 1,
@@ -79,21 +79,17 @@ function threatening(residual = 0): BattleState {
   const base = load(1, residual);
   return {
     ...base,
-    pathogens: base.pathogens.map((p) =>
-      p.id === "p2" ? { ...p, size: 3 } : p,
-    ),
+    germs: base.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
     intents,
   };
 }
 
 describe("engulf resolution", () => {
-  it("kills a leaky pathogen outright after the from move, whatever its size", () => {
+  it("kills a leaky germ outright after the from move, whatever its size", () => {
     const base = load();
     const battle: BattleState = {
       ...base,
-      pathogens: base.pathogens.map((p) =>
-        p.id === "p1" ? { ...p, size: 4 } : p,
-      ),
+      germs: base.germs.map((p) => (p.id === "p1" ? { ...p, size: 4 } : p)),
     };
     const { state, events } = resolveTurn(battle, [
       engulf("s1", "p1", { x: 1, y: 3 }),
@@ -109,23 +105,23 @@ describe("engulf resolution", () => {
           { x: 1, y: 3 },
         ],
       },
-      { type: "Engulfed", swarmId: "s1", pathogenId: "p1", wall: "leaky" },
-      { type: "Killed", pathogenId: "p1", at: { x: 1, y: 2 }, cause: "engulf" },
+      { type: "Engulfed", swarmId: "s1", germId: "p1", wall: "leaky" },
+      { type: "Killed", germId: "p1", at: { x: 1, y: 2 }, cause: "engulf" },
     ]);
     expect(events.some((e) => e.type === "ResidualKill")).toBe(false);
-    expect(state.pathogens.map((p) => p.id)).toEqual(["p2"]);
+    expect(state.germs.map((p) => p.id)).toEqual(["p2"]);
     expect(state.swarms[0]).toMatchObject({ at: { x: 1, y: 3 }, load: [] });
     expect(state.rng.resolution).toEqual(battle.rng.resolution);
     expect(validateBattle(state)).toEqual([]);
   });
 
-  it("loads a sealed pathogen at 0% residual and slows the swarm", () => {
+  it("loads a sealed germ at 0% residual and slows the swarm", () => {
     const battle = load(1, 0);
     const { state, events } = resolveTurn(battle, [
       engulf("s3", "p2", { x: 5, y: 3 }),
     ]);
     expect(events.slice(1, 4)).toEqual([
-      { type: "Engulfed", swarmId: "s3", pathogenId: "p2", wall: "sealed" },
+      { type: "Engulfed", swarmId: "s3", germId: "p2", wall: "sealed" },
       { type: "ResidualKill", swarmId: "s3", chance: 0, success: false },
       {
         type: "Loaded",
@@ -136,20 +132,20 @@ describe("engulf resolution", () => {
     const s3 = state.swarms[2];
     expect(s3.load).toEqual([{ kind: "aspergillus", size: 2 }]);
     expect(moveRange(s3)).toBe(2);
-    expect(state.pathogens.map((p) => p.id)).not.toContain("p2");
+    expect(state.germs.map((p) => p.id)).not.toContain("p2");
     // The roll is always made, so the stream moves even at 0%.
     expect(state.rng.resolution).toEqual(rngNext(battle.rng.resolution).rng);
     expect(validateBattle(state)).toEqual([]);
   });
 
-  it("kills a sealed pathogen at 100% residual", () => {
+  it("kills a sealed germ at 100% residual", () => {
     const { state, events } = resolveTurn(load(1, 1), [
       engulf("s3", "p2", { x: 5, y: 3 }),
     ]);
     expect(events.slice(1, 4)).toEqual([
-      { type: "Engulfed", swarmId: "s3", pathogenId: "p2", wall: "sealed" },
+      { type: "Engulfed", swarmId: "s3", germId: "p2", wall: "sealed" },
       { type: "ResidualKill", swarmId: "s3", chance: 1, success: true },
-      { type: "Killed", pathogenId: "p2", at: { x: 5, y: 2 }, cause: "engulf" },
+      { type: "Killed", germId: "p2", at: { x: 5, y: 2 }, cause: "engulf" },
     ]);
     expect(state.swarms[2].load).toEqual([]);
     expect(events.some((e) => e.type === "Loaded")).toBe(false);
@@ -184,8 +180,8 @@ describe("engulf resolution", () => {
     const base = load(1, 0);
     const battle: BattleState = {
       ...base,
-      pathogens: [
-        ...base.pathogens,
+      germs: [
+        ...base.germs,
         {
           id: "p3",
           kind: "aspergillus",
@@ -208,7 +204,7 @@ describe("engulf resolution", () => {
     );
   });
 
-  it("cancels the engulfed pathogen's intent, in the preview and at resolve", () => {
+  it("cancels the engulfed germ's intent, in the preview and at resolve", () => {
     const battle = threatening();
     const orders = [
       engulf("s1", "p1", { x: 1, y: 3 }),
@@ -227,13 +223,13 @@ describe("engulf resolution", () => {
     expect(events.some((e) => e.type === "Spread" || e.type === "Spored")).toBe(
       false,
     );
-    expect(state.pathogens).toEqual([]);
+    expect(state.germs).toEqual([]);
     expect(state.nextId).toBe(battle.nextId);
     // Without the engulfs both actions land.
     expect(acts(resolveTurn(battle, []).events)).toEqual(["Spread", "Spored"]);
   });
 
-  it("keeps other pathogens' intents running", () => {
+  it("keeps other germs' intents running", () => {
     const battle = threatening();
     const { events } = resolveTurn(battle, [
       engulf("s1", "p1", { x: 1, y: 3 }),
@@ -259,12 +255,12 @@ describe("engulf validation", () => {
     expect(events[0].type).toBe("Engulfed");
   });
 
-  it("rejects non-adjacent targets, bad from moves, hidden and missing pathogens, busy swarms", () => {
+  it("rejects non-adjacent targets, bad from moves, hidden and missing germs, busy swarms", () => {
     const base = load();
     const battle: BattleState = {
       ...withSwarm(base, "s2", { busyTurns: 1 }),
-      pathogens: [
-        ...base.pathogens,
+      germs: [
+        ...base.germs,
         { id: "p9", kind: "strep", size: 1, at: { x: 3, y: 5 }, hidden: true },
       ],
     };
@@ -280,12 +276,8 @@ describe("engulf validation", () => {
     expect(reasons(battle, [engulf("s1", "p1", { x: 1, y: 4 })])).toEqual([
       "p1 is not next to 1,4",
     ]);
-    expect(reasons(battle, [engulf("s1", "p9", null)])).toEqual([
-      "no pathogen p9",
-    ]);
-    expect(reasons(battle, [engulf("s1", "p7", null)])).toEqual([
-      "no pathogen p7",
-    ]);
+    expect(reasons(battle, [engulf("s1", "p9", null)])).toEqual(["no germ p9"]);
+    expect(reasons(battle, [engulf("s1", "p7", null)])).toEqual(["no germ p7"]);
     expect(reasons(battle, [engulf("s2", "p1", null)])).toEqual(["s2 is busy"]);
   });
 
@@ -355,7 +347,7 @@ describe("engulf validation", () => {
 });
 
 describe("load slows the swarm", () => {
-  it("drops move range by one per contained pathogen, never below 1, and 0 while busy", () => {
+  it("drops move range by one per contained germ, never below 1, and 0 while busy", () => {
     const s = load().swarms[0];
     expect(moveRange(s)).toBe(3);
     expect(moveRange({ ...s, load: [MOLD] })).toBe(2);
@@ -387,7 +379,7 @@ describe("engulfTargets and engulfPreview", () => {
     const battle = load();
     expect(engulfTargets(battle, "s1")).toEqual([
       {
-        pathogenId: "p1",
+        germId: "p1",
         wall: "leaky",
         outcome: "kills",
         from: { x: 1, y: 3 },
@@ -397,7 +389,7 @@ describe("engulfTargets and engulfPreview", () => {
     expect(engulfTargets(battle, "s2")).toEqual([]);
     expect(engulfTargets(battle, "s3")).toMatchObject([
       {
-        pathogenId: "p2",
+        germId: "p2",
         wall: "sealed",
         outcome: "residualRoll",
         from: { x: 5, y: 3 },
@@ -416,9 +408,7 @@ describe("engulfTargets and engulfPreview", () => {
   it("hides targets and tiles taken by other swarms' pending orders", () => {
     const battle = withSwarm(load(), "s2", { at: { x: 2, y: 4 } });
     const orders = [engulf("s1", "p1", { x: 1, y: 3 })];
-    expect(engulfTargets(battle, "s2").map((t) => t.pathogenId)).toEqual([
-      "p1",
-    ]);
+    expect(engulfTargets(battle, "s2").map((t) => t.germId)).toEqual(["p1"]);
     expect(engulfTargets(battle, "s2", orders)).toEqual([]);
     // s1's own pending order does not hide its target.
     expect(engulfTargets(battle, "s1", orders)).toHaveLength(1);
@@ -430,7 +420,7 @@ describe("engulfTargets and engulfPreview", () => {
       engulfPreview(battle, [], engulf("s1", "p1", { x: 1, y: 3 })),
     ).toEqual({
       reason: null,
-      pathogenId: "p1",
+      germId: "p1",
       wall: "leaky",
       outcome: "kills",
       killChance: 1,
@@ -499,8 +489,8 @@ describe("random legal orders with engulfs", () => {
           const moves = moveOptions(battle, s.id, orders);
           const choice = pick<Order | null>([
             null,
-            ...targets.map((x) => engulf(s.id, x.pathogenId, pick(x.froms))),
-            ...targets.map((x) => engulf(s.id, x.pathogenId, x.from)),
+            ...targets.map((x) => engulf(s.id, x.germId, pick(x.froms))),
+            ...targets.map((x) => engulf(s.id, x.germId, x.from)),
             ...moves.map((m): Order => ({
               type: "move",
               swarmId: s.id,
@@ -518,14 +508,14 @@ describe("random legal orders with engulfs", () => {
         expect(validateBattle(state)).toEqual([]);
         for (const e of events) seen.add(e.type);
         for (const m of marks) {
-          const after = state.pathogens.find((p) => p.id === m.pathogenId);
+          const after = state.germs.find((p) => p.id === m.germId);
           if (m.cancelledBy) {
             expect(after).toBeUndefined();
             expect(
               events.some(
                 (e) =>
                   e.type === "Engulfed" &&
-                  e.pathogenId === m.pathogenId &&
+                  e.germId === m.germId &&
                   e.swarmId === m.cancelledBy,
               ),
             ).toBe(true);

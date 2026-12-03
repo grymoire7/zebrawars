@@ -1,4 +1,4 @@
-import type { PathogenKindId } from "../pathogens";
+import type { GermKindId } from "../germs";
 import type { RngState } from "../rng";
 import type { BattleKind } from "../types";
 import type { CarriedReservoir } from "./loadout";
@@ -62,19 +62,19 @@ export interface ExposureRoll {
   readonly slot: number;
   readonly card: CardId;
   /** The card's main kind (see CardDef.exposure.kinds for a mix). */
-  readonly kind: PathogenKindId;
+  readonly kind: GermKindId;
   readonly chance: number;
   /** The uniform roll; the player was exposed if roll < chance. */
   readonly roll: number;
   readonly exposed: boolean;
 }
 
-/** A pathogen an activity exposed the player to. Becomes a Loadout exposure. */
+/** A germ an activity exposed the player to. Becomes a Loadout exposure. */
 export interface ExposedGerm {
   readonly day: number;
   readonly slot: number;
   readonly card: CardId;
-  readonly kind: PathogenKindId;
+  readonly kind: GermKindId;
   readonly size: number;
 }
 
@@ -232,8 +232,8 @@ export type LifeEvent =
   | ({ readonly type: "ExposureRolled" } & ExposureRoll & {
         readonly size: number;
         readonly count: number;
-        /** The kind of each pathogen it brings if it lands. */
-        readonly kinds: readonly PathogenKindId[];
+        /** The kind of each germ it brings if it lands. */
+        readonly kinds: readonly GermKindId[];
       })
   | {
       readonly type: "GoalPoints";

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { distance, isAdjacent, sameCoord } from "../board";
 import { PARAMS } from "../params";
-import { pathogenKind } from "../pathogens";
+import { germKind } from "../germs";
 import { loadScenario } from "../scenarios";
-import type { BattleState, Pathogen, SimEvent } from "../types";
+import type { BattleState, Germ, SimEvent } from "../types";
 import { validateBattle } from "../validate";
 import { generateIntents, telegraph } from "./intents";
 import { battleStatus } from "./outcome";
@@ -18,14 +18,14 @@ function load(seed: number): BattleState {
 
 /** What the telegraph promises for a zero-order turn, computed straight from the intents. */
 function promise(battle: BattleState): {
-  pathogens: Pathogen[];
+  germs: Germ[];
   events: SimEvent["type"][];
 } {
-  const pathogens = battle.pathogens.map((p) => ({ ...p }));
+  const germs = battle.germs.map((p) => ({ ...p }));
   const events: SimEvent["type"][] = [];
   let nextId = battle.nextId;
   for (const i of battle.intents) {
-    const p = pathogens.find((q) => q.id === i.pathogenId) as Pathogen;
+    const p = germs.find((q) => q.id === i.germId) as Germ;
     if (i.type === "stall") continue;
     if (i.type === "grow") {
       Object.assign(p, { size: p.size + i.amount });
@@ -33,7 +33,7 @@ function promise(battle: BattleState): {
     } else if (battle.swarms.some((s) => sameCoord(s.at, i.to))) {
       events.push("Blocked");
     } else {
-      pathogens.push({
+      germs.push({
         id: `p${nextId++}`,
         kind: p.kind,
         size: i.size,
@@ -46,8 +46,8 @@ function promise(battle: BattleState): {
   }
   // Arrivals land after the intents, on a free tile (no swarm moves with zero orders).
   for (const a of battle.arrivals.filter((q) => q.turn <= battle.turn)) {
-    if (pathogens.some((q) => sameCoord(q.at, a.door))) continue;
-    pathogens.push({
+    if (germs.some((q) => sameCoord(q.at, a.door))) continue;
+    germs.push({
       id: `p${nextId++}`,
       kind: a.kind,
       size: a.size,
@@ -56,7 +56,7 @@ function promise(battle: BattleState): {
     });
     events.push("Arrived");
   }
-  return { pathogens, events };
+  return { germs, events };
 }
 
 function run(seed: number, turns = TURNS): BattleState[] {
@@ -74,7 +74,7 @@ const TICK: readonly SimEvent["type"][] = [
   "TissueDamaged",
 ];
 
-// Each board must exercise these pathogen actions. A skirmish is size-1 strep for maxTurns turns,
+// Each board must exercise these germ actions. A skirmish is size-1 strep for maxTurns turns,
 // too short and too far from the swarms to spore or be blocked.
 const ACTIONS: Record<string, string[]> = {
   duel: ["Blocked", "Grew", "Spored", "Spread"],
@@ -94,8 +94,8 @@ describe.each(Object.keys(ACTIONS))(
           if (battleStatus(battle).over) break;
           const expected = promise(battle);
           const { state, events } = resolveTurn(battle, []);
-          expect(state.pathogens).toEqual(expected.pathogens);
-          // Pathogen actions come first, then only the inflammation tick, which never touches them.
+          expect(state.germs).toEqual(expected.germs);
+          // Germ actions come first, then only the inflammation tick, which never touches them.
           const acts = events.filter((e) => !TICK.includes(e.type));
           expect(events.slice(acts.length).map((e) => e.type)).toEqual(
             events.filter((e) => TICK.includes(e.type)).map((e) => e.type),
@@ -105,9 +105,7 @@ describe.each(Object.keys(ACTIONS))(
           acts
             .filter((e) => e.type !== "Arrived")
             .forEach((e, k) => {
-              expect("pathogenId" in e && e.pathogenId).toBe(
-                acting[k].pathogenId,
-              );
+              expect("germId" in e && e.germId).toBe(acting[k].germId);
             });
           for (const e of acts) seen.add(e.type);
           expect(state.swarms).toEqual(battle.swarms);
@@ -123,10 +121,10 @@ describe.each(Object.keys(ACTIONS))(
         for (const battle of run(seed).slice(0, -1)) {
           const next = resolveTurn(battle, []).state;
           for (const m of telegraph(battle)) {
-            const after = next.pathogens.find((p) => p.id === m.pathogenId);
+            const after = next.germs.find((p) => p.id === m.germId);
             expect(after?.size).toBe(m.sizeAfter);
             if (m.to && !m.blockedBy) {
-              const child = next.pathogens.find((p) => sameCoord(p.at, m.to!));
+              const child = next.germs.find((p) => sameCoord(p.at, m.to!));
               expect(child?.size).toBe(m.childSize);
             }
           }
@@ -137,38 +135,34 @@ describe.each(Object.keys(ACTIONS))(
 );
 
 describe("intents", () => {
-  it("are legal, unique per pathogen and target, and valid every turn", () => {
+  it("are legal, unique per germ and target, and valid every turn", () => {
     for (let seed = 1; seed <= 200; seed++) {
       for (const battle of run(seed)) {
         expect(validateBattle(battle)).toEqual([]);
         const targets = new Set<string>();
         for (const i of battle.intents) {
-          const p = battle.pathogens.find((q) => q.id === i.pathogenId);
+          const p = battle.germs.find((q) => q.id === i.germId);
           expect(p).toBeDefined();
           if (!p) continue;
           if (i.type === "stall") continue;
           if (i.type === "grow") {
             expect(i.amount).toBeGreaterThan(0);
-            expect(p.size + i.amount).toBeLessThanOrEqual(
-              PARAMS.maxPathogenSize,
-            );
+            expect(p.size + i.amount).toBeLessThanOrEqual(PARAMS.maxGermSize);
             continue;
           }
           const key = `${i.to.x},${i.to.y}`;
           expect(targets.has(key)).toBe(false);
           targets.add(key);
-          expect(battle.pathogens.some((q) => sameCoord(q.at, i.to))).toBe(
-            false,
-          );
+          expect(battle.germs.some((q) => sameCoord(q.at, i.to))).toBe(false);
           expect(battle.granulomas.some((g) => sameCoord(g.at, i.to))).toBe(
             false,
           );
           expect(p.size - i.cost).toBeGreaterThanOrEqual(1);
           if (i.type === "spread") {
-            expect(pathogenKind(p.kind).canSpore).toBe(false);
+            expect(germKind(p.kind).canSpore).toBe(false);
             expect(isAdjacent(p.at, i.to)).toBe(true);
           } else {
-            expect(pathogenKind(p.kind).canSpore).toBe(true);
+            expect(germKind(p.kind).canSpore).toBe(true);
             const b = PARAMS.intents[p.kind];
             expect(distance(p.at, i.to)).toBeGreaterThanOrEqual(
               b.sporeMinDistance,
@@ -184,22 +178,22 @@ describe("intents", () => {
 
   it("are already rolled when a scenario loads", () => {
     const battle = load(1);
-    expect(battle.intents.map((i) => i.pathogenId)).toEqual(["p1", "p2"]);
+    expect(battle.intents.map((i) => i.germId)).toEqual(["p1", "p2"]);
     // The mold starts below spore size, so turn 1 always shows it growing.
     expect(battle.intents[1]).toEqual({
       type: "grow",
-      pathogenId: "p2",
+      germId: "p2",
       amount: 1,
     });
   });
 
-  it("skip hidden pathogens", () => {
+  it("skip hidden germs", () => {
     const base = load(3);
     const battle = generateIntents({
       ...base,
-      pathogens: base.pathogens.map((p) => ({ ...p, hidden: p.id === "p1" })),
+      germs: base.germs.map((p) => ({ ...p, hidden: p.id === "p1" })),
     });
-    expect(battle.intents.map((i) => i.pathogenId)).toEqual(["p2"]);
+    expect(battle.intents.map((i) => i.germId)).toEqual(["p2"]);
   });
 
   it("never consume the resolution stream", () => {
@@ -258,7 +252,7 @@ describe("resolveTurn", () => {
       intents: [
         {
           type: "spread",
-          pathogenId: "p1",
+          germId: "p1",
           to: { x: 1, y: 3 },
           size: 1,
           cost: 1,
@@ -269,13 +263,13 @@ describe("resolveTurn", () => {
     expect(events.filter((e) => !TICK.includes(e.type))).toEqual([
       {
         type: "Blocked",
-        pathogenId: "p1",
+        germId: "p1",
         intent: "spread",
         at: { x: 1, y: 3 },
         swarmId: "s1",
       },
     ]);
-    expect(state.pathogens).toEqual(base.pathogens);
+    expect(state.germs).toEqual(base.germs);
     expect(state.nextId).toBe(base.nextId);
   });
 
@@ -284,31 +278,31 @@ describe("resolveTurn", () => {
     const to = { x: 3, y: 2 };
     const battle: BattleState = {
       ...base,
-      pathogens: [
-        { ...base.pathogens[0], at: { x: 2, y: 2 } },
-        { ...base.pathogens[1], size: 3, at: { x: 4, y: 5 } },
+      germs: [
+        { ...base.germs[0], at: { x: 2, y: 2 } },
+        { ...base.germs[1], size: 3, at: { x: 4, y: 5 } },
       ],
       intents: [
-        { type: "spread", pathogenId: "p1", to, size: 1, cost: 0 },
-        { type: "spore", pathogenId: "p2", to, size: 1, cost: 1 },
+        { type: "spread", germId: "p1", to, size: 1, cost: 0 },
+        { type: "spore", germId: "p2", to, size: 1, cost: 1 },
       ],
     };
     const { state, events } = resolveTurn(battle, []);
     expect(
       events.filter((e) => !TICK.includes(e.type)).map((e) => e.type),
     ).toEqual(["Spread"]);
-    expect(state.pathogens.filter((p) => sameCoord(p.at, to))).toEqual([
+    expect(state.germs.filter((p) => sameCoord(p.at, to))).toEqual([
       { id: "p3", kind: "strep", size: 1, at: to, hidden: false },
     ]);
-    expect(state.pathogens.find((p) => p.id === "p2")?.size).toBe(3);
+    expect(state.germs.find((p) => p.id === "p2")?.size).toBe(3);
   });
 
-  it("cancels the intent of a pathogen that is gone", () => {
+  it("cancels the intent of a germ that is gone", () => {
     const base = load(1);
-    const battle: BattleState = { ...base, pathogens: base.pathogens.slice(1) };
+    const battle: BattleState = { ...base, germs: base.germs.slice(1) };
     const { events } = resolveTurn(battle, []);
-    expect(
-      events.every((e) => !("pathogenId" in e) || e.pathogenId !== "p1"),
-    ).toBe(true);
+    expect(events.every((e) => !("germId" in e) || e.germId !== "p1")).toBe(
+      true,
+    );
   });
 });

@@ -1,6 +1,6 @@
-import { organismList, organismName } from "../sim/organisms";
+import { germList, germName } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
-import { wallOf, type PathogenKindId } from "../sim/pathogens";
+import { wallOf, type GermKindId } from "../sim/germs";
 import type { BattleGrade, BattleState } from "../sim/types";
 import { GRADE, type CompareRow } from "../ui/outcome";
 import type { ArcDef } from "./arcs";
@@ -65,14 +65,14 @@ export const afterPart = (part: TutorialPart): TutorialPart | "complete" =>
 /** What part A left behind, from the first board and the last one. */
 export interface PartAResult {
   /** Shell-less kinds that were on the board at the start and are gone. */
-  readonly finished: readonly PathogenKindId[];
+  readonly finished: readonly GermKindId[];
   /** Shelled kinds still there: free on the board, carried inside a swarm, or walled off. */
-  readonly left: readonly PathogenKindId[];
+  readonly left: readonly GermKindId[];
 }
 
-const kindsOf = (b: BattleState): Set<PathogenKindId> =>
+const kindsOf = (b: BattleState): Set<GermKindId> =>
   new Set([
-    ...b.pathogens.map((p) => p.kind),
+    ...b.germs.map((p) => p.kind),
     ...b.swarms.flatMap((s) => s.load.map((c) => c.kind)),
     ...b.granulomas.flatMap((g) => g.contents.map((c) => c.kind)),
   ]);
@@ -81,7 +81,7 @@ export function partAResult(
   initial: BattleState,
   final: BattleState,
 ): PartAResult {
-  const start = new Set(initial.pathogens.map((p) => p.kind));
+  const start = new Set(initial.germs.map((p) => p.kind));
   const end = kindsOf(final);
   return {
     finished: [...start].filter(
@@ -108,7 +108,7 @@ export interface StoryCard {
 
 /**
  * Part A's ending card (it replaces the outcome card and is the bridge to part B). The conditional
- * lines come from `result`, with names from organismName() through organismList(); `slots` adds a
+ * lines come from `result`, with names from germName() through germList(); `slots` adds a
  * clear outcome line and a score line after them without changing anything else.
  */
 export function partAStoryCard(
@@ -117,7 +117,7 @@ export function partAStoryCard(
 ): StoryCard {
   const middle =
     result.left.length > 0
-      ? `But the ${organismList(result.left)} kept coming back. Your cells were missing one tool to finish it.`
+      ? `But the ${germList(result.left)} kept coming back. Your cells were missing one tool to finish it.`
       : "They got there in the end, but it took everything they had.";
   return {
     title: STORY_TITLE,
@@ -125,7 +125,7 @@ export function partAStoryCard(
       "Your cells did everything they could. They came fast and swallowed the germs.",
       ...(result.finished.length > 0
         ? [
-            `They finished off the ${organismList(result.finished)} with no trouble.`,
+            `They finished off the ${germList(result.finished)} with no trouble.`,
           ]
         : []),
       middle,
@@ -137,11 +137,11 @@ export function partAStoryCard(
   };
 }
 
-/** One line of a result block: "Tissue", "15 of 20, strained". `kind` marks an organism's row. */
+/** One line of a result block: "Tissue", "15 of 20, strained". `kind` marks a germ's row. */
 export interface Reading {
   readonly label: string;
   readonly value: string;
-  readonly kind?: PathogenKindId;
+  readonly kind?: GermKindId;
 }
 
 /** What part A ended on, as the story card prints it and Part B's table compares it. */
@@ -157,7 +157,7 @@ export const PART_A_RESULT = "Not finished";
 const tissueText = (tissue: number) =>
   `${tissue} of ${PARAMS.maxTissueHealth}, ${tissueState(tissue)}`;
 
-const whereLeft = (b: BattleState, kind: PathogenKindId): string =>
+const whereLeft = (b: BattleState, kind: GermKindId): string =>
   b.swarms.some((s) => s.load.some((c) => c.kind === kind))
     ? "still there, inside your cells"
     : b.granulomas.some((g) => g.contents.some((c) => c.kind === kind))
@@ -165,7 +165,7 @@ const whereLeft = (b: BattleState, kind: PathogenKindId): string =>
       : "still there";
 
 /**
- * Part A's readings: each organism that was on the first board (finished, or still there and
+ * Part A's readings: each germ that was on the first board (finished, or still there and
  * where), the infection, tissue as a number with its word, and no medication. The infection reads
  * "not finished, still sick" so the tissue reading can stay truthful (it can say 18 of 20).
  */
@@ -174,12 +174,12 @@ export function partAReadings(
   final: BattleState,
 ): PartAReadings {
   const end = kindsOf(final);
-  const kinds = [...new Set(initial.pathogens.map((p) => p.kind))];
+  const kinds = [...new Set(initial.germs.map((p) => p.kind))];
   return {
     result: PART_A_RESULT,
     rows: [
       ...kinds.map((kind) => ({
-        label: organismName(kind),
+        label: germName(kind),
         value: end.has(kind) ? whereLeft(final, kind) : "finished",
         kind,
       })),

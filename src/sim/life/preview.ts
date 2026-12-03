@@ -1,4 +1,4 @@
-import type { PathogenKindId } from "../pathogens";
+import type { GermKindId } from "../germs";
 import { PARAMS } from "../params";
 import { chargesFor } from "../battle/setup";
 import type { MedCharges } from "../types";
@@ -13,16 +13,16 @@ export interface CardPreview {
   readonly blurb: string;
   readonly points: number;
   readonly energy: number;
-  /** The main kind; `kinds` lists each pathogen it brings (the lake brings strep and staph). */
-  readonly kind: PathogenKindId;
-  readonly kinds: readonly PathogenKindId[];
+  /** The main kind; `kinds` lists each germ it brings (the lake brings strep and staph). */
+  readonly kind: GermKindId;
+  readonly kinds: readonly GermKindId[];
   /** Odds the exposure lands, as rolled. */
   readonly chance: number;
-  /** Size and number of pathogens if it lands. */
+  /** Size and number of germs if it lands. */
   readonly size: number;
   readonly count: number;
-  /** chance * count: pathogens expected on average (the inset's particle density). */
-  readonly expectedPathogens: number;
+  /** chance * count: germs expected on average (the inset's particle density). */
+  readonly expectedGerms: number;
   /** The other version of the same hand card, if any. */
   readonly otherVersion: CardId | null;
   readonly smarter: boolean;
@@ -49,7 +49,7 @@ export function cardPreview(_life: LifeState, card: CardId): CardPreview {
     chance: d.exposure.chance,
     size: d.exposure.size,
     count: d.exposure.count,
-    expectedPathogens: d.exposure.chance * d.exposure.count,
+    expectedGerms: d.exposure.chance * d.exposure.count,
     otherVersion: other,
     smarter: d.id !== base.id,
     doseRisk: d.lateNight
@@ -73,7 +73,7 @@ export interface WeekPreview {
     readonly slot: number;
     readonly preview: CardPreview;
   }[];
-  /** Pathogens already in from days that ended. */
+  /** Germs already in from days that ended. */
   readonly exposed: number;
   /** Chance at least one more exposure lands. */
   readonly chanceAnyExposure: number;
@@ -83,7 +83,7 @@ export interface WeekPreview {
    * Hidden reservoirs that have not turned active are left out, so the number never gives them away.
    */
   readonly chanceBattle: number;
-  readonly expectedPathogens: Readonly<Record<PathogenKindId, number>>;
+  readonly expectedGerms: Readonly<Record<GermKindId, number>>;
   readonly points: { readonly planned: number; readonly target: number };
   /** Med level at week end if every dose is taken (risks not counted), and its charges. */
   readonly medLevel: number;
@@ -95,7 +95,7 @@ export interface WeekPreview {
 /** The whole week's odds and consequences as the calendar stands. */
 export function exposurePreview(life: LifeState): WeekPreview {
   const pending: WeekPreview["pending"][number][] = [];
-  const expected: Record<PathogenKindId, number> = {
+  const expected: Record<GermKindId, number> = {
     strep: 0,
     aspergillus: 0,
     staph: 0,
@@ -130,7 +130,7 @@ export function exposurePreview(life: LifeState): WeekPreview {
     exposed: life.exposures.length,
     chanceAnyExposure: 1 - none,
     chanceBattle: certain ? 1 : 1 - none,
-    expectedPathogens: expected,
+    expectedGerms: expected,
     points: { planned, target: life.goal.target },
     medLevel,
     charges: chargesFor(medLevel, life.flags.doctorVisit),

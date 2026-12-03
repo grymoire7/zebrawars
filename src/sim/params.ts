@@ -11,16 +11,16 @@ export const PARAMS = {
    */
   swarmMoveRange: 3,
   /**
-   * Contained pathogens a swarm can hold (a count, not total size). 2 keeps the cap binding with
-   * 3 swarms. A full swarm can still engulf leaky pathogens, which die instead of loading.
+   * Contained germs a swarm can hold (a count, not total size). 2 keeps the cap binding with
+   * 3 swarms. A full swarm can still engulf leaky germs, which die instead of loading.
    */
   loadCap: 2,
-  /** Moves lost per contained pathogen: range 3, then 2, then 1. */
+  /** Moves lost per contained germ: range 3, then 2, then 1. */
   loadedMovePenalty: 1,
   /** Load never slows a free swarm below this. */
   minLoadedMoveRange: 1,
   /**
-   * Chance an engulfed sealed pathogen dies instead of loading (residual oxidase activity).
+   * Chance an engulfed sealed germ dies instead of loading (residual oxidase activity).
    * XL-like default; the debug panel overrides it per battle via BattleState.residualKillChance.
    */
   residualKillChance: 0.1,
@@ -31,9 +31,9 @@ export const PARAMS = {
    * 2.1), pending clinician review.
    */
   residualByVariant: { xl: 0.1, ar: 0.25 },
-  maxPathogenSize: 4,
+  maxGermSize: 4,
   /**
-   * Per-kind intent behaviour. A pathogen of at least `actMinSize` acts (spreads, or spores if
+   * Per-kind intent behaviour. A germ of at least `actMinSize` acts (spreads, or spores if
    * its kind canSpore) with `actChance`, otherwise grows; at max size it always acts if it can.
    * `actCost` is subtracted from the parent's size when the action lands.
    */
@@ -88,27 +88,27 @@ export const PARAMS = {
    */
   wallOffBusyTurns: 1,
   /**
-   * Per-tile inflammation, an integer 0..maxInflammation, ticked once a turn after the pathogens
+   * Per-tile inflammation, an integer 0..maxInflammation, ticked once a turn after the germs
    * act. A tile rises by the sum of its causes, otherwise it decays:
    * - crowding: each swarm adds `crowdRise` to its tile per other swarm touching it (8
    *   neighbours, so diagonal counts). Three swarms in a clump heat the middle one by 2. The
    *   starting line (two tiles apart) does not crowd.
    * - load: a swarm carrying anything adds `loadRise` to its tile, so a loaded swarm that stands
    *   still heats up (1, 2, 3) while one that keeps moving leaves only 1s that fade.
-   * - infection: each visible pathogen adds `pathogenRise` to its own tile, so an ignored
-   *   pathogen costs 0, 1, then 2 tissue a turn.
+   * - infection: each visible germ adds `germRise` to its own tile, so an ignored
+   *   germ costs 0, 1, then 2 tissue a turn.
    * - granuloma: adds `granulomaRise` the turn it is walled, and its tile never decays below
    *   `granulomaInflammation`. Walling a load that was heating its tile costs about 1 tissue.
    * Effects: a swarm starting its turn on a tile at `slowThreshold`+ loses `inflammationMovePenalty`
    * moves (never below minLoadedMoveRange); every tile drains `damagePerLevel` tissue health per
-   * level above `damageThreshold` each tick. Pathogens never read inflammation, so the telegraph
+   * level above `damageThreshold` each tick. Germs never read inflammation, so the telegraph
    * stays exact.
    */
   maxInflammation: 3,
   inflammation: {
     crowdRise: 1,
     loadRise: 1,
-    pathogenRise: 1,
+    germRise: 1,
     granulomaRise: 1,
     granulomaInflammation: 1,
     decay: 1,
@@ -118,9 +118,9 @@ export const PARAMS = {
     damagePerLevel: 1,
   },
   /**
-   * Each turn a swarm carries a sealed pathogen loaded on an earlier turn, it gets the residual
+   * Each turn a swarm carries a sealed germ loaded on an earlier turn, it gets the residual
    * kill roll again (times this scale), so a carried load can still die. This is the only road to
-   * "cleared" once a sealed pathogen is engulfed. Walled contents never roll: walling trades the
+   * "cleared" once a sealed germ is engulfed. Walled contents never roll: walling trades the
    * chance to clear for a free swarm. 1 = the same per-disease chance; 0 turns it off.
    */
   carriedKillScale: 1,
@@ -133,14 +133,14 @@ export const PARAMS = {
   carried: { medBonus: 0.25 },
   /**
    * Medication in battle (T10). Med level is 0..1 from adherence; the aura equals it.
-   * - auraStallChance: the stall chance per visible pathogen per turn at a full aura. It scales
-   *   linearly with the aura and is under 1, so meds slow pathogens but never stop them.
+   * - auraStallChance: the stall chance per visible germ per turn at a full aura. It scales
+   *   linearly with the aura and is under 1, so meds slow germs but never stop them.
    * - chargeTiers: charges for a level, the first tier whose minLevel the level reaches. A full
    *   week of doses buys two antifungal charges (enough to finish a mold and its spore without
    *   dice) and an antibacterial; a few missed doses leave one antifungal, which only buys time;
    *   under 0.4, none. Tuned in battle/balance.test.ts.
    * - doctorStrongCharges: strong charges a doctor visit adds (it also reveals hidden germs).
-   * - chargeMaxSize: the biggest pathogen (on the board or carried) an antibacterial or antifungal
+   * - chargeMaxSize: the biggest germ (on the board or carried) an antibacterial or antifungal
    *   charge kills. A mold at spore size is too big until it spores (and shrinks), so "wait and
    *   charge it" competes with "engulf it now". strongMaxSize is the same for the doctor's charge.
    */
@@ -208,7 +208,7 @@ export const PARAMS = {
   },
   maxTissueHealth: 20,
   /**
-   * A full battle ends after this many turns, or sooner on "all clear" (no visible pathogen left)
+   * A full battle ends after this many turns, or sooner on "all clear" (no visible germ left)
    * or at the backup line (outcome.backupTissueHealth).
    */
   maxTurns: 6,
@@ -239,7 +239,7 @@ export const PARAMS = {
    *   charge instead of 1 + 2), two give 0.33 (no charges), and a miss leaves the window three days
    *   later, so the aura dims for as long as the dose would have lasted.
    * - cards: tuning per card. `chance` is the honest landing odds of the card's exposure, rolled
-   *   once when its day ends; when it lands it brings `count` pathogens of `size`, entering at the
+   *   once when its day ends; when it lands it brings `count` germs of `size`, entering at the
    *   first free tile of `at` (then PARAMS.setup.doors). Risky versions pay more points
    *   than their smarter versions. Tuned in life/balance.test.ts. The lake brings one strep and
    *   one staph (cards.ts lists the kinds), so only the antibacterial charge of a full week kills
@@ -449,11 +449,11 @@ export const PARAMS = {
   /**
    * The campaign (T13): life week, a battle (full or skirmish), the outcome, then the next week.
    * - cycles: weeks in a campaign.
-   * - carry: at the carry, unkilled sealed pathogens (swarm loads, granuloma contents, hidden
+   * - carry: at the carry, unkilled sealed germs (swarm loads, granuloma contents, hidden
    *   tokens) become reservoirs. Biggest first (ties keep load, granuloma, hidden order), at most
    *   `maxReservoirs` are kept and the rest are dropped (the body clears the small stuff), and each
    *   is cut to `maxSize`: a reservoir is a smouldering remnant, not a full infection. Free
-   *   pathogens never carry: "needed backup" means help arrived and dealt with them.
+   *   germs never carry: "needed backup" means help arrived and dealt with them.
    * - energy: next week starts with what was left + `weekRecovery` + the outcome's energy
    *   (PARAMS.outcome.energy, skirmish.energy, or `quietWeekEnergy` with no battle), capped at
    *   life.maxEnergy.

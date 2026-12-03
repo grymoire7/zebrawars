@@ -42,10 +42,10 @@ function swarm(id: string, x: number, y: number, busyTurns = 0): Swarm {
 /** First board with swarms and blockers placed by hand. Intents are kept only if still valid. */
 function custom(
   swarms: Swarm[],
-  walls: { pathogens?: Coord[]; granulomas?: Coord[] } = {},
+  walls: { germs?: Coord[]; granulomas?: Coord[] } = {},
 ): BattleState {
   const base = load();
-  const pathogens = (walls.pathogens ?? []).map((at, k) => ({
+  const germs = (walls.germs ?? []).map((at, k) => ({
     id: `p${k + 1}`,
     kind: "strep" as const,
     size: 1,
@@ -55,7 +55,7 @@ function custom(
   return {
     ...base,
     swarms,
-    pathogens,
+    germs,
     granulomas: (walls.granulomas ?? []).map((at, k) => ({
       id: `g${k + 1}`,
       at,
@@ -90,10 +90,10 @@ describe("validateOrders", () => {
     ]);
   });
 
-  it("rejects pathogen and granuloma tiles and counts detours around them", () => {
+  it("rejects germ and granuloma tiles and counts detours around them", () => {
     const battle = custom([swarm("s1", 0, 6)], {
       granulomas: [{ x: 0, y: 5 }],
-      pathogens: [{ x: 1, y: 5 }],
+      germs: [{ x: 1, y: 5 }],
     });
     expect(reasons(battle, [move("s1", 0, 5)])).toEqual(["0,5 is blocked"]);
     expect(reasons(battle, [move("s1", 1, 5)])).toEqual(["1,5 is blocked"]);
@@ -107,7 +107,7 @@ describe("validateOrders", () => {
   it("reports no path when a swarm is walled in", () => {
     const battle = custom([swarm("s1", 0, 6)], {
       granulomas: [{ x: 0, y: 5 }],
-      pathogens: [{ x: 1, y: 6 }],
+      germs: [{ x: 1, y: 6 }],
     });
     expect(reasons(battle, [move("s1", 2, 6)])).toEqual(["no path to 2,6"]);
     expect(moveOptions(battle, "s1")).toEqual([]);
@@ -115,7 +115,7 @@ describe("validateOrders", () => {
 
   it("lets a swarm pass through another swarm but not stop on it", () => {
     const battle = custom([swarm("s1", 0, 6), swarm("s2", 1, 6)], {
-      pathogens: [{ x: 0, y: 5 }],
+      germs: [{ x: 0, y: 5 }],
     });
     const [check] = validateOrders(battle, [move("s1", 2, 6)]);
     expect(check.path).toEqual([
@@ -177,7 +177,7 @@ describe("validateOrders", () => {
         move("s1", 1, 5),
         { type: "hold", swarmId: "s1" },
         { type: "hold", swarmId: "s9" },
-        { type: "engulf", swarmId: "s2", pathogenId: "p1", from: null },
+        { type: "engulf", swarmId: "s2", germId: "p1", from: null },
         { type: "wallOff", swarmId: "s3" },
       ]),
     ).toEqual([
@@ -225,7 +225,7 @@ describe("resolveTurn with moves", () => {
       intents: [
         {
           type: "spread",
-          pathogenId: "p1",
+          germId: "p1",
           to: { x: 1, y: 3 },
           size: 1,
           cost: 0,
@@ -279,12 +279,12 @@ describe("resolveTurn with moves", () => {
     expect(acts(events)).toEqual(["SwarmMoved", "Blocked"]);
     expect(events[1]).toEqual({
       type: "Blocked",
-      pathogenId: "p1",
+      germId: "p1",
       intent: "spread",
       at: { x: 1, y: 3 },
       swarmId: "s1",
     });
-    expect(state.pathogens).toEqual(battle.pathogens);
+    expect(state.germs).toEqual(battle.germs);
   });
 
   it("lets a spread land when the blocking swarm moves away", () => {
@@ -348,11 +348,11 @@ describe("resolveTurn with moves", () => {
         const { state, events } = result;
         expect(validateBattle(state)).toEqual([]);
         for (const m of marks) {
-          const after = state.pathogens.find((p) => p.id === m.pathogenId);
+          const after = state.germs.find((p) => p.id === m.germId);
           expect(after?.size).toBe(m.sizeAfter);
           if (!m.to) continue;
           const blocked = events.find(
-            (e) => e.type === "Blocked" && e.pathogenId === m.pathogenId,
+            (e) => e.type === "Blocked" && e.germId === m.germId,
           );
           expect(blocked && "swarmId" in blocked ? blocked.swarmId : null).toBe(
             m.blockedBy,
@@ -360,9 +360,7 @@ describe("resolveTurn with moves", () => {
           if (m.blockedBy) {
             blocks++;
             const at = m.to;
-            expect(state.pathogens.some((p) => sameCoord(p.at, at))).toBe(
-              false,
-            );
+            expect(state.germs.some((p) => sameCoord(p.at, at))).toBe(false);
           }
         }
         battle = state;

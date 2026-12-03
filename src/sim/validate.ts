@@ -4,7 +4,7 @@ import type { Campaign } from "./campaign";
 import { DIFFICULTIES } from "./difficulty";
 import { medLevelOf } from "./life/meds";
 import type { LifeState } from "./life/types";
-import { isPathogenKindId, pathogenKind, wallOf } from "./pathogens";
+import { isGermKindId, germKind, wallOf } from "./germs";
 import { PARAMS } from "./params";
 import type { BattleKind, BattleState, Contained, Coord } from "./types";
 
@@ -42,7 +42,7 @@ export function validateBattle(battle: BattleState): string[] {
   )
     problems.push(`invalid tissue health ${health}`);
 
-  type Kind = "swarm" | "granuloma" | "pathogen";
+  type Kind = "swarm" | "granuloma" | "germ";
   const ids = new Set<string>();
   const occupied = new Map<number, { id: string; kind: Kind }[]>();
   const place = (id: string, at: Coord, kind: Kind) => {
@@ -66,20 +66,20 @@ export function validateBattle(battle: BattleState): string[] {
     id: string,
     p: { readonly kind: string; readonly size: number },
   ) => {
-    if (!isPathogenKindId(p.kind))
+    if (!isGermKindId(p.kind))
       problems.push(`${id} has unknown kind ${p.kind}`);
     if (
       !Number.isInteger(p.size) ||
       p.size < 1 ||
-      p.size > PARAMS.maxPathogenSize
+      p.size > PARAMS.maxGermSize
     ) {
       problems.push(`${id} has invalid size ${p.size}`);
     }
   };
-  // Only sealed pathogens are ever held; a leaky one dies on engulf.
+  // Only sealed germs are ever held; a leaky one dies on engulf.
   const checkContained = (id: string, c: Contained) => {
     checkKindAndSize(`${id} content`, c);
-    if (isPathogenKindId(c.kind) && wallOf(c) !== "sealed")
+    if (isGermKindId(c.kind) && wallOf(c) !== "sealed")
       problems.push(`${id} holds leaky ${c.kind}`);
   };
 
@@ -98,8 +98,8 @@ export function validateBattle(battle: BattleState): string[] {
     if (g.contents.length === 0) problems.push(`${g.id} is empty`);
     for (const c of g.contents) checkContained(g.id, c);
   }
-  for (const p of battle.pathogens) {
-    place(p.id, p.at, "pathogen");
+  for (const p of battle.germs) {
+    place(p.id, p.at, "germ");
     checkKindAndSize(p.id, p);
   }
   if (battle.kind !== "full" && battle.kind !== "skirmish")
@@ -130,9 +130,9 @@ export function validateBattle(battle: BattleState): string[] {
   const intended = new Set<string>();
   const targets = new Map<number, string>();
   for (const i of battle.intents) {
-    const p = battle.pathogens.find((q) => q.id === i.pathogenId);
+    const p = battle.germs.find((q) => q.id === i.germId);
     if (!p) {
-      problems.push(`intent for missing pathogen ${i.pathogenId}`);
+      problems.push(`intent for missing germ ${i.germId}`);
       continue;
     }
     if (intended.has(p.id)) problems.push(`${p.id} has more than one intent`);
@@ -141,8 +141,8 @@ export function validateBattle(battle: BattleState): string[] {
     if (i.type === "grow" || i.type === "stall") continue;
     if (
       i.type === "spore" &&
-      isPathogenKindId(p.kind) &&
-      !pathogenKind(p.kind).canSpore
+      isGermKindId(p.kind) &&
+      !germKind(p.kind).canSpore
     ) {
       problems.push(`${p.id} cannot spore`);
     }
@@ -181,14 +181,9 @@ export function validateLife(life: LifeState): string[] {
   if (life.reservoirs.length > PARAMS.campaign.carry.maxReservoirs)
     problems.push(`${life.reservoirs.length} reservoirs is over the cap`);
   life.reservoirs.forEach((r, i) => {
-    if (!isPathogenKindId(r.kind))
-      problems.push(`reservoir ${i} has unknown kind`);
+    if (!isGermKindId(r.kind)) problems.push(`reservoir ${i} has unknown kind`);
     else if (wallOf(r) !== "sealed") problems.push(`reservoir ${i} is leaky`);
-    if (
-      !Number.isInteger(r.size) ||
-      r.size < 1 ||
-      r.size > PARAMS.maxPathogenSize
-    )
+    if (!Number.isInteger(r.size) || r.size < 1 || r.size > PARAMS.maxGermSize)
       problems.push(`reservoir ${i} has invalid size ${r.size}`);
   });
   if (life.hand.includes("doctor") !== life.symptoms.length > 0)

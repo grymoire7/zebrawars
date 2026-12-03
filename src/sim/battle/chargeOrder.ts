@@ -1,6 +1,6 @@
 import { PARAMS } from "../params";
-import { organismName } from "../organisms";
-import { pathogenKind, type PathogenKindId } from "../pathogens";
+import { germName } from "../germNames";
+import { germKind, type GermKindId } from "../germs";
 import type {
   BattleState,
   ChargeKind,
@@ -15,7 +15,7 @@ import { inflammationAt } from "./inflammation";
 import { moveRange, validateOrders, validEngulfs } from "./orders";
 
 // Charges: at most one per turn, passed beside the swarm orders. They resolve after
-// moves and before engulfs, so a charged pathogen's intent is cancelled like an engulfed one's.
+// moves and before engulfs, so a charged germ's intent is cancelled like an engulfed one's.
 
 export const CHARGE_KINDS: readonly ChargeKind[] = [
   "antibacterial",
@@ -24,19 +24,16 @@ export const CHARGE_KINDS: readonly ChargeKind[] = [
 ];
 
 /**
- * Whether a charge works on a kind. Keyed on growth form, not on wall: an antibacterial treats a
+ * Whether a charge works on a kind. Keyed on growth shape, not on wall: an antibacterial treats a
  * sealed bacterium (Staph) too, and an antifungal never touches bacteria. Strong covers both.
  */
-export function chargeCovers(
-  charge: ChargeKind,
-  kind: PathogenKindId,
-): boolean {
+export function chargeCovers(charge: ChargeKind, kind: GermKindId): boolean {
   if (charge === "strong") return true;
-  const form = pathogenKind(kind).form;
-  return charge === "antibacterial" ? form === "bacterium" : form === "mold";
+  const shape = germKind(kind).shape;
+  return charge === "antibacterial" ? shape === "bacterium" : shape === "mold";
 }
 
-/** The largest pathogen (board or carried) a charge can kill. */
+/** The largest germ (board or carried) a charge can kill. */
 export function chargeMaxSize(charge: ChargeKind): number {
   return charge === "strong"
     ? PARAMS.meds.strongMaxSize
@@ -57,9 +54,9 @@ function loadIndex(load: readonly Contained[], charge: ChargeKind): number {
 
 /**
  * Null when `chargeOrder` is legal alongside the (valid) swarm `orders`, else a reason. Hidden and
- * missing pathogens read the same, so a rejection never leaks a hidden germ.
+ * missing germs read the same, so a rejection never leaks a hidden germ.
  * - The charge needs a use left.
- * - pathogen: visible, a kind the charge covers, no bigger than chargeMaxSize, and not being
+ * - germ: visible, a kind the charge covers, no bigger than chargeMaxSize, and not being
  *   engulfed this turn.
  * - load: the swarm carries something the charge covers and is small enough, and is not walling
  *   off this turn. The oldest such entry dies.
@@ -72,18 +69,16 @@ export function chargeOrderProblem(
   const charge = chargeOrder.charge;
   if (!CHARGE_KINDS.includes(charge)) return `unknown charge ${charge}`;
   if (battle.meds.charges[charge] <= 0) return `no ${charge} charge left`;
-  if (chargeOrder.target === "pathogen") {
-    const p = battle.pathogens.find((q) => q.id === chargeOrder.pathogenId);
-    if (!p || p.hidden) return `no pathogen ${chargeOrder.pathogenId}`;
+  if (chargeOrder.target === "germ") {
+    const p = battle.germs.find((q) => q.id === chargeOrder.germId);
+    if (!p || p.hidden) return `no germ ${chargeOrder.germId}`;
     if (!chargeCovers(charge, p.kind)) {
-      return `${charge} does not work on ${organismName(p.kind)} ${p.id}`;
+      return `${charge} does not work on ${germName(p.kind)} ${p.id}`;
     }
     const max = chargeMaxSize(charge);
     if (p.size > max)
       return `${p.id} is too big for ${charge} (size ${p.size}, max ${max})`;
-    const engulf = validEngulfs(battle, orders).find(
-      (e) => e.pathogen.id === p.id,
-    );
+    const engulf = validEngulfs(battle, orders).find((e) => e.germ.id === p.id);
     if (engulf) return `${engulf.order.swarmId} is already engulfing ${p.id}`;
     return null;
   }
@@ -121,7 +116,7 @@ export function withoutClearedLoad(
 
 /**
  * Spends the charge on `after` (the state after moves), checked against `before`: ChargeUsed,
- * then Killed (cause "charge") with the pathogen and its intent removed, or Loaded with what the
+ * then Killed (cause "charge") with the germ and its intent removed, or Loaded with what the
  * swarm still carries. Does nothing for a null or invalid charge order.
  */
 export function applyChargeOrder(
@@ -141,26 +136,26 @@ export function applyChargeOrder(
     [chargeOrder.charge]: after.meds.charges[chargeOrder.charge] - 1,
   };
   const meds = { ...after.meds, charges };
-  if (chargeOrder.target === "pathogen") {
-    const p = after.pathogens.find((q) => q.id === chargeOrder.pathogenId);
+  if (chargeOrder.target === "germ") {
+    const p = after.germs.find((q) => q.id === chargeOrder.germId);
     if (!p) return { state: after, events: [] };
     return {
       state: {
         ...after,
         meds,
-        pathogens: after.pathogens.filter((q) => q.id !== p.id),
-        intents: after.intents.filter((i) => i.pathogenId !== p.id),
+        germs: after.germs.filter((q) => q.id !== p.id),
+        intents: after.intents.filter((i) => i.germId !== p.id),
       },
       events: [
         {
           type: "ChargeUsed",
           charge: chargeOrder.charge,
-          target: "pathogen",
+          target: "germ",
           at: p.at,
-          pathogenId: p.id,
+          germId: p.id,
           swarmId: null,
         },
-        { type: "Killed", pathogenId: p.id, at: p.at, cause: "charge" },
+        { type: "Killed", germId: p.id, at: p.at, cause: "charge" },
       ],
     };
   }
@@ -175,7 +170,7 @@ export function applyChargeOrder(
         charge: chargeOrder.charge,
         target: "load",
         at: swarm.at,
-        pathogenId: null,
+        germId: null,
         swarmId: swarm.id,
       },
       { type: "Loaded", swarmId: swarm.id, load: swarm.load },
@@ -189,11 +184,11 @@ export interface ChargePreview {
   readonly charge: ChargeKind;
   /** Uses of this charge left after spending it. */
   readonly chargesLeft: number;
-  /** The tile it lands on: the pathogen's, or the swarm's current tile. */
+  /** The tile it lands on: the germ's, or the swarm's current tile. */
   readonly at: Coord;
   /** What dies. */
   readonly kills: Contained;
-  /** The pathogen's telegraphed intent, which will not happen (pathogen target only). */
+  /** The germ's telegraphed intent, which will not happen (germ target only). */
   readonly cancels: Intent | null;
   /** Load target: the swarm's load once cleared, and its move range from its current tile. */
   readonly loadAfter: readonly Contained[] | null;
@@ -214,8 +209,8 @@ export function chargeOrderPreview(
     0,
     (battle.meds.charges[chargeOrder.charge] ?? 0) - 1,
   );
-  if (chargeOrder.target === "pathogen") {
-    const p = battle.pathogens.find((q) => q.id === chargeOrder.pathogenId);
+  if (chargeOrder.target === "germ") {
+    const p = battle.germs.find((q) => q.id === chargeOrder.germId);
     if (!p || p.hidden) return null;
     return {
       reason,
@@ -223,7 +218,7 @@ export function chargeOrderPreview(
       chargesLeft,
       at: p.at,
       kills: { kind: p.kind, size: p.size },
-      cancels: battle.intents.find((i) => i.pathogenId === p.id) ?? null,
+      cancels: battle.intents.find((i) => i.germId === p.id) ?? null,
       loadAfter: null,
       moveRangeAfter: null,
     };
@@ -248,7 +243,7 @@ export function chargeOrderPreview(
 }
 
 /**
- * Every legal use of `charge` given the pending swarm `orders`: visible pathogens in pathogen
+ * Every legal use of `charge` given the pending swarm `orders`: visible germs in germ
  * order, then swarm loads in swarm order. Each entry is a ready order plus where to draw it.
  */
 export function chargeOrderTargets(
@@ -257,14 +252,14 @@ export function chargeOrderTargets(
   charge: ChargeKind,
 ): { order: ChargeOrder; at: Coord }[] {
   const candidates: { order: ChargeOrder; at: Coord }[] = [
-    ...battle.pathogens
+    ...battle.germs
       .filter((p) => !p.hidden)
       .map((p) => ({
         order: {
           type: "charge" as const,
           charge,
-          target: "pathogen" as const,
-          pathogenId: p.id,
+          target: "germ" as const,
+          germId: p.id,
         },
         at: p.at,
       })),

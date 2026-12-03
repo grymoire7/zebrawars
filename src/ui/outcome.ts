@@ -1,4 +1,4 @@
-import { organismName, organismSub } from "../sim/organisms";
+import { germName, germSub } from "../sim/germNames";
 import { canReplay, type SkirmishOutcome } from "../sim/skirmish";
 import type { BattleGrade, BattleOutcome, BattleStatus } from "../sim/types";
 
@@ -116,7 +116,7 @@ export function skirmishCard(
 }
 
 export const ENDED = {
-  noFreePathogens: "No loose germs were left.",
+  noFreeGerms: "No loose germs were left.",
   maxTurns: "The turns ran out.",
 } as const;
 
@@ -140,7 +140,7 @@ export function outcomeHeading(
 
 export const BACKUP_REASON = {
   tissue: "The tissue was worn down by heat and infection.",
-  freePathogens: "Some germs were still loose when the battle ended.",
+  freeGerms: "Some germs were still loose when the battle ended.",
 } as const;
 
 export const TISSUE_UNHARMED = " (unharmed)";
@@ -349,10 +349,10 @@ export function createOutcomeOverlay(
     list.style.cssText = "margin:0;padding-left:20px;line-height:1.4;";
     for (const r of outcome.reservoirs) {
       const li = document.createElement("li");
-      li.textContent = `${organismName(r.kind)}, size ${r.size}: ${WHERE[r.source]}`;
+      li.textContent = `${germName(r.kind)}, size ${r.size}: ${WHERE[r.source]}`;
       const sub = document.createElement("div");
       sub.style.cssText = "font-size:12px;opacity:0.65;";
-      sub.textContent = organismSub(r.kind);
+      sub.textContent = germSub(r.kind);
       li.append(sub);
       list.append(li);
     }

@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-03 19:10 — re-run after significant changes
+> **Last scanned:** 2026-12-03 19:16 — re-run after significant changes
 
 ---
 
@@ -27,6 +27,10 @@
   - interface Point2
   - const CELL_POINTS
 - `src/render/fxView.ts` — function createFxView: (scene) => FxView, interface FxView
+- `src/render/germView.ts`
+  - function createGermView: (scene, tilePosition) => void
+  - interface GermView
+  - const KIND_COLOR: Record<GermKindId, number>
 - `src/render/granulomaView.ts` — function createGranulomaView: (scene, tilePosition) => void, interface GranulomaView
 - `src/render/insetView.ts` — function createInsetView: (root, state) => InsetView, interface InsetView
 - `src/render/labels.ts`
@@ -44,10 +48,6 @@
   - function createOrderView: (scene, tilePosition) => void
   - interface DoseMarks
   - interface OrderView
-- `src/render/pathogenView.ts`
-  - function createPathogenView: (scene, tilePosition) => void
-  - interface PathogenView
-  - const KIND_COLOR: Record<PathogenKindId, number>
 - `src/render/pieces.ts`
   - function addBead: (body, fill, outline, sphere, x, y, z, r) => void
   - function dotRadius: (n) => number
@@ -122,7 +122,7 @@
   - function moveOptions: (battle, swarmId, orders) => Reach[]
   - _...16 more_
 - `src/sim/battle/outcome.ts`
-  - function freePathogens: (battle) => number
+  - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
   - function battleStatus: (battle) => BattleStatus
   - function reservoirs: (battle) => Reservoir[]
@@ -167,6 +167,22 @@
   - type DifficultyId
   - const DIFFICULTIES: readonly DifficultyId[]
 - `src/sim/enumerate.ts` — function enumeratePlans: (base, hand) => Plan[], interface Plan
+- `src/sim/germNames.ts`
+  - function germList: (kinds) => string
+  - function shapeNoun: (shape, plural) => string
+  - function germName
+  - function germScientific
+  - function germShort
+  - function germDescription
+  - _...9 more_
+- `src/sim/germs.ts`
+  - function isGermKindId: (kind) => kind is GermKindId
+  - function germKind: (kind) => GermKindDef
+  - function wallOf: (p) => Wall
+  - interface GermKindDef
+  - type Wall
+  - type GermShape
+  - _...2 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number
@@ -192,7 +208,7 @@
   - function blockedBy: (life, day, slot) => EventId | null
   - _...25 more_
 - `src/sim/life/cards.ts`
-  - function exposureKind: (card, i) => PathogenKindId
+  - function exposureKind: (card, i) => GermKindId
   - function handFor: (week) => readonly HandCardId[]
   - function isCardId: (id) => id is CardId
   - function cardDef: (id) => CardDef
@@ -222,22 +238,6 @@
   - function exposurePreview: (life) => WeekPreview
   - interface CardPreview
   - interface WeekPreview
-- `src/sim/organisms.ts`
-  - function organismList: (kinds) => string
-  - function formNoun: (form, plural) => string
-  - function organismName
-  - function organismScientific
-  - function organismShort
-  - function organismDescription
-  - _...9 more_
-- `src/sim/pathogens.ts`
-  - function isPathogenKindId: (kind) => kind is PathogenKindId
-  - function pathogenKind: (kind) => PathogenKindDef
-  - function wallOf: (p) => Wall
-  - interface PathogenKindDef
-  - type Wall
-  - type PathogenForm
-  - _...2 more_
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState
   - function rngNext: (rng) => void
@@ -423,10 +423,10 @@
 ## Most Imported Files (change these carefully)
 
 - `src/sim/params.ts` — imported by **72** files
-- `src/sim/types.ts` — imported by **63** files
+- `src/sim/types.ts` — imported by **64** files
+- `src/sim/germs.ts` — imported by **31** files
 - `src/sim/life/types.ts` — imported by **29** files
 - `src/sim/scenarios.ts` — imported by **26** files
-- `src/sim/pathogens.ts` — imported by **25** files
 - `src/sim/rng.ts` — imported by **24** files
 - `src/sim/life/calendar.ts` — imported by **22** files
 - `src/sim/board.ts` — imported by **21** files
@@ -436,7 +436,7 @@
 - `src/app/arcs.ts` — imported by **19** files
 - `src/app/run.ts` — imported by **19** files
 - `src/sim/campaign.ts` — imported by **19** files
-- `src/sim/organisms.ts` — imported by **19** files
+- `src/sim/germNames.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/sim/life/loadout.ts` — imported by **18** files
 - `src/sim/validate.ts` — imported by **17** files
@@ -446,15 +446,15 @@
 ## Import Map (who imports what)
 
 - `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/battleModel.test.ts`, `src/app/battleModel.ts` +67 more
-- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +58 more
+- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +59 more
+- `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePanelModel.ts` +24 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +21 more
-- `src/sim/pathogens.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/coachModel.ts`, `src/app/info.ts`, `src/app/lifeOdds.ts` +20 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +19 more
 - `src/sim/life/calendar.ts` ← `src/app/battleScreen.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePanelModel.ts` +17 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.test.ts` +16 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
-- `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeOdds.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/granulomaView.ts` +15 more
+- `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeOdds.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/germView.ts` +15 more
 
 ---
 

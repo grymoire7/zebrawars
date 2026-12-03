@@ -1,6 +1,6 @@
 import { PARAMS } from "../params";
-import { formNoun, organismList, organismName } from "../organisms";
-import type { PathogenKindId } from "../pathogens";
+import { shapeNoun, germList, germName } from "../germNames";
+import type { GermKindId } from "../germs";
 import type { Coord } from "../types";
 import type { CardId, HandCardId } from "./types";
 
@@ -14,8 +14,8 @@ interface CardText {
   readonly base: HandCardId;
   /** The smarter version of a base card. */
   readonly smarter?: CardId;
-  /** What it brings: pathogen i is kinds[i % kinds.length]. Empty for the doctor. */
-  readonly kinds: readonly PathogenKindId[];
+  /** What it brings: germ i is kinds[i % kinds.length]. Empty for the doctor. */
+  readonly kinds: readonly GermKindId[];
   /** Runs overnight: evening slot only, never the last day, and the next morning's dose is away. */
   readonly overnight?: boolean;
   /** Evening slot only (nothing keeps the day free for it). */
@@ -32,7 +32,7 @@ const TEXT: Record<CardId, CardText> = {
   yard: {
     label: "Yard party with Maya",
     people: "Your sister Maya wants help clearing the yard before the party.",
-    blurb: `Mulch, dead leaves and compost: ${organismName("aspergillus")} spores in the air.`,
+    blurb: `Mulch, dead leaves and compost: ${germName("aspergillus")} spores in the air.`,
     base: "yard",
     smarter: "yardIndoor",
     kinds: ["aspergillus"],
@@ -47,7 +47,7 @@ const TEXT: Record<CardId, CardText> = {
   lake: {
     label: "The lake with Jordan",
     people: "Jordan invites you to the lake, lagoon swim and all.",
-    blurb: `The warm, still lagoon carries ${organismList(["strep", "staph"])}, some of them the kind your cells can only hold.`,
+    blurb: `The warm, still lagoon carries ${germList(["strep", "staph"])}, some of them the kind your cells can only hold.`,
     base: "lake",
     smarter: "beach",
     kinds: ["strep", "staph"],
@@ -55,7 +55,7 @@ const TEXT: Record<CardId, CardText> = {
   beach: {
     label: "Open beach only, not the lagoon",
     people: "Same day with Jordan, but you swim off the open beach.",
-    blurb: `Open, moving water brings far fewer ${formNoun("bacterium", true)}.`,
+    blurb: `Open, moving water brings far fewer ${shapeNoun("bacterium", true)}.`,
     base: "lake",
     kinds: ["strep"],
   },
@@ -97,7 +97,7 @@ const TEXT: Record<CardId, CardText> = {
   wood: {
     label: "Green woodworking with Dad",
     people: "Dad is cutting fresh green wood and wants your help in the shop.",
-    blurb: `Damp sawdust and bark hold ${organismName("aspergillus")} spores, and sanding and sawing throw them into the air.`,
+    blurb: `Damp sawdust and bark hold ${germName("aspergillus")} spores, and sanding and sawing throw them into the air.`,
     base: "wood",
     smarter: "woodDry",
     kinds: ["aspergillus"],
@@ -113,7 +113,7 @@ const TEXT: Record<CardId, CardText> = {
     label: "Crawlspace for the ball",
     people:
       "A friend's soccer ball rolled under the house, and they ask you to crawl in after it.",
-    blurb: `The crawlspace is dark, damp and dusty, and ${organismName("aspergillus")} spores settle there.`,
+    blurb: `The crawlspace is dark, damp and dusty, and ${germName("aspergillus")} spores settle there.`,
     base: "crawl",
     smarter: "crawlRake",
     kinds: ["aspergillus"],
@@ -129,7 +129,7 @@ const TEXT: Record<CardId, CardText> = {
     label: "Keep the flytrap in your room",
     people:
       "Someone gave you a Venus flytrap as a gift, and it would look great on your desk.",
-    blurb: `It lives in damp potting soil and moss, and ${organismName("aspergillus")} grows there. Indoor plants in damp soil are not recommended for people with your disease.`,
+    blurb: `It lives in damp potting soil and moss, and ${germName("aspergillus")} grows there. Indoor plants in damp soil are not recommended for people with your disease.`,
     base: "flytrap",
     smarter: "flytrapGarage",
     kinds: ["aspergillus"],
@@ -147,7 +147,7 @@ const TEXT: Record<CardId, CardText> = {
     label: "Leave for Vietnam",
     people:
       "The senior class is going to Vietnam, and your friends want you on the trip.",
-    blurb: `Warm soil and muddy water on the way and in the first days can carry ${organismName("burkholderia")}.`,
+    blurb: `Warm soil and muddy water on the way and in the first days can carry ${germName("burkholderia")}.`,
     base: "trip",
     smarter: "tripPlan",
     kinds: ["burkholderia"],
@@ -181,8 +181,8 @@ export interface CardDef extends CardText {
   readonly energy: number;
   readonly exposure: {
     /** The main kind (kinds[0]); strep for the doctor, which brings nothing. */
-    readonly kind: PathogenKindId;
-    readonly kinds: readonly PathogenKindId[];
+    readonly kind: GermKindId;
+    readonly kinds: readonly GermKindId[];
     /** Odds the exposure lands when the card's day ends. */
     readonly chance: number;
     readonly size: number;
@@ -194,8 +194,8 @@ export interface CardDef extends CardText {
 
 export const CARD_IDS = Object.keys(TEXT) as CardId[];
 
-/** The kind of the i-th pathogen a card brings. */
-export function exposureKind(card: CardId, i: number): PathogenKindId {
+/** The kind of the i-th germ a card brings. */
+export function exposureKind(card: CardId, i: number): GermKindId {
   const kinds = TEXT[card].kinds;
   return kinds[i % kinds.length];
 }

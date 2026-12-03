@@ -1,13 +1,13 @@
 import { distance, sameCoord } from "../board";
 import { PARAMS } from "../params";
-import { wallOf } from "../pathogens";
+import { wallOf } from "../germs";
 import { rngFromSeed, rngInt, type RngState } from "../rng";
 import type {
   BattleOutcome,
   BattleState,
   Coord,
   Order,
-  Pathogen,
+  Germ,
   ChargeOrder,
   Swarm,
 } from "../types";
@@ -33,7 +33,7 @@ export interface BotTurn {
 
 export type Bot = (turn: BotTurn) => Order | null;
 
-const visible = (b: BattleState) => b.pathogens.filter((p) => !p.hidden);
+const visible = (b: BattleState) => b.germs.filter((p) => !p.hidden);
 
 /** Where a swarm will stand once `orders` resolve. */
 function endOf(s: Swarm, orders: readonly Order[]): Coord {
@@ -67,7 +67,7 @@ function toward(t: BotTurn, goal: Coord, avoidCrowd = false): Order | null {
   return best ? { type: "move", swarmId: t.swarm.id, to: best } : null;
 }
 
-function nearest(from: Coord, ps: readonly Pathogen[]): Pathogen | null {
+function nearest(from: Coord, ps: readonly Germ[]): Germ | null {
   return (
     [...ps].sort((a, b) => distance(from, a.at) - distance(from, b.at))[0] ??
     null
@@ -75,11 +75,11 @@ function nearest(from: Coord, ps: readonly Pathogen[]): Pathogen | null {
 }
 
 /** An engulf on the first target `ok` accepts, leaky ones first. */
-function engulfIf(t: BotTurn, ok: (p: Pathogen) => boolean): Order | null {
+function engulfIf(t: BotTurn, ok: (p: Germ) => boolean): Order | null {
   const targets = engulfTargets(t.battle, t.swarm.id, t.orders)
     .map((e) => ({
       e,
-      p: t.battle.pathogens.find((q) => q.id === e.pathogenId) as Pathogen,
+      p: t.battle.germs.find((q) => q.id === e.germId) as Germ,
     }))
     .filter(({ p }) => ok(p))
     .sort(
@@ -91,36 +91,35 @@ function engulfIf(t: BotTurn, ok: (p: Pathogen) => boolean): Order | null {
     ? {
         type: "engulf",
         swarmId: t.swarm.id,
-        pathogenId: first.p.id,
+        germId: first.p.id,
         from: first.e.from,
       }
     : null;
 }
 
 const full = (s: Swarm) => s.load.length >= PARAMS.loadCap;
-const canTake = (s: Swarm) => (p: Pathogen) =>
-  wallOf(p) === "leaky" || !full(s);
+const canTake = (s: Swarm) => (p: Germ) => wallOf(p) === "leaky" || !full(s);
 
 /**
  * Telegraphed spread or spore targets that will land with the orders picked so far, except from
- * pathogens `skip` accepts.
+ * germs `skip` accepts.
  */
 function landingTargets(
   t: BotTurn,
-  skip: (p: Pathogen) => boolean = () => false,
+  skip: (p: Germ) => boolean = () => false,
 ): Coord[] {
   return telegraph(t.battle, t.orders).flatMap((m) => {
-    // An arrival has no pathogen yet: stand in for it with one of its kind.
+    // An arrival has no germ yet: stand in for it with one of its kind.
     const p =
       m.type === "arrive" && m.kind
         ? {
-            id: m.pathogenId,
+            id: m.germId,
             kind: m.kind,
             size: m.sizeAfter,
             at: m.from,
             hidden: false,
           }
-        : t.battle.pathogens.find((q) => q.id === m.pathogenId);
+        : t.battle.germs.find((q) => q.id === m.germId);
     return m.to && !m.blockedBy && !m.cancelledBy && p && !skip(p)
       ? [m.to]
       : [];
@@ -132,10 +131,7 @@ const wallOff = (t: BotTurn): Order => ({
   swarmId: t.swarm.id,
 });
 
-function carefulPlay(
-  t: BotTurn,
-  leave: (p: Pathogen) => boolean,
-): Order | null {
+function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   if (t.swarm.busyTurns > 0) return null;
   const leaky = engulfIf(t, (p) => wallOf(p) === "leaky");
   if (leaky) return leaky;
@@ -165,7 +161,7 @@ export const BOTS: Record<string, Bot> = {
   /** Never orders anything. */
   hold: () => null,
 
-  /** Engulfs anything it can reach, else walks to the nearest pathogen it could take. */
+  /** Engulfs anything it can reach, else walks to the nearest germ it could take. */
   engulfAll: (t) =>
     engulfIf(t, canTake(t.swarm)) ??
     toward(
@@ -174,7 +170,7 @@ export const BOTS: Record<string, Bot> = {
         t.swarm.at,
     ),
 
-  /** Engulfs sealed pathogens before leaky ones, so carried loads get longer to die. */
+  /** Engulfs sealed germs before leaky ones, so carried loads get longer to die. */
   sealedFirst: (t) => {
     const targets = engulfTargets(t.battle, t.swarm.id, t.orders);
     const sealed = targets.find((e) => e.wall === "sealed" && !full(t.swarm));
@@ -182,14 +178,14 @@ export const BOTS: Record<string, Bot> = {
       return {
         type: "engulf",
         swarmId: t.swarm.id,
-        pathogenId: sealed.pathogenId,
+        germId: sealed.germId,
         from: sealed.from,
       };
     }
     return BOTS.engulfAll(t);
   },
 
-  /** Kills leaky pathogens and ignores sealed ones. */
+  /** Kills leaky germs and ignores sealed ones. */
   leakyOnly: (t) =>
     engulfIf(t, (p) => wallOf(p) === "leaky") ??
     toward(
@@ -225,7 +221,7 @@ export const BOTS: Record<string, Bot> = {
   careful: (t) => carefulPlay(t, () => false),
 
   /**
-   * careful, but leaves a sealed pathogen to the charges while one that works on it is left
+   * careful, but leaves a sealed germ to the charges while one that works on it is left
    * ("wait and kill it with the charge"). Pair it with a charge bot that spends them.
    */
   saveForCharge: (t) =>
@@ -242,7 +238,7 @@ export const BOTS: Record<string, Bot> = {
       ...engulfTargets(t.battle, t.swarm.id, t.orders).map((e): Order => ({
         type: "engulf",
         swarmId: t.swarm.id,
-        pathogenId: e.pathogenId,
+        germId: e.germId,
         from: e.from,
       })),
       ...moveOptions(t.battle, t.swarm.id, t.orders).map((r): Order => ({
@@ -279,10 +275,8 @@ function bestChargeOrder(
       const s = battle.swarms.find((q) => q.id === order.swarmId) as Swarm;
       return 1 + s.load.length;
     }
-    const p = battle.pathogens.find(
-      (q) => q.id === order.pathogenId,
-    ) as Pathogen;
-    const m = marks.find((q) => q.pathogenId === p.id);
+    const p = battle.germs.find((q) => q.id === order.germId) as Germ;
+    const m = marks.find((q) => q.germId === p.id);
     const landing = m?.to && !m.blockedBy && !m.cancelledBy ? 2 : 0;
     const sealed = wallOf(p) === "sealed" ? 2 : 0;
     const waste = order.charge === "strong" && !sealed ? -1 : 0;

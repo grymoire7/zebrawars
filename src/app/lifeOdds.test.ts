@@ -385,7 +385,7 @@ describe("stillHardLine", () => {
 });
 
 describe("particleCount", () => {
-  it("scales with expected pathogens, so the smarter version brings fewer", () => {
+  it("scales with expected germs, so the smarter version brings fewer", () => {
     expect(particleCount(0.9)).toBeGreaterThan(particleCount(0.15));
     expect(particleCount(0)).toBe(0);
     expect(particleCount(0.001)).toBe(1);
