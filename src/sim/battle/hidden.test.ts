@@ -12,7 +12,7 @@ import { inflammationPreview, resolveTurn } from "./resolve";
 import { battleFromLoadout } from "./setup";
 import { supportProblem } from "./support";
 
-// Rule: hidden tokens are invisible to validation and pathing. A moving swarm that steps next to
+// Rule: hidden germs are invisible to validation and pathing. A moving swarm that steps next to
 // one reveals it (Revealed) and stops on that tile, so it never ends on or passes through it.
 
 const TOKEN: Coord = { x: 2, y: 5 };
@@ -44,7 +44,7 @@ const acts = (events: SimEvent[]) =>
       e.type === "SwarmMoved" || e.type === "Revealed" || e.type === "Engulfed",
   );
 
-describe("hidden tokens", () => {
+describe("hidden germs", () => {
   it("start hidden with no intent", () => {
     const b = board();
     expect(b.pathogens[1]).toMatchObject({ id: "p2", hidden: true, at: TOKEN });

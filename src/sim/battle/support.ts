@@ -57,7 +57,7 @@ function loadIndex(load: readonly Contained[], charge: ChargeKind): number {
 
 /**
  * Null when `support` is legal alongside the (valid) swarm `orders`, else a reason. Hidden and
- * missing pathogens read the same, so a rejection never leaks a hidden token.
+ * missing pathogens read the same, so a rejection never leaks a hidden germ.
  * - The charge needs a use left.
  * - pathogen: visible, a kind the charge covers, no bigger than chargeMaxSize, and not being
  *   engulfed this turn.

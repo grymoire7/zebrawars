@@ -43,7 +43,7 @@ type Phase = (battle: BattleState) => {
 };
 
 /**
- * Moves (engulf `from` moves included, revealing hidden tokens unless `reveal` is false), the
+ * Moves (engulf `from` moves included, revealing hidden germs unless `reveal` is false), the
  * support charge, engulfs, wall-offs, then carried-load kill rolls. Invalid orders are skipped.
  */
 export function applyOrders(
@@ -306,7 +306,7 @@ export interface InflammationPreview {
 
 /**
  * Where inflammation will rise or fall if the turn ends with `orders` and `support` (invalid ones
- * ignored), and what it costs. Uses the same phases as resolveTurn, except that hidden tokens are
+ * ignored), and what it costs. Uses the same phases as resolveTurn, except that hidden germs are
  * not revealed (so the preview never leaks one); inflammation never depends on a roll.
  */
 export function inflammationPreview(

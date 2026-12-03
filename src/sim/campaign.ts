@@ -145,7 +145,7 @@ export type CampaignEvent =
       readonly game?: SkirmishGame;
       /** Empty for a skirmish. */
       readonly reasons: readonly BattleReason[];
-      readonly hiddenTokens: number;
+      readonly hiddenGerms: number;
     }
   | {
       /** The doctor found only a virus and nothing landed: the one week with no battle. */
@@ -285,7 +285,7 @@ export function endWeek(c: Campaign): CampaignStep {
         battleKind: battle.kind,
         ...(battle.kind === "skirmish" ? { game: "lung" as const } : {}),
         reasons: due.reasons,
-        hiddenTokens: battle.pathogens.filter((p) => p.hidden).length,
+        hiddenGerms: battle.pathogens.filter((p) => p.hidden).length,
       },
     ],
   };
@@ -322,7 +322,7 @@ export function startSkin(c: Campaign): CampaignStep {
         battleKind: "skirmish",
         game: "skin",
         reasons: [],
-        hiddenTokens: 0,
+        hiddenGerms: 0,
       },
     ],
   };
@@ -427,7 +427,7 @@ export function syncBattle(c: Campaign, battle: BattleState): CampaignStep {
 }
 
 /**
- * Carry rule: biggest first (ties keep the given order: loads, granulomas, hidden tokens), at most
+ * Carry rule: biggest first (ties keep the given order: loads, granulomas, hidden germs), at most
  * PARAMS.campaign.carry.maxReservoirs kept, each cut to carry.maxSize and hidden. The rest drop.
  */
 export function carryReservoirs(found: readonly Contained[]): {

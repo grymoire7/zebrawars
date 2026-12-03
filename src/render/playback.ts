@@ -52,7 +52,7 @@ export type Beat = BeatBase &
         readonly at: Coord;
       }
     | {
-        /** A swarm stepped next to a hidden token: it turns visible. */
+        /** A swarm stepped next to a hidden germ: it turns visible. */
         readonly kind: "reveal";
         readonly pathogenId: PathogenId;
         readonly at: Coord;

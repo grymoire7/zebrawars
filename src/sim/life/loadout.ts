@@ -24,7 +24,7 @@ export interface Exposure {
 export interface CarriedReservoir {
   readonly kind: PathogenKindId;
   readonly size: number;
-  /** Starts as a hidden token unless a doctor visit reveals it. */
+  /** Starts as a hidden germ unless a doctor visit reveals it. */
   readonly hidden: boolean;
   /** Omitted = the first free tile of PARAMS.setup.reservoirTiles. */
   readonly at?: Coord;
@@ -50,7 +50,7 @@ export interface Loadout {
   readonly load: number;
   /** At most PARAMS.setup.maxReservoirs are used, in list order. */
   readonly reservoirs: readonly CarriedReservoir[];
-  /** Reveals every hidden token and adds PARAMS.meds.doctorStrongCharges strong charges. */
+  /** Reveals every hidden germ and adds PARAMS.meds.doctorStrongCharges strong charges. */
   readonly doctorVisit: boolean;
   /** Game-only life-phase resource. The battle does not read it; the outcome adds to it. */
   readonly energy: number;

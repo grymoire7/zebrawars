@@ -36,7 +36,7 @@ export function medStateFor(medLevel: number, doctorVisit = false): MedState {
  * p1.. over exposures, then reservoirs. Exposures and arrivals grow by `load` (the missed doses, carried on `missedDoses`); the first `maxReservoirs`
  * reservoirs become tokens, hidden unless the doctor visit reveals them. Tiles left unset take
  * the first free tile of their list, skipping tiles next to a swarm; a token placed next to a
- * swarm anyway starts visible, so no swarm ever starts a turn next to a hidden token (applyMoves
+ * swarm anyway starts visible, so no swarm ever starts a turn next to a hidden germ (applyMoves
  * relies on it). Throws if a placement fails or the result is not a valid battle.
  */
 export function battleFromLoadout(loadout: Loadout): BattleState {

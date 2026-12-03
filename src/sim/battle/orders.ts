@@ -107,7 +107,7 @@ function engulfProblem(
 ): { reason: string | null; path: Coord[] | null } {
   const fail = (reason: string) => ({ reason, path: null });
   if (swarm.busyTurns > 0) return fail(`${swarm.id} is busy`);
-  // Hidden and missing read the same, so a rejection never leaks a hidden token.
+  // Hidden and missing read the same, so a rejection never leaks a hidden germ.
   const p = battle.pathogens.find((q) => q.id === order.pathogenId);
   if (!p || p.hidden) return fail(`no pathogen ${order.pathogenId}`);
   const taker = targeted.get(p.id);

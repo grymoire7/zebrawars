@@ -172,7 +172,7 @@ export interface TelegraphMark {
 /**
  * The marks to draw, as they will resolve if the turn ends with `orders` and `support`. Uses the
  * same move, engulf and support validation as resolveTurn, so a preview block or cancel is real.
- * Invalid orders are ignored here. The one gap: a move that will be cut short by a hidden token is
+ * Invalid orders are ignored here. The one gap: a move that will be cut short by a hidden germ is
  * previewed in full, since showing the stop would reveal the token.
  */
 export function telegraph(

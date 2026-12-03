@@ -211,7 +211,7 @@ export function outcomeCardView(
 const WHERE = {
   swarm: "still carried by a swarm",
   granuloma: "walled off in a granuloma",
-  hidden: "hidden, not yet found",
+  hidden: "a hidden germ, not yet found",
 } as const;
 
 export function createOutcomeOverlay(

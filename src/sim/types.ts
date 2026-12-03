@@ -219,7 +219,7 @@ export interface BattleStatus {
 
 /** Something still alive at battle end that carries over (T13). */
 export interface Reservoir extends Contained {
-  /** A swarm's load, a granuloma's contents, or a hidden token never revealed. */
+  /** A swarm's load, a granuloma's contents, or a hidden germ never revealed. */
   readonly source: "swarm" | "granuloma" | "hidden";
   /** Swarm, granuloma or pathogen id. */
   readonly sourceId: string;
@@ -357,7 +357,7 @@ export type SimEvent =
     }
   | {
       /**
-       * A moving swarm stepped next to a hidden token: the token turns visible and the swarm
+       * A moving swarm stepped next to a hidden germ: the token turns visible and the swarm
        * stops there (its SwarmMoved path ends on that tile). A doctor visit reveals tokens at
        * setup instead, with no event.
        */

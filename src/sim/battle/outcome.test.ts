@@ -55,7 +55,7 @@ describe("battleStatus", () => {
     expect(() => resolveTurn(battle, [])).toThrow("the battle is over");
   });
 
-  it("ends once the board is clear and nothing is alive inside a swarm; hidden tokens do not count", () => {
+  it("ends once the board is clear and nothing is alive inside a swarm; hidden germs do not count", () => {
     // s1 kills the strep, s3 swallows the mold, which then keeps the fight open.
     const { battle, orders } = bothInReach(0);
     const r = resolveTurn(battle, orders);
@@ -187,7 +187,7 @@ describe("gradeOutcome", () => {
     ]);
   });
 
-  it("is contained by a granuloma or a hidden token too", () => {
+  it("is contained by a granuloma or a hidden germ too", () => {
     const empty: BattleState = { ...load(), pathogens: [] };
     expect(gradeOutcome(empty).grade).toBe("cleared");
     const walled: BattleState = {
@@ -244,7 +244,7 @@ describe("gradeOutcome", () => {
 });
 
 describe("reservoirs", () => {
-  it("lists swarm loads, then granulomas, then hidden tokens", () => {
+  it("lists swarm loads, then granulomas, then hidden germs", () => {
     const base = load();
     const battle: BattleState = {
       ...base,

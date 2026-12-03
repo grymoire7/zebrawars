@@ -15,6 +15,7 @@ import {
   probeDue,
   symptomText,
   weekOpening,
+  HIDDEN_GERM,
 } from "./campaignModel";
 
 describe("probeDue", () => {
@@ -90,7 +91,7 @@ describe("symptoms and the doctor", () => {
     );
     expect(
       bodyBeats([{ ...base, finding: "reservoir", revealed: 2 }])[0],
-    ).toMatch(/2 hidden spots/);
+    ).toContain(`2 ${HIDDEN_GERM}s`);
   });
   it("the doctor card never says whether anything is hiding", () => {
     const lines = doctorLines({
@@ -136,7 +137,7 @@ describe("broughtItems", () => {
     const titles = items.map((i) => i.title).join("|");
     expect(titles).toMatch(/Medication 100%/);
     expect(titles).toMatch(/lake/i);
-    expect(titles).toMatch(/1 carried-over spot/);
+    expect(titles).toContain(`1 ${HIDDEN_GERM}`);
     expect(titles).toMatch(/Energy/);
     expect(items.find((i) => /lake/i.test(i.title))?.detail).toBe(
       "Streptococcus + Staphylococcus (shelled)",

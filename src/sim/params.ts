@@ -139,7 +139,7 @@ export const PARAMS = {
    *   week of doses buys two antifungal charges (enough to finish a mold and its spore without
    *   dice) and an antibacterial; a few missed doses leave one antifungal, which only buys time;
    *   under 0.4, none. Tuned in battle/balance.test.ts.
-   * - doctorStrongCharges: strong charges a doctor visit adds (it also reveals hidden tokens).
+   * - doctorStrongCharges: strong charges a doctor visit adds (it also reveals hidden germs).
    * - chargeMaxSize: the biggest pathogen (on the board or carried) an antibacterial or antifungal
    *   charge kills. A mold at spore size is too big until it spores (and shrinks), so "wait and
    *   charge it" competes with "engulf it now". strongMaxSize is the same for the doctor's charge.

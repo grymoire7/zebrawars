@@ -22,6 +22,9 @@ import type { MedCharges } from "../sim/types";
 
 const W = PARAMS.life.meds.window;
 
+/** The player-facing name for a carried-over reservoir that has not been found yet. */
+export const HIDDEN_GERM = "hidden germ";
+
 export const SYMPTOM_TEXT: Record<Symptom["kind"], string> = {
   lowFever: "You feel a low fever.",
   soreSpot: "You have a sore spot that is not going away.",
@@ -52,7 +55,7 @@ export function doctorBeat(
     ];
   }
   return [
-    `The imaging found ${plural(e.revealed, "hidden spot")}. ${e.revealed === 1 ? "It shows" : "They show"} on the board now, and you leave with a strong charge for the next fight.`,
+    `The imaging found ${plural(e.revealed, HIDDEN_GERM)}. ${e.revealed === 1 ? "It shows" : "They show"} on the board now, and you leave with a strong charge for the next fight.`,
     when,
   ];
 }
@@ -202,7 +205,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     });
   }
   if (c.battleKind === "skirmish") {
-    // A little patrol: no exposures, and the carried-over spots stay off its board.
+    // A little patrol: no exposures, and the hidden germs stay off its board.
     items.push({
       icon: "⚡",
       title: `Energy ${life.energy}`,
@@ -215,7 +218,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
   if (hidden.length > 0) {
     items.push({
       icon: "❔",
-      title: `${plural(hidden.length, "carried-over spot")}`,
+      title: `${plural(hidden.length, HIDDEN_GERM)}`,
       detail: "still hidden on the board",
     });
   }

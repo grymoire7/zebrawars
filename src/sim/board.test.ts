@@ -138,7 +138,7 @@ describe("shortestPath", () => {
 });
 
 describe("swarmBlockers", () => {
-  it("walls off pathogens and granulomas, lets swarms pass, ignores hidden tokens", () => {
+  it("walls off pathogens and granulomas, lets swarms pass, ignores hidden germs", () => {
     const base = loadScenario("first-board") as BattleState;
     const battle: BattleState = {
       ...base,

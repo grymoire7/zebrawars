@@ -114,7 +114,7 @@ describe("battleFromLoadout", () => {
     ]);
   });
 
-  it("starts carried reservoirs as hidden tokens, capped, away from the swarms", () => {
+  it("starts carried reservoirs as hidden germs, capped, away from the swarms", () => {
     const b = battleFromLoadout(
       base({
         exposures: [{ kind: "strep", size: 2 }],

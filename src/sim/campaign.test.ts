@@ -414,7 +414,7 @@ describe("campaign transitions", () => {
     throw new Error("no campaign reached week 2 in 400 seeds");
   });
 
-  it("starts week 2's exposure battle with the carried reservoirs as hidden tokens", () => {
+  it("starts week 2's exposure battle with the carried reservoirs as hidden germs", () => {
     for (let seed = 1; seed <= 400; seed++) {
       let c = createCampaign({ seed, reservoirs: [MOLD2] }).state;
       c = playLifeWeek(
@@ -511,7 +511,7 @@ describe("skirmishes", () => {
           battleKind: "skirmish",
           game: "lung",
           reasons: [],
-          hiddenTokens: 0,
+          hiddenGerms: 0,
         },
       ]);
       const b = c.battle as BattleState;
@@ -1100,7 +1100,7 @@ describe("starting a skin week", () => {
         battleKind: "skirmish",
         game: "skin",
         reasons: [],
-        hiddenTokens: 0,
+        hiddenGerms: 0,
       },
     ]);
   });

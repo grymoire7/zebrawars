@@ -43,7 +43,7 @@ export function battleStatus(battle: BattleState): BattleStatus {
   return { over: false, reason: null, turnsLeft };
 }
 
-/** What carries over: swarm loads (swarm order), granulomas, then hidden tokens. */
+/** What carries over: swarm loads (swarm order), granulomas, then hidden germs. */
 export function reservoirs(battle: BattleState): Reservoir[] {
   return [
     ...battle.swarms.flatMap((s) =>
@@ -70,7 +70,7 @@ export function reservoirs(battle: BattleState): Reservoir[] {
 /**
  * Grades the battle as it stands (normally once battleStatus says it is over).
  * - neededBackup: tissue health at or below `outcome.backupTissueHealth`, or free pathogens left.
- * - contained: otherwise, if any reservoir is left (load, granuloma or hidden token).
+ * - contained: otherwise, if any reservoir is left (load, granuloma or hidden germ).
  * - cleared: nothing left at all.
  * Energy follows the grade (PARAMS.outcome.energy); a skirmish pays its own, cleared or loose.
  */

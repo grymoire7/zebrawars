@@ -91,7 +91,7 @@ export type SessionEntry =
       /** Written on every skirmish; read it with skirmishGameOf. */
       readonly game?: SkirmishGame;
       readonly reasons: readonly BattleReason[];
-      readonly hiddenTokens: number;
+      readonly hiddenGerms: number;
     })
   | (InCycle & {
       readonly type: "turn";
@@ -271,7 +271,7 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
           battleKind: e.battleKind,
           ...(e.game ? { game: e.game } : {}),
           reasons: e.reasons,
-          hiddenTokens: e.hiddenTokens,
+          hiddenGerms: e.hiddenGerms,
         });
         break;
       case "QuietWeek":
