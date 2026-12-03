@@ -462,7 +462,7 @@ export const PARAMS = {
    *   `threats.size` on distinct `tiles` (count and tiles rolled from the week-end life rng),
    *   over `maxTurns` turns. No sealed threat (it could only load or carry) and carried reservoirs
    *   stay off its board, so a skirmish never creates or touches a reservoir. Clearing it pays
-   *   `energy.cleared` (below a full clear's 3); loose germs at the end pay `energy.loose` and
+   *   `energy.cleared` (below a full clear's 3); loose germs at the end pay `energy.notCleared` and
    *   the next week opens with a flavor aftermath (worn out, or a spot flaring up) that takes
    *   `aftermathEnergy` energy. The aftermath is not a symptom: it never brings the doctor.
    * - quietWeekEnergy: the one week with no battle left, a doctor visit that found only a virus
@@ -506,14 +506,14 @@ export const PARAMS = {
         { x: 6, y: 2 },
         { x: 3, y: 0 },
       ],
-      energy: { cleared: 2, loose: 1 },
+      energy: { cleared: 2, notCleared: 1 },
       aftermathEnergy: 1,
       /**
        * The lung skirmish's median tissue loss per grade (home-week campaigns, seeds 1 to 200:
-       * cleared 0, loose 6 to 11 with a median of 7). The skin game has no tissue, so a skin
+       * cleared 0, notCleared 6 to 11 with a median of 7). The skin game has no tissue, so a skin
        * skirmish records these as a stand-in and scores like a lung one.
        */
-      skinTissueLost: { cleared: 0, loose: 7 },
+      skinTissueLost: { cleared: 0, notCleared: 7 },
     },
     symptoms: {
       earlySize: 2,
@@ -541,7 +541,7 @@ export const PARAMS = {
    * counts one minus its slip chance), `goal` for meeting the life-points goal, and `checked` for seeing the doctor when
    * a symptom showed (a viral visit pays the same, so checking a fever is never wasted). Outcome
    * (luck plays a part): `perTissue` per tissue health kept (a quiet week counts as full), the
-   * fight by result (`fight` by grade for a full battle, `skirmish` cleared or loose, `quiet`),
+   * fight by result (`fight` by grade for a full battle, `skirmish` cleared or notCleared, `quiet`),
    * and `carryClear` minus `perCarried` per reservoir carried on. Bump `version` whenever a
    * weight or tuning that moves the measured ranges changes, so best scores stay comparable.
    */
@@ -554,7 +554,7 @@ export const PARAMS = {
     checked: { early: 20, late: 10 },
     perTissue: 2,
     fight: { cleared: 40, contained: 20, neededBackup: 10 },
-    skirmish: { cleared: 40, loose: 20 },
+    skirmish: { cleared: 40, notCleared: 20 },
     quiet: 40,
     carryClear: 20,
     perCarried: 10,

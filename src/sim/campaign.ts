@@ -334,7 +334,7 @@ export function startSkin(c: Campaign): CampaignStep {
  */
 export function resolveSkin(
   c: Campaign,
-  grade: "cleared" | "loose",
+  grade: "cleared" | "notCleared",
   moves: number,
 ): CampaignStep {
   expectMode(c, "skin");
@@ -561,7 +561,10 @@ export interface CampaignSummary {
   readonly quietWeeks: number;
   /** Full battles by grade. */
   readonly grades: Readonly<Record<BattleGrade, number>>;
-  readonly skirmishes: { readonly cleared: number; readonly loose: number };
+  readonly skirmishes: {
+    readonly cleared: number;
+    readonly notCleared: number;
+  };
   readonly tissueLost: number;
   readonly points: number;
   readonly goalsMet: number;
@@ -580,7 +583,7 @@ export function campaignSummary(c: Campaign): CampaignSummary {
     contained: 0,
     neededBackup: 0,
   };
-  const skirmishes = { cleared: 0, loose: 0 };
+  const skirmishes = { cleared: 0, notCleared: 0 };
   let tissueLost = 0;
   for (const h of c.history) {
     if (h.result.kind === "quiet") continue;

@@ -216,7 +216,7 @@ function skinProblems(c: Campaign): string[] {
   if (o.game !== "skin") problems.push("a skin skirmish recorded as lung");
   if (r.reasons.length > 0)
     problems.push("a skin skirmish with backup reasons");
-  if (o.grade !== "cleared" && o.grade !== "loose")
+  if (o.grade !== "cleared" && o.grade !== "notCleared")
     problems.push(`a skin skirmish graded ${String(o.grade)}`);
   if (c.loadout !== null) problems.push("a skin skirmish with a loadout");
   const max = PARAMS.maxTissueHealth;

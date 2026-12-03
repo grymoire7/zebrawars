@@ -73,7 +73,7 @@ const battle = (grade: BattleGrade, health: number): CycleResult => ({
 });
 
 const skirmish = (
-  grade: "cleared" | "loose",
+  grade: "cleared" | "notCleared",
   health: number,
   game: "lung" | "skin" = "lung",
 ): CycleResult => ({
@@ -223,13 +223,13 @@ describe("Outcome", () => {
     });
   });
 
-  it("scores a skirmish cleared or loose", () => {
+  it("scores a skirmish cleared or notCleared", () => {
     expect(weekOutcome(skirmish("cleared", 20), 0).fight).toBe(40);
-    expect(weekOutcome(skirmish("loose", 20), 0).fight).toBe(20);
+    expect(weekOutcome(skirmish("notCleared", 20), 0).fight).toBe(20);
   });
 
   it("scores a skin and a lung skirmish alike", () => {
-    for (const grade of ["cleared", "loose"] as const)
+    for (const grade of ["cleared", "notCleared"] as const)
       expect(weekOutcome(skirmish(grade, 13, "skin"), 0)).toEqual(
         weekOutcome(skirmish(grade, 13, "lung"), 0),
       );

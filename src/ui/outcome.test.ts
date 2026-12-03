@@ -55,8 +55,8 @@ describe("skirmishCard", () => {
   it("uses the skirmish copy for each grade", () => {
     const lung = skirmishFromBattle(lungBattle("cleared"));
     expect(skirmishCard(lung, extra)).toMatchObject(SKIRMISH_COPY.cleared);
-    expect(skirmishCard(skinSkirmish("loose", 5), extra)).toMatchObject(
-      SKIRMISH_COPY.loose,
+    expect(skirmishCard(skinSkirmish("notCleared", 5), extra)).toMatchObject(
+      SKIRMISH_COPY.notCleared,
     );
   });
 
@@ -75,11 +75,11 @@ describe("skirmishCard", () => {
   });
 
   it("reports energy only: no tissue, turns or free pathogens", () => {
-    const stats = skirmishCard(skinSkirmish("loose", 5), extra).stats;
+    const stats = skirmishCard(skinSkirmish("notCleared", 5), extra).stats;
     expect(stats).toMatch(/^Energy carried forward: \d+\./);
     expect(stats).toContain("You start next with 8 energy.");
     expect(stats).not.toMatch(/tissue|turns|pathogen|germ/i);
-    const last = skirmishCard(skinSkirmish("loose", 5), {
+    const last = skirmishCard(skinSkirmish("notCleared", 5), {
       ...extra,
       lastWeek: true,
     }).stats;

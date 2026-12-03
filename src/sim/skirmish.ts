@@ -10,7 +10,7 @@ export type SkirmishGame = "lung" | "skin";
 export interface SkirmishOutcome {
   readonly game: SkirmishGame;
   /** A skirmish is cleared or the germs are still loose; there is no middle grade. */
-  readonly grade: "cleared" | "loose";
+  readonly grade: "cleared" | "notCleared";
   /** The skin game has no tissue, so its loss is a stand-in (PARAMS.campaign.skirmish.skinTissueLost). */
   readonly tissue: BattleOutcome["tissue"];
   readonly energy: number;
@@ -23,7 +23,7 @@ const S = PARAMS.campaign.skirmish;
 export function skirmishFromBattle(outcome: BattleOutcome): SkirmishOutcome {
   return {
     game: "lung",
-    grade: outcome.grade === "cleared" ? "cleared" : "loose",
+    grade: outcome.grade === "cleared" ? "cleared" : "notCleared",
     tissue: outcome.tissue,
     energy: outcome.energy,
     turnsPlayed: outcome.turnsPlayed,
@@ -32,7 +32,7 @@ export function skirmishFromBattle(outcome: BattleOutcome): SkirmishOutcome {
 
 /** A finished skin skirmish: the tissue loss is the lung skirmish's median, so both score alike. */
 export function skinSkirmish(
-  grade: "cleared" | "loose",
+  grade: "cleared" | "notCleared",
   moves: number,
 ): SkirmishOutcome {
   if (!Number.isInteger(moves) || moves < 1)

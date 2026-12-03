@@ -13,8 +13,8 @@ import { validateCampaign } from "./validate";
 // Whole-campaign balance: each strategy plays the same seeded two-week campaigns, every battle by
 // the thoughtful player. See the table with
 // `npx vitest run src/sim/campaign.balance.test.ts --silent=false`. Every week battles: a full
-// battle, or a skirmish when nothing landed ("skirm" cleared, "loose" not), except a viral doctor
-// week ("quiet"). Per week a quiet week or cleared skirmish scores 3, a loose skirmish 1, a full
+// battle, or a skirmish when nothing landed ("skirm" cleared, "notCleared" not), except a viral doctor
+// week ("quiet"). Per week a quiet week or cleared skirmish scores 3, a notCleared skirmish 1, a full
 // battle cleared 2, contained 1, backup 0; "score" is the campaign total plus GOAL_SCORE per goal
 // met, minus 1 per reservoir still carried at the end. "res2" is the share of campaigns that
 // start week 2 with a reservoir. The thresholds are the design targets.
@@ -23,7 +23,7 @@ const SEEDS = 400;
 const WEEK_SCORE = {
   quiet: 3,
   skirmish: 3,
-  loose: 1,
+  notCleared: 1,
   cleared: 2,
   contained: 1,
   neededBackup: 0,
@@ -34,7 +34,7 @@ const GOAL_SCORE = 1;
 function weekResult(h: CycleRecord): keyof typeof WEEK_SCORE {
   if (h.result.kind === "quiet") return "quiet";
   if (h.result.kind === "skirmish")
-    return h.result.outcome.grade === "cleared" ? "skirmish" : "loose";
+    return h.result.outcome.grade === "cleared" ? "skirmish" : "notCleared";
   return h.result.outcome.grade;
 }
 
@@ -43,7 +43,7 @@ interface Row {
   goals: number;
   quiet: number;
   skirm: number;
-  loose: number;
+  notCleared: number;
   cleared: number;
   contained: number;
   backup: number;
@@ -64,7 +64,7 @@ function survey(name: string): Row {
     goals: 0,
     quiet: 0,
     skirm: 0,
-    loose: 0,
+    notCleared: 0,
     cleared: 0,
     contained: 0,
     backup: 0,
@@ -86,7 +86,7 @@ function survey(name: string): Row {
     r.goals += s.goalsMet / weeks / SEEDS;
     r.quiet += s.quietWeeks / weeks / SEEDS;
     r.skirm += s.skirmishes.cleared / weeks / SEEDS;
-    r.loose += s.skirmishes.loose / weeks / SEEDS;
+    r.notCleared += s.skirmishes.notCleared / weeks / SEEDS;
     r.cleared += s.grades.cleared / weeks / SEEDS;
     r.contained += s.grades.contained / weeks / SEEDS;
     r.backup += s.grades.neededBackup / weeks / SEEDS;
@@ -126,7 +126,7 @@ describe("campaign strategies", () => {
           pct(r.goals) +
           pct(r.quiet) +
           pct(r.skirm) +
-          pct(r.loose) +
+          pct(r.notCleared) +
           pct(r.cleared) +
           pct(r.contained) +
           pct(r.backup) +
@@ -148,7 +148,7 @@ describe("campaign strategies", () => {
 
   it("keeps staying home pointless, and it still skirmishes", () => {
     expect(rows.home.points).toBe(0);
-    expect(rows.home.skirm + rows.home.loose).toBeGreaterThan(0.6);
+    expect(rows.home.skirm + rows.home.notCleared).toBeGreaterThan(0.6);
     expect(rows.home.quiet).toBeLessThan(0.4);
     expect(rows.home.left).toBe(0);
   });

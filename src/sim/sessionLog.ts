@@ -118,7 +118,7 @@ export type SessionEntry =
       readonly type: "outcome";
       readonly battleKind: BattleKind | null;
       readonly game?: SkirmishGame;
-      readonly result: BattleGrade | "loose" | "quiet";
+      readonly result: BattleGrade | "notCleared" | "quiet";
       readonly tissueLost: number;
       readonly reservoirs: number;
     })

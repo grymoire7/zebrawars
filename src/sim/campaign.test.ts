@@ -590,8 +590,10 @@ describe("skirmishes", () => {
       if (c.result?.kind !== "skirmish" || c.result.outcome.grade === "cleared")
         continue;
       loose++;
-      expect(c.result.outcome.energy).toBe(C.skirmish.energy.loose);
-      expect(C.skirmish.energy.loose).toBeLessThan(C.skirmish.energy.cleared);
+      expect(c.result.outcome.energy).toBe(C.skirmish.energy.notCleared);
+      expect(C.skirmish.energy.notCleared).toBeLessThan(
+        C.skirmish.energy.cleared,
+      );
       const carry = carryPreview(c);
       const step = nextCycle(c);
       const next = check(step);
@@ -839,7 +841,7 @@ describe("difficulty", () => {
 });
 
 describe("skin skirmishes", () => {
-  const skin = (seed: number, grade: "cleared" | "loose", moves = 7) =>
+  const skin = (seed: number, grade: "cleared" | "notCleared", moves = 7) =>
     resolveSkin(startSkin(homeSkirmish(seed).before).state, grade, moves);
 
   it("resolves a cleared skin skirmish like a lung one", () => {
@@ -872,15 +874,15 @@ describe("skin skirmishes", () => {
     expect(o).not.toHaveProperty("reservoirs");
   });
 
-  it("a loose skin skirmish grades loose, pays 1 energy and brings the aftermath", () => {
-    const loose = check(skin(4, "loose", 5));
+  it("a notCleared skin skirmish grades notCleared, pays 1 energy and brings the aftermath", () => {
+    const loose = check(skin(4, "notCleared", 5));
     expect(loose.result).toMatchObject({
-      outcome: { grade: "loose", energy: 1 },
+      outcome: { grade: "notCleared", energy: 1 },
     });
     const next = nextCycle(loose).state;
     expect(next.life.aftermath).toBeTruthy();
     expect(next.history[0].score.outcome.fight).toBe(
-      PARAMS.score.skirmish.loose,
+      PARAMS.score.skirmish.notCleared,
     );
   });
 
@@ -897,11 +899,11 @@ describe("skin skirmishes", () => {
     const S = PARAMS.score;
     const max = PARAMS.maxTissueHealth;
     // Measured over home-week lung skirmishes, seeds 1 to 200: cleared always lost 0 tissue;
-    // loose lost 6 to 11 with a median of 7. The widest gap to the median is 4 tissue (8 points).
+    // notCleared lost 6 to 11 with a median of 7. The widest gap to the median is 4 tissue (8 points).
     const tolerance = S.perTissue * 4;
     for (const [grade, clear] of [
       ["cleared", true],
-      ["loose", false],
+      ["notCleared", false],
     ] as const) {
       const lost = PARAMS.campaign.skirmish.skinTissueLost[grade];
       const skinTotal = nextCycle(check(skin(4, grade, 5))).state.history[0]
@@ -989,14 +991,14 @@ describe("skin skirmishes", () => {
     );
     expect(bad({ ...r, outcome: { ...r.outcome, energy: 3 } })).not.toEqual([]);
     expect(bad({ ...r, reasons: ["exposure"] })).not.toEqual([]);
-    // A cleared skin skirmish loses no tissue; a loose one must not record full tissue.
+    // A cleared skin skirmish loses no tissue; a notCleared one must not record full tissue.
     expect(
       bad({
         ...r,
         outcome: { ...r.outcome, tissue: { health: 19, max: 20, lost: 1 } },
       }),
     ).not.toEqual([]);
-    const loose = skin(7, "loose");
+    const loose = skin(7, "notCleared");
     const lr = loose.state.result as Extract<CycleResult, { kind: "skirmish" }>;
     expect(validateCampaign(loose.state)).toEqual([]);
     expect(
@@ -1053,7 +1055,7 @@ describe("skin skirmishes", () => {
             c = check(
               resolveSkin(
                 startSkin(c).state,
-                c.cycle % 4 === 1 ? "cleared" : "loose",
+                c.cycle % 4 === 1 ? "cleared" : "notCleared",
                 3,
               ),
             );
@@ -1069,7 +1071,7 @@ describe("skin skirmishes", () => {
       }
       expect(c.history).toHaveLength(c.cycles);
       const sum = campaignSummary(c).skirmishes;
-      expect(sum.cleared + sum.loose).toBe(skirmishes);
+      expect(sum.cleared + sum.notCleared).toBe(skirmishes);
     }
   });
 });
@@ -1157,7 +1159,7 @@ describe("starting a skin week", () => {
 
   it("nextCycle clears a skin left on the campaign", () => {
     const { before } = homeSkirmish(3);
-    const c = resolveSkin(startSkin(before).state, "loose", 3).state;
+    const c = resolveSkin(startSkin(before).state, "notCleared", 3).state;
     expect(nextCycle(c).state.skin).toBeNull();
   });
 });

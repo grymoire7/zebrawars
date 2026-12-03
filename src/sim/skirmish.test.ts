@@ -18,7 +18,7 @@ const lung = (grade: BattleOutcome["grade"], lost: number): BattleOutcome => ({
   freePathogens: grade === "neededBackup" ? 2 : 0,
   reservoirs: [],
   tissue: { health: MAX - lost, max: MAX, lost },
-  energy: C.energy[grade === "cleared" ? "cleared" : "loose"],
+  energy: C.energy[grade === "cleared" ? "cleared" : "notCleared"],
   turnsPlayed: 7,
 });
 
@@ -35,11 +35,11 @@ describe("skirmishFromBattle", () => {
   });
 
   it.each(["contained", "neededBackup"] as const)(
-    "turns %s into loose and keeps energy and tissue",
+    "turns %s into notCleared and keeps energy and tissue",
     (grade) => {
       const battle = lung(grade, 6);
       const o = skirmishFromBattle(battle);
-      expect(o.grade).toBe("loose");
+      expect(o.grade).toBe("notCleared");
       expect(o.energy).toBe(battle.energy);
       expect(o.tissue).toEqual(battle.tissue);
     },
@@ -58,14 +58,14 @@ describe("skinSkirmish", () => {
   });
 
   it("records a loss with the stand-in tissue loss", () => {
-    const o = skinSkirmish("loose", 12);
-    expect(o.grade).toBe("loose");
+    const o = skinSkirmish("notCleared", 12);
+    expect(o.grade).toBe("notCleared");
     expect(o.tissue).toEqual({
-      health: MAX - C.skinTissueLost.loose,
+      health: MAX - C.skinTissueLost.notCleared,
       max: MAX,
-      lost: C.skinTissueLost.loose,
+      lost: C.skinTissueLost.notCleared,
     });
-    expect(o.energy).toBe(C.energy.loose);
+    expect(o.energy).toBe(C.energy.notCleared);
   });
 
   it.each([0, -1, 2.5, Number.NaN])("throws on moves = %s", (moves) => {

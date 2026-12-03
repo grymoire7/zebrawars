@@ -105,7 +105,7 @@ describe("thisWeekRows", () => {
     expect(rows[2].text).toBe("contained, tissue 10 of 20");
   });
   it("leaves the tissue out of a skin skirmish's Fight row", () => {
-    const skin = (grade: "cleared" | "loose") =>
+    const skin = (grade: "cleared" | "notCleared") =>
       ({
         kind: "skirmish",
         game: "skin",
@@ -116,7 +116,7 @@ describe("thisWeekRows", () => {
       thisWeekRows(life(13), skin("cleared"), odds, false, week)[2].text,
     ).toBe("all quiet");
     expect(
-      thisWeekRows(life(13), skin("loose"), odds, false, week)[2].text,
+      thisWeekRows(life(13), skin("notCleared"), odds, false, week)[2].text,
     ).toBe("still stirring");
   });
   it("keeps the tissue in a lung skirmish's Fight row", () => {
@@ -126,7 +126,7 @@ describe("thisWeekRows", () => {
       reasons: [],
       outcome: {
         game: "lung",
-        grade: "loose",
+        grade: "notCleared",
         tissue: { health: 10, max: 20, lost: 10 },
         energy: 1,
         turnsPlayed: 5,
@@ -137,7 +137,7 @@ describe("thisWeekRows", () => {
     );
   });
   it("uses All quiet and Still stirring for a skirmish", () => {
-    const skirmish = (grade: "cleared" | "loose") =>
+    const skirmish = (grade: "cleared" | "notCleared") =>
       ({
         kind: "skirmish",
         game: "lung",
@@ -154,7 +154,7 @@ describe("thisWeekRows", () => {
       thisWeekRows(life(13), skirmish("cleared"), odds, false, week)[2].text,
     ).toBe("all quiet, tissue 10 of 20");
     expect(
-      thisWeekRows(life(13), skirmish("loose"), odds, false, week)[2].text,
+      thisWeekRows(life(13), skirmish("notCleared"), odds, false, week)[2].text,
     ).toBe("still stirring, tissue 10 of 20");
   });
 });

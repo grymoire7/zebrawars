@@ -120,10 +120,10 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - **The side panel is empty (dark) during a skin skirmish**, beside the board. The lung battle
   fills it with the week's cards. Decide whether the skin skirmish should show something there.
 - **A skin skirmish's tissue is a stand-in.** It records the lung skirmish's median loss per grade
-  (`skinTissueLost`: 0 cleared, 7 loose) so it scores alike. The session log's `tissueLost` and the
+  (`skinTissueLost`: 0 cleared, 7 notCleared) so it scores alike. The session log's `tissueLost` and the
   campaign summary's tissue total carry that number, tagged `game: "skin"` in the log; read it as
   a stand-in, not a measurement. Re-measure the medians if lung skirmish balance changes.
-- **A skirmish's session-log `result` is now `cleared` or `loose`.** A lung skirmish used to log
+- **A skirmish's session-log `result` is now `cleared` or `notCleared`.** A lung skirmish used to log
   `contained` or `neededBackup`, and a lost skin skirmish `contained`. Check nothing outside the repo
   (a facilitator sheet, say) reads the old values.
 - **`OutcomeOverlay.show` still takes six arguments** for full battles and arc cards, and

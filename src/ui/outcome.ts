@@ -84,7 +84,7 @@ export const SKIRMISH_COPY = {
     title: "All quiet",
     summary: "All quiet again. Your body handled it.",
   },
-  loose: {
+  notCleared: {
     title: "Still stirring",
     summary: "Something is still stirring, you may feel worn out tomorrow.",
   },

@@ -91,7 +91,7 @@ export interface Run {
   /** Commits the week to its skin skirmish; the campaign decides the board, tier and seed. */
   startSkin(): CampaignStep;
   /** Hands back the skin skirmish played, as a skirmish outcome. */
-  resolveSkin(grade: "cleared" | "loose", moves: number): CampaignStep;
+  resolveSkin(grade: "cleared" | "notCleared", moves: number): CampaignStep;
   turn(info: TurnInfo): void;
   probe(turn: number, note: string): void;
   ui(action: string, detail: string): void;

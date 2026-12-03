@@ -72,7 +72,7 @@ export function reservoirs(battle: BattleState): Reservoir[] {
  * - neededBackup: tissue health at or below `outcome.backupTissueHealth`, or free pathogens left.
  * - contained: otherwise, if any reservoir is left (load, granuloma or hidden germ).
  * - cleared: nothing left at all.
- * Energy follows the grade (PARAMS.outcome.energy); a skirmish pays its own, cleared or loose.
+ * Energy follows the grade (PARAMS.outcome.energy); a skirmish pays its own, cleared or notCleared.
  */
 export function gradeOutcome(battle: BattleState): BattleOutcome {
   const free = freePathogens(battle);
@@ -101,7 +101,7 @@ export function gradeOutcome(battle: BattleState): BattleOutcome {
     energy:
       battle.kind === "skirmish"
         ? PARAMS.campaign.skirmish.energy[
-            grade === "cleared" ? "cleared" : "loose"
+            grade === "cleared" ? "cleared" : "notCleared"
           ]
         : PARAMS.outcome.energy[grade],
     turnsPlayed: Math.min(battle.turn, battle.maxTurns + 1) - 1,

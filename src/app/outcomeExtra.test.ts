@@ -27,7 +27,7 @@ function lungLoose(seed: number, opts: Partial<CampaignOptions> = {}) {
 
 const skin = (
   seed: number,
-  grade: "cleared" | "loose",
+  grade: "cleared" | "notCleared",
   opts: Partial<CampaignOptions> = {},
 ) => resolveSkin(startSkin(homeWeek(seed, opts)).state, grade, 5).state;
 
@@ -37,7 +37,7 @@ const fightRow = (c: Campaign) =>
 describe("outcomeExtraFor", () => {
   it.each([
     ["a lung skirmish", lungLoose(2)],
-    ["a skin skirmish", skin(2, "loose")],
+    ["a skin skirmish", skin(2, "notCleared")],
     ["a cleared skin skirmish", skin(2, "cleared")],
   ])("describes the week after %s", (_name, c) => {
     const carry = carryPreview(c);
@@ -55,14 +55,14 @@ describe("outcomeExtraFor", () => {
 
   it("reads the same Fight words for a skin and a lung skirmish", () => {
     // The skin game has no tissue, so its row has the words alone; a lung row adds the tissue.
-    expect(fightRow(skin(2, "loose"))).toBe("still stirring");
+    expect(fightRow(skin(2, "notCleared"))).toBe("still stirring");
     expect(fightRow(lungLoose(2))).toMatch(/^still stirring, tissue /);
     expect(fightRow(skin(2, "cleared"))).toBe("all quiet");
   });
 
   it("gives the same luck and still-hard lines for a skin and a lung skirmish", () => {
     const lung = outcomeExtraFor(lungLoose(2));
-    const loose = outcomeExtraFor(skin(2, "loose"));
+    const loose = outcomeExtraFor(skin(2, "notCleared"));
     expect(lung.luck).toBeTruthy();
     expect(loose.luck).toBe(lung.luck);
     expect(loose.stillHard).toBe(lung.stillHard);
@@ -70,7 +70,7 @@ describe("outcomeExtraFor", () => {
   });
 
   it("leaves Replay to the skirmish outcome, never to the extra", () => {
-    expect(outcomeExtraFor(skin(2, "loose"))).not.toHaveProperty("replay");
+    expect(outcomeExtraFor(skin(2, "notCleared"))).not.toHaveProperty("replay");
     expect(outcomeExtraFor(lungLoose(2))).not.toHaveProperty("replay");
   });
 

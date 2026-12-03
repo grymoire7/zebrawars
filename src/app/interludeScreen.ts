@@ -149,7 +149,7 @@ export function mountInterlude(
     const g = sum.grades;
     const battles = g.cleared + g.contained + g.neededBackup;
     const sk = sum.skirmishes;
-    const skirmishes = sk.cleared + sk.loose;
+    const skirmishes = sk.cleared + sk.notCleared;
     const s = sum.score;
     const rec = recordOnce(run, s.total, s.choices, s.outcome);
     model = {
@@ -161,7 +161,7 @@ export function mountInterlude(
         (sum.quietWeeks > 0 ? `, ${sum.quietWeeks} virus-only.` : "."),
       notes: [
         `Battles: ${g.cleared} all clear, ${g.contained} contained, ${g.neededBackup} needed backup. ` +
-          `Skirmishes: ${sk.cleared} cleared, ${sk.loose} left something stirring. ` +
+          `Skirmishes: ${sk.cleared} cleared, ${sk.notCleared} left something stirring. ` +
           `Doctor visits: ${sum.doctorVisits}${sum.earlyVisits > 0 ? ` (${sum.earlyVisits} early)` : ""}. ` +
           (sum.reservoirsLeft > 0
             ? `${sum.reservoirsLeft} still carried over at the end, and could show up as symptoms.`

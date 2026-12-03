@@ -319,7 +319,7 @@ export interface WeekLine {
 
 const SKIRMISH_TEXT = {
   cleared: "skirmish: cleared",
-  loose: "skirmish: something still stirring",
+  notCleared: "skirmish: something still stirring",
 } as const;
 
 const GRADE_TEXT = {
