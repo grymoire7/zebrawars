@@ -107,7 +107,7 @@ export interface Campaign {
   /** 1-based week of the campaign. */
   readonly cycle: number;
   readonly mode: CampaignMode;
-  /** Per-character residual oxidase activity, for every battle. */
+  /** Per-disease residual oxidase activity, for every battle. */
   readonly residualKillChance: number;
   /** Omitted = standard (see difficulty.ts); every lever reads it from here. */
   readonly difficulty?: DifficultyId;

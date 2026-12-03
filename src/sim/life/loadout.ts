@@ -54,7 +54,7 @@ export interface Loadout {
   readonly doctorVisit: boolean;
   /** Game-only life-phase resource. The battle does not read it; the outcome adds to it. */
   readonly energy: number;
-  /** Per-character residual oxidase activity; omitted = PARAMS.residualKillChance. */
+  /** Per-disease residual oxidase activity; omitted = PARAMS.residualKillChance. */
   readonly residualKillChance?: number;
   /**
    * Turns before the battle ends on the clock; omitted = the kind's own (PARAMS.maxTurns, or the

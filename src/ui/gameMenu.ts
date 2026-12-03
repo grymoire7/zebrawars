@@ -176,7 +176,7 @@ export function createGameMenu(
           opts.on[item]();
         }),
       );
-      if (item === "changeCharacter" && note) rows.push(note);
+      if (item === "changeDisease" && note) rows.push(note);
     }
     rows.push(...facilitatorRows());
     list.replaceChildren(...rows);

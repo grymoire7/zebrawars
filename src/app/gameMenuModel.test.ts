@@ -56,37 +56,37 @@ describe("menuItems", () => {
       "restartFight",
       "restartSummer",
       "chooseArc",
-      "changeCharacter",
+      "changeDisease",
     ]);
   });
   it("offers only the summer on the life screen", () => {
     expect(
       menuItems({ arc: "summer", screen: "life", fightOver: false }),
-    ).toEqual(["help", "restartSummer", "chooseArc", "changeCharacter"]);
+    ).toEqual(["help", "restartSummer", "chooseArc", "changeDisease"]);
   });
   it("offers only the fight in Arc 1", () => {
     expect(
       menuItems({ arc: "tutorial", screen: "battle", fightOver: false }),
-    ).toEqual(["help", "restartFight", "chooseArc", "changeCharacter"]);
+    ).toEqual(["help", "restartFight", "chooseArc", "changeDisease"]);
   });
   it("offers no start-over on the quiet week or the summary", () => {
     expect(
       menuItems({ arc: "summer", screen: "interlude", fightOver: false }),
-    ).toEqual(["help", "chooseArc", "changeCharacter"]);
+    ).toEqual(["help", "chooseArc", "changeDisease"]);
   });
   it("drops the fight once it is over", () => {
     expect(
       menuItems({ arc: "summer", screen: "battle", fightOver: true }),
-    ).toEqual(["help", "restartSummer", "chooseArc", "changeCharacter"]);
+    ).toEqual(["help", "restartSummer", "chooseArc", "changeDisease"]);
     expect(
       menuItems({ arc: "tutorial", screen: "battle", fightOver: true }),
-    ).toEqual(["help", "chooseArc", "changeCharacter"]);
+    ).toEqual(["help", "chooseArc", "changeDisease"]);
   });
   it("always keeps both leave items, with no Back to the title", () => {
     for (const arc of ["summer", "tutorial"] as const)
       for (const screen of ["life", "battle"] as const) {
         const items = menuItems({ arc, screen, fightOver: true });
-        expect(items.slice(-2)).toEqual(["chooseArc", "changeCharacter"]);
+        expect(items.slice(-2)).toEqual(["chooseArc", "changeDisease"]);
       }
   });
 });

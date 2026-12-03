@@ -130,7 +130,7 @@ export function mountSkin(
                 run.ui("leave", "to the arc list");
                 env.go({ mode: "arcs", variant: run.variant });
               },
-              changeCharacter: () => {
+              changeDisease: () => {
                 run.ui("leave", "to the title");
                 env.go({ mode: "title" });
               },

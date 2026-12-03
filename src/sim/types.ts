@@ -200,7 +200,7 @@ export interface BattleState {
   readonly intents: readonly Intent[];
   readonly meds: MedState;
   readonly tissueHealth: number;
-  /** Per-character residual oxidase activity, 0..1. */
+  /** Per-disease residual oxidase activity, 0..1. */
   readonly residualKillChance: number;
   readonly rng: BattleRng;
   /** Counter for ids of entities created mid-battle (spread, spore, granuloma). */

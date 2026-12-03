@@ -109,7 +109,7 @@ export function gameMenuOptions(
       restartFight: cfg.on.restartFight ?? none,
       restartSummer: cfg.on.restartSummer ?? none,
       chooseArc: cfg.on.chooseArc ?? none,
-      changeCharacter: cfg.on.changeCharacter ?? none,
+      changeDisease: cfg.on.changeDisease ?? none,
     },
     facilitator: facilitatorOn
       ? {

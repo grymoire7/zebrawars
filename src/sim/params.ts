@@ -121,7 +121,7 @@ export const PARAMS = {
    * Each turn a swarm carries a sealed pathogen loaded on an earlier turn, it gets the residual
    * kill roll again (times this scale), so a carried load can still die. This is the only road to
    * "cleared" once a sealed pathogen is engulfed. Walled contents never roll: walling trades the
-   * chance to clear for a free swarm. 1 = the same per-character chance; 0 turns it off.
+   * chance to clear for a free swarm. 1 = the same per-disease chance; 0 turns it off.
    */
   carriedKillScale: 1,
   /**

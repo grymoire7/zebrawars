@@ -1,7 +1,7 @@
 import { PARAMS } from "../sim/params";
 import type { ScenarioName } from "../sim/scenarios";
 
-/** Which form of CGD the player's character has. It picks per-character parameters, not mechanics. */
+/** Which disease variant (form of CGD) the player has. It picks per-disease parameters, not mechanics. */
 export type VariantId = "xl" | "ar";
 
 export interface VariantDef {

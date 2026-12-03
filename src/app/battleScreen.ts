@@ -216,7 +216,7 @@ export function mountBattle(
               run?.ui("leave", "to the arc list");
               env.go({ mode: "arcs", variant: inPlay.variant });
             },
-            changeCharacter: () => {
+            changeDisease: () => {
               run?.ui("leave", "to the title");
               env.go({ mode: "title" });
             },

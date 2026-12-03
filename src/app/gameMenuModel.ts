@@ -29,14 +29,14 @@ export const FINISHED_NOTE =
 
 /** The items of the in-game menu below Keep playing, in order. */
 export type MenuItem =
-  "help" | "restartFight" | "restartSummer" | "chooseArc" | "changeCharacter";
+  "help" | "restartFight" | "restartSummer" | "chooseArc" | "changeDisease";
 
 export const MENU_LABELS: Record<MenuItem, string> = {
   help: "How to play",
   restartFight: "Start this fight over",
   restartSummer: "Start this summer over",
   chooseArc: "Choose another arc",
-  changeCharacter: "Change disease",
+  changeDisease: "Change disease",
 };
 
 /**
@@ -58,7 +58,7 @@ export function menuItems(c: {
     ...(c.screen === "battle" && !c.fightOver ? ["restartFight" as const] : []),
     ...(summer ? ["restartSummer" as const] : []),
     "chooseArc",
-    "changeCharacter",
+    "changeDisease",
   ];
 }
 
