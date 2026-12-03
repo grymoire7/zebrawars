@@ -583,13 +583,13 @@ describe("skirmishes", () => {
   });
 
   it("costs energy and leaves a flavor aftermath, not a symptom, when germs stay loose", () => {
-    let loose = 0;
+    let notCleared = 0;
     for (let seed = 1; seed <= 200; seed++) {
       let c = check(homeSkirmish(seed).step);
       c = finishSkirmish(c, seed, false);
       if (c.result?.kind !== "skirmish" || c.result.outcome.grade === "cleared")
         continue;
-      loose++;
+      notCleared++;
       expect(c.result.outcome.energy).toBe(C.skirmish.energy.notCleared);
       expect(C.skirmish.energy.notCleared).toBeLessThan(
         C.skirmish.energy.cleared,
@@ -624,7 +624,7 @@ describe("skirmishes", () => {
       d = check(endWeek(d));
       expect(d.battleKind).toBe("skirmish");
     }
-    expect(loose).toBeGreaterThan(50);
+    expect(notCleared).toBeGreaterThan(50);
   });
 
   it("never touches or creates a carried reservoir", () => {
@@ -875,11 +875,11 @@ describe("skin skirmishes", () => {
   });
 
   it("a notCleared skin skirmish grades notCleared, pays 1 energy and brings the aftermath", () => {
-    const loose = check(skin(4, "notCleared", 5));
-    expect(loose.result).toMatchObject({
+    const notCleared = check(skin(4, "notCleared", 5));
+    expect(notCleared.result).toMatchObject({
       outcome: { grade: "notCleared", energy: 1 },
     });
-    const next = nextCycle(loose).state;
+    const next = nextCycle(notCleared).state;
     expect(next.life.aftermath).toBeTruthy();
     expect(next.history[0].score.outcome.fight).toBe(
       PARAMS.score.skirmish.notCleared,
@@ -998,12 +998,15 @@ describe("skin skirmishes", () => {
         outcome: { ...r.outcome, tissue: { health: 19, max: 20, lost: 1 } },
       }),
     ).not.toEqual([]);
-    const loose = skin(7, "notCleared");
-    const lr = loose.state.result as Extract<CycleResult, { kind: "skirmish" }>;
-    expect(validateCampaign(loose.state)).toEqual([]);
+    const notCleared = skin(7, "notCleared");
+    const lr = notCleared.state.result as Extract<
+      CycleResult,
+      { kind: "skirmish" }
+    >;
+    expect(validateCampaign(notCleared.state)).toEqual([]);
     expect(
       validateCampaign({
-        ...loose.state,
+        ...notCleared.state,
         result: {
           ...lr,
           outcome: { ...lr.outcome, tissue: { health: 20, max: 20, lost: 0 } },

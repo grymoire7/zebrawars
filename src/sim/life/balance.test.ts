@@ -103,7 +103,7 @@ const share = (r: Row, k: Result) => r.results[k] / SEEDS;
 function printTable(title: string, rows: Record<string, Row>): void {
   const lines = [
     title,
-    "strategy         pts  goal  path   med skirm loose clear  cont  back score tissue",
+    "strategy         pts  goal  path   med skirm notCl clear  cont  back score tissue",
     ...Object.entries(rows).map(
       ([n, r]) =>
         n.padEnd(15) +

@@ -118,7 +118,7 @@ describe("campaign strategies", () => {
 
   it("prints the table", () => {
     const lines = [
-      "strategy           pts  goal quiet skirm loose clear  cont  back tissue  res2  left  doc early score w/res",
+      "strategy           pts  goal quiet skirm notCl clear  cont  back tissue  res2  left  doc early score w/res",
       ...Object.entries(rows).map(
         ([n, r]) =>
           n.padEnd(16) +

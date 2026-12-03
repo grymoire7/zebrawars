@@ -19,7 +19,7 @@ function homeWeek(seed: number, opts: Partial<CampaignOptions> = {}): Campaign {
 }
 
 /** A lung skirmish ended with zero orders, so the germs are left loose. */
-function lungLoose(seed: number, opts: Partial<CampaignOptions> = {}) {
+function lungNotCleared(seed: number, opts: Partial<CampaignOptions> = {}) {
   let c = endWeek(homeWeek(seed, opts)).state;
   while (c.mode === "battle") c = battleTurn(c, []).state;
   return c;
@@ -36,7 +36,7 @@ const fightRow = (c: Campaign) =>
 
 describe("outcomeExtraFor", () => {
   it.each([
-    ["a lung skirmish", lungLoose(2)],
+    ["a lung skirmish", lungNotCleared(2)],
     ["a skin skirmish", skin(2, "notCleared")],
     ["a cleared skin skirmish", skin(2, "cleared")],
   ])("describes the week after %s", (_name, c) => {
@@ -56,22 +56,22 @@ describe("outcomeExtraFor", () => {
   it("reads the same Fight words for a skin and a lung skirmish", () => {
     // The skin game has no tissue, so its row has the words alone; a lung row adds the tissue.
     expect(fightRow(skin(2, "notCleared"))).toBe("still stirring");
-    expect(fightRow(lungLoose(2))).toMatch(/^still stirring, tissue /);
+    expect(fightRow(lungNotCleared(2))).toMatch(/^still stirring, tissue /);
     expect(fightRow(skin(2, "cleared"))).toBe("all quiet");
   });
 
   it("gives the same luck and still-hard lines for a skin and a lung skirmish", () => {
-    const lung = outcomeExtraFor(lungLoose(2));
-    const loose = outcomeExtraFor(skin(2, "notCleared"));
+    const lung = outcomeExtraFor(lungNotCleared(2));
+    const notCleared = outcomeExtraFor(skin(2, "notCleared"));
     expect(lung.luck).toBeTruthy();
-    expect(loose.luck).toBe(lung.luck);
-    expect(loose.stillHard).toBe(lung.stillHard);
+    expect(notCleared.luck).toBe(lung.luck);
+    expect(notCleared.stillHard).toBe(lung.stillHard);
     expect(outcomeExtraFor(skin(2, "cleared")).luck).toBeTruthy();
   });
 
   it("leaves Replay to the skirmish outcome, never to the extra", () => {
     expect(outcomeExtraFor(skin(2, "notCleared"))).not.toHaveProperty("replay");
-    expect(outcomeExtraFor(lungLoose(2))).not.toHaveProperty("replay");
+    expect(outcomeExtraFor(lungNotCleared(2))).not.toHaveProperty("replay");
   });
 
   it("throws before there is a result (carryPreview comes first)", () => {
