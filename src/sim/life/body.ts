@@ -6,7 +6,7 @@ import type { MedCharges } from "../types";
 import type { CarriedReservoir } from "./loadout";
 import type { DoctorTiming, LifeReservoir, LifeState, Symptom } from "./types";
 
-// Carried reservoirs in the life phase (T13): symptoms, growth, flares and the doctor visit. The
+// Carried reservoirs in the life phase (T13): symptoms, growth, turning active and the doctor visit. The
 // rules and numbers are documented on PARAMS.campaign.
 
 const C = PARAMS.campaign;
@@ -49,7 +49,7 @@ export function toLifeReservoirs(
   return carried.map((r) => ({
     ...r,
     symptomDay: symptomDayFor(r.size),
-    flared: false,
+    active: false,
     grown: false,
   }));
 }
@@ -111,11 +111,11 @@ export function doctorCost(life: LifeState, day: number): number {
     : C.doctor.lateEnergy;
 }
 
-/** A carried reservoir's flare chance at the end of `day`. */
-export function flareChance(day: number, size: number): number {
+/** A carried reservoir's chance of turning active at the end of `day`. */
+export function activeChance(day: number, size: number): number {
   return Math.min(
     1,
-    Math.max(0, C.flare.perDay * (day + 1) + C.flare.perSize * (size - 1)),
+    Math.max(0, C.active.perDay * (day + 1) + C.active.perSize * (size - 1)),
   );
 }
 

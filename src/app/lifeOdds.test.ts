@@ -12,6 +12,7 @@ import {
   medStateWord,
   medTone,
   particleCount,
+  LEFTOVER_TURNED_ACTIVE_LINE,
 } from "./lifeOdds";
 import { lifeStatusModel } from "./lifeStatus";
 
@@ -123,7 +124,7 @@ describe("weekOdds", () => {
           size: 2,
           hidden: true,
           symptomDay: 3,
-          flared: false,
+          active: false,
           grown: false,
         },
       ],
@@ -299,7 +300,7 @@ describe("medStateWord and chargesText", () => {
 });
 
 describe("luckLine", () => {
-  const none = { flared: false, doctorFound: false };
+  const none = { active: false, doctorFound: false };
   const at = (value: string, band: "none" | "low" | "some" | "likely") => ({
     value,
     band,
@@ -329,13 +330,13 @@ describe("luckLine", () => {
       "A quiet week at home. You were not exposed.",
     );
   });
-  it("adds a flared leftover only when you were not exposed to anything new", () => {
-    expect(luckLine(at("35%", "some"), false, { ...none, flared: true })).toBe(
-      "Your plan kept the odds at 35%, and you were not exposed. You were not exposed to anything new, but something left over flared up.",
+  it("adds an active leftover only when you were not exposed to anything new", () => {
+    expect(luckLine(at("35%", "some"), false, { ...none, active: true })).toBe(
+      `Your plan kept the odds at 35%, and you were not exposed. ${LEFTOVER_TURNED_ACTIVE_LINE}`,
     );
     expect(
-      luckLine(at("35%", "some"), true, { ...none, flared: true }),
-    ).not.toContain("flared");
+      luckLine(at("35%", "some"), true, { ...none, active: true }),
+    ).not.toContain(LEFTOVER_TURNED_ACTIVE_LINE);
   });
   it("adds the doctor find", () => {
     expect(

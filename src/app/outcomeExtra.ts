@@ -29,7 +29,7 @@ function weekCardLines(
   const exposed = reasons.includes("exposure");
   return {
     luck: luckLine(odds, exposed, {
-      flared: reasons.includes("reservoir"),
+      active: reasons.includes("reservoir"),
       doctorFound: reasons.includes("doctor"),
     }),
     stillHard:

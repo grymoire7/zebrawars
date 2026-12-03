@@ -29,6 +29,10 @@ const energyWord = (energy: number) =>
  * The five life-screen cells. `earlier` is the total score of the weeks already finished; it only
  * appears in the Score explanation.
  */
+/** The explain line's note that a leftover reservoir may turn active. */
+export const LEFTOVER_MAY_TURN_ACTIVE =
+  " Something left over from last week may also turn active; the doctor can find it.";
+
 export function lifeStatusModel(
   life: LifeState,
   earlier = 0,
@@ -133,9 +137,7 @@ export function lifeStatusModel(
     color: odds.chance < 0.2 ? "swarm" : odds.chance < 0.5 ? "notice" : "heat",
     explain:
       `The chance something from this week's plan exposes you: ${odds.value}. These are game odds. Your medicine does not change them; it helps your cells in the fight.` +
-      (odds.leftover
-        ? " Something left over from last week may also flare up; the doctor can find it."
-        : ""),
+      (odds.leftover ? LEFTOVER_MAY_TURN_ACTIVE : ""),
   };
   const scoreCell: StatusCell = {
     id: "score",

@@ -457,7 +457,7 @@ export const PARAMS = {
    * - energy: next week starts with what was left + `weekRecovery` + the outcome's energy
    *   (PARAMS.outcome.energy, skirmish.energy, or `quietWeekEnergy` with no battle), capped at
    *   life.maxEnergy.
-   * - skirmish: the body is always on patrol. A week with no exposure, no flare and no doctor
+   * - skirmish: the body is always on patrol. A week with no exposure, no reservoir turning active and no doctor
    *   finding still ends in a short battle: `threats.min`..`threats.max` leaky `threats.kind` of
    *   `threats.size` on distinct `tiles` (count and tiles rolled from the week-end life rng),
    *   over `maxTurns` turns. No sealed threat (it could only load or carry) and carried reservoirs
@@ -475,10 +475,10 @@ export const PARAMS = {
    *   reservoir fever is already due), so a fever is never proof of a reservoir, nor of nothing.
    * - growth: an untreated reservoir grows by `growth` at the end of its early window (the day
    *   its symptom shows + doctor.earlyDays). A doctor visit by then stops it.
-   * - flare: at each day end an unflared reservoir flares with chance
-   *   `flare.perDay` * (day + 1) + `flare.perSize` * (size - 1), until the doctor is seen. A flare
-   *   makes a full battle due and that token starts visible; unflared ones start hidden. A week
-   *   with no exposure, no flare and no doctor finding skirmishes, and its reservoirs carry on
+   * - active: at each day end a reservoir that is not yet active turns active with chance
+   *   `active.perDay` * (day + 1) + `active.perSize` * (size - 1), until the doctor is seen. A reservoir
+   *   turning active makes a full battle due and that token starts visible; the others start hidden. A week
+   *   with no exposure, no reservoir turning active and no doctor finding skirmishes, and its reservoirs carry on
    *   (grown).
    * - doctor: the doctor visit comes into hand with the first symptom and takes a slot. Within
    *   `earlyDays` of that symptom it is early and costs `earlyEnergy` (-1: as restful as the rest
@@ -524,7 +524,7 @@ export const PARAMS = {
       viralChance: 0.25,
     },
     growth: 1,
-    flare: { perDay: 0.12, perSize: 0.08 },
+    active: { perDay: 0.12, perSize: 0.08 },
     doctor: { earlyDays: 1, earlyEnergy: -1, lateEnergy: 1, viralRefund: 1 },
     bodySalt: 0x27d4eb2f,
     /** Mixed into the per-card exposure dice (seed + week + card). */

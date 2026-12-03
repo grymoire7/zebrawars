@@ -16,6 +16,10 @@ import type { PathogenKindId } from "../sim/pathogens";
 // Week play and week end: the day's beats, why "Play the week" stops, and the end-of-week card text.
 // Nothing here touches the DOM or three.js.
 
+/** The week-end line when a reservoir turned active. */
+export const RESERVOIR_ACTIVE_LINE =
+  "Something left over has turned active. A battle is next.";
+
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 const labelOf = (card: CardId) => cardDef(card).label;
@@ -255,7 +259,7 @@ export function weekEndText(
   const line = reasons.includes("exposure")
     ? `You were exposed. A battle is next, with your medication at ${medPct}.`
     : reasons.includes("reservoir")
-      ? "Something left over is flaring up. A battle is next."
+      ? RESERVOIR_ACTIVE_LINE
       : "The doctor found something, and now it is out in the open. A battle is next, with strong backup on your side.";
   return { due: true, line, button: "Start the battle", choices: [] };
 }

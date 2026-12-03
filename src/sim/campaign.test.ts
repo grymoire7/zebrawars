@@ -29,7 +29,7 @@ import {
 import {
   doctorCost,
   doctorPreview,
-  flareChance,
+  activeChance,
   viralFeverDay,
 } from "./life/body";
 import {
@@ -108,7 +108,7 @@ describe("symptoms", () => {
     const life = createLife({ event: null, seed, reservoirs: [MOLD2] });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
     expect(life.hand).toContain("doctor");
-    expect(life.reservoirs[0]).toMatchObject({ symptomDay: 0, flared: false });
+    expect(life.reservoirs[0]).toMatchObject({ symptomDay: 0, active: false });
     expect(validateLife(life)).toEqual([]);
   });
 
@@ -157,7 +157,7 @@ describe("symptoms", () => {
   });
 });
 
-describe("growth and flares", () => {
+describe("growth and turning active", () => {
   it("grows an untreated reservoir once, at the end of its early window", () => {
     const seed = seedWithoutVirus();
     const { state, events } = eventsOf(
@@ -170,36 +170,36 @@ describe("growth and flares", () => {
     expect(state.reservoirs[0]).toMatchObject({ size: 3, grown: true });
   });
 
-  it("grows the flare chance each day and with size", () => {
-    expect(flareChance(0, 1)).toBeCloseTo(C.flare.perDay);
-    expect(flareChance(2, 1)).toBeCloseTo(3 * C.flare.perDay);
-    expect(flareChance(1, 3)).toBeCloseTo(
-      2 * C.flare.perDay + 2 * C.flare.perSize,
+  it("grows the active chance each day and with size", () => {
+    expect(activeChance(0, 1)).toBeCloseTo(C.active.perDay);
+    expect(activeChance(2, 1)).toBeCloseTo(3 * C.active.perDay);
+    expect(activeChance(1, 3)).toBeCloseTo(
+      2 * C.active.perDay + 2 * C.active.perSize,
     );
   });
 
-  it("flares about as often as the odds say, and a quiet week keeps it hidden", () => {
+  it("turns active about as often as the odds say, and a quiet week keeps it hidden", () => {
     // A size-2 mold: size 2 on days 0 and 1, then 3 after growing at the end of day 1.
     const expected =
       1 -
-      (1 - flareChance(0, 2)) *
-        (1 - flareChance(1, 3)) *
-        (1 - flareChance(2, 3));
-    let flared = 0;
+      (1 - activeChance(0, 2)) *
+        (1 - activeChance(1, 3)) *
+        (1 - activeChance(2, 3));
+    let active = 0;
     const N = 600;
     for (let seed = 1; seed <= N; seed++) {
       const life = finish(
         createLife({ event: null, seed, reservoirs: [MOLD2] }),
       );
       const r = life.reservoirs[0];
-      if (r.flared) flared++;
-      expect(battleDue(life).battleKind).toBe(r.flared ? "full" : "skirmish");
+      if (r.active) active++;
+      expect(battleDue(life).battleKind).toBe(r.active ? "full" : "skirmish");
       // A skirmish leaves it off the board, still hidden, to carry on.
-      if (r.flared)
+      if (r.active)
         expect(loadoutFromLife(life).reservoirs[0].hidden).toBe(false);
       else expect(life.reservoirs[0].hidden).toBe(true);
     }
-    expect(flared / N).toBeCloseTo(expected, 1);
+    expect(active / N).toBeCloseTo(expected, 1);
   });
 });
 
@@ -228,7 +228,7 @@ describe("the doctor", () => {
     );
   });
 
-  it("early: reveals, stops growth and flares, and makes the battle due", () => {
+  it("early: reveals, stops growth and turning active, and makes the battle due", () => {
     const placed = placeCard(start, 0, 0, "doctor").state;
     const { state, events } = eventsOf(placed);
     expect(events).toContainEqual(
@@ -240,7 +240,7 @@ describe("the doctor", () => {
       }),
     );
     expect(events.some((e) => e.type === "ReservoirGrew")).toBe(false);
-    expect(events.some((e) => e.type === "ReservoirFlared")).toBe(false);
+    expect(events.some((e) => e.type === "ReservoirTurnedActive")).toBe(false);
     expect(state.reservoirs[0]).toMatchObject({ size: 2, hidden: false });
     expect(battleDue(state).reasons).toEqual(["doctor"]);
     const battle = battleFromLoadout(loadoutFromLife(state));

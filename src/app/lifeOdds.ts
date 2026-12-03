@@ -13,6 +13,10 @@ import type { PathogenKindId } from "../sim/pathogens";
 
 const L = PARAMS.life;
 
+/** The luck line when a leftover turned active and nothing new exposed you. */
+export const LEFTOVER_TURNED_ACTIVE_LINE =
+  "You were not exposed to anything new, but something left over turned active.";
+
 export const unique = (kinds: readonly PathogenKindId[]) => [...new Set(kinds)];
 
 /** Honest odds in words, e.g. "45% chance of exposure to Aspergillus". */
@@ -129,15 +133,15 @@ export function exposureShift(life: LifeState, card: CardId): ExposureShift {
 
 /** Why a battle began beyond a new exposure, for the luck line's extra sentences. */
 export interface LuckCauses {
-  /** A leftover flared up. */
-  readonly flared: boolean;
+  /** A leftover turned active. */
+  readonly active: boolean;
   /** The doctor found a leftover. */
   readonly doctorFound: boolean;
 }
 
 /**
  * The luck line (outcomes design 2.3): the week's odds beside what happened, said once, with no
- * advice. `exposed` is whether you were exposed to something new; a flared leftover is only worth a sentence
+ * advice. `exposed` is whether you were exposed to something new; an active leftover is only worth a sentence
  * when nothing new came.
  */
 export function luckLine(
@@ -166,10 +170,7 @@ export function luckLine(
         : `Your plan kept the odds ${at}, and you were not exposed.`,
     );
   }
-  if (causes.flared && !exposed)
-    lines.push(
-      "You were not exposed to anything new, but something left over flared up.",
-    );
+  if (causes.active && !exposed) lines.push(LEFTOVER_TURNED_ACTIVE_LINE);
   if (causes.doctorFound)
     lines.push(
       "The doctor found something left over, so you fought it on your terms.",

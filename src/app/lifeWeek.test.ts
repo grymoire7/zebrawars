@@ -10,6 +10,7 @@ import {
   weekEndText,
   dayBeatLines,
   eventBanner,
+  RESERVOIR_ACTIVE_LINE,
 } from "./lifeWeek";
 
 const put = (
@@ -89,7 +90,9 @@ describe("weekEndText", () => {
     const t = weekEndText("full", ["exposure"], "80%");
     expect(t.button).toBe("Start the battle");
     expect(t.line).toContain("80%");
-    expect(weekEndText("full", ["reservoir"], "80%").line).toContain("flaring");
+    expect(weekEndText("full", ["reservoir"], "80%").line).toBe(
+      RESERVOIR_ACTIVE_LINE,
+    );
     expect(weekEndText("full", ["doctor"], "80%").line).toContain("doctor");
   });
   it("is a friendly virus beat with Continue when there is no battle", () => {

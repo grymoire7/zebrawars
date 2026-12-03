@@ -19,6 +19,8 @@ import {
   symptomText,
   weekOpening,
   HIDDEN_GERM,
+  RESERVOIR_ACTIVE_BEAT,
+  RESERVOIR_ACTIVE_REASON,
 } from "./campaignModel";
 
 describe("probeDue", () => {
@@ -79,12 +81,22 @@ describe("symptoms and the doctor", () => {
     expect(symptomText({ kind: "lowFever", day: 0 })).toMatch(/low fever/);
     expect(symptomText({ kind: "soreSpot", day: 0 })).toMatch(/sore spot/);
   });
-  it("never names a kind when a reservoir grows or flares", () => {
+  it("never names a kind when a reservoir grows or turns active", () => {
     const text = bodyBeats([
       { type: "ReservoirGrew", day: 0, index: 0, size: 3 },
-      { type: "ReservoirFlared", day: 1, index: 0, chance: 0.2 },
+      { type: "ReservoirTurnedActive", day: 1, index: 0, chance: 0.2 },
     ]).join(" ");
     expect(text).not.toMatch(/mold|bacteri|fung|staph|strep/i);
+  });
+  it("says a reservoir turned active in plain words, never as a symptom spike", () => {
+    expect(
+      bodyBeats([
+        { type: "ReservoirTurnedActive", day: 1, index: 0, chance: 0.2 },
+      ]),
+    ).toEqual([RESERVOIR_ACTIVE_BEAT]);
+    expect(RESERVOIR_ACTIVE_BEAT).toMatch(/turned active/);
+    expect(RESERVOIR_ACTIVE_BEAT).not.toMatch(/flar|spik/i);
+    expect(RESERVOIR_ACTIVE_REASON).toMatch(/turned active/);
   });
   it("reports a viral visit with the refund and a found reservoir with the count", () => {
     const base = {
@@ -160,13 +172,13 @@ describe("broughtItems", () => {
 
 describe("skirmish aftermath", () => {
   const worn = { kind: "wornOut", energy: 1 } as const;
-  const flare = { kind: "flareUp", energy: 1 } as const;
+  const flareUp = { kind: "flareUp", energy: 1 } as const;
 
   it("reads as flavor with the energy cost, not as a symptom", () => {
     expect(aftermathText(worn)).toMatch(/^You feel worn out\./);
     expect(aftermathText(worn)).toContain("costs 1 energy");
-    expect(aftermathText(flare)).toMatch(/^A spot flares up\./);
-    expect(aftermathText(flare)).not.toMatch(/doctor/i);
+    expect(aftermathText(flareUp)).toMatch(/^A spot flares up\./);
+    expect(aftermathText(flareUp)).not.toMatch(/doctor/i);
   });
 
   it("opens the week, ahead of symptoms", () => {
@@ -175,7 +187,7 @@ describe("skirmish aftermath", () => {
     ];
     expect(weekOpening(events)).toEqual([aftermathText(worn)]);
     expect(
-      bodyBeats([{ type: "SkirmishAftermath", aftermath: flare }]),
-    ).toEqual([aftermathText(flare)]);
+      bodyBeats([{ type: "SkirmishAftermath", aftermath: flareUp }]),
+    ).toEqual([aftermathText(flareUp)]);
   });
 });

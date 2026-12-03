@@ -716,24 +716,24 @@ describe("loadoutFromLife and battleDue", () => {
     });
   });
 
-  it("calls a battle for a flared reservoir, which starts visible", () => {
+  it("calls a battle for an active reservoir, which starts visible", () => {
     const reservoirs = [
       { kind: "aspergillus" as const, size: 2, hidden: true },
     ];
     let checked = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const life = finish(createLife({ event: null, seed, reservoirs }));
-      const flared = life.reservoirs[0].flared;
+      const active = life.reservoirs[0].active;
       expect(battleDue(life)).toEqual({
         due: true,
-        battleKind: flared ? "full" : "skirmish",
-        reasons: flared ? ["reservoir"] : [],
+        battleKind: active ? "full" : "skirmish",
+        reasons: active ? ["reservoir"] : [],
       });
       // A skirmish leaves the carried reservoir off its board.
       expect(loadoutFromLife(life).reservoirs).toEqual(
-        flared ? [{ kind: "aspergillus", size: 3, hidden: false }] : [],
+        active ? [{ kind: "aspergillus", size: 3, hidden: false }] : [],
       );
-      checked += flared ? 1 : 0;
+      checked += active ? 1 : 0;
     }
     expect(checked).toBeGreaterThan(0);
     expect(checked).toBeLessThan(40);

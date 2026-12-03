@@ -140,7 +140,7 @@ export function fullWaves(exposures: readonly Exposure[]): Arrival[] {
 /**
  * Builds the battle's loadout from the life phase as it stands (normally once the week is over):
  * the week-end med level, every pathogen the player was exposed to, the carried reservoirs, the doctor flag and
- * the energy left. Flared reservoirs start visible. Each exposure takes the first tile of its
+ * the energy left. Active reservoirs start visible. Each exposure takes the first tile of its
  * card's `at` list not yet taken, else the setup default. `load` is the doses missed in the med window. Once the week is over
  * with a skirmish due, it is the skirmish's instead: its threats only, carried reservoirs left off
  * the board (they carry on as they are).
@@ -186,12 +186,12 @@ export function loadoutFromLife(life: LifeState): Loadout {
     exposures: placed,
     arrivals: fullWaves(placed),
     load: missedDosesOf(life.doses),
-    // A flared reservoir is an active infection now, so it starts visible.
+    // A active reservoir is an active infection now, so it starts visible.
     reservoirs: life.reservoirs.map((r) => {
       const c: CarriedReservoir = {
         kind: r.kind,
         size: r.size,
-        hidden: r.hidden && !r.flared,
+        hidden: r.hidden && !r.active,
       };
       return r.at ? { ...c, at: r.at } : c;
     }),

@@ -193,7 +193,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
           metGoal: s.metGoal,
           notes,
           luck: luckLine(weekOdds(life), due.reasons.includes("exposure"), {
-            flared: due.reasons.includes("reservoir"),
+            active: due.reasons.includes("reservoir"),
             doctorFound: due.reasons.includes("doctor"),
           }),
           battle: { due: end.due, line: end.line },

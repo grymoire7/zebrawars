@@ -79,8 +79,8 @@ export interface WeekPreview {
   readonly chanceAnyExposure: number;
   /**
    * Chance the week ends in a full battle rather than a skirmish, from what the player can know:
-   * exposures that happened or are still to roll, a reservoir that flared, or a doctor visit that found one.
-   * Hidden reservoirs that have not flared are left out, so the number never gives them away.
+   * exposures that happened or are still to roll, a reservoir that turned active, or a doctor visit that found one.
+   * Hidden reservoirs that have not turned active are left out, so the number never gives them away.
    */
   readonly chanceBattle: number;
   readonly expectedPathogens: Readonly<Record<PathogenKindId, number>>;
@@ -116,7 +116,7 @@ export function exposurePreview(life: LifeState): WeekPreview {
   }
   const certain =
     life.exposures.length > 0 ||
-    life.reservoirs.some((r) => r.flared) ||
+    life.reservoirs.some((r) => r.active) ||
     life.doctor?.finding === "reservoir";
   const forecast = medForecast(life);
   const medLevel = weekOver(life)

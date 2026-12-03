@@ -110,7 +110,7 @@ export const LIFE_LINES: readonly (readonly [string, string])[] = [
   ],
   [
     "Battle",
-    "If you were exposed or something flared, you go into a full battle with the germs you met and the medication you kept up. If you were not seriously exposed, your body is still on patrol: a small skirmish, a few turns long.",
+    "If you were exposed or something left over turned active, you go into a full battle with the germs you met and the medication you kept up. If you were not seriously exposed, your body is still on patrol: a small skirmish, a few turns long.",
   ],
 ];
 

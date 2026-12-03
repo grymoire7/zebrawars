@@ -92,8 +92,8 @@ export interface Symptom {
 export interface LifeReservoir extends CarriedReservoir {
   /** The morning its symptom shows. */
   readonly symptomDay: number;
-  /** Flared this week: a battle is due and it starts visible. */
-  readonly flared: boolean;
+  /** Turned active this week: a battle is due and it starts visible. */
+  readonly active: boolean;
   /** Grew this week (it went untreated past its early window). */
   readonly grown: boolean;
 }
@@ -260,8 +260,8 @@ export type LifeEvent =
       readonly size: number;
     }
   | {
-      /** A reservoir flared: the symptoms spike and a battle is due. */
-      readonly type: "ReservoirFlared";
+      /** A reservoir active: the symptoms spike and a battle is due. */
+      readonly type: "ReservoirTurnedActive";
       readonly day: number;
       readonly index: number;
       readonly chance: number;

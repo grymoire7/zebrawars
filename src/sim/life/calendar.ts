@@ -4,7 +4,7 @@ import {
   bodyRoll,
   doctorCost,
   doctorTiming,
-  flareChance,
+  activeChance,
   growthDayOf,
   scheduledSymptoms,
   toLifeReservoirs,
@@ -478,7 +478,7 @@ export function forgetRoll(seed: number, week: number, day: number): number {
  * Ends the current day: an undecided dose is taken (the default), each slot plays in order
  * (points and energy for a card, a refund for a rest, the visit for the doctor), then one roll per
  * slot decides each card's exposure. Then the body: an untreated reservoir at the end of its early
- * window grows, and each unflared one rolls its flare (both stop once the doctor is seen). The
+ * window grows, and each not yet active one rolls whether it turns active (both stop once the doctor is seen). The
  * next day then starts: its symptoms show (the first puts the doctor in hand), and after a
  * sleepover the night before the meds may be left behind (a fixed roll against
  * PARAMS.life.meds.slip.sleepover), which fires the friction event and misses that morning's dose. After the last day, WeekEnded.
@@ -611,11 +611,11 @@ export function advanceDay(life: LifeState): LifeStep {
         next = { ...next, size, grown: true };
         events.push({ type: "ReservoirGrew", day, index, size });
       }
-      if (!next.flared) {
-        const chance = flareChance(day, next.size);
+      if (!next.active) {
+        const chance = activeChance(day, next.size);
         if (bodyRoll(s.seed, s.week, day, index) < chance) {
-          next = { ...next, flared: true };
-          events.push({ type: "ReservoirFlared", day, index, chance });
+          next = { ...next, active: true };
+          events.push({ type: "ReservoirTurnedActive", day, index, chance });
         }
       }
       return next;
@@ -693,14 +693,14 @@ export function advanceDay(life: LifeState): LifeStep {
 }
 
 /**
- * Why a full battle follows this week: the player was exposed, a carried reservoir flared, or the
+ * Why a full battle follows this week: the player was exposed, a carried reservoir turned active, or the
  * doctor found a reservoir (the visit turns it into a fight on the player's terms). A viral visit
  * adds no reason.
  */
 export function battleDueReasons(life: LifeState): BattleReason[] {
   const reasons: BattleReason[] = [];
   if (life.exposures.length > 0) reasons.push("exposure");
-  if (life.reservoirs.some((r) => r.flared)) reasons.push("reservoir");
+  if (life.reservoirs.some((r) => r.active)) reasons.push("reservoir");
   if (life.doctor?.finding === "reservoir") reasons.push("doctor");
   return reasons;
 }

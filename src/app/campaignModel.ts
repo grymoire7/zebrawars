@@ -63,7 +63,17 @@ export function doctorBeat(
   ];
 }
 
-/** Symptoms, growth and flares as plain beats. Growth and flares never name a kind. */
+/** The beat when a reservoir turns active. */
+export const RESERVOIR_ACTIVE_BEAT =
+  "Something left over has turned active. A battle is coming.";
+
+/** The summary detail for a carried reservoir that turned active this week. */
+export const RESERVOIR_ACTIVE_DETAIL = "turned active this week";
+
+/** Why a battle is happening when a reservoir turned active. */
+export const RESERVOIR_ACTIVE_REASON = "Something left over turned active";
+
+/** Symptoms, growth and reservoirs turning active as plain beats. Growth and turning active never name a kind. */
 export function bodyBeats(events: readonly LifeEvent[]): string[] {
   const out: string[] = [];
   for (const e of events) {
@@ -72,10 +82,8 @@ export function bodyBeats(events: readonly LifeEvent[]): string[] {
     else if (e.type === "DoctorVisited") out.push(...doctorBeat(e));
     else if (e.type === "ReservoirGrew")
       out.push("You feel worse than yesterday. Something is not settling.");
-    else if (e.type === "ReservoirFlared")
-      out.push(
-        "Your symptoms are spiking: something is flaring up. A battle is coming.",
-      );
+    else if (e.type === "ReservoirTurnedActive")
+      out.push(RESERVOIR_ACTIVE_BEAT);
   }
   return out;
 }
@@ -221,8 +229,8 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     });
     return items;
   }
-  const hidden = life.reservoirs.filter((r) => r.hidden && !r.flared);
-  const shown = life.reservoirs.filter((r) => !r.hidden || r.flared);
+  const hidden = life.reservoirs.filter((r) => r.hidden && !r.active);
+  const shown = life.reservoirs.filter((r) => !r.hidden || r.active);
   if (hidden.length > 0) {
     items.push({
       icon: "❔",
@@ -234,7 +242,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     items.push({
       icon: "📍",
       title: `Carried-over ${organismName(r.kind)}`,
-      detail: r.flared ? "flared up this week" : "found by the doctor",
+      detail: r.active ? RESERVOIR_ACTIVE_DETAIL : "found by the doctor",
     });
   }
   if (life.flags.doctorVisit) {
@@ -263,7 +271,7 @@ export function reasonText(
     r === "exposure"
       ? "You were exposed"
       : r === "reservoir"
-        ? "Something left over flared up"
+        ? RESERVOIR_ACTIVE_REASON
         : "The doctor found something",
   );
   return parts.length > 0 ? parts.join(". ") : "";
