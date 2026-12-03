@@ -98,7 +98,7 @@ describe("staph and the lake", () => {
       expect(battle.pathogens.map((p) => p.kind)).toEqual(["strep", "staph"]);
       return;
     }
-    throw new Error("no lake exposure landed in 50 seeds");
+    throw new Error("no lake exposure happened in 50 seeds");
   });
 });
 
@@ -484,7 +484,7 @@ function finishSkirmish(c: Campaign, seed: number, clear: boolean): Campaign {
 }
 
 describe("skirmishes", () => {
-  it("is always due, a skirmish when nothing landed", () => {
+  it("is always due, a skirmish when no exposure", () => {
     for (let seed = 1; seed <= 300; seed++) {
       for (const bot of ["home", "smarter", "riskyNoDoctor", "mixed"]) {
         const c = playLifeWeek(

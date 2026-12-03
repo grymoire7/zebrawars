@@ -261,7 +261,7 @@ export function reasonText(
 ): string {
   const parts = reasons.map((r) =>
     r === "exposure"
-      ? "Something came home with you"
+      ? "You were exposed"
       : r === "reservoir"
         ? "Something left over flared up"
         : "The doctor found something",

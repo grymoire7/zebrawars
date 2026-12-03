@@ -176,7 +176,7 @@ export interface Arrival {
   readonly door: Coord;
 }
 
-/** A full battle (something landed, flared or was found), or the always-on patrol's skirmish. */
+/** A full battle (an exposure, a flare-up or was found), or the always-on patrol's skirmish. */
 export type BattleKind = "full" | "skirmish";
 
 export interface BattleState {

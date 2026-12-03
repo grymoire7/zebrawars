@@ -11,7 +11,7 @@ import type { BattleReason, LifeState } from "./types";
 // The only bridge from the life phase into a battle: plain JSON, read by battleFromLoadout
 // (battle/setup.ts). The debug panel and scenario presets build one directly.
 
-/** One pathogen brought in by an activity this week. */
+/** One pathogen the player was exposed to by an activity this week. */
 export interface Exposure {
   readonly kind: PathogenKindId;
   /** Starting size before the loadout's `load` bonus. */
@@ -139,7 +139,7 @@ export function fullWaves(exposures: readonly Exposure[]): Arrival[] {
 
 /**
  * Builds the battle's loadout from the life phase as it stands (normally once the week is over):
- * the week-end med level, every pathogen that landed, the carried reservoirs, the doctor flag and
+ * the week-end med level, every pathogen the player was exposed to, the carried reservoirs, the doctor flag and
  * the energy left. Flared reservoirs start visible. Each exposure takes the first tile of its
  * card's `at` list not yet taken, else the setup default. `load` is the doses missed in the med window. Once the week is over
  * with a skirmish due, it is the skirmish's instead: its threats only, carried reservoirs left off
@@ -201,7 +201,7 @@ export function loadoutFromLife(life: LifeState): Loadout {
 }
 
 export interface BattleDue {
-  /** Always, except a viral doctor visit in a week where nothing landed (see battleKindOf). */
+  /** Always, except a viral doctor visit in a week where no exposure (see battleKindOf). */
   readonly due: boolean;
   /** Full with any reason, else a skirmish; null when not due. Mid-week, as it stands so far. */
   readonly battleKind: BattleKind | null;

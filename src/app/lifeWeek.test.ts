@@ -29,7 +29,7 @@ describe("lifeBeats and weekSummary", () => {
     expect(lines.some((t) => /chance/.test(t))).toBe(true);
     const s = weekSummary(step.state);
     expect(s.points).toBe(5);
-    expect(s.dodged + s.landed.length).toBe(1);
+    expect(s.dodged + s.exposed.length).toBe(1);
   });
 });
 
@@ -69,7 +69,7 @@ describe("weekEndText", () => {
     expect(t.due).toBe(true);
     expect(t.button).toBe("Start the skirmish");
     expect(t.line).toContain("always on patrol");
-    expect(t.line).not.toMatch(/quiet|nothing landed|doctor/i);
+    expect(t.line).not.toMatch(/quiet|no exposure|doctor/i);
   });
   it("offers lungs then skin for a skirmish, asking where to look", () => {
     const t = weekEndText("skirmish", [], "100%");

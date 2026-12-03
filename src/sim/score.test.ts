@@ -30,7 +30,7 @@ const roll = (card: CardId): ExposureRoll => ({
   kind: cardDef(card).exposure.kind,
   chance: cardDef(card).exposure.chance,
   roll: 0.99,
-  landed: false,
+  exposed: false,
 });
 
 const dose = (day: number, taken: boolean, week = 1): Dose => ({

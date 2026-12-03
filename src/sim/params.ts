@@ -466,7 +466,7 @@ export const PARAMS = {
    *   the next week opens with a flavor aftermath (worn out, or a spot flaring up) that takes
    *   `aftermathEnergy` energy. The aftermath is not a symptom: it never brings the doctor.
    * - quietWeekEnergy: the one week with no battle left, a doctor visit that found only a virus
-   *   (and nothing landed). The visit already was the week's beat, so it gets no skirmish; it
+   *   (and no exposure). The visit already was the week's beat, so it gets no skirmish; it
    *   pays the same as a cleared skirmish, so checking a fever never costs the week's reward.
    * - symptoms: each carried reservoir surfaces on the morning of day `earlyDay` if its size is at
    *   least `earlySize`, else on day `lateDay`, as a low fever (mold) or a sore spot (bacteria).

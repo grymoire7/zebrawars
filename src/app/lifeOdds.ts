@@ -39,7 +39,7 @@ export interface WeekOdds {
 }
 
 /**
- * The Exposure cell: the chance something from this week's plan comes home with you. Played cards
+ * The Exposure cell: the chance something from this week's plan exposes you. Played cards
  * count with the odds they rolled at, pending ones with the odds on their cards. The doctor visit
  * brings nothing in and a leftover is only a tag, so neither moves the number. The state word comes
  * from the rounded value, so the word never disagrees with the number beside it.
@@ -80,7 +80,7 @@ function oddsFrom(life: LifeState, pending: readonly number[]): WeekOdds {
     life.day === 0
       ? word
       : came
-        ? "came home"
+        ? "exposed"
         : life.day >= L.days
           ? "stayed away"
           : "so far clear";
@@ -137,37 +137,39 @@ export interface LuckCauses {
 
 /**
  * The luck line (outcomes design 2.3): the week's odds beside what happened, said once, with no
- * advice. `landed` is whether something new came home; a flared leftover is only worth a sentence
+ * advice. `exposed` is whether you were exposed to something new; a flared leftover is only worth a sentence
  * when nothing new came.
  */
 export function luckLine(
   odds: Pick<WeekOdds, "value" | "band">,
-  landed: boolean,
+  exposed: boolean,
   causes: LuckCauses,
 ): string {
   const lines: string[] = [];
   const at = odds.value.startsWith("under") ? odds.value : `at ${odds.value}`;
   if (odds.band === "none") {
     lines.push(
-      landed
-        ? "Something came home."
-        : "A quiet week at home. Nothing came home.",
+      exposed
+        ? "You were exposed."
+        : "A quiet week at home. You were not exposed.",
     );
   } else if (odds.band === "likely") {
     lines.push(
-      landed
-        ? `A big week: ${odds.value} odds, and something came home.`
-        : `A big week: ${odds.value} odds, and nothing came home. Lucky one.`,
+      exposed
+        ? `A big week: ${odds.value} odds, and you were exposed.`
+        : `A big week: ${odds.value} odds, and you were not exposed. Lucky one.`,
     );
   } else {
     lines.push(
-      landed
-        ? `Your plan kept the odds ${at}. Something came home anyway. That happens.`
-        : `Your plan kept the odds ${at}, and nothing came home.`,
+      exposed
+        ? `Your plan kept the odds ${at}. You were exposed anyway. That happens.`
+        : `Your plan kept the odds ${at}, and you were not exposed.`,
     );
   }
-  if (causes.flared && !landed)
-    lines.push("Nothing new came home, but something left over flared up.");
+  if (causes.flared && !exposed)
+    lines.push(
+      "You were not exposed to anything new, but something left over flared up.",
+    );
   if (causes.doctorFound)
     lines.push(
       "The doctor found something left over, so you fought it on your terms.",

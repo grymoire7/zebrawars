@@ -9,7 +9,7 @@ import { battleDue, loadoutFromLife } from "./loadout";
 
 // Headless life-to-battle balance: each life strategy plays the same seeded weeks; any battle that
 // follows is played by bestPlay (below). See the table with
-// `npx vitest run src/sim/life/balance.test.ts --silent=false`. With nothing landed the week
+// `npx vitest run src/sim/life/balance.test.ts --silent=false`. With no exposure the week
 // skirmishes ("skirm" cleared, "notCleared" not); "score" counts a cleared skirmish 3 (dodging the
 // exposure stays the best week), a notCleared one 1, a full battle cleared 2, contained 1, backup 0;
 // "tissue" is the mean tissue lost.

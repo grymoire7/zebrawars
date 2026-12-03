@@ -185,7 +185,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     beats,
     summary: over
       ? {
-          landed: s.landed.map((x) => x.text),
+          exposed: s.exposed.map((x) => x.text),
           dodged: s.dodged,
           medPct: pct(s.medLevel),
           streak: s.streak,

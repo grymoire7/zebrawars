@@ -56,7 +56,7 @@ export interface Dose {
   readonly cause: "tapped" | "default" | "skipped" | "friction" | "slipped";
 }
 
-/** One exposure roll, made for every card when its day ends (landed or not). */
+/** One exposure roll, made for every card when its day ends (exposed or not). */
 export interface ExposureRoll {
   readonly day: number;
   readonly slot: number;
@@ -64,13 +64,13 @@ export interface ExposureRoll {
   /** The card's main kind (see CardDef.exposure.kinds for a mix). */
   readonly kind: PathogenKindId;
   readonly chance: number;
-  /** The uniform roll; it landed if roll < chance. */
+  /** The uniform roll; the player was exposed if roll < chance. */
   readonly roll: number;
-  readonly landed: boolean;
+  readonly exposed: boolean;
 }
 
-/** A pathogen an activity brought in. Becomes a Loadout exposure. */
-export interface LandedExposure {
+/** A pathogen an activity exposed the player to. Becomes a Loadout exposure. */
+export interface ExposedGerm {
   readonly day: number;
   readonly slot: number;
   readonly card: CardId;
@@ -150,7 +150,7 @@ export interface LifeState {
   /** Game-only resource. */
   readonly energy: number;
   readonly rolls: readonly ExposureRoll[];
-  readonly exposures: readonly LandedExposure[];
+  readonly exposures: readonly ExposedGerm[];
   /** Carried in from an earlier battle (T13). */
   readonly reservoirs: readonly LifeReservoir[];
   /** Symptoms that have shown so far this week, in order. */
@@ -268,7 +268,7 @@ export type LifeEvent =
     }
   | {
       readonly type: "WeekEnded";
-      /** Always true, except a viral doctor visit in a week where nothing landed. */
+      /** Always true, except a viral doctor visit in a week where no exposure. */
       readonly battleDue: boolean;
       readonly battleKind: BattleKind | null;
     };

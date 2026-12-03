@@ -71,7 +71,7 @@ export function slotAriaLabel(s: LifeSlotModel, name: string): string {
 }
 
 export interface LifeSummaryModel {
-  readonly landed: readonly string[];
+  readonly exposed: readonly string[];
   readonly dodged: number;
   readonly medPct: string;
   readonly streak: number;
@@ -628,11 +628,11 @@ export function createLifePanel(
       el("div", "", `Medication level: ${s.medPct} (streak ${s.streak}).`),
     );
     for (const n of s.notes) box.append(el("div", "", n));
-    if (s.landed.length > 0) {
-      box.append(el("div", "font-weight:600;", "What landed"));
-      for (const t of s.landed) box.append(el("div", "", `• ${t}`));
+    if (s.exposed.length > 0) {
+      box.append(el("div", "font-weight:600;", "What you were exposed to"));
+      for (const t of s.exposed) box.append(el("div", "", `• ${t}`));
     } else {
-      box.append(el("div", "", "No exposures landed."));
+      box.append(el("div", "", "You were not exposed to anything."));
     }
     if (s.dodged > 0) {
       box.append(

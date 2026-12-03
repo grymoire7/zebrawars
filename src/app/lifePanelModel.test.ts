@@ -83,7 +83,7 @@ describe("lifePanelModel summary", () => {
     expect(m.day).toBe(0);
   });
 
-  it("fills landed, dodged, goal text and the battle line when the week is over", () => {
+  it("fills exposed, dodged, goal text and the battle line when the week is over", () => {
     let life = put(fresh(), 0, 0, "lake");
     for (let i = 0; i < PARAMS.life.days; i++) life = advanceDay(life).state;
     const m = lifePanelModel(input({ life }));
@@ -91,7 +91,7 @@ describe("lifePanelModel summary", () => {
     expect(m.title).toBe("Week 1 is done");
     expect(m.day).toBeNull();
     const s = m.summary!;
-    expect(s.landed.length + s.dodged).toBeGreaterThanOrEqual(1);
+    expect(s.exposed.length + s.dodged).toBeGreaterThanOrEqual(1);
     expect(s.goalText).toBe(
       `${life.goal.points} of ${life.goal.target} points.`,
     );

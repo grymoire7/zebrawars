@@ -26,7 +26,7 @@ import type {
   CardId,
   Dose,
   EventId,
-  LandedExposure,
+  ExposedGerm,
   LifeEvent,
   LifeReservoir,
   LifeState,
@@ -505,7 +505,7 @@ export function advanceDay(life: LifeState): LifeStep {
   let reservoirs: LifeReservoir[] = [...s.reservoirs];
   let doctor = s.doctor;
   const rolls = [...s.rolls];
-  const exposures: LandedExposure[] = [...s.exposures];
+  const exposures: ExposedGerm[] = [...s.exposures];
   for (let slot = 0; slot < L.slotsPerDay; slot++) {
     const p = s.plan[day][slot];
     const from = energy;
@@ -558,7 +558,7 @@ export function advanceDay(life: LifeState): LifeStep {
         kind: x.kind,
         chance: x.chance,
         roll: cardRoll(s.seed, s.week, p.card),
-        landed: cardRoll(s.seed, s.week, p.card) < x.chance,
+        exposed: cardRoll(s.seed, s.week, p.card) < x.chance,
       };
       rolls.push(roll);
       events.push({
@@ -570,7 +570,7 @@ export function advanceDay(life: LifeState): LifeStep {
           exposureKind(p.card, i),
         ),
       });
-      if (roll.landed) {
+      if (roll.exposed) {
         for (let i = 0; i < x.count; i++) {
           exposures.push({
             day,
@@ -693,7 +693,7 @@ export function advanceDay(life: LifeState): LifeStep {
 }
 
 /**
- * Why a full battle follows this week: an exposure landed, a carried reservoir flared, or the
+ * Why a full battle follows this week: the player was exposed, a carried reservoir flared, or the
  * doctor found a reservoir (the visit turns it into a fight on the player's terms). A viral visit
  * adds no reason.
  */

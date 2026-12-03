@@ -21,7 +21,7 @@ export interface CardPreview {
   /** Size and number of pathogens if it lands. */
   readonly size: number;
   readonly count: number;
-  /** chance * count: pathogens brought in on average (the inset's particle density). */
+  /** chance * count: pathogens expected on average (the inset's particle density). */
   readonly expectedPathogens: number;
   /** The other version of the same hand card, if any. */
   readonly otherVersion: CardId | null;
@@ -74,12 +74,12 @@ export interface WeekPreview {
     readonly preview: CardPreview;
   }[];
   /** Pathogens already in from days that ended. */
-  readonly landed: number;
+  readonly exposed: number;
   /** Chance at least one more exposure lands. */
   readonly chanceAnyExposure: number;
   /**
    * Chance the week ends in a full battle rather than a skirmish, from what the player can know:
-   * exposures landed or still to roll, a reservoir that flared, or a doctor visit that found one.
+   * exposures that happened or are still to roll, a reservoir that flared, or a doctor visit that found one.
    * Hidden reservoirs that have not flared are left out, so the number never gives them away.
    */
   readonly chanceBattle: number;
@@ -127,7 +127,7 @@ export function exposurePreview(life: LifeState): WeekPreview {
   );
   return {
     pending,
-    landed: life.exposures.length,
+    exposed: life.exposures.length,
     chanceAnyExposure: 1 - none,
     chanceBattle: certain ? 1 : 1 - none,
     expectedPathogens: expected,

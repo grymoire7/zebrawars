@@ -51,12 +51,12 @@ const record = (
 const battle = (
   battleKind: "full" | "skirmish",
   grade: "cleared" | "contained" | "neededBackup",
-  landed: boolean,
+  exposed: boolean,
 ) =>
   ({
     kind: battleKind === "full" ? "battle" : "skirmish",
     ...(battleKind === "full" ? { battleKind } : { game: "lung" }),
-    reasons: landed ? ["exposure"] : [],
+    reasons: exposed ? ["exposure"] : [],
     outcome: { grade },
   }) as unknown as CycleResult;
 
@@ -81,15 +81,15 @@ describe("thisWeekRows", () => {
       thisWeekRows(life(13), full("neededBackup"), odds, true, week),
     ).toEqual([
       { label: "Lived", text: "13 of 13 points, goal met" },
-      { label: "Odds", text: "35%: something came home anyway" },
+      { label: "Odds", text: "35%: you were exposed anyway" },
       { label: "Fight", text: "backup arrived, tissue 10 of 20" },
       { label: "Score", text: "315 = Choices 215 + Outcome 100" },
     ]);
   });
-  it("says short of the goal and nothing came home, without blame", () => {
+  it("says short of the goal and you were not exposed, without blame", () => {
     const rows = thisWeekRows(life(9), full("cleared"), odds, false, week);
     expect(rows[0].text).toBe("9 of 13 points, short of the goal");
-    expect(rows[1].text).toBe("35%: nothing came home");
+    expect(rows[1].text).toBe("35%: you were not exposed");
     expect(rows[2].text).toBe("all clear, tissue 10 of 20");
     expect(JSON.stringify(rows)).not.toMatch(/lost|failed|defeat|fault/i);
   });
@@ -101,7 +101,7 @@ describe("thisWeekRows", () => {
       true,
       week,
     );
-    expect(rows[1].text).toBe("70%: something came home");
+    expect(rows[1].text).toBe("70%: you were exposed");
     expect(rows[2].text).toBe("contained, tissue 10 of 20");
   });
   it("leaves the tissue out of a skin skirmish's Fight row", () => {
@@ -209,7 +209,7 @@ describe("scoreCard", () => {
     expect(card.weeks).toHaveLength(2);
     expect(card.weeks[0]).toEqual({
       head: "Week 1: 315",
-      odds: "Odds 35%, nothing came home. Just a virus, no fight.",
+      odds: "Odds 35%, you were not exposed. Just a virus, no fight.",
       choices:
         "Choices 215: living 120, odds pushed 65, routine kept 30, checked 0",
       outcome: "Outcome 100: tissue 40, fight 40, clear 20",
@@ -238,31 +238,31 @@ describe("goalsHeadline", () => {
 describe("summerOddsRow", () => {
   const row = (exposure: number, result: CycleResult) =>
     summerOddsRow(record(week, { exposure, result }));
-  it("says each full-battle grade, landed or not", () => {
+  it("says each full-battle grade, exposed or not", () => {
     expect(row(0.35, battle("full", "cleared", false))).toBe(
-      "Odds 35%, nothing came home. All clear.",
+      "Odds 35%, you were not exposed. All clear.",
     );
     expect(row(0.7, battle("full", "contained", true))).toBe(
-      "Odds 70%, something came home. Contained.",
+      "Odds 70%, you were exposed. Contained.",
     );
     expect(row(0.7, battle("full", "neededBackup", true))).toBe(
-      "Odds 70%, something came home. Backup arrived.",
+      "Odds 70%, you were exposed. Backup arrived.",
     );
     expect(row(0.35, battle("full", "contained", false))).toBe(
-      "Odds 35%, nothing came home. Contained.",
+      "Odds 35%, you were not exposed. Contained.",
     );
   });
   it("uses All quiet and Still stirring for a skirmish", () => {
     expect(row(0.02, battle("skirmish", "cleared", false))).toBe(
-      "Odds under 5%, nothing came home. All quiet.",
+      "Odds under 5%, you were not exposed. All quiet.",
     );
     expect(row(0.35, battle("skirmish", "contained", false))).toBe(
-      "Odds 35%, nothing came home. Still stirring.",
+      "Odds 35%, you were not exposed. Still stirring.",
     );
   });
   it("names a virus-only week and never blames", () => {
     expect(row(0.35, { kind: "quiet" })).toBe(
-      "Odds 35%, nothing came home. Just a virus, no fight.",
+      "Odds 35%, you were not exposed. Just a virus, no fight.",
     );
     const all = [
       goalsHeadline(0, 2),

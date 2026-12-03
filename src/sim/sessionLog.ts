@@ -82,7 +82,7 @@ export type SessionEntry =
       readonly day: number;
       readonly card: CardId;
       readonly chance: number;
-      readonly landed: boolean;
+      readonly exposed: boolean;
       readonly kinds: readonly PathogenKindId[];
     })
   | (InCycle & {
@@ -254,7 +254,7 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
             day: v.day,
             card: v.card,
             chance: v.chance,
-            landed: v.landed,
+            exposed: v.exposed,
             kinds: v.kinds,
           });
         }
@@ -332,6 +332,13 @@ export function exportSessionLog(log: SessionLog): string {
   return JSON.stringify(log, null, 2);
 }
 
+/** Logs exported before the glossary rename stored an exposure entry's `exposed` flag as `landed`. */
+function readLegacyExposure(e: SessionEntry): SessionEntry {
+  if (e.type !== "exposure" || !("landed" in e)) return e;
+  const { landed, ...rest } = e as SessionEntry & { landed: boolean };
+  return { ...rest, exposed: landed } as SessionEntry;
+}
+
 /** Reads an exported log back. Throws on anything that is not one. */
 export function parseSessionLog(text: string): SessionLog {
   const data: unknown = JSON.parse(text);
@@ -349,5 +356,5 @@ export function parseSessionLog(text: string): SessionLog {
       throw new Error(`entry ${i} is not a session entry`);
     }
   });
-  return log;
+  return { ...log, entries: log.entries.map(readLegacyExposure) };
 }

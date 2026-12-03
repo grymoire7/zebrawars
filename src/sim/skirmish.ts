@@ -1,7 +1,7 @@
 import { PARAMS } from "./params";
 import type { BattleOutcome } from "./types";
 
-// A skirmish is the small battle of a week with nothing serious landed. It is played on the lung
+// A skirmish is the small battle of a week with no serious exposure. It is played on the lung
 // board or on the skin board, and either way the campaign records one SkirmishOutcome.
 // This is the only module that compares the skirmish game: callers ask the helpers below.
 

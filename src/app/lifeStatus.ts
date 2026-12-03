@@ -132,7 +132,7 @@ export function lifeStatusModel(
     // A colour band that follows the odds; the state word always rides with it.
     color: odds.chance < 0.2 ? "swarm" : odds.chance < 0.5 ? "notice" : "heat",
     explain:
-      `The chance something from this week's plan comes home with you: ${odds.value}. These are game odds. Your medicine does not change them; it helps your cells in the fight.` +
+      `The chance something from this week's plan exposes you: ${odds.value}. These are game odds. Your medicine does not change them; it helps your cells in the fight.` +
       (odds.leftover
         ? " Something left over from last week may also flare up; the doctor can find it."
         : ""),

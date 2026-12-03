@@ -46,14 +46,14 @@ describe("medTone", () => {
 
 describe("weekOdds", () => {
   const fresh = () => createLife({ event: null, seed: 1 });
-  const roll = (chance: number, landed = false) => ({
+  const roll = (chance: number, exposed = false) => ({
     day: 0,
     slot: 0,
     card: "yard" as const,
     kind: "aspergillus" as const,
     chance,
-    roll: landed ? 0 : 0.99,
-    landed,
+    roll: exposed ? 0 : 0.99,
+    exposed,
   });
   const withRolls = (l: LifeState, ...chances: number[]): LifeState => ({
     ...l,
@@ -153,11 +153,11 @@ describe("weekOdds", () => {
     const planned = weekOdds(l).value;
     l = advanceDay(l).state;
     expect(weekOdds(l).value).toBe(planned);
-    expect(["so far clear", "came home"]).toContain(weekOdds(l).state);
+    expect(["so far clear", "exposed"]).toContain(weekOdds(l).state);
     while (l.day < 3) l = advanceDay(l).state;
     const end = weekOdds(l);
     expect(end.value).toBe(planned);
-    expect(end.state).toBe(l.exposures.length ? "came home" : "stayed away");
+    expect(end.state).toBe(l.exposures.length ? "exposed" : "stayed away");
     const clear = weekOdds({ ...withRolls(fresh(), 0.4), day: 2 });
     expect(clear.state).toBe("so far clear");
     expect(weekOdds({ ...withRolls(fresh(), 0.4), day: 3 }).state).toBe(
@@ -175,8 +175,8 @@ describe("weekOdds", () => {
         },
       ],
     };
-    expect(weekOdds(came).state).toBe("came home");
-    expect(weekOdds({ ...came, day: 3 }).state).toBe("came home");
+    expect(weekOdds(came).state).toBe("exposed");
+    expect(weekOdds({ ...came, day: 3 }).state).toBe("exposed");
   });
 });
 
@@ -241,7 +241,7 @@ describe("weekOddsWith and exposureShift", () => {
           kind: "aspergillus",
           chance: 0.45,
           roll: 0.99,
-          landed: false,
+          exposed: false,
         },
       ],
       plan: put(fresh(), 0, 0, "yard").plan,
@@ -306,32 +306,32 @@ describe("luckLine", () => {
   });
   it("covers the low and some band", () => {
     expect(luckLine(at("35%", "some"), true, none)).toBe(
-      "Your plan kept the odds at 35%. Something came home anyway. That happens.",
+      "Your plan kept the odds at 35%. You were exposed anyway. That happens.",
     );
     expect(luckLine(at("35%", "some"), false, none)).toBe(
-      "Your plan kept the odds at 35%, and nothing came home.",
+      "Your plan kept the odds at 35%, and you were not exposed.",
     );
     expect(luckLine(at("10%", "low"), false, none)).toContain("odds at 10%");
     expect(luckLine(at("under 5%", "low"), false, none)).toBe(
-      "Your plan kept the odds under 5%, and nothing came home.",
+      "Your plan kept the odds under 5%, and you were not exposed.",
     );
   });
   it("covers the likely band", () => {
     expect(luckLine(at("70%", "likely"), true, none)).toBe(
-      "A big week: 70% odds, and something came home.",
+      "A big week: 70% odds, and you were exposed.",
     );
     expect(luckLine(at("70%", "likely"), false, none)).toBe(
-      "A big week: 70% odds, and nothing came home. Lucky one.",
+      "A big week: 70% odds, and you were not exposed. Lucky one.",
     );
   });
   it("covers the none band (something coming home cannot happen)", () => {
     expect(luckLine(at("0%", "none"), false, none)).toBe(
-      "A quiet week at home. Nothing came home.",
+      "A quiet week at home. You were not exposed.",
     );
   });
-  it("adds a flared leftover only when nothing new came home", () => {
+  it("adds a flared leftover only when you were not exposed to anything new", () => {
     expect(luckLine(at("35%", "some"), false, { ...none, flared: true })).toBe(
-      "Your plan kept the odds at 35%, and nothing came home. Nothing new came home, but something left over flared up.",
+      "Your plan kept the odds at 35%, and you were not exposed. You were not exposed to anything new, but something left over flared up.",
     );
     expect(
       luckLine(at("35%", "some"), true, { ...none, flared: true }),
@@ -341,7 +341,7 @@ describe("luckLine", () => {
     expect(
       luckLine(at("35%", "some"), false, { ...none, doctorFound: true }),
     ).toMatch(
-      /nothing came home\. The doctor found something left over, so you fought it on your terms\.$/,
+      /you were not exposed\. The doctor found something left over, so you fought it on your terms\.$/,
     );
   });
   it("reads its band from weekOdds, so the text and the meter agree", () => {
@@ -357,7 +357,7 @@ describe("luckLine", () => {
           kind: "aspergillus" as const,
           chance: 0.33,
           roll: 0.9,
-          landed: false,
+          exposed: false,
         },
       ],
     };

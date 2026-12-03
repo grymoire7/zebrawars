@@ -48,7 +48,7 @@ import type {
   SupportOrder,
 } from "./types";
 
-// The campaign (T13): life week -> battle (full, or a skirmish when nothing landed) -> outcome ->
+// The campaign (T13): life week -> battle (full, or a skirmish when no exposure) -> outcome ->
 // next week, for PARAMS.campaign.cycles weeks. Plain JSON like everything in the sim; every step returns the new
 // state and the events to play. Rules and numbers are on PARAMS.campaign.
 
@@ -56,7 +56,7 @@ const C = PARAMS.campaign;
 
 export type CampaignMode = "life" | "skin" | "battle" | "outcome" | "done";
 
-/** "quiet": the only week with no battle, a viral doctor visit with nothing landed. */
+/** "quiet": the only week with no battle, a viral doctor visit with no exposure. */
 export type CycleResult =
   | { readonly kind: "quiet" }
   | {
@@ -83,7 +83,7 @@ export interface CycleRecord {
   /** The goal the week was played against (13 unless ?goal= overrode it). */
   readonly goalTarget: number;
   readonly medLevel: number;
-  /** Chance something new came home from the week's played rolls, 0..1 (display only). */
+  /** Chance of exposure from the week's played rolls, 0..1 (display only). */
   readonly exposure: number;
   readonly symptoms: readonly Symptom[];
   readonly doctor: DoctorVisit | null;
@@ -148,7 +148,7 @@ export type CampaignEvent =
       readonly hiddenGerms: number;
     }
   | {
-      /** The doctor found only a virus and nothing landed: the one week with no battle. */
+      /** The doctor found only a virus and no exposure: the one week with no battle. */
       readonly type: "QuietWeek";
       readonly cycle: number;
       readonly reason: "viral";
@@ -255,7 +255,7 @@ export function lifeAction(
 
 /**
  * Once the week is over: the full battle or the skirmish, or straight to a quiet outcome after a
- * viral doctor visit with nothing landed.
+ * viral doctor visit with no exposure.
  */
 export function endWeek(c: Campaign): CampaignStep {
   expectMode(c, "life");
@@ -557,7 +557,7 @@ export function nextCycle(c: Campaign): CampaignStep {
 
 export interface CampaignSummary {
   readonly weeks: number;
-  /** Weeks with no battle (a viral doctor visit, nothing landed). */
+  /** Weeks with no battle (a viral doctor visit, no exposure). */
   readonly quietWeeks: number;
   /** Full battles by grade. */
   readonly grades: Readonly<Record<BattleGrade, number>>;

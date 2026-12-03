@@ -43,12 +43,13 @@ export function summerEnding(
   return saved ? [line, play.endSaved] : [line];
 }
 
-/** One week's Odds row for the summer: the odds, what came home, and how the fight went. */
+/** One week's Odds row for the summer: the odds, whether you were exposed, and how the fight went. */
 export function summerOddsRow(h: CycleRecord): string {
   const { value } = oddsLabel(h.exposure);
   const { result } = h;
-  const landed = result.kind !== "quiet" && result.reasons.includes("exposure");
-  const happened = landed ? "something came home" : "nothing came home";
+  const exposed =
+    result.kind !== "quiet" && result.reasons.includes("exposure");
+  const happened = exposed ? "you were exposed" : "you were not exposed";
   let word: string;
   if (result.kind === "quiet") word = "Just a virus, no fight";
   else if (result.kind === "skirmish")
@@ -86,15 +87,15 @@ export function thisWeekRows(
   life: LifeState,
   result: CycleResult,
   odds: Pick<WeekOdds, "value" | "band">,
-  landed: boolean,
+  exposed: boolean,
   score: WeekScore,
 ): WeekRow[] {
   const { points, target } = life.goal;
-  const happened = landed
+  const happened = exposed
     ? odds.band === "likely"
-      ? "something came home"
-      : "something came home anyway"
-    : "nothing came home";
+      ? "you were exposed"
+      : "you were exposed anyway"
+    : "you were not exposed";
   let fight: string;
   if (result.kind === "quiet") fight = "just a virus, no fight";
   else {

@@ -568,8 +568,8 @@ describe("exposure", () => {
 
   it("lands as often as the preview says", () => {
     const n = 4000;
-    const landed: Record<string, number> = { yard: 0, lake: 0, beach: 0 };
-    let anyLanded = 0;
+    const exposed: Record<string, number> = { yard: 0, lake: 0, beach: 0 };
+    let anyExposed = 0;
     let previewed = 0;
     for (let seed = 1; seed <= n; seed++) {
       const s = run(
@@ -581,12 +581,12 @@ describe("exposure", () => {
       previewed += exposurePreview(s).chanceAnyExposure / n;
       const end = finish(s);
       for (const r of end.rolls)
-        if (r.landed && r.card in landed) landed[r.card]++;
-      if (end.exposures.length > 0) anyLanded++;
+        if (r.exposed && r.card in exposed) exposed[r.card]++;
+      if (end.exposures.length > 0) anyExposed++;
     }
-    expect(landed.yard / n).toBeCloseTo(L.cards.yard.chance, 1);
-    expect(landed.lake / n).toBeCloseTo(L.cards.lake.chance, 1);
-    expect(anyLanded / n).toBeCloseTo(previewed, 1);
+    expect(exposed.yard / n).toBeCloseTo(L.cards.yard.chance, 1);
+    expect(exposed.lake / n).toBeCloseTo(L.cards.lake.chance, 1);
+    expect(anyExposed / n).toBeCloseTo(previewed, 1);
   });
 
   it("rolls once per slot whatever is placed, so the same seed compares choices fairly", () => {
@@ -610,10 +610,10 @@ describe("exposure", () => {
       placeCard(createLife({ event: null, seed: 1 }), 0, 0, "lake").state,
     );
     const roll = end.rolls[0];
-    expect(end.exposures).toHaveLength(roll.landed ? L.cards.lake.count : 0);
+    expect(end.exposures).toHaveLength(roll.exposed ? L.cards.lake.count : 0);
     // Dice are keyed by card now, so seed 1's lake lands: both of its kinds appear.
     expect(end.exposures.map((e) => e.kind)).toEqual(
-      roll.landed ? ["strep", "staph"] : [],
+      roll.exposed ? ["strep", "staph"] : [],
     );
     for (const e of end.exposures)
       expect(e).toMatchObject({ size: L.cards.lake.size, card: "lake" });
@@ -739,7 +739,7 @@ describe("loadoutFromLife and battleDue", () => {
     expect(checked).toBeLessThan(40);
   });
 
-  it("carries every landed exposure into a valid battle on distinct tiles", () => {
+  it("carries every exposure into a valid battle on distinct tiles", () => {
     let battles = 0;
     for (let seed = 1; seed <= 300; seed++) {
       const life = playWeek(LIFE_BOTS.risky, seed);
@@ -779,7 +779,7 @@ describe("loadoutFromLife and battleDue", () => {
       ]);
       return;
     }
-    throw new Error("no yard exposure landed in 50 seeds");
+    throw new Error("no yard exposure happened in 50 seeds");
   });
 });
 

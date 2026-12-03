@@ -93,6 +93,29 @@ describe("the session log and the week's life event", () => {
   });
 });
 
+describe("an old log's exposure entry", () => {
+  it("reads the pre-rename landed flag as exposed", () => {
+    const old = JSON.stringify({
+      schema: 1,
+      entries: [
+        {
+          t: 1,
+          cycle: 1,
+          type: "exposure",
+          day: 0,
+          card: "yard",
+          chance: 0.3,
+          landed: true,
+          kinds: [],
+        },
+      ],
+    });
+    const [e] = parseSessionLog(old).entries;
+    expect(e).toMatchObject({ type: "exposure", exposed: true });
+    expect(e).not.toHaveProperty("landed");
+  });
+});
+
 describe("the session entry's difficulty", () => {
   it("is omitted for standard and kept for harder", () => {
     expect(createSessionLog(3, 2).entries[0]).toEqual({

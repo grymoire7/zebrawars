@@ -13,7 +13,7 @@ import { validateCampaign } from "./validate";
 // Whole-campaign balance: each strategy plays the same seeded two-week campaigns, every battle by
 // the thoughtful player. See the table with
 // `npx vitest run src/sim/campaign.balance.test.ts --silent=false`. Every week battles: a full
-// battle, or a skirmish when nothing landed ("skirm" cleared, "notCleared" not), except a viral doctor
+// battle, or a skirmish when no exposure ("skirm" cleared, "notCleared" not), except a viral doctor
 // week ("quiet"). Per week a quiet week or cleared skirmish scores 3, a notCleared skirmish 1, a full
 // battle cleared 2, contained 1, backup 0; "score" is the campaign total plus GOAL_SCORE per goal
 // met, minus 1 per reservoir still carried at the end. "res2" is the share of campaigns that

@@ -131,7 +131,7 @@ export function mountInterlude(
     const last = c.cycle >= c.cycles;
     model = {
       title: "Just a virus",
-      lead: "The doctor says it was only a virus, and nothing else came home with you. No fight this week. Rest up.",
+      lead: "The doctor says it was only a virus, and you were not exposed to anything else. No fight this week. Rest up.",
       notes: [
         `You get a breather: energy goes from ${carry.energy.left} to ${carry.energy.next} for ${last ? "the days after" : "next week"}.`,
       ],

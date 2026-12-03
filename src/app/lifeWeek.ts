@@ -86,8 +86,8 @@ export function lifeBeats(
         break;
       case "ExposureRolled":
         out.push(
-          e.landed
-            ? `Exposure to ${organismName(e.kind)} landed (it was a ${pct(e.chance)} chance).`
+          e.exposed
+            ? `You were exposed to ${organismName(e.kind)} (it was a ${pct(e.chance)} chance).`
             : `No exposure to ${organismName(e.kind)} this time (${pct(e.chance)} chance).`,
         );
         break;
@@ -173,7 +173,7 @@ export function stopBanner(
 }
 
 export interface WeekSummary {
-  readonly landed: readonly { readonly text: string }[];
+  readonly exposed: readonly { readonly text: string }[];
   readonly dodged: number;
   readonly medLevel: number;
   readonly streak: number;
@@ -196,10 +196,10 @@ export function weekSummary(life: LifeState): WeekSummary {
     groups.set(key, g);
   }
   return {
-    landed: [...groups.values()].map((g) => ({
+    exposed: [...groups.values()].map((g) => ({
       text: `${labelOf(g.card)}: ${g.n} exposure${g.n > 1 ? "s" : ""} to ${organismList(unique(g.kinds))}`,
     })),
-    dodged: life.rolls.filter((r) => !r.landed).length,
+    dodged: life.rolls.filter((r) => !r.exposed).length,
     medLevel: life.medLevel,
     streak: life.streak,
     points: life.goal.points,
@@ -236,7 +236,7 @@ export function weekEndText(
   if (kind === null) {
     return {
       due: false,
-      line: "It was just a virus. Nothing else came home with you.",
+      line: "It was just a virus. You were not exposed to anything else.",
       button: "Continue",
       choices: [],
     };
@@ -244,7 +244,7 @@ export function weekEndText(
   if (kind === "skirmish") {
     return {
       due: true,
-      line: "Nothing big landed this week, but your body is always on patrol. A small skirmish is starting. Where will you look for it, in the lungs or on the skin?",
+      line: "You were not seriously exposed this week, but your body is always on patrol. A small skirmish is starting. Where will you look for it, in the lungs or on the skin?",
       button: "Start the skirmish",
       choices: [
         { id: "lung", label: "Lungs" },
@@ -253,7 +253,7 @@ export function weekEndText(
     };
   }
   const line = reasons.includes("exposure")
-    ? `Something came home with you. A battle is next, with your medication at ${medPct}.`
+    ? `You were exposed. A battle is next, with your medication at ${medPct}.`
     : reasons.includes("reservoir")
       ? "Something left over is flaring up. A battle is next."
       : "The doctor found something, and now it is out in the open. A battle is next, with strong backup on your side.";
