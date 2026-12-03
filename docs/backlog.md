@@ -248,7 +248,7 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 ## Glossary alignment (from the GLOSSARY.md sessions)
 
 The mechanical renames are tickets: see #1 (parent) and its children. These four need a decision
-first (run `/grill-with-docs`), then become tickets under #1.
+first (run `/grill-with-docs`), then become tickets under #1. `card` for an activity (identifiers) is issue #20.
 
 - **activity and rest.** The glossary treats a rest as an activity, and the player sees it as one (a
   "Rest" activity card). The code models it as an empty slot plus a `"rest"` pick id:
