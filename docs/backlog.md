@@ -266,4 +266,35 @@ delete the item.
   in `src/sim/battle/resolve.ts`, for example to `ResolveStep`. Bare "phase" should not mean either.
 - **Unchecked words.** `round` never appears as a game term in `src/`. The shape uses ("round dots")
   are fine.
-
+- **arc and campaign.** `help.ts` (the "An arc" entry, around line 76) says "an arc has one or more
+  weeks to play", which is wrong for Arc 1, a single fight. Reword it so only Arc 2's campaign has
+  weeks. In `src/app/arcs.ts`, `ArcPlay` kind `"campaign"` already matches the glossary.
+- **time slot.** `src/app/lifeStatus.ts:95` calls the first slot "morning"; the glossary name is
+  "daytime". Player-facing "slot" on its own ("the next free slot", in `help.ts` and the doctor
+  banner text) should read "time slot". The code identifier `slot` can stay.
+- **activity and rest.** The glossary treats a rest as an activity, and the player sees it as one (a
+  "Rest" activity card). The code models it as an empty slot plus a `"rest"` pick id:
+  `pending.activity as HandCardId | "rest" | null` in `src/app/lifeScreen.ts:100` and
+  `src/app/lifePanelModel.ts:66`, and `HandCardId` in `src/sim/life/types.ts:29` has no rest.
+  Consider making rest a real activity in the life model. Separately, `card` for an activity
+  (`HandCardId`, `cardDef`, `cardStyle.ts`) is internal; `lifePanelModel.ts:74` treats the doctor as
+  "not an activity", which the glossary now contradicts.
+- **doctor visit.** The player-facing "Book the doctor" button and banner can stay. Rename "doctor
+  card" in comments and the life panel model (`doctor` in `src/ui/lifePanel.ts:36`, "doctor card" in
+  `src/app/lifeWeek.ts:151`) to doctor visit or activity card where it is prose.
+- **outcome, summary and Reflect.** Consider re-titling the end-of-campaign summary (at least in
+  player-facing text) as "Reflect", to match the Plan, Battle, Reflect tagline; the screen is
+  `mode: "summary"` in `src/app/screen.ts`, built in `summaryModel.ts` and `interludeScreen.ts`. The
+  `help.ts:77` entry says the player will "see a summary of how things went" each week, and
+  `docs/specs/clinician-brief-nih.md:57` says "the week summary"; each week's outcome card is what
+  the player sees after a battle, and the only summary is the one at the end. Reword both. Also
+  rename the `outcome.ts` "outcome card" prose and `weekOutcome` (`src/sim/score.ts:161`, a score,
+  not an outcome) when the scoring cluster is done. `tutorialModel.ts:149` mentions a "grade letter"
+  that does not exist.
+- **grade `loose` to `notCleared`.** The skirmish grade `"cleared" | "loose"` becomes
+  `"cleared" | "notCleared"`; titles stay "All quiet" and "Still stirring". Locations: `src/sim/skirmish.ts`
+  (12-35), `src/sim/battle/outcome.ts:104`, `src/sim/campaign.ts` (337, 564, 583), `src/sim/validate.ts:219`,
+  `src/sim/sessionLog.ts:121`, `src/sim/params.ts` (`energy.loose`, `skinTissueLost.loose`,
+  `skirmish.loose`), `src/app/run.ts:94`, `src/app/skinScreen.ts:210`, `src/app/interludeScreen.ts`
+  (152, 164), `src/app/campaignModel.ts:311` and `src/ui/outcome.ts:87`. Check whether saved runs or
+  session logs store `"loose"` before renaming. The prose "loose germs" can stay.
