@@ -33,8 +33,8 @@ describe("friendlyProblem", () => {
     expect(friendlyProblem("odd")).toBe("odd");
   });
   it("capitalises a taken-slot problem", () => {
-    expect(friendlyProblem("that slot is taken by Exam review")).toBe(
-      "That slot is taken by Exam review",
+    expect(friendlyProblem("that time slot is taken by Exam review")).toBe(
+      "That time slot is taken by Exam review",
     );
   });
 });
@@ -199,7 +199,7 @@ describe("energy hint", () => {
     const c = placementCheck(l, 2, 0, "lake");
     expect(c.ok).toBe(false);
     expect(c.reasons[0]).toBe(
-      "Not enough energy. Drop Band practice (2 points) to fit The lake with Jordan, or rest a slot first.",
+      "Not enough energy. Drop Band practice (2 points) to fit The lake with Jordan, or rest a time slot first.",
     );
   });
 

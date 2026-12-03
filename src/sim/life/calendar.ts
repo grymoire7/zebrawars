@@ -264,7 +264,7 @@ export function placementProblems(
   }
   const blocker = blockedBy(life, day, slot);
   if (blocker) {
-    problems.push(`that slot is taken by ${eventDef(blocker).title}`);
+    problems.push(`that time slot is taken by ${eventDef(blocker).title}`);
   }
   if (def.overnight && (slot !== EVENING || day >= L.days - 1)) {
     problems.push("a sleepover needs an evening before another day");

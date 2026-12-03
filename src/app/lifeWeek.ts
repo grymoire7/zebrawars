@@ -73,7 +73,7 @@ export function lifeBeats(
         break;
       }
       case "SlotBlocked":
-        out.push(`${eventDef(e.event).title} took that slot.`);
+        out.push(`${eventDef(e.event).title} took that time slot.`);
         break;
       case "CardPlayed":
         out.push(`${labelOf(e.card)}.`);

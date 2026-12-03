@@ -31,12 +31,12 @@ const WORDS: Record<
 > = {
   examReview: {
     title: "Exam review",
-    text: "Day 3 morning is taken up by exam review. Plan around it.",
+    text: "Day 3 daytime is taken up by exam review. Plan around it.",
     slipLine: null,
   },
   stomachBug: {
     title: "Stomach bug",
-    text: "A stomach bug on day 2: you start that day with 1 less energy, and the day's routine is shaky unless you rest that morning.",
+    text: "A stomach bug on day 2: you start that day with 1 less energy, and the day's routine is shaky unless you rest in the daytime.",
     slipLine: "The stomach bug made the day shaky, and the pills slipped.",
   },
   familyDinner: {

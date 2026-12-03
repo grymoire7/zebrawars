@@ -92,8 +92,8 @@ export function lifeStatusModel(
     const pct = Math.round(r.chance * 100);
     if (r.kind === "event" && life.event) {
       const { title, slip } = eventDef(life.event);
-      const slot = slip?.restSlot === 0 ? "morning" : "evening";
-      return `Day ${r.day + 1}: ${title}, ${pct}% the pills slip. Resting that ${slot} keeps them on routine.`;
+      const slot = slip?.restSlot === 0 ? "daytime" : "evening";
+      return `Day ${r.day + 1}: ${title}, ${pct}% the pills slip. Resting in the ${slot} keeps them on routine.`;
     }
     return r.kind === "sleepover"
       ? `Day ${r.day + 1}: ${pct}% the pills get left at home after the sleepover.`

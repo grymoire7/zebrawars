@@ -357,7 +357,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       const at = earliestDoctorSlot(life);
       if (!at) {
         bookNote =
-          "The doctor needs an empty slot with enough energy, and none is free. Clear a slot in your week, then tap the doctor card.";
+          "The doctor needs an empty time slot with enough energy, and none is free. Clear a time slot in your week, then tap the doctor card.";
         draw();
         return;
       }

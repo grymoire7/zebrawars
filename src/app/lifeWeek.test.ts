@@ -36,7 +36,7 @@ describe("lifeBeats and weekSummary", () => {
 describe("lifeBeats for the life event", () => {
   it("says what the week's event is", () => {
     expect(lifeBeats([{ type: "WeekEvent", event: "examReview" }])).toEqual([
-      "Exam review. Day 3 morning is taken up by exam review. Plan around it.",
+      "Exam review. Day 3 daytime is taken up by exam review. Plan around it.",
     ]);
   });
   it("says a blocked slot is taken, not rested", () => {
@@ -44,7 +44,7 @@ describe("lifeBeats for the life event", () => {
       lifeBeats([
         { type: "SlotBlocked", day: 2, slot: 0, event: "examReview" },
       ]),
-    ).toEqual(["Exam review took that slot."]);
+    ).toEqual(["Exam review took that time slot."]);
   });
   it("says why the pills slipped, without blame", () => {
     expect(

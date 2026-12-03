@@ -106,7 +106,7 @@ export const LIFE_LINES: readonly (readonly [string, string])[] = [
   ],
   [
     "The doctor",
-    "When a symptom shows up, play stops and a banner offers Book the doctor or Play on. Booking puts a doctor visit on the next free slot.",
+    "When a symptom shows up, play stops and a banner offers Book the doctor or Play on. Booking puts a doctor visit on the next free time slot.",
   ],
   [
     "Battle",

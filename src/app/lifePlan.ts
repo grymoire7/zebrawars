@@ -30,7 +30,7 @@ export function friendlyProblem(problem: string): string {
     return "The trip leaves in the evening";
   if (problem.startsWith("the trip leaves on the evening of day "))
     return `The trip leaves on the evening of day ${problem.slice(problem.lastIndexOf(" ") + 1)}`;
-  if (problem.startsWith("that slot is taken by "))
+  if (problem.startsWith("that time slot is taken by "))
     return `T${problem.slice(1)}`;
   if (problem.startsWith("a sleepover needs"))
     return "A sleepover needs an evening with a day after it";
@@ -101,7 +101,7 @@ export function energyAdvice(
     .sort((a, b) => a.points - b.points)[0];
   const swapWith = cardDef(card).label;
   if (one)
-    return `${lead} Drop ${one.label} (${one.points} points) to fit ${swapWith}, or rest a slot first.`;
+    return `${lead} Drop ${one.label} (${one.points} points) to fit ${swapWith}, or rest a time slot first.`;
   let best: [(typeof placed)[number], (typeof placed)[number]] | null = null;
   for (let i = 0; i < placed.length; i++) {
     for (let j = i + 1; j < placed.length; j++) {
@@ -112,7 +112,7 @@ export function energyAdvice(
     }
   }
   if (best)
-    return `${lead} Drop ${best[0].label} and ${best[1].label} to fit ${swapWith}, or rest a slot first.`;
+    return `${lead} Drop ${best[0].label} and ${best[1].label} to fit ${swapWith}, or rest a time slot first.`;
   return `${lead} Rest a slot first, or drop a card.`;
 }
 
@@ -269,6 +269,6 @@ export function earlyHomeCardLine(life: LifeState, day: number): string {
 export function homeBy11Effect(life: LifeState, day: number): string {
   const risk = eventRiskLeft(life, day);
   if (!risk) return '"Game night, home by 11" removes it.';
-  const slot = risk.def.slip?.restSlot === 0 ? "morning" : "evening";
-  return `"Game night, home by 11" leaves ${Math.round(risk.left * 100)}% from ${risk.def.title}; resting that ${slot} removes that part.`;
+  const slot = risk.def.slip?.restSlot === 0 ? "daytime" : "evening";
+  return `"Game night, home by 11" leaves ${Math.round(risk.left * 100)}% from ${risk.def.title}; resting in the ${slot} removes that part.`;
 }

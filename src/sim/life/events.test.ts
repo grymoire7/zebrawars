@@ -280,12 +280,12 @@ describe("the event words and rest slots", () => {
   const WORDS: Record<EventId, [string, string, number | null]> = {
     examReview: [
       "Exam review",
-      "Day 3 morning is taken up by exam review. Plan around it.",
+      "Day 3 daytime is taken up by exam review. Plan around it.",
       null,
     ],
     stomachBug: [
       "Stomach bug",
-      "A stomach bug on day 2: you start that day with 1 less energy, and the day's routine is shaky unless you rest that morning.",
+      "A stomach bug on day 2: you start that day with 1 less energy, and the day's routine is shaky unless you rest in the daytime.",
       0,
     ],
     familyDinner: [
