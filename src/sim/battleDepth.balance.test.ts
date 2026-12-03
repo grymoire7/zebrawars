@@ -44,7 +44,9 @@ const acc = (): Acc => ({
 function survey(name: string): Record<BattleKind, Acc> {
   const out = { full: acc(), skirmish: acc() };
   for (let seed = 1; seed <= SEEDS; seed++) {
-    playCampaign(PLAYERS[name], seed, {}, (start) => {
+    // One play: the callback replays each opening, and the campaign's own history gives the
+    // thoughtful numbers.
+    const c = playCampaign(PLAYERS[name], seed, {}, (start) => {
       const a = out[start.kind];
       const hold = playBattle(BOTS.hold, start, seed).outcome;
       const all = playBattle(BOTS.engulfAll, start, seed).outcome;
@@ -53,8 +55,6 @@ function survey(name: string): Record<BattleKind, Acc> {
       a.allLost += all.tissue.lost;
       a.allCleared += all.grade === "cleared" ? 1 : 0;
     });
-    // The thoughtful numbers come from the campaign's own history.
-    const c = playCampaign(PLAYERS[name], seed);
     for (const h of c.history) {
       if (h.result.kind === "quiet") continue;
       const o = h.result.outcome;
