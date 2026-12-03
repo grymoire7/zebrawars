@@ -11,6 +11,7 @@ import {
   bestLines,
   goalsHeadline,
   summerEnding,
+  SUMMARY_TITLE,
   scoreCard,
   summerOddsRow,
   thisWeekRows,
@@ -204,6 +205,9 @@ describe("bestLines", () => {
 });
 
 describe("scoreCard", () => {
+  it("is titled Reflect, the third beat of Plan, Battle, Reflect", () => {
+    expect(SUMMARY_TITLE).toBe("Reflect");
+  });
   it("lists every part per week and a total row", () => {
     const card = scoreCard(
       [record(week), record(week)],

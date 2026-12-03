@@ -39,11 +39,11 @@ The outcome of either skirmish game.
 _Avoid_: skirmish result
 
 **Plan, Battle, Reflect**:
-The game's tagline for the rhythm of play: plan the week, battle in the body, then look back at how it went. It names the beats, not screens.
-_Avoid_: reflect (as a name for the outcome card or any other single screen)
+The game's tagline for the rhythm of play: plan the week, battle in the body, then look back at how it went. The summary screen is titled Reflect; no other single screen is.
+_Avoid_: reflect (as a name for the outcome card or any screen other than the summary)
 
 **Summary**:
-The screen at the end of a campaign, with the score, the goals met and a line for each week.
+The screen at the end of a campaign, with the score, the goals met and a line for each week. Its title is Reflect.
 _Avoid_: week summary (no such screen)
 
 **Aftermath**:

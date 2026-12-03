@@ -11,6 +11,9 @@ import { oddsLabel, type WeekOdds } from "./lifeOdds";
 // The campaign-complete score view (docs/specs/b1a-design.md 1.6). Plain and non-blaming:
 // Choices is "what you chose", Outcome is "how it went"; nothing is subtracted or shamed.
 
+/** The summary card's title: the Reflect beat of Plan, Battle, Reflect (GLOSSARY.md). */
+export const SUMMARY_TITLE = "Reflect";
+
 export const SCORE_FRAMING = `Infections happen whatever you do. The ${CHOICES_SCORE_LABEL} is what you chose, and the part you control. The ${OUTCOME_SCORE_LABEL} is how it went, and includes the dice.`;
 
 /** The summer's headline (outcomes design 4.3): goals met, said as a fact with no judgement. */

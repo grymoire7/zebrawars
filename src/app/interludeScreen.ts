@@ -15,7 +15,7 @@ import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import { createInterlude, type InterludeModel } from "../ui/interlude";
 import { recordRun, type RecordResult } from "./bestScores";
 import { completeButtons, runBestId } from "./arcModel";
-import { scoreCard, summerEnding } from "./summaryModel";
+import { SUMMARY_TITLE, scoreCard, summerEnding } from "./summaryModel";
 import { arcById } from "./arcs";
 import { weekLine } from "./campaignModel";
 import { FINISHED_NOTE, menuItems, whereLines } from "./gameMenuModel";
@@ -153,7 +153,7 @@ export function mountInterlude(
     const s = sum.score;
     const rec = recordOnce(run, s.total, s.choices, s.outcomeScore);
     model = {
-      title: `Your ${c.cycles} weeks: ${s.total}`,
+      title: SUMMARY_TITLE,
       score: scoreCard(c.history, c.cycles, s, rec),
       lead:
         `${sum.points} living points across ${sum.weeks} weeks. ` +
