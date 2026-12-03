@@ -181,7 +181,7 @@ export interface WeekSummary {
   readonly dodged: number;
   readonly medLevel: number;
   readonly streak: number;
-  readonly points: number;
+  readonly livingPoints: number;
   readonly target: number;
   readonly metGoal: boolean;
 }
@@ -206,7 +206,7 @@ export function weekSummary(life: LifeState): WeekSummary {
     dodged: life.rolls.filter((r) => !r.exposed).length,
     medLevel: life.medLevel,
     streak: life.streak,
-    points: life.goal.points,
+    livingPoints: life.goal.points,
     target: life.goal.target,
     metGoal: life.goal.points >= life.goal.target,
   };
@@ -271,9 +271,9 @@ export function energyDelta(cost: number): string {
   return "0 energy";
 }
 
-/** The card face line: "+4 points, -2 energy, +40 score". `cost` is the sim's energy cost. */
+/** The card face line: "+4 living points, -2 energy, +40 score". `cost` is the sim's energy cost. */
 export function scoreLine(points: number, cost: number, score: number): string {
-  return `+${points} points, ${energyDelta(cost)}, +${score} score`;
+  return `+${points} living points, ${energyDelta(cost)}, +${score} score`;
 }
 
 /** The week's event as the banner above the calendar shows it, or null when the week has none. */

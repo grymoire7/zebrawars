@@ -81,7 +81,7 @@ describe("thisWeekRows", () => {
     expect(
       thisWeekRows(life(13), full("neededBackup"), odds, true, week),
     ).toEqual([
-      { label: "Lived", text: "13 of 13 points, goal met" },
+      { label: "Lived", text: "13 of 13 living points, goal met" },
       { label: "Odds", text: "35%: you were exposed anyway" },
       { label: "Fight", text: "backup arrived, tissue 10 of 20" },
       { label: "Score", text: "315 = Choices 215 + Outcome 100" },
@@ -89,7 +89,7 @@ describe("thisWeekRows", () => {
   });
   it("says short of the goal and you were not exposed, without blame", () => {
     const rows = thisWeekRows(life(9), full("cleared"), odds, false, week);
-    expect(rows[0].text).toBe("9 of 13 points, short of the goal");
+    expect(rows[0].text).toBe("9 of 13 living points, short of the goal");
     expect(rows[1].text).toBe("35%: you were not exposed");
     expect(rows[2].text).toBe("all clear, tissue 10 of 20");
     expect(JSON.stringify(rows)).not.toMatch(/lost|failed|defeat|fault/i);

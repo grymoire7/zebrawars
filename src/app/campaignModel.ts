@@ -319,7 +319,7 @@ export function dosesForMed(level: number, week = 1): Dose[] {
 
 export interface WeekLine {
   readonly week: number;
-  readonly points: string;
+  readonly livingPoints: string;
   readonly result: string;
   readonly doctor: string;
   readonly carried: string;
@@ -360,7 +360,7 @@ export function weekLine(h: CycleRecord): WeekLine {
           .join(", ");
   return {
     week: h.week,
-    points: `${h.points} of ${h.goalTarget} points${h.goalMet ? " (goal met)" : ""}`,
+    livingPoints: `${h.points} of ${h.goalTarget} living points${h.goalMet ? " (goal met)" : ""}`,
     result,
     doctor,
     carried,

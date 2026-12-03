@@ -19,7 +19,7 @@ export interface LifeCardModel {
   readonly label: string;
   readonly people: string;
   readonly blurb: string;
-  /** "+4 points, -2 energy, +40 score": what this version costs and adds. */
+  /** "+4 living points, -2 energy, +40 score": what this version costs and adds. */
   readonly facts: string;
   readonly odds: string;
   readonly chance: number;
@@ -479,7 +479,7 @@ export function createLifePanel(
               "font-weight:600;min-width:0;max-width:100%;overflow-wrap:break-word;hyphens:manual;",
               s.card.label,
             ),
-            el("span", "opacity:0.8;", `+${s.card.points} pts`),
+            el("span", "opacity:0.8;", `+${s.card.points} living pts`),
           );
         } else if (s.blocked) {
           b.append(el("span", "font-weight:600;", s.blocked));

@@ -117,7 +117,7 @@ export function thisWeekRows(
   return [
     {
       label: "Lived",
-      text: `${points} of ${target} points, ${points >= target ? "goal met" : "short of the goal"}`,
+      text: `${points} of ${target} living points, ${points >= target ? "goal met" : "short of the goal"}`,
     },
     { label: "Odds", text: `${odds.value}: ${happened}` },
     { label: "Fight", text: fight },

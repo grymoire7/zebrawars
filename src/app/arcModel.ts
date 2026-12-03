@@ -61,7 +61,7 @@ export function bestsText(
   );
   if (mine.length === 0) return [];
   return mine.slice(0, max).map(({ entry }) => {
-    return `${entry.total} points (Choices ${entry.choices}, Outcome ${entry.outcome})`;
+    return `${entry.total} score (Choices ${entry.choices}, Outcome ${entry.outcome})`;
   });
 }
 

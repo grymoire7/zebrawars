@@ -15,12 +15,12 @@ import {
 } from "./lifeOdds";
 import { homeBy11Effect } from "./lifePlan";
 
-// The status strip model: Points, Energy, Medication, Exposure and Score for the life screen.
+// The status strip model: Living points, Energy, Medication, Exposure and Score for the life screen.
 // Nothing here touches the DOM or three.js.
 
 const L = PARAMS.life;
 
-// ---- The status strip: Points, Energy, Medication, Exposure and Score (B1a design, section 2.2). ----
+// ---- The status strip: Living points, Energy, Medication, Exposure and Score (B1a design, section 2.2). ----
 
 const energyWord = (energy: number) =>
   energy >= 4 ? "plenty" : energy >= 2 ? "some" : "low";
@@ -43,33 +43,33 @@ export function lifeStatusModel(
   const endEnergy = rows.length ? rows[rows.length - 1] : life.energy;
   const max = L.maxEnergy;
   const target = life.goal.target;
-  const points = life.goal.points;
-  const planned = Math.max(points, week.points.planned);
+  const livingPoints = life.goal.points;
+  const planned = Math.max(livingPoints, week.points.planned);
   const window = PARAMS.life.meds.window;
   const doses = medDoses(week.medLevel);
   const choices = plannedChoices(life).total;
 
-  const pointsCell: StatusCell = {
-    id: "points",
-    label: "Points",
-    value: `${points}/${target}`,
+  const livingPointsCell: StatusCell = {
+    id: "livingPoints",
+    label: "Living points",
+    value: `${livingPoints}/${target}`,
     state:
-      points >= target
+      livingPoints >= target
         ? "goal met"
         : planned >= target
           ? "on track"
           : "building",
     bar: {
       kind: "fill",
-      solid: points / target,
+      solid: livingPoints / target,
       ghost: planned / target,
     },
-    showState: points >= target || planned >= target,
+    showState: livingPoints >= target || planned >= target,
     color: "goal",
     explain:
-      planned > points
-        ? `Life points from your week: ${points} so far, ${planned} with your plan. Living fully earns them.`
-        : `Life points from your week: ${points} so far. Living fully earns them.`,
+      planned > livingPoints
+        ? `Living points from your week: ${livingPoints} so far, ${planned} with your plan. Living fully earns them.`
+        : `Living points from your week: ${livingPoints} so far. Living fully earns them.`,
   };
   const energyCell: StatusCell = {
     id: "energy",
@@ -148,8 +148,10 @@ export function lifeStatusModel(
     bar: null,
     color: "goal",
     explain:
-      "Your score for this week's choices, if the plan plays out: points, odds pushed, routine kept and a bonus for meeting the goal. Outcome is added after the fight." +
+      "Your score for this week's choices, if the plan plays out: living points, odds pushed, routine kept and a bonus for meeting the goal. Outcome is added after the fight." +
       (earlier > 0 ? ` Earlier weeks: ${earlier}.` : ""),
   };
-  return { cells: [pointsCell, energyCell, medCell, exposureCell, scoreCell] };
+  return {
+    cells: [livingPointsCell, energyCell, medCell, exposureCell, scoreCell],
+  };
 }

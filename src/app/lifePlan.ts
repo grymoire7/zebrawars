@@ -101,7 +101,7 @@ export function energyAdvice(
     .sort((a, b) => a.points - b.points)[0];
   const swapWith = cardDef(card).label;
   if (one)
-    return `${lead} Drop ${one.label} (${one.points} points) to fit ${swapWith}, or rest a time slot first.`;
+    return `${lead} Drop ${one.label} (${one.points} living points) to fit ${swapWith}, or rest a time slot first.`;
   let best: [(typeof placed)[number], (typeof placed)[number]] | null = null;
   for (let i = 0; i < placed.length; i++) {
     for (let j = i + 1; j < placed.length; j++) {

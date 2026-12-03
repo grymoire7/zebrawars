@@ -189,7 +189,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
           dodged: s.dodged,
           medPct: pct(s.medLevel),
           streak: s.streak,
-          goalText: `${s.points} of ${s.target} points.`,
+          goalText: `${s.livingPoints} of ${s.target} living points.`,
           metGoal: s.metGoal,
           notes,
           luck: luckLine(weekOdds(life), due.reasons.includes("exposure"), {

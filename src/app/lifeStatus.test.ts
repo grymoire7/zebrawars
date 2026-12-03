@@ -101,22 +101,22 @@ describe("lifeStatusModel", () => {
   const cellOf = (l: LifeState, id: string) =>
     lifeStatusModel(l).cells.find((c) => c.id === id)!;
 
-  it("has Points, Energy, Medication, Exposure and Score in order", () => {
+  it("has Living points, Energy, Medication, Exposure and Score in order", () => {
     expect(
       lifeStatusModel(createLife({ event: null, seed: 1 })).cells.map(
         (c) => c.label,
       ),
-    ).toEqual(["Points", "Energy", "Medication", "Exposure", "Score"]);
+    ).toEqual(["Living points", "Energy", "Medication", "Exposure", "Score"]);
   });
 
   it("reads points earned out of the target, with planned points in the sentence", () => {
     const fresh = createLife({ event: null, seed: 1 });
-    const p = cellOf(fresh, "points");
+    const p = cellOf(fresh, "livingPoints");
     expect(p.value).toBe(`0/${fresh.goal.target}`);
     expect(p.state).toBe("building");
     expect(p.showState).toBe(false);
     const l = put(fresh, 0, 0, "yard");
-    const planned = cellOf(l, "points");
+    const planned = cellOf(l, "livingPoints");
     expect(planned.explain).toContain("with your plan");
     expect(planned.bar).toMatchObject({ kind: "fill", solid: 0 });
   });
@@ -127,7 +127,7 @@ describe("lifeStatusModel", () => {
       ...l,
       goal: { points: l.goal.target, target: l.goal.target },
     };
-    expect(cellOf(met, "points").state).toBe("goal met");
+    expect(cellOf(met, "livingPoints").state).toBe("goal met");
   });
 
   it("shows energy now and after the plan in words", () => {

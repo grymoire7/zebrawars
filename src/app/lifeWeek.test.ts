@@ -29,7 +29,7 @@ describe("lifeBeats and weekSummary", () => {
     expect(lines.some((t) => t.includes("The lake with Jordan"))).toBe(true);
     expect(lines.some((t) => /chance/.test(t))).toBe(true);
     const s = weekSummary(step.state);
-    expect(s.points).toBe(5);
+    expect(s.livingPoints).toBe(5);
     expect(s.dodged + s.exposed.length).toBe(1);
   });
 });
@@ -105,8 +105,8 @@ describe("weekEndText", () => {
 
 describe("scoreLine", () => {
   it("signs the energy: a cost has a minus, a refund a plus", () => {
-    expect(scoreLine(4, 2, 40)).toBe("+4 points, -2 energy, +40 score");
-    expect(scoreLine(0, -1, 0)).toBe("+0 points, +1 energy, +0 score");
+    expect(scoreLine(4, 2, 40)).toBe("+4 living points, -2 energy, +40 score");
+    expect(scoreLine(0, -1, 0)).toBe("+0 living points, +1 energy, +0 score");
     expect(scoreLine(0, 0, 0)).toContain("0 energy");
   });
 });

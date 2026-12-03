@@ -156,7 +156,7 @@ export function mountInterlude(
       title: `Your ${c.cycles} weeks: ${s.total}`,
       score: scoreCard(c.history, c.cycles, s, rec),
       lead:
-        `${sum.points} points across ${sum.weeks} weeks. ` +
+        `${sum.points} living points across ${sum.weeks} weeks. ` +
         `${battles} ${battles === 1 ? "battle" : "battles"}, ${skirmishes} ${skirmishes === 1 ? "skirmish" : "skirmishes"}` +
         (sum.quietWeeks > 0 ? `, ${sum.quietWeeks} virus-only.` : "."),
       notes: [
@@ -170,7 +170,7 @@ export function mountInterlude(
       groups: c.history.map((h) => {
         const w = weekLine(h);
         return {
-          head: `Week ${w.week}: ${w.points}`,
+          head: `Week ${w.week}: ${w.livingPoints}`,
           lines: [w.result, w.doctor, w.carried],
         };
       }),

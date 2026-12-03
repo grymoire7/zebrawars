@@ -199,7 +199,7 @@ describe("energy hint", () => {
     const c = placementCheck(l, 2, 0, "lake");
     expect(c.ok).toBe(false);
     expect(c.reasons[0]).toBe(
-      "Not enough energy. Drop Band practice (2 points) to fit The lake with Jordan, or rest a time slot first.",
+      "Not enough energy. Drop Band practice (2 living points) to fit The lake with Jordan, or rest a time slot first.",
     );
   });
 

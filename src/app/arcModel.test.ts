@@ -94,7 +94,7 @@ describe("arcChoices", () => {
     });
     expect(c[0]!.lines).toEqual([]);
     expect(c[1]!.lines[0]).toBe("Best scores");
-    expect(c[1]!.lines[1]).toContain(" points (Choices");
+    expect(c[1]!.lines[1]).toContain(" score (Choices");
   });
   it("never lists a harder best under the standard item", () => {
     const list = [
@@ -102,8 +102,8 @@ describe("arcChoices", () => {
       { id: "5|summer|xl|1", entry: entry(80) },
     ];
     expect(arcChoices("xl", list)[1]!.lines).toHaveLength(2);
-    expect(arcChoices("xl", list)[1]!.lines[1]).toContain("80 points");
-    expect(arcChoices("xl", list)[2]!.lines[1]).toContain("900 points");
+    expect(arcChoices("xl", list)[1]!.lines[1]).toContain("80 score");
+    expect(arcChoices("xl", list)[2]!.lines[1]).toContain("900 score");
     expect(arcChoices("xl", list)[2]!.lines).toHaveLength(2);
     expect(pickerChoices("xl", null, list)[1]!.lines).toHaveLength(2);
   });
@@ -154,7 +154,7 @@ describe("bestsText", () => {
     ];
     const t = bestsText("summer", "xl", list);
     expect(t).toHaveLength(3);
-    expect(t[0]).toBe("1 points (Choices -9, Outcome 10)");
+    expect(t[0]).toBe("1 score (Choices -9, Outcome 10)");
   });
 });
 

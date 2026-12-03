@@ -93,7 +93,7 @@ describe("lifePanelModel summary", () => {
     const s = m.summary!;
     expect(s.exposed.length + s.dodged).toBeGreaterThanOrEqual(1);
     expect(s.goalText).toBe(
-      `${life.goal.points} of ${life.goal.target} points.`,
+      `${life.goal.points} of ${life.goal.target} living points.`,
     );
     expect(typeof s.battle.line).toBe("string");
     expect(s.battle.line.length).toBeGreaterThan(0);
