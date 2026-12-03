@@ -1,0 +1,4 @@
+#!/bin/sh
+# Nothing runs on push to main (CI only runs on a version tag), so this is the gate before a
+# change leaves the machine: the full check, the same one the deploy workflow runs.
+exec mise run check

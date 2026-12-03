@@ -10,7 +10,9 @@ The codesight wiki is kept up-to-date with a pre-commit hook.
 
 Node comes from mise (`mise.toml`, Node 26); plain `node` in a non-interactive shell may be a different version. Tasks are defined in `mise.toml`; `mise tasks` lists them and `mise run <task>` runs one (use `mise exec -- npm ...` for anything else).
 
-- `mise run check` runs typecheck, lint, format:check, test and build. The individual tasks are `typecheck`, `lint`, `format:check`, `test` and `build`.
+- `mise run test` is the fast unit suite (about 6s). The balance suites, which simulate whole campaigns (`*balance*.test.ts`, about 40s), run separately in `mise run test:balance`.
+- `mise run check` runs typecheck, lint, format:check, test, test:balance and build. The individual tasks are `typecheck`, `lint`, `format:check`, `test`, `test:balance` and `build`.
+- Git hooks live in `.githooks/`; run `mise run hooks:install` once per clone. Pre-commit runs prettier and eslint on staged files plus `mise run test`, then regenerates the codesight wiki. Pre-push runs `mise run check`.
 - `pitchfork start web` (daemon in `pitchfork.toml`) serves the dev server at http://localhost:5199/. `mise run dev` runs it in the foreground.
 - Run `mise run format` only when the whole tree is yours; otherwise run Prettier on the files you edited.
 

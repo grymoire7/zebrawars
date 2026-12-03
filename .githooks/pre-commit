@@ -1,0 +1,24 @@
+#!/bin/sh
+# Fast checks only (a few seconds), so committing never feels expensive. The slow ones (the
+# balance suites, typecheck, build) run in pre-push through `mise run check`.
+set -e
+
+# Regular files only: prettier refuses symlinks (CLAUDE.md links to AGENTS.md).
+staged=$(git diff --cached --name-only --diff-filter=ACM | while read -r f; do
+  if [ -f "$f" ] && [ ! -L "$f" ]; then echo "$f"; fi
+done)
+
+if [ -n "$staged" ]; then
+  # shellcheck disable=SC2086
+  echo "$staged" | xargs mise exec -- npx prettier --check --ignore-unknown
+  ts=$(echo "$staged" | grep -E '\.(ts|js)$' || true)
+  if [ -n "$ts" ]; then
+    echo "$ts" | xargs mise exec -- npx eslint
+  fi
+fi
+
+mise run test
+
+# codesight: regenerate AI context
+mise exec -- npx codesight --wiki -o .codesight
+git add .codesight/

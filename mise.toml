@@ -14,8 +14,12 @@ description = "Serve the built dist/ locally (run build first)"
 run = "npm run preview"
 
 [tasks.test]
-description = "Run the Vitest suite once"
+description = "Run the fast Vitest suite once (everything except the balance suites; under 10s)"
 run = "npm test"
+
+[tasks."test:balance"]
+description = "Run the balance suites, which simulate whole campaigns (about 40s)"
+run = "npm run test:balance"
 
 [tasks.typecheck]
 description = "Typecheck the app and the sim project"
@@ -34,9 +38,13 @@ description = "Reformat the whole tree with Prettier (prefer formatting only fil
 run = "npm run format"
 
 [tasks.check]
-description = "Everything CI-like: typecheck, lint, format:check, test, build"
-depends = ["typecheck", "lint", "format:check", "test", "build"]
+description = "Everything CI-like: typecheck, lint, format:check, test, test:balance, build"
+depends = ["typecheck", "lint", "format:check", "test", "test:balance", "build"]
 
 [tasks.demo]
 description = "Offline demo: build if stale, serve dist/ on :4173, keep the Mac awake, open the Zebra Wars Chrome profile"
 run = "scripts/demo.sh"
+
+[tasks."hooks:install"]
+description = "Point git at the committed hooks in .githooks/ (run once per clone)"
+run = "git config core.hooksPath .githooks"
