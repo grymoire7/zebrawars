@@ -391,7 +391,7 @@ describe("setDose, the per-day toggle", () => {
     expect(() => setDose(finish(s), 1, false)).toThrow(/over/);
   });
 
-  it("locks today's dose once the pills were left behind", () => {
+  it("locks today's dose once the meds were left behind", () => {
     let s = placeCard(
       createLife({ event: null, seed: FORGOT }),
       0,
@@ -433,7 +433,7 @@ describe("setDose, the per-day toggle", () => {
   });
 });
 
-/** A seed whose week-1, day-1 morning roll leaves the pills behind (or not), for the sleepover tests. */
+/** A seed whose week-1, day-1 morning roll leaves the meds behind (or not), for the sleepover tests. */
 function seedWhere(left: boolean): number {
   for (let seed = 1; ; seed++)
     if (forgetRoll(seed, 1, 1) < L.meds.slip.sleepover === left) return seed;
@@ -467,11 +467,11 @@ describe("the sleepover friction event", () => {
       cardPreview(createLife({ event: null, seed: 1 }), "sleepover").doseRisk,
     ).toEqual({
       chance: L.meds.slip.sleepover,
-      text: "30% the pills get left at home",
+      text: "30% the meds get left at home",
     });
   });
 
-  it("misses the next morning's dose when the roll leaves the pills behind", () => {
+  it("misses the next morning's dose when the roll leaves the meds behind", () => {
     const r = advanceDay(withSleepover(FORGOT));
     expect(r.events).toContainEqual({
       type: "FrictionEvent",
@@ -504,7 +504,7 @@ describe("the sleepover friction event", () => {
     );
   });
 
-  it("leaves the pills behind in about 30% of seeds", () => {
+  it("leaves the meds behind in about 30% of seeds", () => {
     let left = 0;
     const N = 2000;
     for (let seed = 1; seed <= N; seed++)
@@ -818,7 +818,7 @@ describe("game night at Alex's", () => {
     const life = createLife({ event: null, seed: 1 });
     expect(cardPreview(life, "game").doseRisk).toEqual({
       chance: 0.5,
-      text: "late night: 50% the pills slip",
+      text: "late night: 50% the meds slip",
     });
     expect(cardPreview(life, "gameEarly").doseRisk).toBeNull();
     expect(cardPreview(life, "band").doseRisk).toBeNull();

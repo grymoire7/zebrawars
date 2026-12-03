@@ -1,6 +1,6 @@
 # Week phase: design pass
 
-> Update 2026-11-15: "Pack the pills" is gone. After a sleepover there is a 30% chance (`PARAMS.life.meds.slip.sleepover`) the pills are left behind and the next morning's dose is missed, rolled once per seed, week and day when the day is played. The `careless`, `riskyNoPack` and `smarterNoPack` bots went with it (they only differed by packing). References to packing below describe the earlier design.
+> Update 2026-11-15: "Pack the meds" is gone. After a sleepover there is a 30% chance (`PARAMS.life.meds.slip.sleepover`) the meds are left behind and the next morning's dose is missed, rolled once per seed, week and day when the day is played. The `careless`, `riskyNoPack` and `smarterNoPack` bots went with it (they only differed by packing). References to packing below describe the earlier design.
 >
 > Status: built (all questions answered yes). Slices, commits and schedule are tracked in `../plans/beta-plan.md`, not here; the slice lists below are the original proposal.
 
@@ -9,7 +9,7 @@ medication is always on by default... a patient may forget, but would not delibe
 to take them"). No code was changed. Numbers come from `src/sim/params.ts` on `feat/beta` at
 `655f987`, from `src/sim/score.balance.test.ts` and `src/sim/battleDepth.balance.test.ts` (run as
 they stand), and from two throwaway scripts: a 300-seed campaign survey that records the life state
-of each week, and an exhaustive enumeration of every legal week plan (card subset, versions, pills,
+of each week, and an exhaustive enumeration of every legal week plan (card subset, versions, meds,
 slot order) checked with `placementProblems`. Clinical corrections in `fodder.md` win over everything
 here: neutrophil count is never a lever, no interferon-gamma, there is always a battle, no game
 over, curative therapies are not gameplay.
@@ -36,13 +36,13 @@ inside the body.
 
 Every legal plan for a fresh week: **54 plans** are legal at 5 energy, and the same 54 at 6 (a sixth
 point of energy opens nothing new). **10 of 54 meet the goal.** One plan is best on Choices (all
-smarter versions, pills packed: 275); the next is 20 behind. That plan is the same every week,
+smarter versions, meds packed: 275); the next is 20 behind. That plan is the same every week,
 because the hand is the same every week.
 
 ### 1.2 Why the week is trivial (rule by rule)
 
 1. **The same four cards every week, and they all fit.** `HAND` is fixed (`life/cards.ts:109-114`).
-   All four cost 6, the pills 1 (`params.ts:244-295`, `:242`), and the week gives 5 to start plus 2
+   All four cost 6, the meds 1 (`params.ts:244-295`, `:242`), and the week gives 5 to start plus 2
    rests (`params.ts:239-241`): exactly enough (`params.ts:217-219` says so). There is never a
    friend to say no to. Week 2 starts at the cap of 6 almost always (`weekRecovery: 4`,
    `params.ts:355`, `campaign.ts:334-341`), so the energy left over (2/6 in Tracy's screenshot) is
@@ -58,7 +58,7 @@ because the hand is the same every week.
    Outcome: fewer exposures (35% vs 73% of weeks). The risky card's one extra life point buys
    nothing, because the goal is met either way. Pitch 4's "risky choices should be tempting and pay
    off in the moment" (`fodder.md:143`) is not true in the numbers.
-4. **Every other choice is dominated too.** Packing the pills costs 1 energy that has no other use.
+4. **Every other choice is dominated too.** Packing the meds costs 1 energy that has no other use.
    Seeing the doctor early is as restful as the rest it replaces (`params.ts:381`) and pays 20.
    Slot positions do not matter except "sleepover in an evening, not the last day"
    (`calendar.ts:215-217`). The dose toggle (`calendar.ts:336-354`, `lifePanel.ts:352-380`) has no
@@ -80,7 +80,7 @@ doses visibly matter). The week is now the weak half of the hybrid, the risk `fo
   The UI frames the dose as a daily decision. Real patients do not decide each morning whether to
   take prophylaxis; it is a routine, and the routine breaks.
 - **It contradicts our own pitch.** `pitch-4.md:71-73`: "Meds as default, friction as event...
-  Skipping happens through believable events (sleepover, pills in the other bag, nausea, exam
+  Skipping happens through believable events (sleepover, meds in the other bag, nausea, exam
   week, 'I feel fine')". The toggle arrived in B1b (`beta-plan.md:97`) to replace the confusing
   "Take meds / Skip today" pair; it fixed the confusion but kept the deliberate-skip framing.
 - **It is a dominated choice.** Skipping loses 30 Choices per dose (`params.ts:400`,
@@ -90,8 +90,8 @@ doses visibly matter). The week is now the weak half of the hybrid, the risk `fo
 - **Clinical reality (general knowledge, to be checked; see question 22 in section 6).** In teens
   and young adults on long-term daily medicines, most missed doses are unintentional: forgetting,
   and routine disruption (nights away, travel, late nights, weekends, busy days, the handover of
-  responsibility from parents to the teen). Side effects (stomach upset), pill burden or taste,
-  not wanting to take pills in front of friends, and "I feel fine" (the benefit of prophylaxis is
+  responsibility from parents to the teen). Side effects (stomach upset), medication burden or taste,
+  not wanting to take meds in front of friends, and "I feel fine" (the benefit of prophylaxis is
   invisible when it works) are the main intentional reasons, and they come with a reason, not a
   whim. For CGD, daily antibacterial and antifungal prophylaxis is lifelong, so adherence fatigue
   is real, but it plays out over months, not inside a two-week arc. One missed day of prophylaxis
@@ -109,7 +109,7 @@ agency should be **protecting the routine through planning**, not choosing to sk
    than you have energy for". Saying no to someone is the decision; the copy treats every choice as
    a fair one.
 2. **No visible dominated choices.** If one option is always right, it is not a choice: make it
-   automatic (doses are taken by routine) or give it a real cost elsewhere (packing the pills eats
+   automatic (doses are taken by routine) or give it a real cost elsewhere (packing the meds eats
    energy a card could use). Each remaining choice should have at least two plans within about 10%
    of the best.
 3. **Risky stays tempting.** The risky version pays more life points and sometimes nothing happens.
@@ -117,7 +117,7 @@ agency should be **protecting the routine through planning**, not choosing to sk
    average, not by a moral margin printed on the card.
 4. **Medicine is the default; routine is what you protect.** The player never decides to skip.
    Disruptions put a dose at risk with printed odds; the fix sits on the card that causes it.
-5. **No blame for misses or infections.** "Game night ran late and the evening pills slipped", never
+5. **No blame for misses or infections.** "Game night ran late and the evening meds slipped", never
    "you skipped". Exposures land whatever you do; the Outcome line keeps saying so.
 6. **Legible cause and effect.** One disruption, one dose at risk, shown on that day's chip, with the
    card that caused it named. The battle already shows the effect (bigger arrivals, lower carried
@@ -136,13 +136,13 @@ agency should be **protecting the routine through planning**, not choosing to sk
 
 - **Five invitations, six slots, energy for about four.** A fifth card joins the hand: **Game night
   at Alex's** (3 points, 1 energy, 5% strep, evening only), smarter version **Game night, home by
-  11** (2 points). Packing the pills still costs 1. The full hand costs 8 against 5 energy plus
+  11** (2 points). Packing the meds still costs 1. The full hand costs 8 against 5 energy plus
   rests, so every week the player drops at least one friend.
 - **The goal pays.** Meeting the life-points goal (12) adds **+40** to Choices. The risky version's
   extra point can now be the one that reaches the goal.
 - **Doses are taken by routine.** No toggle. Each day's chip shows the forecast: "routine" (taken),
-  "pills at home" (an unpacked sleepover the night before: missed, as today) or "late night: 50% the
-  pills slip" (game night at Alex's). The fix is on the card: pack the pills, or pick "home by 11".
+  "meds at home" (an unpacked sleepover the night before: missed, as today) or "late night: 50% the
+  meds slip" (game night at Alex's). The fix is on the card: pack the meds, or pick "home by 11".
   A slip is rolled once from a fixed roll per seed, week and day (like `bodyRoll`), shown honestly.
 - **Dice belong to the card.** Each card's exposure roll comes from seed, week and card, not slot, so
   moving a card never changes its luck.
@@ -151,7 +151,7 @@ agency should be **protecting the routine through planning**, not choosing to sk
 
 **Score.** `version: 4`. New `goal: 40`. `perDodgedPercent` 1 to **0.5** (rounded per card: Indoor
 jobs 18, beach 15). `perDose: 30` stays but counts **doses the plan keeps safe**: each day counts 1
-minus its slip chance (1 for routine, 0.5 for a late night, 0 for pills at home), labelled
+minus its slip chance (1 for routine, 0.5 for a late night, 0 for meds at home), labelled
 "Routine kept". So Choices stays luck-free (it reads the plan's odds, like Odds pushed), and a slip
 that does happen costs Outcome through the battle, which is where luck already lives. `checked`,
 `perPoint` and all Outcome weights unchanged.
@@ -188,11 +188,11 @@ a free tick).
 - `src/sim/life/calendar.ts`: `createLife` deals `handFor(week)`; game night is evening-only; at day
   end a late-night day rolls its slip; `medForecast` reports the chance; exposure rolls keyed by
   card. `setDose` stays for the debug panel and tests, not the player UI.
-- `src/sim/life/preview.ts`: the card preview carries the dose risk ("50% the pills slip").
+- `src/sim/life/preview.ts`: the card preview carries the dose risk ("50% the meds slip").
 - `src/sim/score.ts`: goal bonus, expected doses, `cardChoices` includes the routine effect.
 - `src/sim/life/bots.ts`, `src/sim/campaignBots.ts`: 5-card layouts with a drop order, `planner`
   and `forgetful` bots (section 5).
-- `src/app/lifeModel.ts` (`doseStrip`, beats: "Game night ran late; the evening pills slipped."),
+- `src/app/lifeModel.ts` (`doseStrip`, beats: "Game night ran late; the evening meds slipped."),
   `src/app/lifeScreen.ts` (no `onSetDose`), `src/ui/lifePanel.ts` (read-only chips with a glyph,
   word and %, tap scrolls to the causing card), `src/ui/cardStyle.ts` and
   `src/app/campaignModel.ts` (icon and colour for the new cards).
@@ -227,14 +227,14 @@ three 44px cells, now status, not buttons: a check, "!" or cross glyph, a word a
   the dose has a 50% slip unless that day's daytime slot is a rest, "take it with food"), **Night
   shift** (no one home to remind you on day 3: 30% slip unless the evening is a rest).
 - Missed doses come from these events and the sleepover. There is no toggle.
-- Post-beta extension: a **side-effect morning** ("the new pills upset your stomach") with three
+- Post-beta extension: a **side-effect morning** ("the new meds upset your stomach") with three
   answers: push through (-1 energy), skip today, or call your care team (takes a slot, fixes it for
   the arc). This is the one place a deliberate skip appears, with a real reason and a smarter third
   option.
 
 **Worked example.** Week 1, Stomach bug on day 2. The smarter plan put the beach on day 2 evening
 and band on day 3. Now day 2 needs a daytime rest to keep the dose safe, energy drops by 1, and the
-beach no longer fits alongside the sleepover's pills. The player moves the beach to day 3 and drops
+beach no longer fits alongside the sleepover's meds. The player moves the beach to day 3 and drops
 band: 10 points, goal missed but the routine kept; or keeps band, takes the 50% slip on day 2.
 
 **What changes.** `params.ts` (event deck), `life/types.ts` (`LifeState.event`), a new
@@ -298,7 +298,7 @@ with two, there is little to plan. Most cost of the three for the least week-1 c
 
 |                                  | A: Tight week                | B: Life happens          | C: Season goals         |
 | -------------------------------- | ---------------------------- | ------------------------ | ----------------------- |
-| Real decisions per week          | Drop a friend, versions, goal threshold, pills | Replan around the event  | Spread goals over weeks |
+| Real decisions per week          | Drop a friend, versions, goal threshold, meds | Replan around the event  | Spread goals over weeks |
 | Goal met automatically?          | No (29% of plans)            | Sometimes                | No                      |
 | Missed doses from                | Plan disruptions, with odds  | Events and plan          | As A                    |
 | Deliberate skip                  | Gone                         | Gone (side-effect event post-beta) | Gone         |
@@ -351,7 +351,7 @@ goal bonus (together they are what makes the week a choice).
    target at least one.
 2. **Not trivial on first play:** target the goal missed or the Choices best not reached on the
    first week 1, and a higher Choices on the replay of the same seed.
-3. **Doses:** after a slip or a "pills at home", ask "why did that dose get missed?" and "did that
+3. **Doses:** after a slip or a "meds at home", ask "why did that dose get missed?" and "did that
    feel like your fault?" Target: they name the game night or the sleepover, and say it felt fair,
    not blamed.
 4. **Realism:** ask what actually made them miss doses as a teen. Use the answers for post-beta
@@ -367,11 +367,11 @@ goal bonus (together they are what makes the week a choice).
 skips any that would not fit (the campaign bots already do this, `campaignBots.ts:91-101`).
 
 - `home`: rests every slot (unchanged).
-- `careless` (test file only): risky versions, pills unpacked, game night at Alex's, never the
+- `careless` (test file only): risky versions, meds unpacked, game night at Alex's, never the
   doctor.
-- `risky`: risky versions, pills packed, game night at Alex's, doctor late.
-- `mixed`: coin flips per version, for the pills and for the drop order; any doctor policy.
-- `forgetful` (replaces `skipMeds`): smarter versions, but pills unpacked and game night at Alex's:
+- `risky`: risky versions, meds packed, game night at Alex's, doctor late.
+- `mixed`: coin flips per version, for the meds and for the drop order; any doctor policy.
+- `forgetful` (replaces `skipMeds`): smarter versions, but meds unpacked and game night at Alex's:
   the player whose routine breaks.
 - `smarter`: smarter versions in a fixed order (beach, indoor jobs, sleepover packed, home by 11,
   band), early doctor: the naive careful player.
@@ -401,7 +401,7 @@ Battle-only targets stay as in `battle-depth-design.md` section 5 (the battle ru
 2. Planner is best on Choices; risky's Choices is within 40 of the planner's (temptation is real).
 3. Goal is a choice: in a fresh week at 5 energy, 20-40% of legal plans meet the goal (designed:
    29%), and at least 10 plans are within 10% of the best Choices (designed: 19).
-4. Routine is the luck-free best: no top-Choices plan at 5 or 6 energy leaves the pills unpacked.
+4. Routine is the luck-free best: no top-Choices plan at 5 or 6 energy leaves the meds unpacked.
 5. Doses still reach the battle: on matched seeds `forgetful` loses at least 1.5 tissue more per
    full battle than `smarter`, and `skipAll` at least 2.5 (today's skipMeds measures 3.0).
 6. Dice: for a fixed seed, every card's exposure roll is the same whichever slot it sits in.
@@ -416,7 +416,7 @@ and `startEnergy` alone: lowering them leaks battle luck into Choices.
 **Best scores and `perDose`.** Bump `PARAMS.score.version` to 4 in slice 3 (the key already carries
 the version, `b1a-design.md` 1.5, so old bests are simply not shown; no migration). Keep `perDose`
 at 30 but redefine it as Routine kept (doses the plan keeps safe). Lowering it to 15 as
-`battle-depth-design.md` question 6 suggested would make "leave the pills, play one more card" the
+`battle-depth-design.md` question 6 suggested would make "leave the meds, play one more card" the
 top plan, which teaches the wrong habit; with the toggle gone there is no deliberate skip left to
 over-reward.
 
@@ -427,8 +427,8 @@ over-reward.
 2. Remove the per-day dose toggle from the player screens entirely, and keep a "force a missed dose"
    control in the debug panel for demos and tests? **Suggested: yes.**
 3. Missed doses come only from disrupted routine, shown on the day chip before you commit: an
-   unpacked sleepover leaves the pills at home (missed, as today), a late game night gives a 50%
-   chance the pills slip? **Suggested: yes.**
+   unpacked sleepover leaves the meds at home (missed, as today), a late game night gives a 50%
+   chance the meds slip? **Suggested: yes.**
 4. Add a fifth invitation, "Game night at Alex's" (smarter version "home by 11"), so every week has
    more friends asking than energy allows? **Suggested: yes.**
 5. Meeting the life-points goal adds +40 to Choices? **Suggested: yes.**

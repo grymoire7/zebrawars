@@ -50,8 +50,8 @@ export interface Dose {
   readonly day: number;
   readonly taken: boolean;
   /**
-   * "default": nobody tapped, so the day ended with the dose taken. "friction": the pills were left
-   * at the sleepover. "slipped": a late night made the evening pills slip (no one's choice).
+   * "default": nobody tapped, so the day ended with the dose taken. "friction": the meds were left
+   * at the sleepover. "slipped": a late night made the evening meds slip (no one's choice).
    */
   readonly cause: "tapped" | "default" | "skipped" | "friction" | "slipped";
 }
@@ -214,7 +214,7 @@ export type LifeEvent =
       readonly because?: "lateNight" | "event";
     }
   | {
-      /** The sleepover's "pills are in the other bag": the next morning's dose is missed. */
+      /** The sleepover's "meds are in the other bag": the next morning's dose is missed. */
       readonly type: "FrictionEvent";
       readonly day: number;
       readonly card: CardId;

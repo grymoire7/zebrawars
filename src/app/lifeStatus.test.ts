@@ -25,10 +25,10 @@ describe("the Medication status cell", () => {
     expect(c.explain).not.toMatch(/late night|at home/);
   });
 
-  it("gives a sleepover's chance of the pills left behind, and shades the bar by it", () => {
+  it("gives a sleepover's chance of the meds left behind, and shades the bar by it", () => {
     const c = med(put(createLife({ event: null, seed: 1 }), 0, 1, "sleepover"));
     expect(c.explain).toContain(
-      "Day 2: 30% the pills get left at home after the sleepover.",
+      "Day 2: 30% the meds get left at home after the sleepover.",
     );
     expect(c.value).toBe("3/3");
     expect(c.barTone).toBe(medTone(0.7));
@@ -75,7 +75,7 @@ describe("the Medication status cell", () => {
   it("gives a late night's chance, shades the bar by it, and never says the outcome", () => {
     const l = put(createLife({ event: null, seed: 1 }), 1, 1, "game");
     const c = med(l);
-    expect(c.explain).toContain("Day 2: late night, 50% the pills slip.");
+    expect(c.explain).toContain("Day 2: late night, 50% the meds slip.");
     expect(c.value).toBe("3/3");
     expect(c.barTone).toBe(medTone(0.5));
     expect(

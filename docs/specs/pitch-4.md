@@ -69,7 +69,7 @@ cards on a calendar. Points come from goals, not from health. Health is the budg
 - **Honest odds.** Exposure is probabilistic with visible odds. Players sometimes get away with
   it. The lesson is "risk adds up", not "fun equals punishment".
 - **Meds as default, friction as event.** Taking meds is a one-tap default. Skipping happens
-  through believable events (sleepover, pills in the other bag, nausea, exam week, "I feel fine").
+  through believable events (sleepover, meds in the other bag, nausea, exam week, "I feel fine").
   The medication level fades over days in the body inset, not instantly.
 - **Body inset.** A small live view of the same three.js scene stays on the life-phase screen.
   Hovering a choice shows the spores or bacteria it would bring in. Taking meds raises the aura.

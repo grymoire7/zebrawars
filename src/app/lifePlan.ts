@@ -227,7 +227,7 @@ export function tapSlot(
   };
 }
 
-/** Changing an activity's version or pills option also makes it the pending pick. */
+/** Changing an activity's version or meds option also makes it the pending pick. */
 export function selectActivity(_p: Pending, activity: PickedActivity): Pending {
   return { activity, slot: null };
 }
@@ -258,12 +258,12 @@ function eventRiskLeft(
 /** The card-face line for the early version of a placed late night, truthful about an event's risk that day. */
 export function earlyHomeCardLine(life: LifeState, day: number): string {
   const risk = eventRiskLeft(life, day);
-  if (!risk) return "No late night, the pills stay on routine";
-  return `No late night, but ${risk.def.title} still leaves ${Math.round(risk.left * 100)}% the pills slip`;
+  if (!risk) return "No late night, the meds stay on routine";
+  return `No late night, but ${risk.def.title} still leaves ${Math.round(risk.left * 100)}% the meds slip`;
 }
 
 /**
- * What swapping the late night for "Game night, home by 11" does to `day`'s pills, read from the
+ * What swapping the late night for "Game night, home by 11" does to `day`'s meds, read from the
  * same chances the sim rolls: it removes the risk only when no event risk applies that day.
  */
 export function homeBy11Effect(life: LifeState, day: number): string {

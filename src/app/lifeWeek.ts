@@ -31,7 +31,7 @@ export function dayBeatLines(
 /** The day's events as short plain-language beats. */
 export function lifeBeats(
   events: readonly LifeEvent[],
-  /** The week's event, for wording only the event knows (its pill line, its energy drop). */
+  /** The week's event, for wording only the event knows (its meds line, its energy drop). */
   event: EventId | null = null,
 ): string[] {
   const out: string[] = [];
@@ -51,7 +51,7 @@ export function lifeBeats(
             : e.cause === "slipped"
               ? e.because === "event"
                 ? (eventDef(event ?? "busyNight").slipLine ?? "")
-                : "Game night ran late; the evening pills slipped."
+                : "Game night ran late; the evening meds slipped."
               : "Today's dose is missed.",
         );
         break;
@@ -92,9 +92,7 @@ export function lifeBeats(
         );
         break;
       case "FrictionEvent":
-        out.push(
-          "Morning after the sleepover: the pills are in the other bag.",
-        );
+        out.push("Morning after the sleepover: the meds are in the other bag.");
         break;
       case "MedLevelChanged":
         out.push(
@@ -118,7 +116,7 @@ export function lifeBeats(
  * Whether "Play the week" stops after a day that produced these events. It stops where the player
  * has something to decide on the new morning: a symptom showed (book the doctor). It also stops
  * when the week ends. The sleepover's missed dose does not stop it: that choice was made when the
- * card was placed without the pills, and the day log reports it. The first day pressed is always played.
+ * card was placed without the meds, and the day log reports it. The first day pressed is always played.
  */
 export function weekPlayStops(events: readonly LifeEvent[]): boolean {
   return events.some(

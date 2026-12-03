@@ -93,11 +93,11 @@ export function lifeStatusModel(
     if (r.kind === "event" && life.event) {
       const { title, slip } = eventDef(life.event);
       const slot = slip?.restSlot === 0 ? "daytime" : "evening";
-      return `Day ${r.day + 1}: ${title}, ${pct}% the pills slip. Resting in the ${slot} keeps them on routine.`;
+      return `Day ${r.day + 1}: ${title}, ${pct}% the meds slip. Resting in the ${slot} keeps them on routine.`;
     }
     return r.kind === "sleepover"
-      ? `Day ${r.day + 1}: ${pct}% the pills get left at home after the sleepover.`
-      : `Day ${r.day + 1}: late night, ${pct}% the pills slip. ${homeBy11Effect(life, r.day)}`;
+      ? `Day ${r.day + 1}: ${pct}% the meds get left at home after the sleepover.`
+      : `Day ${r.day + 1}: late night, ${pct}% the meds slip. ${homeBy11Effect(life, r.day)}`;
   });
   const medCell: StatusCell = {
     id: "medication",

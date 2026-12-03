@@ -23,7 +23,7 @@ export interface LifeCardModel {
   readonly facts: string;
   readonly odds: string;
   readonly chance: number;
-  /** A late-night or overnight card: its risk to the pills, in words. Null otherwise. */
+  /** A late-night or overnight card: its risk to the meds, in words. Null otherwise. */
   readonly doseRisk: string | null;
   /** The other version, offered as an easy swap. */
   readonly alt: {

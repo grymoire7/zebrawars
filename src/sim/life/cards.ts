@@ -22,7 +22,7 @@ interface CardText {
   readonly eveningOnly?: boolean;
   /** Only on the last day of the week (with eveningOnly: that day's evening). */
   readonly lastDayOnly?: boolean;
-  /** Runs late: its day's evening pills may slip (PARAMS.life.meds.slip.lateNight). */
+  /** Runs late: its day's evening meds may slip (PARAMS.life.meds.slip.lateNight). */
   readonly lateNight?: boolean;
   /** The doctor visit: costs set by its timing (PARAMS.campaign.doctor), brings nothing in. */
   readonly doctor?: boolean;
@@ -70,7 +70,7 @@ const TEXT: Record<CardId, CardText> = {
     label: "Sleepover at Sam's",
     people: "Sam's having everyone over for the night.",
     blurb:
-      "The pills might end up in the other bag, and then tomorrow's dose is missed.",
+      "The meds might end up in the other bag, and then tomorrow's dose is missed.",
     base: "sleepover",
     kinds: ["strep"],
     overnight: true,
@@ -79,7 +79,7 @@ const TEXT: Record<CardId, CardText> = {
     label: "Game night at Alex's",
     people: "Alex is hosting board games and pizza, and it always runs late.",
     blurb:
-      "Crowded room, shared snacks. Past midnight the evening pills are easy to lose track of.",
+      "Crowded room, shared snacks. Past midnight the evening meds are easy to lose track of.",
     base: "game",
     smarter: "gameEarly",
     kinds: ["strep"],
@@ -88,8 +88,8 @@ const TEXT: Record<CardId, CardText> = {
   },
   gameEarly: {
     label: "Game night, home by 11",
-    people: "Same crowd at Alex's, but you head out in time for your pills.",
-    blurb: "Fewer games, fewer points, but pills are taken.",
+    people: "Same crowd at Alex's, but you head out in time for your meds.",
+    blurb: "Fewer games, fewer points, but meds are taken.",
     base: "game",
     kinds: ["strep"],
     eveningOnly: true,

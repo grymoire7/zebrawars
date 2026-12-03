@@ -83,7 +83,7 @@ function survey(bot: CampaignBot): Row {
     }
     expect(s.total).toBe(s.choices + s.outcome);
     // Best reachable: about 283 + 20 per week at 0.5; at 0.7 odds pushed the planner scores about
-    // 790, and up to about 850 on a lucky seed now that the sleepover costs no energy for its pills.
+    // 790, and up to about 850 on a lucky seed now that the sleepover costs no energy for its meds.
     expect(s.total).toBeLessThanOrEqual(870);
     r.choices += s.choices / SEEDS;
     r.outcome += s.outcome / SEEDS;
@@ -123,7 +123,7 @@ describe("score ranges", () => {
 
   const t = (n: string) => rows[n].total;
 
-  // Measured at 200 seeds (Score v5, odds pushed 0.7, goal 13, pills left behind by a 30% roll, the
+  // Measured at 200 seeds (Score v5, odds pushed 0.7, goal 13, meds left behind by a 30% roll, the
   // event deck): home 390, skipMeds 551, risky 632, mixed 723, forgetful 762, smarter 801, planner
   // 801. Bands are about +-30.
   it("keeps each bot near its measured range", () => {
@@ -158,7 +158,7 @@ describe("score ranges", () => {
     // 13 (week 1 figures; across both weeks forgetful is about 50% and skipMeds 0% in week 2, so
     // forgetful and risky assert the week-1 rate goal1 below and the rest assert the both-weeks
     // rate; before the event deck): forgetful 100%, smarter and planner 95%, mixed 91%, risky 86%, skipMeds 41% (all-smarter
-    // scored 12 and reached the goal 0% of the time while the sleepover's pills cost 1 energy; with
+    // scored 12 and reached the goal 0% of the time while the sleepover's meds cost 1 energy; with
     // that gone a safe plan fits a fifth card when energy carries over), home 0%.
     expect(rows.home.goal).toBe(0);
     expect(rows.skipMeds.goal).toBeLessThanOrEqual(0.5);

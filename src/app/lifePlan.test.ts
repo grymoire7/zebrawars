@@ -155,7 +155,7 @@ describe("game night in the UI model", () => {
   it("tells the slip without blame, and shows the missed chip afterwards", () => {
     expect(
       lifeBeats([{ type: "MedsSkipped", day: 1, cause: "slipped" }]),
-    ).toEqual(["Game night ran late; the evening pills slipped."]);
+    ).toEqual(["Game night ran late; the evening meds slipped."]);
     let seed = 1;
     let l = put(createLife({ event: null, seed }), 1, 1, "game");
     while (slipRoll(seed, 1, 1) >= 0.5) {
@@ -236,15 +236,15 @@ describe("energy hint", () => {
 });
 
 describe("earlyHomeCardLine", () => {
-  it("says the pills stay on routine when no event risks that day", () => {
+  it("says the meds stay on routine when no event risks that day", () => {
     const none = createLife({ event: null, seed: 1 });
     expect(earlyHomeCardLine(none, 1)).toBe(
-      "No late night, the pills stay on routine",
+      "No late night, the meds stay on routine",
     );
-    // An event on another day, or with no pill risk, changes nothing.
+    // An event on another day, or with no meds risk, changes nothing.
     const dinner = createLife({ event: "familyDinner", seed: 1 });
     expect(earlyHomeCardLine(dinner, 1)).toBe(
-      "No late night, the pills stay on routine",
+      "No late night, the meds stay on routine",
     );
   });
 
@@ -252,7 +252,7 @@ describe("earlyHomeCardLine", () => {
     // The bug's risk stands while day 2's morning holds a card.
     const bug = put(createLife({ event: "stomachBug", seed: 1 }), 1, 0, "band");
     expect(earlyHomeCardLine(bug, 1)).toBe(
-      "No late night, but Stomach bug still leaves 50% the pills slip",
+      "No late night, but Stomach bug still leaves 50% the meds slip",
     );
     // The busy night's risk stands while day 2's evening holds a card.
     const busy = put(
@@ -262,21 +262,21 @@ describe("earlyHomeCardLine", () => {
       "gameEarly",
     );
     expect(earlyHomeCardLine(busy, 1)).toBe(
-      "No late night, but Busy night at home still leaves 30% the pills slip",
+      "No late night, but Busy night at home still leaves 30% the meds slip",
     );
   });
 
   it("drops the event's risk once its rest slot is a rest", () => {
     const rested = createLife({ event: "stomachBug", seed: 1 });
     expect(earlyHomeCardLine(rested, 1)).toBe(
-      "No late night, the pills stay on routine",
+      "No late night, the meds stay on routine",
     );
   });
 
   it("ignores the event's risk on a different day", () => {
     const busy = createLife({ event: "busyNight", seed: 1 });
     expect(earlyHomeCardLine(busy, 2)).toBe(
-      "No late night, the pills stay on routine",
+      "No late night, the meds stay on routine",
     );
   });
 });

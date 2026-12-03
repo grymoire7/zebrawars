@@ -29,7 +29,7 @@ hazard after playing than before; and the week goal still takes real choices to 
   open clinician items 38 and 39. Burkholderia is first because it fits the lung map.
 - No koji card. The danger is uncertain (clinician item 43c), so it stays out of the build.
 - No marijuana, ever (decided with Tracy).
-- No pill slip for the trip, and no multi-day trip. The trip is one card on day 3.
+- No meds slip for the trip, and no multi-day trip. The trip is one card on day 3.
 - No new fight sites or maps. Burkholderia fights in the lung, like everything else today.
 - No change to week 1.
 
@@ -152,7 +152,7 @@ strep, staph and Aspergillus by more than color (a shape or mark), and pass the 
 - Week 1 stays as is. Week 2 has the five cards in the table above.
 - Weeks past the table reuse the last hand.
 - Card ids, smarter versions and starting numbers above.
-- The trip is day 3, evening slot only (a change from Tracy's "either slot", to satisfy "nothing after leaving" without new logic), and has no pill slip.
+- The trip is day 3, evening slot only (a change from Tracy's "either slot", to satisfy "nothing after leaving" without new logic), and has no meds slip.
 - Flytrap odds: 35% in the house, about 10% in the garage (still damp soil to move and water, so not zero).
 - Burkholderia is drawn as a sealed bacterium with a distinct mark, not a new silhouette family.
 - The spec lives in `docs/specs/` (the project's convention), not `docs/superpowers/specs/`.

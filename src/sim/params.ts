@@ -233,7 +233,7 @@ export const PARAMS = {
    *   go below 0, so a low-energy week has to rest a slot it would have filled. What is left
    *   carries into the Loadout (the battle ignores it) and on into the next week (T13). A first week
    *   starts at `startEnergy`: all four cards cost 6, two rests refund 2, which leaves exactly 1
-   *   for the pills.
+   *   for the meds.
    * - meds.window: the med level is the share of doses taken over the last `window` days (pre-week
    *   days count as taken). With 3, one miss in the week gives 0.67 at battle time (one antifungal
    *   charge instead of 1 + 2), two give 0.33 (no charges), and a miss leaves the window three days
@@ -260,15 +260,15 @@ export const PARAMS = {
       window: 3,
       /**
        * Chance a dose slips, by what disrupted the routine; each is rolled once per seed, week and
-       * day when the day is played, never shown beforehand. `lateNight`: that evening's pills.
-       * `sleepover`: the pills are left behind, so the next morning's dose is missed.
+       * day when the day is played, never shown beforehand. `lateNight`: that evening's meds.
+       * `sleepover`: the meds are left behind, so the next morning's dose is missed.
        */
       slip: { lateNight: 0.5, sleepover: 0.3 },
     },
     /**
      * The numbers of the week's life events (words live in sim/life/events.ts). Days are 0-based,
      * slots 0 = day and 1 = evening. `blocks`: slots the event takes. `energy`: a change to that
-     * day's starting energy. `slip`: that day's pills slip with `chance` unless `restSlot` is rest.
+     * day's starting energy. `slip`: that day's meds slip with `chance` unless `restSlot` is rest.
      */
     events: {
       examReview: { blocks: [{ day: 2, slot: 0 }], energy: null, slip: null },
@@ -336,7 +336,7 @@ export const PARAMS = {
         count: 1,
         at: [{ x: 0, y: 2 }],
       },
-      /** Evening only; a late night, so its day's pills may slip (meds.slip.lateNight). */
+      /** Evening only; a late night, so its day's meds may slip (meds.slip.lateNight). */
       game: {
         points: 3,
         energy: 1,

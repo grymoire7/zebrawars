@@ -66,7 +66,7 @@ Outcome 200). The all-risky week tops out at Choices 190, so the smarter week be
 before the battle.
 
 Card values that the card face will show (see section 3, rank 1): mulch 40, indoor jobs 65, lagoon
-50, open beach 70, band 20, sleepover 30 (the packed pills protect a dose worth 10).
+50, open beach 70, band 20, sleepover 30 (the packed meds protect a dose worth 10).
 
 ### 1.3 Expected ranges (measured)
 
@@ -75,7 +75,7 @@ Surveyed with a scratch copy of the formula over seeds 1-400, two cycles, defaul
 | Run | Bot | Choices mean (min-max) | Outcome mean (min-max) | Total mean (min-max) |
 | --- | --- | --- | --- | --- |
 | Stay home | `home` | 71 (60-100) | 200 (200-200) | 271 (260-300) |
-| Careless | risky cards, pills left, every dose skipped, never the doctor | 280 | 141 (52-200) | 421 (332-480) |
+| Careless | risky cards, meds left, every dose skipped, never the doctor | 280 | 141 (52-200) | 421 (332-480) |
 | Mixed | `mixed` | 381 (320-450) | 192 (118-200) | 572 (444-650) |
 | All risky | `risky` | 345 (320-380) | 196 (128-200) | 541 (458-580) |
 | Skips meds | `skipMeds` | 382 (370-410) | 196 (130-200) | 578 (520-610) |

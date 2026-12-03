@@ -26,7 +26,7 @@ export interface CardPreview {
   /** The other version of the same hand card, if any. */
   readonly otherVersion: CardId | null;
   readonly smarter: boolean;
-  /** A late-night card: the chance that evening's pills slip; an overnight card: that they are left behind. Null otherwise. */
+  /** A late-night card: the chance that evening's meds slip; an overnight card: that they are left behind. Null otherwise. */
   readonly doseRisk: { readonly chance: number; readonly text: string } | null;
 }
 
@@ -55,12 +55,12 @@ export function cardPreview(_life: LifeState, card: CardId): CardPreview {
     doseRisk: d.lateNight
       ? {
           chance: PARAMS.life.meds.slip.lateNight,
-          text: `late night: ${Math.round(PARAMS.life.meds.slip.lateNight * 100)}% the pills slip`,
+          text: `late night: ${Math.round(PARAMS.life.meds.slip.lateNight * 100)}% the meds slip`,
         }
       : d.overnight
         ? {
             chance: PARAMS.life.meds.slip.sleepover,
-            text: `${Math.round(PARAMS.life.meds.slip.sleepover * 100)}% the pills get left at home`,
+            text: `${Math.round(PARAMS.life.meds.slip.sleepover * 100)}% the meds get left at home`,
           }
         : null,
   };

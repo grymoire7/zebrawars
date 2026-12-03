@@ -19,9 +19,9 @@ export interface EventDef {
   readonly blocks: readonly { day: number; slot: number }[];
   /** A change to that day's starting energy. */
   readonly energy: { day: number; delta: number } | null;
-  /** That day's pills slip with `chance` unless slot `restSlot` is a rest. */
+  /** That day's meds slip with `chance` unless slot `restSlot` is a rest. */
   readonly slip: { day: number; chance: number; restSlot: number } | null;
-  /** The day log's line when the event slips the pills; null for an event that cannot. */
+  /** The day log's line when the event slips the meds; null for an event that cannot. */
   readonly slipLine: string | null;
 }
 
@@ -37,7 +37,7 @@ const WORDS: Record<
   stomachBug: {
     title: "Stomach bug",
     text: "A stomach bug on day 2: you start that day with 1 less energy, and the day's routine is shaky unless you rest in the daytime.",
-    slipLine: "The stomach bug made the day shaky, and the pills slipped.",
+    slipLine: "The stomach bug made the day shaky, and the meds slipped.",
   },
   familyDinner: {
     title: "Family dinner",
@@ -46,8 +46,8 @@ const WORDS: Record<
   },
   busyNight: {
     title: "Busy night at home",
-    text: "Day 2 evening is hectic at home, and the usual pill reminder may get missed unless you keep the evening quiet.",
-    slipLine: "It was a hectic day, and the pills slipped.",
+    text: "Day 2 evening is hectic at home, and the usual meds reminder may get missed unless you keep the evening quiet.",
+    slipLine: "It was a hectic day, and the meds slipped.",
   },
 };
 

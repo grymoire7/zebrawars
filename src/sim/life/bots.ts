@@ -254,7 +254,7 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
     return { cards, skipMeds: false };
   },
   /**
-   * The fixed shape with smarter versions, but the sleepover pills stay home and game night runs
+   * The fixed shape with smarter versions, but the sleepover meds stay home and game night runs
    * late: the routine breaks. (Unlike the thoughtful player it reaches the goal through the late
    * game night, not through a plan.)
    */

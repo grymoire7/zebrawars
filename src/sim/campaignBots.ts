@@ -56,14 +56,14 @@ export const CAMPAIGN_BOTS: Record<string, CampaignBot> = {
   /** Every risky card; sees the doctor, but late. */
   risky: withDoctor("risky", "late"),
   smarter: withDoctor("smarter", "early"),
-  /** Coin flips for the cards and pills, and any doctor policy. */
+  /** Coin flips for the cards and meds, and any doctor policy. */
   mixed: (roll, life) => ({
     ...LIFE_BOTS.mixed(roll, life),
     doctor: POLICIES[Math.floor(roll() * POLICIES.length)],
   }),
   /** Smarter cards, every dose skipped (a test bot: a player never chooses this). */
   skipMeds: withDoctor("smarterSkipMeds", "early"),
-  /** Smarter versions, but the sleepover pills stay home and game night runs late. */
+  /** Smarter versions, but the sleepover meds stay home and game night runs late. */
   forgetful: withDoctor("forgetful", "early"),
   /** The reference best plan by planned Choices, early doctor. */
   planner: withDoctor("planner", "early"),

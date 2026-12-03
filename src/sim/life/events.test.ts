@@ -60,7 +60,7 @@ describe("event deck", () => {
     expect(a.event).toBe(eventFor(7, 1));
     expect(b.event).toBeNull();
   });
-  it("acts on energy and pills only from day 2 on", () => {
+  it("acts on energy and meds only from day 2 on", () => {
     // Days in PARAMS are 0-based, so day >= 1 is day 2 or later on screen.
     for (const id of EVENT_IDS) {
       const d = eventDef(id);
@@ -213,15 +213,15 @@ describe("event deck", () => {
   });
 });
 
-describe("an event's risk to the day's pills", () => {
-  it("risks day 2's pills in a stomach bug unless the morning is a rest", () => {
+describe("an event's risk to the day's meds", () => {
+  it("risks day 2's meds in a stomach bug unless the morning is a rest", () => {
     let life = createLife({ seed: 1, event: "stomachBug" });
     expect(slipChanceFor(life, 1)).toBeNull();
     life = placeCard(life, 1, 0, "band").state;
     expect(slipChanceFor(life, 1)).toBe(0.5);
     expect(slipCause(life, 1)).toBe("event");
   });
-  it("risks day 2's pills on a busy night unless the evening is a rest", () => {
+  it("risks day 2's meds on a busy night unless the evening is a rest", () => {
     let life = createLife({ seed: 1, event: "busyNight" });
     expect(slipChanceFor(life, 1)).toBeNull();
     expect(slipCause(life, 1)).toBeNull();
@@ -259,7 +259,7 @@ describe("an event's risk to the day's pills", () => {
     expect(slipChanceFor(life, 1)).toBe(0.5);
     expect(slipCause(life, 1)).toBe("lateNight");
   });
-  it("does not risk another day's pills", () => {
+  it("does not risk another day's meds", () => {
     // A card in day 1's morning is not the stomach bug's rest slot on day 2.
     let life = createLife({ seed: 1, event: "stomachBug" });
     life = placeCard(life, 0, 0, "band").state;
@@ -295,7 +295,7 @@ describe("the event words and rest slots", () => {
     ],
     busyNight: [
       "Busy night at home",
-      "Day 2 evening is hectic at home, and the usual pill reminder may get missed unless you keep the evening quiet.",
+      "Day 2 evening is hectic at home, and the usual meds reminder may get missed unless you keep the evening quiet.",
       1,
     ],
   };
@@ -366,8 +366,8 @@ describe("the game night card face", () => {
   });
 });
 
-describe("an event's pill line", () => {
-  it("exists exactly for the events that can slip the pills", () => {
+describe("an event's meds line", () => {
+  it("exists exactly for the events that can slip the meds", () => {
     for (const id of EVENT_IDS) {
       const def = eventDef(id);
       expect(def.slipLine !== null, id).toBe(def.slip !== null);

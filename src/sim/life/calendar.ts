@@ -37,7 +37,7 @@ import type {
 const L = PARAMS.life;
 const C = PARAMS.campaign;
 const EVENING = L.slotsPerDay - 1;
-/** bodyRoll indices for the late-night slip and the pills left behind; reservoirs use small indices. */
+/** bodyRoll indices for the late-night slip and the meds left behind; reservoirs use small indices. */
 const SLIP_ROLL = 100;
 const FORGET_ROLL = 101;
 
@@ -368,20 +368,20 @@ function doseProblem(life: LifeState, day: number): string | null {
   }
   if (day < life.day) return "that day is already played";
   if (day === life.day && todayDose(life)?.cause === "friction") {
-    return "the pills are at home";
+    return "the meds are at home";
   }
   return null;
 }
 
 /**
  * DEBUG AND TEST ONLY: the player UI offers no way to skip a dose (doses are taken by routine; a
- * miss arises from life, like pills left behind at a sleepover). The debug panel's "force a missed dose"
+ * miss arises from life, like meds left behind at a sleepover). The debug panel's "force a missed dose"
  * and the test bots call this.
  *
  * Sets the planned dose for `day`, any day of the current week not yet played: true taken, false
  * skipped. It can be called again to change the choice, as often as wanted, until the day is
  * played. Today's choice lands in the dose history at once (and moves the med level); a later
- * day's waits in `planned` until that day starts. Today's dose, once the pills were left behind at
+ * day's waits in `planned` until that day starts. Today's dose, once the meds were left behind at
  * a sleepover, is locked and throws. A day left undecided is taken when it is played.
  */
 export function setDose(
@@ -412,7 +412,7 @@ export const takeMeds = (life: LifeState): LifeStep =>
 export const skipMeds = (life: LifeState): LifeStep =>
   setDose(life, life.day, false);
 
-/** The late-night card's chance that `day`'s evening pills slip, or null. */
+/** The late-night card's chance that `day`'s evening meds slip, or null. */
 function lateNightSlip(life: LifeState, day: number): number | null {
   const p = life.plan[day]?.[EVENING];
   return p && cardDef(p.card).lateNight ? L.meds.slip.lateNight : null;
@@ -426,7 +426,7 @@ function eventSlip(life: LifeState, day: number): number | null {
   return slip.chance;
 }
 
-/** What puts `day`'s pills at risk: the larger chance wins, a tie goes to the late night. */
+/** What puts `day`'s meds at risk: the larger chance wins, a tie goes to the late night. */
 export function slipCause(
   life: LifeState,
   day: number,
@@ -437,7 +437,7 @@ export function slipCause(
   return event !== null ? "event" : null;
 }
 
-/** What `day`'s pills still risk if the late night is swapped for an early one: the event's chance, or null. */
+/** What `day`'s meds still risk if the late night is swapped for an early one: the event's chance, or null. */
 export function slipWithoutLateNight(
   life: LifeState,
   day: number,
@@ -445,7 +445,7 @@ export function slipWithoutLateNight(
   return eventSlip(life, day);
 }
 
-/** Chance that `day`'s pills slip, from a late-night card or the week's event (the larger), or null. */
+/** Chance that `day`'s meds slip, from a late-night card or the week's event (the larger), or null. */
 export function slipChanceFor(life: LifeState, day: number): number | null {
   const late = lateNightSlip(life, day);
   const event = eventSlip(life, day);
@@ -458,18 +458,18 @@ export function slipRoll(seed: number, week: number, day: number): number {
   return bodyRoll(seed, week, day, SLIP_ROLL);
 }
 
-/** The overnight card on the evening before `day`, if any: the pills may be left behind there. */
+/** The overnight card on the evening before `day`, if any: the meds may be left behind there. */
 export function overnightBefore(life: LifeState, day: number): CardId | null {
   const p = day > 0 ? life.plan[day - 1][EVENING] : null;
   return p && cardDef(p.card).overnight ? p.card : null;
 }
 
-/** Chance the pills are left behind for `day`'s morning dose, from the overnight card before it, or null. */
+/** Chance the meds are left behind for `day`'s morning dose, from the overnight card before it, or null. */
 export function forgetChanceFor(life: LifeState, day: number): number | null {
   return overnightBefore(life, day) ? L.meds.slip.sleepover : null;
 }
 
-/** The fixed roll behind the pills left behind: per seed, week and day, never per card or slot. */
+/** The fixed roll behind the meds left behind: per seed, week and day, never per card or slot. */
 export function forgetRoll(seed: number, week: number, day: number): number {
   return bodyRoll(seed, week, day, FORGET_ROLL);
 }
@@ -480,7 +480,7 @@ export function forgetRoll(seed: number, week: number, day: number): number {
  * slot decides each card's exposure. Then the body: an untreated reservoir at the end of its early
  * window grows, and each unflared one rolls its flare (both stop once the doctor is seen). The
  * next day then starts: its symptoms show (the first puts the doctor in hand), and after a
- * sleepover the night before the pills may be left behind (a fixed roll against
+ * sleepover the night before the meds may be left behind (a fixed roll against
  * PARAMS.life.meds.slip.sleepover), which fires the friction event and misses that morning's dose. After the last day, WeekEnded.
  */
 export function advanceDay(life: LifeState): LifeStep {
@@ -586,7 +586,7 @@ export function advanceDay(life: LifeState): LifeStep {
       events.push({ type: "EnergyChanged", from, to: energy });
   }
 
-  // A late night or the week's event: the day's pills may slip. Rolled once per seed, week and day, so moving the card
+  // A late night or the week's event: the day's meds may slip. Rolled once per seed, week and day, so moving the card
   // to another day changes which day, never the roll's fairness. A dose already missed stays so.
   const slipChance = slipChanceFor(s, day);
   if (

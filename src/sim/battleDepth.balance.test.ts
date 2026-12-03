@@ -140,10 +140,10 @@ describe("battle depth survey", () => {
     "skipMeds",
   ];
 
-  // Section 5 targets that hold. Measured at 300 seeds (pills left behind at a sleepover by a 30%
+  // Section 5 targets that hold. Measured at 300 seeds (meds left behind at a sleepover by a 30%
   // roll, not by an unpacked box): smarter loses about 0.5 per full battle (target 0.5-3); risky
   // needs backup in about 21% of full battles (target 0-8%, the cost of a risky week now that the
-  // sleepover pills can be left behind); the same week without the doctor in about 31%; skipMeds in
+  // sleepover meds can be left behind); the same week without the doctor in about 31%; skipMeds in
   // about 12%.
   it("runs full battles at least 3.5 turns and skirmishes 3-4 turns", () => {
     for (const n of FULL_PLAYERS) {
@@ -231,7 +231,7 @@ describe("battle depth survey", () => {
     // plays the all-smarter plan, so its routine never breaks.
     const m = matched("forgetful", 1);
     expect(m.n).toBeGreaterThan(80);
-    // Measured (week 1, the event deck): +0.21 tissue lost, 2% fewer cleared (the pills are left
+    // Measured (week 1, the event deck): +0.21 tissue lost, 2% fewer cleared (the meds are left
     // behind 30% of the time, and in family dinner weeks the sleepover stays home).
     expect(m.lost).toBeGreaterThanOrEqual(0.1);
     expect(m.cleared).toBeGreaterThanOrEqual(0.02);

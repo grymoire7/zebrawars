@@ -124,7 +124,7 @@ export function weekChoices(life: LifeState): ChoicesParts {
 
 /**
  * Choices if the calendar plays out as placed and every undecided dose defaults (taken, unless the
- * pills are in the other bag; a late night counts its dose at one minus the slip chance). For the live Score cell; the doctor bonus counts only once a visit
+ * meds are in the other bag; a late night counts its dose at one minus the slip chance). For the live Score cell; the doctor bonus counts only once a visit
  * has happened, so the planned figure can rise by up to that much, never fall.
  */
 export function plannedChoices(life: LifeState): ChoicesParts {

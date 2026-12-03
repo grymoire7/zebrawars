@@ -178,7 +178,7 @@ describe("the harder summer", () => {
   });
 
   // Week 1: the 60% bar applies to the events that change which plans reach the goal. busyNight
-  // only puts the pills at risk, so its plan counts equal the no-event week's by construction; those
+  // only puts the meds at risk, so its plan counts equal the no-event week's by construction; those
   // two only have to be harder than standard. Week 2 starts where a smart week 1 left it, so it only
   // has to be no easier than standard at every energy played (at 6 it is the same week).
   // Measured (seed 1, harder {1, 0, 1}; 300 campaigns start week 2 at 5 (11) or 6 (289)): week 1

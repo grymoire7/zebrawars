@@ -46,20 +46,20 @@ describe("lifeBeats for the life event", () => {
       ]),
     ).toEqual(["Exam review took that time slot."]);
   });
-  it("says why the pills slipped, without blame", () => {
+  it("says why the meds slipped, without blame", () => {
     expect(
       lifeBeats([
         { type: "MedsSkipped", day: 1, cause: "slipped", because: "event" },
       ]),
-    ).toEqual(["It was a hectic day, and the pills slipped."]);
+    ).toEqual(["It was a hectic day, and the meds slipped."]);
     expect(
       lifeBeats([
         { type: "MedsSkipped", day: 2, cause: "slipped", because: "lateNight" },
       ]),
-    ).toEqual(["Game night ran late; the evening pills slipped."]);
+    ).toEqual(["Game night ran late; the evening meds slipped."]);
     expect(
       lifeBeats([{ type: "MedsSkipped", day: 2, cause: "slipped" }]),
-    ).toEqual(["Game night ran late; the evening pills slipped."]);
+    ).toEqual(["Game night ran late; the evening meds slipped."]);
   });
 });
 
@@ -191,16 +191,16 @@ describe("the event's own wording in the day's beats", () => {
     because: "event",
   } as const;
 
-  it("names the stomach bug when it slips the pills, and keeps the busy night's line", () => {
+  it("names the stomach bug when it slips the meds, and keeps the busy night's line", () => {
     const bug = lifeBeats([slipped], "stomachBug");
     expect(bug).toHaveLength(1);
     expect(bug[0]).toContain("stomach bug");
     expect(bug[0]).not.toContain("hectic");
     expect(lifeBeats([slipped], "busyNight")).toEqual([
-      "It was a hectic day, and the pills slipped.",
+      "It was a hectic day, and the meds slipped.",
     ]);
     expect(lifeBeats([slipped])).toEqual([
-      "It was a hectic day, and the pills slipped.",
+      "It was a hectic day, and the meds slipped.",
     ]);
   });
 
