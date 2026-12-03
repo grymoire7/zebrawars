@@ -32,7 +32,7 @@ export interface OrderView {
   /** A steady idle ring instead of a pulse (after the fight's first Play Turn). */
   setSteady(steady: boolean): void;
   /**
-   * Leaves the scene and frees the geometry and materials it made. The "dose" tag uses the shared
+   * Leaves the scene and frees the geometry and materials it made. The "charge" tag uses the shared
    * label cache (labels.ts), so it is left alone.
    */
   dispose(): void;
@@ -286,7 +286,7 @@ export function createOrderView(
     group.add(dot);
     addHalo(dot);
     if (queued) {
-      const tag = labelSprite("dose", 0.2, { color: PALETTE.med });
+      const tag = labelSprite("charge", 0.2, { color: PALETTE.med });
       tag.position.copy(at(c, 1.1));
       group.add(tag);
     }

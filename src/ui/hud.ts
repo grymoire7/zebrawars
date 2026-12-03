@@ -157,6 +157,12 @@ export interface HudMounts {
 const PANEL =
   "background:var(--zw-raised);border:1px solid var(--zw-line);border-radius:6px;";
 const DARK = "var(--zw-heat-ink)";
+
+/** Battle charge copy: the label on the queued-charge row and its clear button. */
+export const CHARGE_ROW_LABEL = "Charge";
+export const CLEAR_CHARGE_LABEL = "Clear the charge";
+export const chargeSetText = (charge: string): string =>
+  `Charge set: ${charge}. Take it back`;
 /** Colour name for each organism in the on-screen key; matches the palette tokens. */
 export const GERM_COLOR_WORD: Record<PathogenKindId, string> = {
   strep: "Orange",
@@ -528,7 +534,7 @@ export function createHud(
       "flex:1 1 auto;min-height:44px;padding:0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;",
     );
     info.append(
-      el("strong", "", "Dose"),
+      el("strong", "", CHARGE_ROW_LABEL),
       el(
         "span",
         "display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;" +
@@ -538,7 +544,7 @@ export function createHud(
       el("span", "font:12px monospace;opacity:0.75;", sp.detail),
     );
     const clear = button("Clear", handlers.onClearSupport);
-    clear.setAttribute("aria-label", "Clear the dose");
+    clear.setAttribute("aria-label", CLEAR_CHARGE_LABEL);
     r.append(info, clear);
     return r;
   };
@@ -630,7 +636,7 @@ export function createHud(
         // The speed and skip buttons take the bar while a turn plays.
       } else if (m.support) {
         const b = button(
-          `Dose set: ${m.support.charge}. Take it back`,
+          chargeSetText(m.support.charge),
           handlers.onClearSupport,
           "flex:2 1 0;min-width:0;",
         );

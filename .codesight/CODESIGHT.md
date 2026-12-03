@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-03 18:00 — re-run after significant changes
+> **Last scanned:** 2026-12-03 18:09 — re-run after significant changes
 
 ---
 
@@ -348,12 +348,12 @@
   - _...2 more_
 - `src/ui/hud.ts`
   - function createHud: (mounts, handlers, options) => Hud
+  - function chargeSetText
   - interface HudOrder
   - interface HudCharge
   - interface HudSupport
   - interface HudSupportCard
-  - interface HudInfo
-  - _...11 more_
+  - _...14 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

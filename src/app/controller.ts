@@ -144,8 +144,8 @@ export function supportCardFor(
   return {
     title:
       support.target === "pathogen"
-        ? `${CHARGE_LABEL[pv.charge]} dose on ${organismName(pv.kills.kind)} ${support.pathogenId}`
-        : `${CHARGE_LABEL[pv.charge]} dose on ${support.swarmId}'s load`,
+        ? `${CHARGE_LABEL[pv.charge]} charge on ${organismName(pv.kills.kind)} ${support.pathogenId}`
+        : `${CHARGE_LABEL[pv.charge]} charge on ${support.swarmId}'s load`,
     text,
     pending,
     valid: pv.reason === null,

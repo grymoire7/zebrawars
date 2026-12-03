@@ -72,7 +72,7 @@ text and enabled state change. One line is reserved for the prompt.
 | Planning, nothing selected | A button per charge kind the fight started with (a spent one stays, disabled, labelled "used"; never a kind the fight started without), End Turn with "(N swarms will hold)", Replay last turn (disabled before the first turn) |
 | A swarm is selected | The same, plus Wall off for a loaded swarm (never in Arc 1), disabled with its reason in the prompt line when it cannot be done. Tapping the swarm's own tile clears its order, or deselects if it has none |
 | A charge is picked | The charge's button reads "Put back", and the prompt line says "Tap a green diamond on the board." |
-| A dose is queued | One button, "Dose set: Antifungal. Take it back", in place of the charge buttons |
+| A dose is queued | One button, "Charge set: Antifungal. Take it back", in place of the charge buttons |
 | A turn is playing | "Faster" (a toggle, replacing 1x and 2x) and Skip, with Skip placed away from where End Turn was so a double tap on End Turn cannot skip the animation |
 | Debug battle | Reset, as now |
 

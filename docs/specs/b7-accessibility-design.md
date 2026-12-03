@@ -271,8 +271,8 @@ latest text wins after 120 ms; to repeat the same text, clear it first.
 
 | Change | hint (spoken on move) | done (spoken after Enter) |
 | --- | --- | --- |
-| support set to a new order | `Enter: <Charge> dose on <target>.` | `<Charge> dose on <target> queued.` |
-| support cleared | `Enter: take back the dose.` | `Dose taken back.` |
+| support set to a new order | `Enter: <Charge> charge on <target>.` | `<Charge> charge on <target> queued.` |
+| support cleared | `Enter: take back the charge.` | `Charge taken back.` |
 | selection to another swarm | `Enter: select s2.` | `s2 selected.` |
 | selection cleared | `Enter: deselect.` | `Nothing selected.` |
 | new move order | `Enter: move s1 here.` | `s1 will move here.` |

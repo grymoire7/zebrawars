@@ -181,7 +181,7 @@ describe("infoFor with medication", () => {
       { kind: "pathogen", id: strep.id },
     );
     expect(card?.lines.join(" ")).toContain(
-      "antibacterial dose kills it first",
+      "antibacterial charge kills it first",
     );
   });
 });

@@ -46,7 +46,7 @@ describe("order view dispose", () => {
     expect(scene.children).not.toContain(view.group);
     expect(view.group.children).toHaveLength(0);
     for (const o of owned) expect(freed.has(o)).toBe(true);
-    // The "dose" tag material comes from the shared label cache and must survive.
+    // The "charge" tag material comes from the shared label cache and must survive.
     for (const t of tags) expect(freed.has(t)).toBe(false);
     expect(() => view.dispose()).not.toThrow();
   });

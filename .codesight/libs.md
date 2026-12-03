@@ -338,12 +338,12 @@
   - _...2 more_
 - `src/ui/hud.ts`
   - function createHud: (mounts, handlers, options) => Hud
+  - function chargeSetText
   - interface HudOrder
   - interface HudCharge
   - interface HudSupport
   - interface HudSupportCard
-  - interface HudInfo
-  - _...11 more_
+  - _...14 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

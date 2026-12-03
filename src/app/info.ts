@@ -112,7 +112,7 @@ const nextTurn = (m: TelegraphMark | undefined, size: number): string => {
   if (!m) return "nothing planned";
   if (m.cancelledBy) return `nothing, ${m.cancelledBy} engulfs it first`;
   if (m.cancelledByCharge) {
-    return `nothing, the ${m.cancelledByCharge} dose kills it first (its arrow disappears)`;
+    return `nothing, the ${m.cancelledByCharge} charge kills it first (its arrow disappears)`;
   }
   if (m.type === "stall") return "nothing, held back by medication";
   if (m.type === "grow" || !m.to) return `grow from ${size} to ${m.sizeAfter}`;
