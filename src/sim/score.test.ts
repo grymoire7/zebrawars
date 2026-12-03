@@ -165,19 +165,20 @@ describe("Choices", () => {
     const base = { symptoms: [fever] };
     expect(
       weekChoices(week({ ...base, doctor: visit("early", "reservoir") }))
-        .checked,
+        .doctorVisited,
     ).toBe(20);
     expect(
-      weekChoices(week({ ...base, doctor: visit("early", "viral") })).checked,
+      weekChoices(week({ ...base, doctor: visit("early", "viral") }))
+        .doctorVisited,
     ).toBe(20);
     expect(
       weekChoices(week({ ...base, doctor: visit("late", "reservoir") }))
-        .checked,
+        .doctorVisited,
     ).toBe(10);
-    expect(weekChoices(week(base)).checked).toBe(0);
-    expect(weekChoices(week({ doctor: visit("early", "viral") })).checked).toBe(
-      0,
-    );
+    expect(weekChoices(week(base)).doctorVisited).toBe(0);
+    expect(
+      weekChoices(week({ doctor: visit("early", "viral") })).doctorVisited,
+    ).toBe(0);
   });
 
   it("sums its parts", () => {
@@ -194,7 +195,7 @@ describe("Choices", () => {
       living: 100,
       dodged: 25,
       meds: 90,
-      checked: 20,
+      doctorVisited: 20,
       goalMet: 0,
       total: 235,
     });
@@ -297,7 +298,9 @@ describe("plannedChoices", () => {
     const p = plannedChoices(l);
     expect(p.living).toBe(PARAMS.score.perPoint * cardDef("yardIndoor").points);
     expect(p.dodged).toBe(25);
-    expect(p.total).toBe(p.living + p.dodged + p.meds + p.checked + p.goalMet);
+    expect(p.total).toBe(
+      p.living + p.dodged + p.meds + p.doctorVisited + p.goalMet,
+    );
   });
 
   it("matches weekChoices once nothing is left to play", () => {

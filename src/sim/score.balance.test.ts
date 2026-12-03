@@ -75,7 +75,7 @@ function survey(bot: CampaignBot): Row {
       );
       expect(h.score.choices.goalMet).toBeLessThanOrEqual(40);
       expect(h.score.choices.meds).toBeLessThanOrEqual(90);
-      expect(h.score.choices.checked).toBeLessThanOrEqual(20);
+      expect(h.score.choices.doctorVisited).toBeLessThanOrEqual(20);
       expect(h.score.outcome.tissue).toBeLessThanOrEqual(40);
       expect(h.score.outcome.fight).toBeGreaterThanOrEqual(10);
       expect(h.score.outcome.fight).toBeLessThanOrEqual(40);

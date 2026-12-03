@@ -538,7 +538,7 @@ export const PARAMS = {
    * subtracted. Choices (no luck): `perPoint` per life point, `perDodgedPercent` per percentage
    * point of landing chance a smarter card avoids against its base card (the numbers printed on
    * the card faces, rounded per card), `perDose` per dose the plan keeps safe ("Routine kept": a day
-   * counts one minus its slip chance), `goal` for meeting the life-points goal, and `checked` for seeing the doctor when
+   * counts one minus its slip chance), `goal` for meeting the life-points goal, and `doctorVisited` for seeing the doctor when
    * a symptom showed (a viral visit pays the same, so checking a fever is never wasted). Outcome
    * (luck plays a part): `perTissue` per tissue health kept (a quiet week counts as full), the
    * fight by result (`fight` by grade for a full battle, `skirmish` cleared or notCleared, `quiet`),
@@ -551,7 +551,7 @@ export const PARAMS = {
     perDodgedPercent: 0.7,
     goal: 40,
     perDose: 30,
-    checked: { early: 20, late: 10 },
+    doctorVisited: { early: 20, late: 10 },
     perTissue: 2,
     fight: { cleared: 40, contained: 20, neededBackup: 10 },
     skirmish: { cleared: 40, notCleared: 20 },

@@ -6,6 +6,7 @@ import type { RecordResult } from "./bestScores";
 import type { CycleRecord, CycleResult } from "../sim/campaign";
 import type { LifeState } from "../sim/life/types";
 import {
+  DOCTOR_VISITED_LABEL,
   bestLines,
   goalsHeadline,
   summerEnding,
@@ -20,7 +21,7 @@ const week: WeekScore = {
     living: 120,
     dodged: 65,
     meds: 30,
-    checked: 0,
+    doctorVisited: 0,
     goalMet: 0,
     total: 215,
   },
@@ -210,8 +211,7 @@ describe("scoreCard", () => {
     expect(card.weeks[0]).toEqual({
       head: "Week 1: 315",
       odds: "Odds 35%, you were not exposed. Just a virus, no fight.",
-      choices:
-        "Choices 215: living 120, odds pushed 65, routine kept 30, checked 0",
+      choices: `Choices 215: living 120, odds pushed 65, routine kept 30, ${DOCTOR_VISITED_LABEL} 0`,
       outcome: "Outcome 100: tissue 40, fight 40, clear 20",
     });
     expect(card.total).toBe("Total: Choices 430 + Outcome 200 = 630");

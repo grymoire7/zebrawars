@@ -19,7 +19,7 @@ export interface ChoicesParts {
   /** Routine kept: doses the plan keeps safe (a slip chance counts against a dose, not the roll). */
   readonly meds: number;
   /** Seeing the doctor, early or late, in a week a symptom showed. */
-  readonly checked: number;
+  readonly doctorVisited: number;
   /** The life-points goal met: a flat bonus, zero otherwise. */
   readonly goalMet: number;
   readonly total: number;
@@ -109,16 +109,18 @@ export function weekChoices(life: LifeState): ChoicesParts {
         .filter((d) => d.week === life.week)
         .reduce((n, d) => n + doseKept(life, d.day, d.taken, d.cause), 0),
   );
-  const checked =
-    life.symptoms.length > 0 && life.doctor ? S.checked[life.doctor.timing] : 0;
+  const doctorVisited =
+    life.symptoms.length > 0 && life.doctor
+      ? S.doctorVisited[life.doctor.timing]
+      : 0;
   const goalMet = life.goal.points >= life.goal.target ? S.goal : 0;
   return {
     living,
     dodged,
     meds,
-    checked,
+    doctorVisited,
     goalMet,
-    total: living + dodged + meds + checked + goalMet,
+    total: living + dodged + meds + doctorVisited + goalMet,
   };
 }
 
@@ -151,9 +153,9 @@ export function plannedChoices(life: LifeState): ChoicesParts {
     living,
     dodged,
     meds,
-    checked: now.checked,
+    doctorVisited: now.doctorVisited,
     goalMet,
-    total: living + dodged + meds + now.checked + goalMet,
+    total: living + dodged + meds + now.doctorVisited + goalMet,
   };
 }
 

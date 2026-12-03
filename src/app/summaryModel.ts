@@ -60,8 +60,11 @@ export function summerOddsRow(h: CycleRecord): string {
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
+/** Label for the doctor-visited part of a week's Choices score. */
+export const DOCTOR_VISITED_LABEL = "doctor visited";
+
 export const choicesParts = (w: WeekScore) =>
-  `living ${w.choices.living}, odds pushed ${w.choices.dodged}, routine kept ${w.choices.meds}, checked ${w.choices.checked}` +
+  `living ${w.choices.living}, odds pushed ${w.choices.dodged}, routine kept ${w.choices.meds}, ${DOCTOR_VISITED_LABEL} ${w.choices.doctorVisited}` +
   (w.choices.goalMet > 0 ? `, goal met +${w.choices.goalMet}` : "");
 
 export const outcomeParts = (w: WeekScore) =>
