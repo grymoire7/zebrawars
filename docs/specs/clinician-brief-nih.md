@@ -508,7 +508,7 @@ WORKING ASSUMPTIONS (the game's behaviour until answered)
 1.3 Keep as a simplified metaphor, never stated as complete.
 1.4 One game organism named Burkholderia, from soil and muddy water on a trip abroad, species not shown.
   Lung first, same map as Aspergillus. Sealed bacterium, like Staph.
-2.1 Low residual kill chance for XL (0.10), higher for AR p47phox (0.25, a guess), tunable per character
+2.1 Low residual kill chance for XL (0.10), higher for AR p47phox (0.25, a guess), tunable per disease
   (Kuhns et al., NEJM 2010). Arc 1 Part A uses none for either variant. Part B uses the variant value.
 2.2 Inflammation rises where swarms over-commit. Settled 2026-11-14: a CGD researcher told Tracy directly
   that CGD colitis has a genetic component. The inflammation simplification is still asked.
