@@ -9,11 +9,11 @@ One cycle of the campaign: a life phase, then a battle or a quiet week, then an 
 _Avoid_: turn (a turn is one move inside a battle), round
 
 **Full battle**:
-The large lung battle a week ends in when something serious landed.
+The large lung battle a week ends in when the player was exposed to something serious.
 _Avoid_: big fight
 
 **Skirmish**:
-The small battle a week ends in when nothing serious landed. It comes in two games, the lung skirmish and the skin skirmish.
+The small battle a week ends in when there was no serious exposure. It comes in two games, the lung skirmish and the skin skirmish.
 _Avoid_: mini-battle
 
 **Lung skirmish**:
@@ -51,10 +51,10 @@ What the week after a skirmish that left loose germs opens with: the player feel
 _Avoid_: symptom (it never brings the doctor), flare-up (one of its two forms, not its name)
 
 **Quiet week**:
-The one week with no battle, when a viral doctor visit finds nothing landed.
+The one week with no battle, when a viral doctor visit finds no exposure.
 
 **Reservoir**:
-A hidden pathogen carried from a battle into the following weeks. A skirmish never creates or touches one.
+A hidden germ carried from a battle into the following weeks. It stays quiet until the doctor finds it or it turns active; a skirmish never creates or touches one.
 _Avoid_: carry-over, carried load (a germ's load inside a swarm is a different thing)
 
 ## Campaign
@@ -142,9 +142,47 @@ What the player is trying to do in a fight: clear the germs from the board befor
 _Avoid_: goal (that is the week's living-points target)
 
 **Choices score**:
-The part of the score the player controls: the points lived, the odds pushed, the routine kept and the goal bonus. Luck never changes it.
-_Avoid_: choices (bare, outside a score block)
+The part of the score the player controls: the points lived, the odds pushed, the routine kept, the doctor visited and the goal bonus. The doctor visited part is the points for visiting the doctor after a symptom, and an early visit earns more than a late one. Luck never changes it.
+_Avoid_: choices (bare, outside a score block); checked, doctor check or checkup (for the doctor visited part)
 
 **Outcome score**:
 The part of the score that includes the dice: the tissue health, the battle's grade and nothing left carried over. It is worth points; an outcome is the battle's graded result.
 _Avoid_: outcome (bare, outside a score block), result score
+
+## Exposure, symptoms and medication
+
+**Exposure**:
+The event of an activity bringing the player into contact with a germ, which may or may not happen. Each activity shows its chance of exposure; being exposed is not the same as being infected.
+_Avoid_: infection (the germ has only arrived), landed (as the verb: say "was exposed" or "no exposure"), came home
+
+**Medication level**:
+How well the player's routine has kept up with their medication: the share of doses taken over the last three days, shown as a percentage. A missed dose lowers it for a few days.
+_Avoid_: adherence, medication shield, medication meter (the meter only displays it), meds (as a name for the level; "meds" is fine everyday wording for the medicine itself), medicine (bare, as the level)
+
+**Medication aura**:
+The green glow around the battle board: the medication level at the start of a fight. The stronger it is, the more likely each germ is held back on a turn.
+_Avoid_: glow, shield (as names for it)
+
+**Dose**:
+One day's medication, taken or missed. A routine keeps doses taken; a late night or a left-behind bag can make one slip.
+_Avoid_: pill (as the name of the unit; patient medicine is not always a pill), a dose for a charge (that is the battle's)
+
+**Charge**:
+A one-shot kill the player sets for a turn in a battle: antibacterial, antifungal or strong. Doses taken earn them, and a doctor visit adds a strong one.
+_Avoid_: dose (that is the daily medication), support, shot
+
+**Symptom**:
+A sign the body gives during a week, such as a low fever, a sore spot or feeling tired, that something may be wrong. It never says what is behind it, and it is the doctor's cue.
+_Avoid_: sign, feels off (as names for it); flare (that is a temporary worsening, see Aftermath)
+
+**Turns active**:
+What a reservoir does when it stops hiding: it makes a full battle due and starts visible on the board. It is what the player calls the thing coming back, not a temporary worsening.
+_Avoid_: flare, flared (those mean a temporary worsening), infection (a hidden reservoir already is one)
+
+**Hidden germ**:
+A reservoir on the battle board that nobody has found yet. It comes into view when a swarm steps next to it or the doctor visit finds it; it is not a separate kind of germ.
+_Avoid_: hidden token, hidden pathogen, spot or carried-over spot (a sore spot is a symptom)
+
+**Early visit**:
+A doctor visit within a day of a symptom showing, before the hidden germ can grow. It costs less energy than a late visit, which is any later one; a late visit is not a failure, only costlier.
+_Avoid_: prompt visit, timely visit

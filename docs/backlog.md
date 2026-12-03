@@ -321,3 +321,49 @@ delete the item.
   a reservoir carried into later weeks is Reservoir; energy is "the energy you start next week with".
   The `PARAMS.campaign.carry` group and `carryPreview` (`outcomeExtra.ts`, `interludeScreen.ts`) name
   reservoirs and energy together: split or rename. The swarm "load" sense goes with the battle cluster.
+- **landed to exposure.** "Landed", "came home" and "brought in" all mean "was exposed". Player-facing:
+  `src/ui/help.ts:113` ("If something landed"), `src/ui/lifePanel.ts:632-635` ("What landed", "No
+  exposures landed."), `src/app/lifeWeek.ts:90` ("Exposure to X landed") and `:249` ("Nothing big
+  landed"), `src/app/summaryModel.ts:50-51` ("something came home"). Identifiers: `landed` in
+  `src/sim/life/types.ts` (`ExposureRoll.landed`, `LandedExposure`), `lifeWeek.ts`, `lifeOdds.ts:145`,
+  `lifePanel.ts:74`, `summaryModel.ts`, `outcomeExtra.ts` and `src/sim/sessionLog.ts:85,257`
+  (check whether saved session logs store `landed` before renaming). Comments in `src/sim/skirmish.ts:4`,
+  `campaign.ts` (51, 59, 151) and `types.ts:179`.
+- **medication level and aura.** The medication level is also called a "medication shield" in
+  `src/app/lifeScreen.ts:192`, a "Medication meter" in `src/ui/help.ts:97` and `lifePanel.ts`, and
+  "meds" or "medicine" in `src/app/arcs.ts` (86, 121), `src/sim/params.ts` (the `meds` group and
+  comments), `src/sim/score.ts` (`meds`, the "routine kept" part) and `src/app/lifeOdds.ts:189`
+  (`medDosesKept`). "Aura" for the battle glow (`types.ts:153`, `PARAMS.meds.auraStallChance`) matches
+  the glossary. The player-facing "Medication" label can stay; fix the "shield" wording.
+- **dose and charge.** The battle HUD calls a charge a "dose": "Dose set: ...", "Clear the dose" and the
+  "Dose" label (`src/ui/hud.ts` 531-641), "Take it back" copy in `help.ts:50`, and "the antibacterial
+  dose kills it first" (`src/app/info.ts:115`). Say "charge". In code, `support` means charge:
+  `SupportOrder`, `SupportUsed`, `SupportEvent`, `src/sim/battle/support.ts`, `controller.ts:83`,
+  `battleModel.ts`, `playback.ts`, `orderView.ts`; rename to charge (`ChargeKind` and `MedCharges`
+  already match). Check `docs/specs/battle-depth-design.md` for "support".
+- **pills to meds.** Patient medicine may not be a pill, so everyday wording moves from "pills" to
+  "meds" (or "medication"). Player-facing: `src/ui/help.ts` (97, 101), `src/app/lifeWeek.ts` (54, 96),
+  `lifeStatus.ts` (96-100), `lifePlan.ts` (261-262), `src/sim/life/calendar.ts:371`, `cards.ts`
+  (73, 82, 91, 92), `events.ts` (40, 49, 50) and `preview.ts` (58, 63). The same word is in comments
+  (`params.ts`, `calendar.ts`, `types.ts`, `score.ts`, `campaignBots.ts`) and in `docs/specs`
+  (`week-phase-design.md`, `b1a-design.md`, `week-activities-design.md`, `pitch-4.md`). The
+  "pill" shapes in `render/` (`fxView.ts`, `playbackView.ts`, `launch.ts`) and the "pill" UI badge
+  sense are a different word and can stay; the thrown capsule there is Zoreo's attack, not a dose.
+- **flare to turns active.** A reservoir that stops hiding is "flared", but the glossary keeps "flare" for
+  the temporary worsening in Aftermath. Rename `flared`, `ReservoirFlared`, `flareChance` and
+  `PARAMS.life.carry.flare` (`src/sim/life/types.ts` 95-96 and 263-264, `body.ts` 114-118,
+  `calendar.ts` 481-618 and 696-703, `loadout.ts` 143-194, `preview.ts` 82-119, `params.ts`
+  478-481 and 527) to `active` wording. Player-facing: "Something left over flared up"
+  (`src/app/campaignModel.ts:255`), "flared up this week" (`:226`) and the "Your symptoms are spiking:
+  something is flaring up" beat (`:69-71`; a symptom does not spike, the reservoir turned active).
+  The `Aftermath` kind `"flareUp"` and "A spot flares up" (`campaignModel.ts:78`) match the glossary
+  and stay. Also fix the `loadout.ts:189` comment: "an active infection" is fine in a comment.
+- **hidden germ.** The same thing is a "hidden token" (`hiddenTokens` in `src/sim/campaign.ts` 148, 288,
+  325; `hidden` in `src/sim/types.ts:60` and `battle/`), a "hidden spot" (`src/app/campaignModel.ts:55`),
+  a "carried-over spot" (`campaignModel.ts:218`) and "hidden, not yet found" (`src/ui/outcome.ts:214`).
+  Say hidden germ in player-facing text; "spot" clashes with the sore-spot symptom. The `hidden` flag
+  and `source: "hidden"` (`types.ts:223`) can stay as identifiers.
+- **checked to doctor visited.** The doctor-visit part of the Choices score is "checked", which does not
+  say what it rewards. Rename `checked` in `src/sim/score.ts` (22, 112-121, 154-156), `PARAMS`
+  (`checked: { early: 20, late: 10 }`, `src/sim/params.ts:554`) and the "checked" label in
+  `src/app/summaryModel.ts:63`; grep for any other score block or test that prints it.
