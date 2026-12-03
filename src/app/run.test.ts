@@ -50,7 +50,7 @@ describe("createRun", () => {
     run.turn({
       turn: 1,
       orders: [],
-      support: null,
+      chargeOrder: null,
       planningMs: 1200,
       playbackMs: 800,
       skipped: false,

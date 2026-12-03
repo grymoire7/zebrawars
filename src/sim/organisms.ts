@@ -9,7 +9,7 @@ import {
  * germ is (key, info cards, arrival marks, life-screen lines, outcome, battle log) goes through
  * here; src/organisms.test.ts fails if a pathogen word turns up in a string literal elsewhere.
  *
- * It lives under src/sim only because sim text (card blurbs, support errors) needs it too: it is
+ * It lives under src/sim only because sim text (card blurbs, charge order errors) needs it too: it is
  * pure data and string helpers, with no DOM and no three.js.
  */
 

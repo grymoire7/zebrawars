@@ -116,6 +116,51 @@ describe("an old log's exposure entry", () => {
   });
 });
 
+describe("an old log's turn entry", () => {
+  const turn = (extra: object) =>
+    JSON.stringify({
+      schema: 1,
+      entries: [
+        {
+          t: 1,
+          cycle: 1,
+          type: "turn",
+          turn: 1,
+          orders: [],
+          planningMs: 0,
+          playbackMs: 0,
+          skipped: false,
+          replays: 0,
+          speed: 1,
+          ...extra,
+        },
+      ],
+    });
+
+  it("reads the pre-rename support order as a charge order", () => {
+    const old = turn({
+      support: {
+        type: "support",
+        charge: "antifungal",
+        target: "pathogen",
+        pathogenId: "p1",
+      },
+    });
+    const [e] = parseSessionLog(old).entries;
+    expect(e).toMatchObject({
+      type: "turn",
+      chargeOrder: { type: "charge", charge: "antifungal", pathogenId: "p1" },
+    });
+    expect(e).not.toHaveProperty("support");
+  });
+
+  it("reads a null support as no charge order", () => {
+    const [e] = parseSessionLog(turn({ support: null })).entries;
+    expect(e).toMatchObject({ type: "turn", chargeOrder: null });
+    expect(e).not.toHaveProperty("support");
+  });
+});
+
 describe("the session entry's difficulty", () => {
   it("is omitted for standard and kept for harder", () => {
     expect(createSessionLog(3, 2).entries[0]).toEqual({

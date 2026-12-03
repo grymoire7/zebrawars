@@ -72,7 +72,7 @@ import { skirmishFromBattle } from "../sim/skirmish";
 import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay } from "../ui/outcome";
-import { createController, describeSupport, logLines } from "./controller";
+import { createController, describeChargeOrder, logLines } from "./controller";
 import { endTurnHint, heatKey, orderCount, waitingHint } from "./info";
 import {
   loadoutFor,
@@ -271,7 +271,7 @@ export function mountBattle(
       orders: controller.orders(),
       selected: controller.selected(),
       charge: controller.charges().find((c) => c.selected)?.charge ?? null,
-      support: controller.supportOrder(),
+      chargeOrder: controller.chargeOrder(),
     },
     mode: coachMode(controller.mode() === "playback", controller.over()),
     events: controller.lastEvents(),
@@ -310,7 +310,7 @@ export function mountBattle(
       onSelect: (id) => controller.select(id),
       onWallOff: () => controller.wallOff(),
       onPickCharge: (charge) => controller.pickCharge(charge as ChargeKind),
-      onClearSupport: () => controller.clearSupport(),
+      onClearChargeOrder: () => controller.clearChargeOrder(),
     },
     { tutorial },
   );
@@ -324,7 +324,7 @@ export function mountBattle(
   interface TurnLog {
     turn: number;
     orders: ReturnType<typeof controller.orders>;
-    support: ReturnType<typeof controller.supportOrder>;
+    chargeOrder: ReturnType<typeof controller.chargeOrder>;
     planningMs: number;
     startedAt: number;
     doneAt: number | null;
@@ -340,7 +340,7 @@ export function mountBattle(
     run.turn({
       turn: t.turn,
       orders: t.orders,
-      support: t.support,
+      chargeOrder: t.chargeOrder,
       planningMs: t.planningMs,
       playbackMs: (t.doneAt ?? run.elapsed()) - t.startedAt,
       skipped: t.skipped || controller.reducedMotion(),
@@ -351,7 +351,7 @@ export function mountBattle(
   const resolveTurn = () => {
     const turn = controller.state().turn;
     const orders = controller.orders();
-    const support = controller.supportOrder();
+    const chargeOrder = controller.chargeOrder();
     const now = run?.elapsed() ?? 0;
     flushTurn();
     controller.endTurn();
@@ -359,7 +359,7 @@ export function mountBattle(
       turnLog = {
         turn,
         orders,
-        support,
+        chargeOrder,
         planningMs: now - planStart,
         startedAt: now,
         doneAt: null,
@@ -531,8 +531,8 @@ export function mountBattle(
     selected = sel?.at ?? null;
     updateReadout();
     const wall = controller.wallCard();
-    const supportOrder = playing ? null : controller.supportOrder();
-    const supportCard = controller.supportCard();
+    const chargeOrder = playing ? null : controller.chargeOrder();
+    const chargeOrderCard = controller.chargeOrderCard();
     const outcome = controller.outcome();
     if (outcome && !playing) {
       if (!outcomeShown) {
@@ -643,12 +643,12 @@ export function mountBattle(
       info: controller.info(),
       charges: playing ? [] : controller.charges(),
       noTargets: controller.noTargets(),
-      support: supportOrder && {
-        charge: supportOrder.charge,
-        detail: describeSupport(supportOrder).replace(/^\w+ /, ""),
-        problem: supportCard?.valid === false ? supportCard.text : null,
+      chargeOrder: chargeOrder && {
+        charge: chargeOrder.charge,
+        detail: describeChargeOrder(chargeOrder).replace(/^\w+ /, ""),
+        problem: chargeOrderCard?.valid === false ? chargeOrderCard.text : null,
       },
-      supportCard,
+      chargeOrderCard,
       key: {
         aura: s.meds.aura > 0,
         charges: controller.charges().length > 0,

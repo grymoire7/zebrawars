@@ -1,11 +1,11 @@
-import { availableCharges } from "../sim/battle/support";
+import { availableCharges } from "../sim/battle/chargeOrder";
 import { organismList, organismName } from "../sim/organisms";
 import { wallOf } from "../sim/pathogens";
 import type { BattleState, ChargeKind, SimEvent } from "../sim/types";
 import { incomingKey } from "./arrivalModel";
 import {
   CHARGE_BUTTON,
-  orderSupportTargets,
+  orderChargeOrderTargets,
   orderTargets,
   type OrderUi,
 } from "./controller";
@@ -83,7 +83,7 @@ const killed = (events: readonly SimEvent[]) =>
   events.some((e) => e.type === "Killed");
 
 const hasOrder = (i: CoachInput) =>
-  i.ui.orders.length > 0 || i.ui.support !== null;
+  i.ui.orders.length > 0 || i.ui.chargeOrder !== null;
 
 const verb = (i: CoachInput) => (i.pointer === "tap" ? "Tap" : "Click");
 
@@ -179,17 +179,19 @@ const RULES_B: readonly Rule[] = [
   // B2b: the antifungal charge is picked.
   (_s, i) => {
     if (i.ui.charge !== "antifungal") return null;
-    const kinds = orderSupportTargets(i.battle, i.ui).flatMap(({ order }) => {
-      if (order.target === "pathogen")
-        return i.battle.pathogens
-          .filter((p) => p.id === order.pathogenId)
-          .map((p) => p.kind);
-      return (
-        i.battle.swarms
-          .find((sw) => sw.id === order.swarmId)
-          ?.load.map((c) => c.kind) ?? []
-      );
-    });
+    const kinds = orderChargeOrderTargets(i.battle, i.ui).flatMap(
+      ({ order }) => {
+        if (order.target === "pathogen")
+          return i.battle.pathogens
+            .filter((p) => p.id === order.pathogenId)
+            .map((p) => p.kind);
+        return (
+          i.battle.swarms
+            .find((sw) => sw.id === order.swarmId)
+            ?.load.map((c) => c.kind) ?? []
+        );
+      },
+    );
     if (kinds.length === 0) return null;
     return {
       id: "B2b",
@@ -203,7 +205,7 @@ const RULES_B: readonly Rule[] = [
   }),
   // B2: a charge is available and none is picked yet.
   (_s, i) => {
-    if (i.ui.charge !== null || i.ui.support !== null) return null;
+    if (i.ui.charge !== null || i.ui.chargeOrder !== null) return null;
     const have = availableCharges(i.battle);
     if (have.length === 0) return null;
     const charge = have.includes("antifungal") ? "antifungal" : have[0]!;
@@ -265,9 +267,9 @@ function finished(
     case "B1":
       return i.ui.selected !== null;
     case "B2":
-      return i.ui.charge !== null || i.ui.support !== null;
+      return i.ui.charge !== null || i.ui.chargeOrder !== null;
     case "B2b":
-      return i.ui.support !== null;
+      return i.ui.chargeOrder !== null;
     case "A3":
     case "B3":
     case "B4":

@@ -23,7 +23,7 @@ const NO_UI: OrderUi = {
   orders: [],
   selected: null,
   charge: null,
-  support: null,
+  chargeOrder: null,
 };
 
 const input = (
@@ -334,8 +334,8 @@ describe("B2b", () => {
     st = advanceCoach(
       st,
       input("b", b, {
-        support: {
-          type: "support",
+        chargeOrder: {
+          type: "charge",
           charge: "antifungal",
           target: "pathogen",
           pathogenId: "p1",
@@ -540,8 +540,8 @@ describe("the real tutorial boards", () => {
     st = advanceCoach(st, picked);
     expect(coachMark(st, picked)?.id).toBe("B2b");
     const queued = input("b", b, {
-      support: {
-        type: "support",
+      chargeOrder: {
+        type: "charge",
         charge: "antifungal",
         target: "pathogen",
         pathogenId: "p1",

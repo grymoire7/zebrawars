@@ -10,7 +10,7 @@ import { orderProblems } from "./orders";
 import { battleStatus } from "./outcome";
 import { inflammationPreview, resolveTurn } from "./resolve";
 import { battleFromLoadout } from "./setup";
-import { supportProblem } from "./support";
+import { chargeOrderProblem } from "./chargeOrder";
 
 // Rule: hidden germs are invisible to validation and pathing. A moving swarm that steps next to
 // one reveals it (Revealed) and stops on that tile, so it never ends on or passes through it.
@@ -149,8 +149,8 @@ describe("hidden germs", () => {
     expect(orderProblems(b, [engulf("p2")])).toEqual(["no pathogen p2"]);
     expect(orderProblems(b, [engulf("p9")])).toEqual(["no pathogen p9"]);
     expect(
-      supportProblem(b, [], {
-        type: "support",
+      chargeOrderProblem(b, [], {
+        type: "charge",
         charge: "antifungal",
         target: "pathogen",
         pathogenId: "p2",
@@ -164,8 +164,8 @@ describe("hidden germs", () => {
       },
     };
     expect(
-      supportProblem(charged, [], {
-        type: "support",
+      chargeOrderProblem(charged, [], {
+        type: "charge",
         charge: "antifungal",
         target: "pathogen",
         pathogenId: "p2",

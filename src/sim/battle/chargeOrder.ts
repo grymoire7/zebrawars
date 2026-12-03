@@ -9,12 +9,12 @@ import type {
   Intent,
   Order,
   SimEvent,
-  SupportOrder,
+  ChargeOrder,
 } from "../types";
 import { inflammationAt } from "./inflammation";
 import { moveRange, validateOrders, validEngulfs } from "./orders";
 
-// Support charges: at most one per turn, passed beside the swarm orders. They resolve after
+// Charges: at most one per turn, passed beside the swarm orders. They resolve after
 // moves and before engulfs, so a charged pathogen's intent is cancelled like an engulfed one's.
 
 export const CHARGE_KINDS: readonly ChargeKind[] = [
@@ -56,7 +56,7 @@ function loadIndex(load: readonly Contained[], charge: ChargeKind): number {
 }
 
 /**
- * Null when `support` is legal alongside the (valid) swarm `orders`, else a reason. Hidden and
+ * Null when `chargeOrder` is legal alongside the (valid) swarm `orders`, else a reason. Hidden and
  * missing pathogens read the same, so a rejection never leaks a hidden germ.
  * - The charge needs a use left.
  * - pathogen: visible, a kind the charge covers, no bigger than chargeMaxSize, and not being
@@ -64,17 +64,17 @@ function loadIndex(load: readonly Contained[], charge: ChargeKind): number {
  * - load: the swarm carries something the charge covers and is small enough, and is not walling
  *   off this turn. The oldest such entry dies.
  */
-export function supportProblem(
+export function chargeOrderProblem(
   battle: BattleState,
   orders: readonly Order[],
-  support: SupportOrder,
+  chargeOrder: ChargeOrder,
 ): string | null {
-  const charge = support.charge;
+  const charge = chargeOrder.charge;
   if (!CHARGE_KINDS.includes(charge)) return `unknown charge ${charge}`;
   if (battle.meds.charges[charge] <= 0) return `no ${charge} charge left`;
-  if (support.target === "pathogen") {
-    const p = battle.pathogens.find((q) => q.id === support.pathogenId);
-    if (!p || p.hidden) return `no pathogen ${support.pathogenId}`;
+  if (chargeOrder.target === "pathogen") {
+    const p = battle.pathogens.find((q) => q.id === chargeOrder.pathogenId);
+    if (!p || p.hidden) return `no pathogen ${chargeOrder.pathogenId}`;
     if (!chargeCovers(charge, p.kind)) {
       return `${charge} does not work on ${organismName(p.kind)} ${p.id}`;
     }
@@ -87,8 +87,8 @@ export function supportProblem(
     if (engulf) return `${engulf.order.swarmId} is already engulfing ${p.id}`;
     return null;
   }
-  const swarm = battle.swarms.find((s) => s.id === support.swarmId);
-  if (!swarm) return `no swarm ${support.swarmId}`;
+  const swarm = battle.swarms.find((s) => s.id === chargeOrder.swarmId);
+  if (!swarm) return `no swarm ${chargeOrder.swarmId}`;
   if (swarm.load.length === 0) return `${swarm.id} carries nothing`;
   if (loadIndex(swarm.load, charge) < 0) {
     return `${charge} cannot clear what ${swarm.id} carries`;
@@ -103,43 +103,46 @@ export function supportProblem(
   return null;
 }
 
-/** `battle` with the load entry `support` would clear already gone (for carried-kill counting). */
+/** `battle` with the load entry `chargeOrder` would clear already gone (for carried-kill counting). */
 export function withoutClearedLoad(
   battle: BattleState,
-  support: SupportOrder | null,
+  chargeOrder: ChargeOrder | null,
 ): BattleState {
-  if (support?.target !== "load") return battle;
+  if (chargeOrder?.target !== "load") return battle;
   return {
     ...battle,
     swarms: battle.swarms.map((s) => {
-      if (s.id !== support.swarmId) return s;
-      const i = loadIndex(s.load, support.charge);
+      if (s.id !== chargeOrder.swarmId) return s;
+      const i = loadIndex(s.load, chargeOrder.charge);
       return i < 0 ? s : { ...s, load: s.load.filter((_, k) => k !== i) };
     }),
   };
 }
 
 /**
- * Spends the charge on `after` (the state after moves), checked against `before`: SupportUsed,
+ * Spends the charge on `after` (the state after moves), checked against `before`: ChargeUsed,
  * then Killed (cause "charge") with the pathogen and its intent removed, or Loaded with what the
- * swarm still carries. Does nothing for a null or invalid support.
+ * swarm still carries. Does nothing for a null or invalid charge order.
  */
-export function applySupport(
+export function applyChargeOrder(
   before: BattleState,
   after: BattleState,
   orders: readonly Order[],
-  support: SupportOrder | null,
+  chargeOrder: ChargeOrder | null,
 ): { state: BattleState; events: SimEvent[] } {
-  if (!support || supportProblem(before, orders, support) !== null) {
+  if (
+    !chargeOrder ||
+    chargeOrderProblem(before, orders, chargeOrder) !== null
+  ) {
     return { state: after, events: [] };
   }
   const charges = {
     ...after.meds.charges,
-    [support.charge]: after.meds.charges[support.charge] - 1,
+    [chargeOrder.charge]: after.meds.charges[chargeOrder.charge] - 1,
   };
   const meds = { ...after.meds, charges };
-  if (support.target === "pathogen") {
-    const p = after.pathogens.find((q) => q.id === support.pathogenId);
+  if (chargeOrder.target === "pathogen") {
+    const p = after.pathogens.find((q) => q.id === chargeOrder.pathogenId);
     if (!p) return { state: after, events: [] };
     return {
       state: {
@@ -150,8 +153,8 @@ export function applySupport(
       },
       events: [
         {
-          type: "SupportUsed",
-          charge: support.charge,
+          type: "ChargeUsed",
+          charge: chargeOrder.charge,
           target: "pathogen",
           at: p.at,
           pathogenId: p.id,
@@ -161,15 +164,15 @@ export function applySupport(
       ],
     };
   }
-  const cleared = withoutClearedLoad(after, support);
-  const swarm = cleared.swarms.find((s) => s.id === support.swarmId);
+  const cleared = withoutClearedLoad(after, chargeOrder);
+  const swarm = cleared.swarms.find((s) => s.id === chargeOrder.swarmId);
   if (!swarm) return { state: after, events: [] };
   return {
     state: { ...cleared, meds },
     events: [
       {
-        type: "SupportUsed",
-        charge: support.charge,
+        type: "ChargeUsed",
+        charge: chargeOrder.charge,
         target: "load",
         at: swarm.at,
         pathogenId: null,
@@ -180,7 +183,7 @@ export function applySupport(
   };
 }
 
-export interface SupportPreview {
+export interface ChargePreview {
   /** null = valid. When set, the other fields still describe the would-be result. */
   readonly reason: string | null;
   readonly charge: ChargeKind;
@@ -198,25 +201,25 @@ export interface SupportPreview {
 }
 
 /**
- * What `support` would do alongside the pending swarm `orders`. Returns null only when its target
+ * What `chargeOrder` would do alongside the pending swarm `orders`. Returns null only when its target
  * does not exist, is hidden, or (load) holds nothing the charge covers.
  */
-export function supportPreview(
+export function chargeOrderPreview(
   battle: BattleState,
   orders: readonly Order[],
-  support: SupportOrder,
-): SupportPreview | null {
-  const reason = supportProblem(battle, orders, support);
+  chargeOrder: ChargeOrder,
+): ChargePreview | null {
+  const reason = chargeOrderProblem(battle, orders, chargeOrder);
   const chargesLeft = Math.max(
     0,
-    (battle.meds.charges[support.charge] ?? 0) - 1,
+    (battle.meds.charges[chargeOrder.charge] ?? 0) - 1,
   );
-  if (support.target === "pathogen") {
-    const p = battle.pathogens.find((q) => q.id === support.pathogenId);
+  if (chargeOrder.target === "pathogen") {
+    const p = battle.pathogens.find((q) => q.id === chargeOrder.pathogenId);
     if (!p || p.hidden) return null;
     return {
       reason,
-      charge: support.charge,
+      charge: chargeOrder.charge,
       chargesLeft,
       at: p.at,
       kills: { kind: p.kind, size: p.size },
@@ -225,13 +228,13 @@ export function supportPreview(
       moveRangeAfter: null,
     };
   }
-  const swarm = battle.swarms.find((s) => s.id === support.swarmId);
-  const i = swarm ? loadIndex(swarm.load, support.charge) : -1;
+  const swarm = battle.swarms.find((s) => s.id === chargeOrder.swarmId);
+  const i = swarm ? loadIndex(swarm.load, chargeOrder.charge) : -1;
   if (!swarm || i < 0) return null;
   const loadAfter = swarm.load.filter((_, k) => k !== i);
   return {
     reason,
-    charge: support.charge,
+    charge: chargeOrder.charge,
     chargesLeft,
     at: swarm.at,
     kills: swarm.load[i],
@@ -248,17 +251,17 @@ export function supportPreview(
  * Every legal use of `charge` given the pending swarm `orders`: visible pathogens in pathogen
  * order, then swarm loads in swarm order. Each entry is a ready order plus where to draw it.
  */
-export function supportTargets(
+export function chargeOrderTargets(
   battle: BattleState,
   orders: readonly Order[],
   charge: ChargeKind,
-): { order: SupportOrder; at: Coord }[] {
-  const candidates: { order: SupportOrder; at: Coord }[] = [
+): { order: ChargeOrder; at: Coord }[] {
+  const candidates: { order: ChargeOrder; at: Coord }[] = [
     ...battle.pathogens
       .filter((p) => !p.hidden)
       .map((p) => ({
         order: {
-          type: "support" as const,
+          type: "charge" as const,
           charge,
           target: "pathogen" as const,
           pathogenId: p.id,
@@ -267,7 +270,7 @@ export function supportTargets(
       })),
     ...battle.swarms.map((s) => ({
       order: {
-        type: "support" as const,
+        type: "charge" as const,
         charge,
         target: "load" as const,
         swarmId: s.id,
@@ -276,6 +279,6 @@ export function supportTargets(
     })),
   ];
   return candidates.filter(
-    (c) => supportProblem(battle, orders, c.order) === null,
+    (c) => chargeOrderProblem(battle, orders, c.order) === null,
   );
 }

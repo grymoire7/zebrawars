@@ -8,14 +8,18 @@ import type {
   Coord,
   Order,
   Pathogen,
-  SupportOrder,
+  ChargeOrder,
   Swarm,
 } from "../types";
 import { telegraph } from "./intents";
 import { engulfTargets, moveOptions, orderProblems } from "./orders";
 import { battleStatus, gradeOutcome } from "./outcome";
 import { resolveTurn, turnProblems } from "./resolve";
-import { availableCharges, chargeCovers, supportTargets } from "./support";
+import {
+  availableCharges,
+  chargeCovers,
+  chargeOrderTargets,
+} from "./chargeOrder";
 
 // Headless players for balance checks. Each one picks one order per swarm, in swarm order,
 // seeing the orders already picked this turn. They are deliberately simple.
@@ -222,7 +226,7 @@ export const BOTS: Record<string, Bot> = {
 
   /**
    * careful, but leaves a sealed pathogen to the charges while one that works on it is left
-   * ("wait and kill it with the charge"). Pair it with a support bot that spends them.
+   * ("wait and kill it with the charge"). Pair it with a charge bot that spends them.
    */
   saveForCharge: (t) =>
     carefulPlay(
@@ -254,23 +258,23 @@ export const BOTS: Record<string, Bot> = {
   },
 };
 
-/** Picks the turn's support charge (or none) once the swarm orders are chosen. */
-export type SupportBot = (
+/** Picks the turn's charge (or none) once the swarm orders are chosen. */
+export type ChargeBot = (
   battle: BattleState,
   orders: readonly Order[],
-) => SupportOrder | null;
+) => ChargeOrder | null;
 
 /**
  * The legal charge use that removes the biggest threat: size, plus 2 if sealed, plus 2 if its
  * spread or spore is about to land; a carried load scores 1 + the swarm's load. Strong charges
- * prefer sealed targets. Ties keep supportTargets order.
+ * prefer sealed targets. Ties keep chargeOrderTargets order.
  */
-function bestSupport(
+function bestChargeOrder(
   battle: BattleState,
   orders: readonly Order[],
-): SupportOrder | null {
+): ChargeOrder | null {
   const marks = telegraph(battle, orders);
-  const score = (order: SupportOrder): number => {
+  const score = (order: ChargeOrder): number => {
     if (order.target === "load") {
       const s = battle.swarms.find((q) => q.id === order.swarmId) as Swarm;
       return 1 + s.load.length;
@@ -284,31 +288,31 @@ function bestSupport(
     const waste = order.charge === "strong" && !sealed ? -1 : 0;
     return p.size + sealed + landing + waste;
   };
-  let best: SupportOrder | null = null;
+  let best: ChargeOrder | null = null;
   for (const charge of availableCharges(battle)) {
-    for (const { order } of supportTargets(battle, orders, charge)) {
+    for (const { order } of chargeOrderTargets(battle, orders, charge)) {
       if (!best || score(order) > score(best)) best = order;
     }
   }
   return best;
 }
 
-export const SUPPORT_BOTS: Record<string, SupportBot> = {
+export const CHARGE_BOTS: Record<string, ChargeBot> = {
   /** Never spends a charge. */
   none: () => null,
   /** Spends a charge every turn it can, on the biggest threat. */
-  eager: bestSupport,
+  eager: bestChargeOrder,
 };
 
 /**
- * Plays a battle to the end with `bot` for the swarms and `support` for the charges, and grades
+ * Plays a battle to the end with `bot` for the swarms and `chargeOrder` for the charge orders, and grades
  * it. `seed` drives the random bot only.
  */
 export function playBattle(
   bot: Bot,
   start: BattleState,
   seed: number,
-  support: SupportBot = SUPPORT_BOTS.none,
+  chargeOrder: ChargeBot = CHARGE_BOTS.none,
 ): { outcome: BattleOutcome; final: BattleState } {
   let battle = start;
   const rng = { state: rngFromSeed(seed * 7919 + 1) };
@@ -320,7 +324,7 @@ export function playBattle(
       const next = [...orders, order];
       if (orderProblems(battle, next).length === 0) orders = next;
     }
-    const charge = support(battle, orders);
+    const charge = chargeOrder(battle, orders);
     const used =
       charge && turnProblems(battle, orders, charge).length === 0
         ? charge

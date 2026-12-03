@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { firstBoardLoadout } from "../scenarios";
 import type { BattleGrade } from "../types";
 import { validateBattle } from "../validate";
-import { BOTS, playBattle, SUPPORT_BOTS, type SupportBot } from "./bots";
+import { BOTS, playBattle, CHARGE_BOTS, type ChargeBot } from "./bots";
 import { battleFromLoadout } from "./setup";
 
 // Headless balance check: every bot plays the same seeded first-board battles at four med
-// levels, spending charges with the eager support bot. See the tables with
+// levels, spending charges with the eager charge bot. See the tables with
 // `npx vitest run src/sim/battle/balance.test.ts --silent=false`. "best" is the share of seeds
 // where a bot graded at least as well as every other choosing bot at that level. The thresholds
 // are the design targets, so a param or scenario change that breaks them should be a conscious
@@ -29,7 +29,7 @@ interface Row {
   tissue: number;
 }
 
-function survey(name: string, level: number, support: SupportBot): Row {
+function survey(name: string, level: number, chargeOrder: ChargeBot): Row {
   const row: Row = {
     grades: { cleared: 0, contained: 0, neededBackup: 0 },
     scores: [],
@@ -37,7 +37,7 @@ function survey(name: string, level: number, support: SupportBot): Row {
   };
   for (let seed = 1; seed <= SEEDS; seed++) {
     const start = battleFromLoadout(firstBoardLoadout(seed, level));
-    const { outcome, final } = playBattle(BOTS[name], start, seed, support);
+    const { outcome, final } = playBattle(BOTS[name], start, seed, chargeOrder);
     expect(validateBattle(final)).toEqual([]);
     row.grades[outcome.grade]++;
     row.scores.push(SCORE[outcome.grade]);
@@ -55,12 +55,12 @@ describe("balance bots on first-board by med level", () => {
     bots: Object.fromEntries(
       Object.keys(BOTS).map((name) => [
         name,
-        survey(name, level, SUPPORT_BOTS.eager),
+        survey(name, level, CHARGE_BOTS.eager),
       ]),
     ) as Record<string, Row>,
     plain: {
-      hold: survey("hold", level, SUPPORT_BOTS.none),
-      leakyOnly: survey("leakyOnly", level, SUPPORT_BOTS.none),
+      hold: survey("hold", level, CHARGE_BOTS.none),
+      leakyOnly: survey("leakyOnly", level, CHARGE_BOTS.none),
     },
   }));
   /** Share of seeds where the bot did at least as well as every other player bot. */

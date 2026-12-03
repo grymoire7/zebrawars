@@ -114,22 +114,22 @@ export type Order =
 export type ChargeKind = "antibacterial" | "antifungal" | "strong";
 
 /**
- * Spending one support charge. Not tied to a swarm, and at most one per turn, so it is passed to
+ * Spending one charge. Not tied to a swarm, and at most one per turn, so it is passed to
  * resolveTurn beside the swarm orders rather than inside them.
  * - pathogen: kills a visible pathogen anywhere. Antibacterial takes leaky ones, antifungal sealed
  *   ones, strong either.
  * - load: kills the oldest pathogen a swarm carries (antifungal or strong; only sealed ones are
  *   ever carried).
  */
-export type SupportOrder =
+export type ChargeOrder =
   | {
-      readonly type: "support";
+      readonly type: "charge";
       readonly charge: ChargeKind;
       readonly target: "pathogen";
       readonly pathogenId: PathogenId;
     }
   | {
-      readonly type: "support";
+      readonly type: "charge";
       readonly charge: ChargeKind;
       readonly target: "load";
       readonly swarmId: SwarmId;
@@ -370,10 +370,10 @@ export type SimEvent =
     }
   | {
       /**
-       * A support charge was spent. Followed by Killed (cause "charge") for a pathogen target, or
+       * A charge was spent. Followed by Killed (cause "charge") for a pathogen target, or
        * Loaded with what is left for a load target.
        */
-      readonly type: "SupportUsed";
+      readonly type: "ChargeUsed";
       readonly charge: ChargeKind;
       readonly target: "pathogen" | "load";
       readonly at: Coord;

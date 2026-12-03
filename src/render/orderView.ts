@@ -7,7 +7,7 @@ import { labelSprite } from "./labels";
 import { calm } from "./motion";
 import { PALETTE, hex } from "../theme/palette";
 
-/** Support charge marks: every legal target while a charge is picked, and the queued one. */
+/** Charge marks: every legal target while a charge is picked, and the queued one. */
 export interface DoseMarks {
   readonly targets: readonly Coord[];
   readonly queued: Coord | null;

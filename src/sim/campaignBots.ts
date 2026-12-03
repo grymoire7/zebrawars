@@ -1,4 +1,4 @@
-import { BOTS, playBattle, SUPPORT_BOTS } from "./battle/bots";
+import { BOTS, playBattle, CHARGE_BOTS } from "./battle/bots";
 import {
   createCampaign,
   endWeek,
@@ -83,7 +83,7 @@ export function thoughtfulPlay(
   seed: number,
 ): { outcome: BattleOutcome; final: BattleState } {
   const [a, b] = [BOTS.careful, BOTS.saveForCharge].map((bot) =>
-    playBattle(bot, start, seed, SUPPORT_BOTS.eager),
+    playBattle(bot, start, seed, CHARGE_BOTS.eager),
   );
   const key = (o: BattleOutcome) => RANK[o.grade] * 100 + o.tissue.health;
   return key(b.outcome) > key(a.outcome) ? b : a;

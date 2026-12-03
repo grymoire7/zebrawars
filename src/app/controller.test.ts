@@ -4,7 +4,7 @@ import type { BattleState } from "../sim/types";
 import {
   createController,
   describeEvent,
-  supportCardFor,
+  chargeOrderCardFor,
   tapTile,
   toggleWallOff,
   type OrderUi,
@@ -24,7 +24,7 @@ describe("tapping the selected swarm's own tile", () => {
     orders,
     selected: id,
     charge: null,
-    support: null,
+    chargeOrder: null,
   });
 
   it("clears a queued move, then deselects", () => {
@@ -85,7 +85,7 @@ describe("controller", () => {
   });
 });
 
-describe("support orders", () => {
+describe("charge orders", () => {
   const make = () =>
     createController(
       () => base,
@@ -103,26 +103,26 @@ describe("support orders", () => {
     const p1 = base.pathogens[0]!.at;
     expect(c.dose().targets).toContainEqual(p1);
     c.tap(p1);
-    expect(c.supportOrder()).toMatchObject({
+    expect(c.chargeOrder()).toMatchObject({
       charge: "antibacterial",
       pathogenId: "p1",
     });
     expect(c.dose().queued).toEqual(p1);
     c.pickCharge("antibacterial");
     c.tap(base.pathogens[3]!.at);
-    expect(c.supportOrder()).toMatchObject({
+    expect(c.chargeOrder()).toMatchObject({
       charge: "antibacterial",
       pathogenId: "p4",
     });
-    c.clearSupport();
-    expect(c.supportOrder()).toBeNull();
+    c.clearChargeOrder();
+    expect(c.chargeOrder()).toBeNull();
   });
 
   it("puts the charge back when the tap is not a target", () => {
     const c = make();
     c.pickCharge("antifungal");
     c.tap(base.swarms[0]!.at);
-    expect(c.supportOrder()).toBeNull();
+    expect(c.chargeOrder()).toBeNull();
     expect(c.charges().every((x) => !x.selected)).toBe(true);
     expect(c.selected()).toBe("s1");
   });
@@ -134,7 +134,7 @@ describe("support orders", () => {
     c.endTurn();
     expect(c.state().pathogens.some((p) => p.id === "p1")).toBe(false);
     expect(c.state().meds.charges.antibacterial).toBe(0);
-    expect(c.supportOrder()).toBeNull();
+    expect(c.chargeOrder()).toBeNull();
   });
 
   it("refuses an end turn whose dose is invalid and says why", () => {
@@ -150,11 +150,11 @@ describe("support orders", () => {
   });
 
   it("describes the card and the log lines", () => {
-    const card = supportCardFor(
+    const card = chargeOrderCardFor(
       base,
       [],
       {
-        type: "support",
+        type: "charge",
         charge: "antibacterial",
         target: "pathogen",
         pathogenId: "p1",
@@ -164,7 +164,7 @@ describe("support orders", () => {
     expect(card?.text).toContain("Kills it, no dice.");
     expect(
       describeEvent({
-        type: "SupportUsed",
+        type: "ChargeUsed",
         charge: "antifungal",
         target: "pathogen",
         at: { x: 1, y: 1 },

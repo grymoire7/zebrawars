@@ -45,7 +45,7 @@ import type {
   Contained,
   Order,
   SimEvent,
-  SupportOrder,
+  ChargeOrder,
 } from "./types";
 
 // The campaign (T13): life week -> battle (full, or a skirmish when no exposure) -> outcome ->
@@ -403,13 +403,13 @@ function withBattle(
 export function battleTurn(
   c: Campaign,
   orders: readonly Order[],
-  support: SupportOrder | null = null,
+  chargeOrder: ChargeOrder | null = null,
 ): CampaignStep {
   expectMode(c, "battle");
   const battle = c.battle as BattleState;
-  const problems = turnProblems(battle, orders, support);
+  const problems = turnProblems(battle, orders, chargeOrder);
   if (problems.length > 0) throw new Error(problems.join("; "));
-  const r = resolveTurn(battle, orders, support);
+  const r = resolveTurn(battle, orders, chargeOrder);
   return withBattle(
     c,
     r.state,

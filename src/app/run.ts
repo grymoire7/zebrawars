@@ -21,7 +21,7 @@ import {
   type SessionEntry,
   type SessionLog,
 } from "../sim/sessionLog";
-import type { BattleState, Order, SupportOrder } from "../sim/types";
+import type { BattleState, Order, ChargeOrder } from "../sim/types";
 import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
@@ -56,7 +56,7 @@ export interface RunOptions {
 export interface TurnInfo {
   readonly turn: number;
   readonly orders: readonly Order[];
-  readonly support: SupportOrder | null;
+  readonly chargeOrder: ChargeOrder | null;
   readonly planningMs: number;
   readonly playbackMs: number;
   readonly skipped: boolean;

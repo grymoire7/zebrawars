@@ -37,7 +37,7 @@ export interface Loadout {
   /** Omitted = "full". A skirmish plays PARAMS.campaign.skirmish.maxTurns turns. */
   readonly kind?: BattleKind;
   readonly seed: number;
-  /** 0..1 adherence over the last days; sets the aura and the support charges. */
+  /** 0..1 adherence over the last days; sets the aura and the charges. */
   readonly medLevel: number;
   readonly exposures: readonly Exposure[];
   /** Later groups (see Arrival); omitted = none, so the battle is just its exposures. */

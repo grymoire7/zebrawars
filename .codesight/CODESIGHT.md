@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-03 18:09 — re-run after significant changes
+> **Last scanned:** 2026-12-03 18:53 — re-run after significant changes
 
 ---
 
@@ -85,12 +85,20 @@
   - interface Disposable
   - _...2 more_
 - `src/sim/battle/bots.ts`
-  - function playBattle: (bot, start, seed, support) => void
+  - function playBattle: (bot, start, seed, chargeOrder) => void
   - interface BotTurn
   - type Bot
-  - type SupportBot
+  - type ChargeBot
   - const BOTS: Record<string, Bot>
-  - const SUPPORT_BOTS: Record<string, SupportBot>
+  - const CHARGE_BOTS: Record<string, ChargeBot>
+- `src/sim/battle/chargeOrder.ts`
+  - function chargeCovers: (charge, kind) => boolean
+  - function chargeMaxSize: (charge) => number
+  - function availableCharges: (battle) => ChargeKind[]
+  - function chargeOrderProblem: (battle, orders, chargeOrder) => string | null
+  - function withoutClearedLoad: (battle, chargeOrder) => BattleState
+  - function applyChargeOrder: (before, after, orders, chargeOrder) => void
+  - _...4 more_
 - `src/sim/battle/inflammation.ts`
   - function inflammationAt: (battle, at) => number
   - function inflammationChanges: (battle, start) => TileHeat[]
@@ -103,7 +111,7 @@
   - function stallChance: (aura) => number
   - function generateIntents: (battle) => BattleState
   - function initBattle: (battle) => BattleState
-  - function telegraph: (current, orders, support) => TelegraphMark[]
+  - function telegraph: (current, orders, chargeOrder) => TelegraphMark[]
   - interface TelegraphMark
 - `src/sim/battle/orders.ts`
   - function moveRange: (swarm, "busyTurns" | "load">, inflammation) => number
@@ -120,24 +128,16 @@
   - function reservoirs: (battle) => Reservoir[]
   - function gradeOutcome: (battle) => BattleOutcome
 - `src/sim/battle/resolve.ts`
-  - function applyOrders: (battle, orders, support, reveal) => void
-  - function turnProblems: (battle, orders, support) => string[]
-  - function resolveTurn: (battle, orders, support) => TurnResult
-  - function inflammationPreview: (battle, orders, support) => InflammationPreview
+  - function applyOrders: (battle, orders, chargeOrder, reveal) => void
+  - function turnProblems: (battle, orders, chargeOrder) => string[]
+  - function resolveTurn: (battle, orders, chargeOrder) => TurnResult
+  - function inflammationPreview: (battle, orders, chargeOrder) => InflammationPreview
   - interface TurnResult
   - interface InflammationPreview
 - `src/sim/battle/setup.ts`
   - function chargesFor: (medLevel, doctorVisit) => MedCharges
   - function medStateFor: (medLevel, doctorVisit) => MedState
   - function battleFromLoadout: (loadout) => BattleState
-- `src/sim/battle/support.ts`
-  - function chargeCovers: (charge, kind) => boolean
-  - function chargeMaxSize: (charge) => number
-  - function availableCharges: (battle) => ChargeKind[]
-  - function supportProblem: (battle, orders, support) => string | null
-  - function withoutClearedLoad: (battle, support) => BattleState
-  - function applySupport: (before, after, orders, support) => void
-  - _...4 more_
 - `src/sim/board.ts`
   - function createBoard: (width, height) => Board
   - function inBounds: (board, c) => boolean
@@ -152,7 +152,7 @@
   - function endWeek: (c) => CampaignStep
   - function startSkin: (c) => CampaignStep
   - function resolveSkin: (c, grade, moves) => CampaignStep
-  - function battleTurn: (c, orders, support) => CampaignStep
+  - function battleTurn: (c, orders, chargeOrder) => CampaignStep
   - _...14 more_
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
@@ -351,8 +351,8 @@
   - function chargeSetText
   - interface HudOrder
   - interface HudCharge
-  - interface HudSupport
-  - interface HudSupportCard
+  - interface HudChargeOrder
+  - interface HudChargeOrderCard
   - _...14 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`

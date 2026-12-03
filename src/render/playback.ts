@@ -59,7 +59,7 @@ export type Beat = BeatBase &
         readonly swarmId: SwarmId;
       }
     | {
-        /** A support charge: a dose from above onto a pathogen, or onto a swarm's carried load. */
+        /** A charge: a dose from above onto a pathogen, or onto a swarm's carried load. */
         readonly kind: "dose";
         readonly charge: ChargeKind;
         readonly target: "pathogen" | "load";
@@ -295,7 +295,7 @@ export function buildTimeline(
           revealAt: 0.35,
         });
         break;
-      case "SupportUsed": {
+      case "ChargeUsed": {
         // Followed by Killed (pathogen target) or Loaded (load target).
         const idx = [i];
         const next = events[i + 1];

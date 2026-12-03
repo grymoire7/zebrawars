@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { battleStatus } from "../sim/battle/outcome";
 import { resolveTurn } from "../sim/battle/resolve";
 import { loadScenario } from "../sim/scenarios";
-import type { BattleState, Order, SimEvent, SupportOrder } from "../sim/types";
+import type { BattleState, Order, SimEvent, ChargeOrder } from "../sim/types";
 import {
   beatProgress,
   buildTimeline,
@@ -351,12 +351,12 @@ describe("buildTimeline: reveals and doses", () => {
     expect(b!.start).toBeGreaterThan(move.start);
   });
 
-  it("folds SupportUsed and the Killed after it into one dose beat", () => {
+  it("folds ChargeUsed and the Killed after it into one dose beat", () => {
     const before = load();
     const at = before.pathogens[1]!.at;
     const events: SimEvent[] = [
       {
-        type: "SupportUsed",
+        type: "ChargeUsed",
         charge: "antifungal",
         target: "pathogen",
         at,
@@ -392,7 +392,7 @@ describe("buildTimeline: reveals and doses", () => {
     };
     const events: SimEvent[] = [
       {
-        type: "SupportUsed",
+        type: "ChargeUsed",
         charge: "antifungal",
         target: "load",
         at: before.swarms[2]!.at,
@@ -415,13 +415,13 @@ describe("buildTimeline: reveals and doses", () => {
   it("covers every event of real turns that use a charge", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const before = load(seed);
-      const support: SupportOrder = {
-        type: "support",
+      const chargeOrder: ChargeOrder = {
+        type: "charge",
         charge: "antibacterial",
         target: "pathogen",
         pathogenId: "p1",
       };
-      const r = resolveTurn(before, [], support);
+      const r = resolveTurn(before, [], chargeOrder);
       const t = buildTimeline(before, r.events);
       const covered = t.beats.flatMap((b) => b.events).sort((a, b) => a - b);
       expect(covered).toEqual(r.events.map((_, i) => i));

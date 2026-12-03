@@ -2,10 +2,10 @@ import { sameCoord } from "../sim/board";
 import { telegraph, type TelegraphMark } from "../sim/battle/intents";
 import {
   availableCharges,
-  supportPreview,
-  supportTargets,
-  type SupportPreview,
-} from "../sim/battle/support";
+  chargeOrderPreview,
+  chargeOrderTargets,
+  type ChargePreview,
+} from "../sim/battle/chargeOrder";
 import {
   engulfPreview,
   engulfTargets,
@@ -42,7 +42,7 @@ import type {
   Coord,
   Order,
   SimEvent,
-  SupportOrder,
+  ChargeOrder,
   SwarmId,
 } from "../sim/types";
 
@@ -51,15 +51,15 @@ export interface OrderUi {
   readonly selected: SwarmId | null;
   /** The charge picked in the side panel, waiting for a target tap. */
   readonly charge: ChargeKind | null;
-  /** The queued support order (at most one per turn). */
-  readonly support: SupportOrder | null;
+  /** The queued charge order (at most one per turn). */
+  readonly chargeOrder: ChargeOrder | null;
 }
 
 const NONE: OrderUi = {
   orders: [],
   selected: null,
   charge: null,
-  support: null,
+  chargeOrder: null,
 };
 
 export const CHARGE_LABEL: Record<ChargeKind, string> = {
@@ -76,30 +76,30 @@ export const CHARGE_BUTTON: Record<ChargeKind, string> = {
 };
 
 /** Legal targets of the picked charge, given the pending swarm orders. */
-export function orderSupportTargets(battle: BattleState, ui: OrderUi) {
-  return ui.charge ? supportTargets(battle, ui.orders, ui.charge) : [];
+export function orderChargeOrderTargets(battle: BattleState, ui: OrderUi) {
+  return ui.charge ? chargeOrderTargets(battle, ui.orders, ui.charge) : [];
 }
 
-/** Where a support order lands (its pathogen or swarm), or null if that is gone or hidden. */
-export function supportAt(
+/** Where a charge order lands (its pathogen or swarm), or null if that is gone or hidden. */
+export function chargeOrderAt(
   battle: BattleState,
-  support: SupportOrder,
+  chargeOrder: ChargeOrder,
 ): Coord | null {
-  if (support.target === "pathogen") {
-    const p = battle.pathogens.find((q) => q.id === support.pathogenId);
+  if (chargeOrder.target === "pathogen") {
+    const p = battle.pathogens.find((q) => q.id === chargeOrder.pathogenId);
     return p && !p.hidden ? p.at : null;
   }
-  return battle.swarms.find((s) => s.id === support.swarmId)?.at ?? null;
+  return battle.swarms.find((s) => s.id === chargeOrder.swarmId)?.at ?? null;
 }
 
-export function describeSupport(o: SupportOrder): string {
+export function describeChargeOrder(o: ChargeOrder): string {
   return o.target === "pathogen"
     ? `${o.charge} -> ${o.pathogenId}`
     : `${o.charge} -> ${o.swarmId} load`;
 }
 
-/** A support preview, ready for the HUD. */
-export interface SupportCard {
+/** A charge order preview, ready for the HUD. */
+export interface ChargeOrderCard {
   readonly title: string;
   readonly text: string;
   /** A queued order (otherwise a hover preview). */
@@ -114,19 +114,23 @@ const INTENT_WORD = {
   stall: "stall",
 } as const;
 
-/** What `support` does, in plain words; null if its target does not exist. */
-export function supportCardFor(
+/** What `chargeOrder` does, in plain words; null if its target does not exist. */
+export function chargeOrderCardFor(
   battle: BattleState,
   orders: readonly Order[],
-  support: SupportOrder,
+  chargeOrder: ChargeOrder,
   pending: boolean,
-): SupportCard | null {
-  const pv: SupportPreview | null = supportPreview(battle, orders, support);
+): ChargeOrderCard | null {
+  const pv: ChargePreview | null = chargeOrderPreview(
+    battle,
+    orders,
+    chargeOrder,
+  );
   if (!pv) return null;
   const left = `${pv.chargesLeft} ${pv.charge} left after this.`;
   let text: string;
   if (pv.reason !== null) text = `Cannot use: ${pv.reason}.`;
-  else if (support.target === "pathogen") {
+  else if (chargeOrder.target === "pathogen") {
     const cancel =
       pv.cancels && pv.cancels.type !== "stall"
         ? ` Its planned ${INTENT_WORD[pv.cancels.type]} does not happen.`
@@ -135,17 +139,17 @@ export function supportCardFor(
   } else {
     const after = pv.loadAfter?.length ?? 0;
     text =
-      `Clears ${organismName(pv.kills.kind)} from ${support.swarmId}'s load, no dice. Load ${after}/${PARAMS.loadCap}. ` +
+      `Clears ${organismName(pv.kills.kind)} from ${chargeOrder.swarmId}'s load, no dice. Load ${after}/${PARAMS.loadCap}. ` +
       `Move range ${swarmMoveRange(
         battle,
-        battle.swarms.find((s) => s.id === support.swarmId)!,
+        battle.swarms.find((s) => s.id === chargeOrder.swarmId)!,
       )} -> ${pv.moveRangeAfter}. ${left}`;
   }
   return {
     title:
-      support.target === "pathogen"
-        ? `${CHARGE_LABEL[pv.charge]} charge on ${organismName(pv.kills.kind)} ${support.pathogenId}`
-        : `${CHARGE_LABEL[pv.charge]} charge on ${support.swarmId}'s load`,
+      chargeOrder.target === "pathogen"
+        ? `${CHARGE_LABEL[pv.charge]} charge on ${organismName(pv.kills.kind)} ${chargeOrder.pathogenId}`
+        : `${CHARGE_LABEL[pv.charge]} charge on ${chargeOrder.swarmId}'s load`,
     text,
     pending,
     valid: pv.reason === null,
@@ -172,8 +176,8 @@ export function orderTargets(
   return engulfTargets(battle, ui.selected, ui.orders);
 }
 
-const supportTargetAt = (battle: BattleState, ui: OrderUi, at: Coord) =>
-  orderSupportTargets(battle, ui).find((t) => sameCoord(t.at, at));
+const chargeOrderTargetAt = (battle: BattleState, ui: OrderUi, at: Coord) =>
+  orderChargeOrderTargets(battle, ui).find((t) => sameCoord(t.at, at));
 
 const targetAt = (
   battle: BattleState,
@@ -212,7 +216,7 @@ export function toggleWallOff(
 
 /**
  * What a tap on a tile (null = off the board) does:
- * - with a charge picked: a legal target queues the support order (or clears it if already
+ * - with a charge picked: a legal target queues the charge order (or clears it if already
  *   queued); any other tap puts the charge back and acts as below;
  * - own tile of the selected swarm: clear its order, or deselect it if it has none (a swarm with no
  *   order holds, so there is no hold order to queue; wall off has its own button and the W key);
@@ -228,10 +232,10 @@ export function tapTile(
 ): OrderUi {
   if (!at) return { ...ui, selected: null, charge: null };
   if (ui.charge) {
-    const t = supportTargetAt(battle, ui, at);
+    const t = chargeOrderTargetAt(battle, ui, at);
     if (t) {
-      const same = JSON.stringify(ui.support) === JSON.stringify(t.order);
-      return { ...ui, charge: null, support: same ? null : t.order };
+      const same = JSON.stringify(ui.chargeOrder) === JSON.stringify(t.order);
+      return { ...ui, charge: null, chargeOrder: same ? null : t.order };
     }
     return tapTile(battle, { ...ui, charge: null }, at, walls);
   }
@@ -437,10 +441,10 @@ export interface Controller {
   pickCharge(charge: ChargeKind | null): void;
   /** The picked charge has no legal target right now. */
   noTargets(): boolean;
-  supportOrder(): SupportOrder | null;
-  clearSupport(): void;
-  /** Hover preview of a charge target, else the queued support order's preview. */
-  supportCard(): SupportCard | null;
+  chargeOrder(): ChargeOrder | null;
+  clearChargeOrder(): void;
+  /** Hover preview of a charge target, else the queued charge order's preview. */
+  chargeOrderCard(): ChargeOrderCard | null;
   /** Board marks for the picked charge's targets and the queued dose. */
   dose(): { targets: Coord[]; queued: Coord | null };
   /** Telegraph marks as they will resolve with the pending orders. */
@@ -464,7 +468,7 @@ export interface Controller {
 interface PlayedTurn {
   readonly before: BattleState;
   readonly orders: readonly Order[];
-  readonly support: SupportOrder | null;
+  readonly chargeOrder: ChargeOrder | null;
   readonly events: readonly SimEvent[];
   readonly after: BattleState;
 }
@@ -487,8 +491,8 @@ export function createController(
   const playing = () => pb !== null && !pb.done;
   const hoverTarget = () =>
     hovered ? targetAt(state, ui, hovered) : undefined;
-  const hoverSupport = () =>
-    hovered ? supportTargetAt(state, ui, hovered) : undefined;
+  const hoverChargeOrder = () =>
+    hovered ? chargeOrderTargetAt(state, ui, hovered) : undefined;
   const hoverRef = () => (hovered ? entityAt(state, hovered) : null);
   const over = () => battleStatus(state).over;
   const set = (next: OrderUi) => {
@@ -551,9 +555,9 @@ export function createController(
         set(toggleWallOff(state, ui, ui.selected, options.walls));
     },
     forecast: () =>
-      playing() || over() || (ui.orders.length === 0 && !ui.support)
+      playing() || over() || (ui.orders.length === 0 && !ui.chargeOrder)
         ? null
-        : inflammationPreview(state, ui.orders, ui.support),
+        : inflammationPreview(state, ui.orders, ui.chargeOrder),
     orders: () => ui.orders,
     selected: () => ui.selected,
     options: () => orderOptions(state, ui),
@@ -595,22 +599,22 @@ export function createController(
       if (ok) set({ ...ui, charge: ui.charge === charge ? null : charge });
     },
     noTargets: () =>
-      ui.charge !== null && orderSupportTargets(state, ui).length === 0,
-    supportOrder: () => ui.support,
-    clearSupport: () => set({ ...ui, support: null, charge: null }),
-    supportCard() {
+      ui.charge !== null && orderChargeOrderTargets(state, ui).length === 0,
+    chargeOrder: () => ui.chargeOrder,
+    clearChargeOrder: () => set({ ...ui, chargeOrder: null, charge: null }),
+    chargeOrderCard() {
       if (playing() || over()) return null;
-      const ht = hoverSupport();
-      if (ht) return supportCardFor(state, ui.orders, ht.order, false);
-      return ui.support
-        ? supportCardFor(state, ui.orders, ui.support, true)
+      const ht = hoverChargeOrder();
+      if (ht) return chargeOrderCardFor(state, ui.orders, ht.order, false);
+      return ui.chargeOrder
+        ? chargeOrderCardFor(state, ui.orders, ui.chargeOrder, true)
         : null;
     },
     dose() {
       if (playing() || over()) return { targets: [], queued: null };
       return {
-        targets: orderSupportTargets(state, ui).map((t) => t.at),
-        queued: ui.support ? supportAt(state, ui.support) : null,
+        targets: orderChargeOrderTargets(state, ui).map((t) => t.at),
+        queued: ui.chargeOrder ? chargeOrderAt(state, ui.chargeOrder) : null,
       };
     },
     statuses: () => swarmStatuses(state, ui.orders, ui.selected),
@@ -626,12 +630,12 @@ export function createController(
       if (playing()) return;
       const before = hoverTarget()?.pathogenId;
       const beforeRef = hoverRef();
-      const beforeSupport = hoverSupport()?.at;
+      const beforeChargeOrder = hoverChargeOrder()?.at;
       hovered = at;
-      const nowSupport = hoverSupport()?.at;
+      const nowChargeOrder = hoverChargeOrder()?.at;
       if (
-        nowSupport?.x !== beforeSupport?.x ||
-        nowSupport?.y !== beforeSupport?.y ||
+        nowChargeOrder?.x !== beforeChargeOrder?.x ||
+        nowChargeOrder?.y !== beforeChargeOrder?.y ||
         hoverTarget()?.pathogenId !== before ||
         !sameRef(hoverRef(), beforeRef)
       ) {
@@ -640,8 +644,8 @@ export function createController(
     },
     marks: () =>
       playing() && last
-        ? telegraph(last.before, last.orders, last.support)
-        : telegraph(state, ui.orders, ui.support),
+        ? telegraph(last.before, last.orders, last.chargeOrder)
+        : telegraph(state, ui.orders, ui.chargeOrder),
     pending() {
       const list = ui.orders.map((o) => ({
         swarmId: o.swarmId,
@@ -674,18 +678,18 @@ export function createController(
     clearOrder: (id) => set({ ...ui, orders: clearOrder(ui.orders, id) }),
     endTurn() {
       if (!c.canEndTurn()) return;
-      const found = turnProblems(state, ui.orders, ui.support);
+      const found = turnProblems(state, ui.orders, ui.chargeOrder);
       if (found.length > 0) {
         problems = found;
         onChange(c);
         return;
       }
       const before = state;
-      const r = resolveTurn(state, ui.orders, ui.support);
+      const r = resolveTurn(state, ui.orders, ui.chargeOrder);
       last = {
         before,
         orders: ui.orders,
-        support: ui.support,
+        chargeOrder: ui.chargeOrder,
         events: r.events,
         after: r.state,
       };
@@ -740,7 +744,7 @@ export function describeEvent(e: SimEvent): string {
       return e.cause === "charge"
         ? `${e.pathogenId} killed by a charge at ${xy(e.at)}`
         : `${e.pathogenId} killed at ${xy(e.at)}`;
-    case "SupportUsed":
+    case "ChargeUsed":
       return e.target === "pathogen"
         ? `${e.charge} charge used on ${e.pathogenId}`
         : `${e.charge} charge used on ${e.swarmId}'s load`;

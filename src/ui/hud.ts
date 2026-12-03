@@ -23,8 +23,8 @@ export interface HudCharge {
   readonly selected: boolean;
 }
 
-/** The queued support order, shown beside the swarm orders. */
-export interface HudSupport {
+/** The queued charge order, shown beside the swarm orders. */
+export interface HudChargeOrder {
   readonly charge: string;
   /** e.g. "-> p2". */
   readonly detail: string;
@@ -32,7 +32,7 @@ export interface HudSupport {
   readonly problem: string | null;
 }
 
-export interface HudSupportCard {
+export interface HudChargeOrderCard {
   readonly title: string;
   readonly text: string;
   readonly pending: boolean;
@@ -108,8 +108,8 @@ export interface HudModel {
   readonly charges: readonly HudCharge[];
   /** The picked charge has nothing to hit right now. */
   readonly noTargets: boolean;
-  readonly support: HudSupport | null;
-  readonly supportCard: HudSupportCard | null;
+  readonly chargeOrder: HudChargeOrder | null;
+  readonly chargeOrderCard: HudChargeOrderCard | null;
   /** Swarms that will hold because they have no order. */
   readonly holding: number;
   readonly hint: string;
@@ -142,7 +142,7 @@ export interface HudHandlers {
   onSelect(swarmId: string): void;
   onWallOff(): void;
   onPickCharge(charge: string): void;
-  onClearSupport(): void;
+  onClearChargeOrder(): void;
   onHelp(): void;
 }
 
@@ -524,7 +524,7 @@ export function createHud(
     return r;
   };
 
-  const supportRow = (sp: HudSupport) => {
+  const chargeOrderRow = (sp: HudChargeOrder) => {
     const r = el(
       "div",
       "display:flex;align-items:stretch;gap:4px;border-radius:6px;",
@@ -543,13 +543,13 @@ export function createHud(
       ),
       el("span", "font:12px monospace;opacity:0.75;", sp.detail),
     );
-    const clear = button("Clear", handlers.onClearSupport);
+    const clear = button("Clear", handlers.onClearChargeOrder);
     clear.setAttribute("aria-label", CLEAR_CHARGE_LABEL);
     r.append(info, clear);
     return r;
   };
 
-  const supportCardEl = (c: HudSupportCard) => {
+  const chargeOrderCardEl = (c: HudChargeOrderCard) => {
     const card = el(
       "div",
       PANEL +
@@ -627,17 +627,17 @@ export function createHud(
       ordersHead.textContent = `Swarm orders: ${ordered} of ${m.orders.length}`;
       ordersList.replaceChildren(
         ...m.orders.map(orderRow),
-        ...(m.support ? [supportRow(m.support)] : []),
+        ...(m.chargeOrder ? [chargeOrderRow(m.chargeOrder)] : []),
       );
 
       for (const c of m.charges) seen.set(c.charge, c.label);
       const chips: HTMLElement[] = [];
       if (pb.playing) {
         // The speed and skip buttons take the bar while a turn plays.
-      } else if (m.support) {
+      } else if (m.chargeOrder) {
         const b = button(
-          chargeSetText(m.support.charge),
-          handlers.onClearSupport,
+          chargeSetText(m.chargeOrder.charge),
+          handlers.onClearChargeOrder,
           "flex:2 1 0;min-width:0;",
         );
         b.classList.add("zw-b-med", "zw-picked");
@@ -701,7 +701,7 @@ export function createHud(
 
       const f = m.forecast;
       const cards: HTMLElement[] = [
-        ...(m.supportCard ? [supportCardEl(m.supportCard)] : []),
+        ...(m.chargeOrderCard ? [chargeOrderCardEl(m.chargeOrderCard)] : []),
         ...m.odds.map(oddsCard),
       ];
       if (w) {

@@ -18,12 +18,12 @@ import type {
   Order,
   Pathogen,
   PathogenId,
-  SupportOrder,
+  ChargeOrder,
   SwarmId,
   TileId,
 } from "../types";
 import { applyMoves, validEngulfs } from "./orders";
-import { supportProblem } from "./support";
+import { chargeOrderProblem } from "./chargeOrder";
 
 /**
  * Tiles a spread or spore may target right now: in bounds and holding no pathogen (hidden ones
@@ -165,29 +165,29 @@ export interface TelegraphMark {
    * The other fields still describe the intent as telegraphed.
    */
   readonly cancelledBy: SwarmId | null;
-  /** The charge whose pending support kills this pathogen first, so the intent will not happen. */
+  /** The charge whose pending charge order kills this pathogen first, so the intent will not happen. */
   readonly cancelledByCharge: ChargeKind | null;
 }
 
 /**
- * The marks to draw, as they will resolve if the turn ends with `orders` and `support`. Uses the
- * same move, engulf and support validation as resolveTurn, so a preview block or cancel is real.
+ * The marks to draw, as they will resolve if the turn ends with `orders` and `chargeOrder`. Uses the
+ * same move, engulf and charge order validation as resolveTurn, so a preview block or cancel is real.
  * Invalid orders are ignored here. The one gap: a move that will be cut short by a hidden germ is
  * previewed in full, since showing the stop would reveal the token.
  */
 export function telegraph(
   current: BattleState,
   orders: readonly Order[] = [],
-  support: SupportOrder | null = null,
+  chargeOrder: ChargeOrder | null = null,
 ): TelegraphMark[] {
   const battle = applyMoves(current, orders, false).state;
   const engulfedBy = new Map(
     validEngulfs(current, orders).map((e) => [e.pathogen.id, e.order.swarmId]),
   );
   const charged =
-    support?.target === "pathogen" &&
-    supportProblem(current, orders, support) === null
-      ? support
+    chargeOrder?.target === "pathogen" &&
+    chargeOrderProblem(current, orders, chargeOrder) === null
+      ? chargeOrder
       : null;
   const arrivals = battle.arrivals.flatMap((a, index): TelegraphMark[] => {
     if (a.turn > battle.turn) return [];

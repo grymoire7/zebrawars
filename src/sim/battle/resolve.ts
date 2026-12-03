@@ -9,7 +9,7 @@ import type {
   Order,
   Pathogen,
   SimEvent,
-  SupportOrder,
+  ChargeOrder,
   SwarmId,
 } from "../types";
 import {
@@ -28,7 +28,11 @@ import {
   validateOrders,
 } from "./orders";
 import { battleStatus } from "./outcome";
-import { applySupport, supportProblem, withoutClearedLoad } from "./support";
+import {
+  applyChargeOrder,
+  chargeOrderProblem,
+  withoutClearedLoad,
+} from "./chargeOrder";
 
 export interface TurnResult {
   readonly state: BattleState;
@@ -44,27 +48,27 @@ type ResolveStep = (battle: BattleState) => {
 
 /**
  * Moves (engulf `from` moves included, revealing hidden germs unless `reveal` is false), the
- * support charge, engulfs, wall-offs, then carried-load kill rolls. Invalid orders are skipped.
+ * charge, engulfs, wall-offs, then carried-load kill rolls. Invalid orders are skipped.
  */
 export function applyOrders(
   battle: BattleState,
   orders: readonly Order[],
-  support: SupportOrder | null = null,
+  chargeOrder: ChargeOrder | null = null,
   reveal = true,
 ): { state: BattleState; events: SimEvent[] } {
   const moved = applyMoves(battle, orders, reveal);
-  const supported = applySupport(battle, moved.state, orders, support);
-  const engulfed = applyEngulfs(battle, supported.state, orders);
+  const charged = applyChargeOrder(battle, moved.state, orders, chargeOrder);
+  const engulfed = applyEngulfs(battle, charged.state, orders);
   const walled = applyWallOffs(battle, engulfed.state, orders);
   const carried = applyCarriedKills(
-    withoutClearedLoad(battle, support),
+    withoutClearedLoad(battle, chargeOrder),
     walled.state,
   );
   return {
     state: carried.state,
     events: [
       ...moved.events,
-      ...supported.events,
+      ...charged.events,
       ...engulfed.events,
       ...walled.events,
       ...carried.events,
@@ -238,12 +242,12 @@ function runArrivals(
 function runSteps(
   battle: BattleState,
   orders: readonly Order[],
-  support: SupportOrder | null,
+  chargeOrder: ChargeOrder | null,
 ): { state: BattleState; events: SimEvent[] } {
   const events: SimEvent[] = [];
   let state = battle;
   const steps: ResolveStep[] = [
-    (s) => applyOrders(s, orders, support),
+    (s) => applyOrders(s, orders, chargeOrder),
     runIntents,
     (s) => applyInflammation(s, battle),
   ];
@@ -255,35 +259,35 @@ function runSteps(
   return { state, events };
 }
 
-/** Every reason resolveTurn would reject these orders and support for; empty means accepted. */
+/** Every reason resolveTurn would reject these orders and charge order for; empty means accepted. */
 export function turnProblems(
   battle: BattleState,
   orders: readonly Order[],
-  support: SupportOrder | null = null,
+  chargeOrder: ChargeOrder | null = null,
 ): string[] {
   const problems = orderProblems(battle, orders);
-  const s = support && supportProblem(battle, orders, support);
+  const s = chargeOrder && chargeOrderProblem(battle, orders, chargeOrder);
   return s ? [...problems, s] : problems;
 }
 
 /**
- * One turn, in the plan's order: player orders (moves, the support charge, engulfs, wall-offs,
+ * One turn, in the plan's order: player orders (moves, the charge, engulfs, wall-offs,
  * carried-load kill rolls; holds do nothing), pathogen intents, inflammation and damage, then
  * turn + 1 and the next telegraph (none once the battle is over). Throws, before changing
- * anything, if the battle is already over or any order or the support is invalid; the error
+ * anything, if the battle is already over or any order or the charge order is invalid; the error
  * lists every reason.
  */
 export function resolveTurn(
   battle: BattleState,
   orders: readonly Order[] = [],
-  support: SupportOrder | null = null,
+  chargeOrder: ChargeOrder | null = null,
 ): TurnResult {
   if (battleStatus(battle).over) throw new Error("the battle is over");
-  const problems = turnProblems(battle, orders, support);
+  const problems = turnProblems(battle, orders, chargeOrder);
   if (problems.length > 0) {
     throw new Error(`invalid orders: ${problems.join("; ")}`);
   }
-  const r = runSteps(battle, orders, support);
+  const r = runSteps(battle, orders, chargeOrder);
   const next = { ...r.state, turn: r.state.turn + 1 };
   const status = battleStatus(next);
   const state = status.over ? next : generateIntents(next);
@@ -305,19 +309,19 @@ export interface InflammationPreview {
 }
 
 /**
- * Where inflammation will rise or fall if the turn ends with `orders` and `support` (invalid ones
+ * Where inflammation will rise or fall if the turn ends with `orders` and `chargeOrder` (invalid ones
  * ignored), and what it costs. Uses the same steps as resolveTurn, except that hidden germs are
  * not revealed (so the preview never leaks one); inflammation never depends on a roll.
  */
 export function inflammationPreview(
   battle: BattleState,
   orders: readonly Order[] = [],
-  support: SupportOrder | null = null,
+  chargeOrder: ChargeOrder | null = null,
 ): InflammationPreview {
   const valid = validateOrders(battle, orders).flatMap((c) =>
     c.reason === null ? [c.order] : [],
   );
-  const moved = applyOrders(battle, valid, support, false).state;
+  const moved = applyOrders(battle, valid, chargeOrder, false).state;
   const before = runIntents(moved).state;
   const changes = inflammationChanges(before, battle);
   const tiles = [...before.board.tiles];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOTS, playBattle, SUPPORT_BOTS } from "../battle/bots";
+import { BOTS, playBattle, CHARGE_BOTS } from "../battle/bots";
 import { battleFromLoadout } from "../battle/setup";
 import type { BattleGrade, BattleOutcome, BattleState } from "../types";
 import { bestPlacements, LIFE_BOTS, playWeek, type LifeBot } from "./bots";
@@ -54,7 +54,7 @@ const RANK: Record<BattleGrade, number> = {
  */
 function bestPlay(start: BattleState, seed: number): BattleOutcome {
   const [a, b] = [BOTS.careful, BOTS.saveForCharge].map(
-    (bot) => playBattle(bot, start, seed, SUPPORT_BOTS.eager).outcome,
+    (bot) => playBattle(bot, start, seed, CHARGE_BOTS.eager).outcome,
   );
   const key = (o: BattleOutcome) => RANK[o.grade] * 100 + o.tissue.health;
   return key(b) > key(a) ? b : a;

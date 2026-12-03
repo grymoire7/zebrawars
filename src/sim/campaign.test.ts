@@ -699,7 +699,7 @@ describe("session log", () => {
         type: "turn",
         turn: 1,
         orders: [],
-        support: null,
+        chargeOrder: null,
         planningMs: 8700,
         playbackMs: 2500,
         skipped: false,

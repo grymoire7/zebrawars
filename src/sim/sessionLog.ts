@@ -10,7 +10,7 @@ import type {
 } from "./life/types";
 import type { PathogenKindId } from "./pathogens";
 import type { SkirmishGame } from "./skirmish";
-import type { BattleGrade, BattleKind, Order, SupportOrder } from "./types";
+import type { BattleGrade, BattleKind, Order, ChargeOrder } from "./types";
 
 // The playtest session log (T14): plain JSON entries, appended in order, exported as a file. No
 // names, dates or device data: `t` is milliseconds since the session started, supplied by the UI
@@ -97,7 +97,7 @@ export type SessionEntry =
       readonly type: "turn";
       readonly turn: number;
       readonly orders: readonly Order[];
-      readonly support: SupportOrder | null;
+      readonly chargeOrder: ChargeOrder | null;
       /** From the telegraph appearing to Play Turn. */
       readonly planningMs: number;
       /** Playback watched before it ended or was skipped. */
@@ -339,6 +339,16 @@ function readLegacyExposure(e: SessionEntry): SessionEntry {
   return { ...rest, exposed: landed } as SessionEntry;
 }
 
+/** Logs exported before the glossary rename stored a turn's charge order as `support` (its type was "support" too). */
+function readLegacyChargeOrder(e: SessionEntry): SessionEntry {
+  if (e.type !== "turn" || !("support" in e)) return e;
+  const { support, ...rest } = e as SessionEntry & {
+    support: (Record<string, unknown> & { type: string }) | null;
+  };
+  const chargeOrder = support && { ...support, type: "charge" };
+  return { ...rest, chargeOrder } as SessionEntry;
+}
+
 /** Reads an exported log back. Throws on anything that is not one. */
 export function parseSessionLog(text: string): SessionLog {
   const data: unknown = JSON.parse(text);
@@ -356,5 +366,10 @@ export function parseSessionLog(text: string): SessionLog {
       throw new Error(`entry ${i} is not a session entry`);
     }
   });
-  return { ...log, entries: log.entries.map(readLegacyExposure) };
+  return {
+    ...log,
+    entries: log.entries.map((e) =>
+      readLegacyChargeOrder(readLegacyExposure(e)),
+    ),
+  };
 }

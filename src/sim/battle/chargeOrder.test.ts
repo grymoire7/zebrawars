@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { duelLoadout, firstBoardLoadout } from "../scenarios";
-import type { BattleState, Order, SupportOrder } from "../types";
+import type { BattleState, Order, ChargeOrder } from "../types";
 import { validateBattle } from "../validate";
 import { telegraph } from "./intents";
 import { inflammationPreview, resolveTurn, turnProblems } from "./resolve";
@@ -8,10 +8,10 @@ import { battleFromLoadout } from "./setup";
 import {
   availableCharges,
   chargeCovers,
-  supportPreview,
-  supportProblem,
-  supportTargets,
-} from "./support";
+  chargeOrderPreview,
+  chargeOrderProblem,
+  chargeOrderTargets,
+} from "./chargeOrder";
 
 // Duel at full meds: p1 strep (leaky) size 2 at 1,2; p2 aspergillus (sealed) size 2 at 5,2.
 // Charges: 1 antibacterial, 2 antifungal.
@@ -21,18 +21,18 @@ function duel(seed = 1): BattleState {
 }
 
 const kill = (
-  charge: SupportOrder["charge"],
+  charge: ChargeOrder["charge"],
   pathogenId: string,
-): SupportOrder => ({
-  type: "support",
+): ChargeOrder => ({
+  type: "charge",
   charge,
   target: "pathogen",
   pathogenId,
 });
 const clear = (
-  charge: SupportOrder["charge"],
+  charge: ChargeOrder["charge"],
   swarmId: string,
-): SupportOrder => ({ type: "support", charge, target: "load", swarmId });
+): ChargeOrder => ({ type: "charge", charge, target: "load", swarmId });
 const engulfP2: Order = {
   type: "engulf",
   swarmId: "s3",
@@ -67,22 +67,22 @@ describe("charge coverage", () => {
   });
 });
 
-describe("supportProblem", () => {
+describe("chargeOrderProblem", () => {
   const b = duel();
 
   it("accepts a covered, small, visible target anywhere on the board", () => {
-    expect(supportProblem(b, [], kill("antibacterial", "p1"))).toBeNull();
-    expect(supportProblem(b, [], kill("antifungal", "p2"))).toBeNull();
+    expect(chargeOrderProblem(b, [], kill("antibacterial", "p1"))).toBeNull();
+    expect(chargeOrderProblem(b, [], kill("antifungal", "p2"))).toBeNull();
   });
 
   it("explains every rejection", () => {
-    expect(supportProblem(b, [], kill("strong", "p1"))).toBe(
+    expect(chargeOrderProblem(b, [], kill("strong", "p1"))).toBe(
       "no strong charge left",
     );
-    expect(supportProblem(b, [], kill("antifungal", "p1"))).toBe(
+    expect(chargeOrderProblem(b, [], kill("antifungal", "p1"))).toBe(
       "antifungal does not work on Streptococcus p1",
     );
-    expect(supportProblem(b, [], kill("antibacterial", "p9"))).toBe(
+    expect(chargeOrderProblem(b, [], kill("antibacterial", "p9"))).toBe(
       "no pathogen p9",
     );
     const big = {
@@ -91,25 +91,25 @@ describe("supportProblem", () => {
         p.id === "p2" ? { ...p, size: 3 } : p,
       ),
     };
-    expect(supportProblem(big, [], kill("antifungal", "p2"))).toBe(
+    expect(chargeOrderProblem(big, [], kill("antifungal", "p2"))).toBe(
       "p2 is too big for antifungal (size 3, max 2)",
     );
-    expect(supportProblem(b, [engulfP2], kill("antifungal", "p2"))).toBe(
+    expect(chargeOrderProblem(b, [engulfP2], kill("antifungal", "p2"))).toBe(
       "s3 is already engulfing p2",
     );
-    expect(supportProblem(b, [], clear("antifungal", "s1"))).toBe(
+    expect(chargeOrderProblem(b, [], clear("antifungal", "s1"))).toBe(
       "s1 carries nothing",
     );
-    expect(supportProblem(b, [], clear("antifungal", "s9"))).toBe(
+    expect(chargeOrderProblem(b, [], clear("antifungal", "s9"))).toBe(
       "no swarm s9",
     );
     const l = loaded();
-    expect(supportProblem(l, [], clear("antifungal", "s3"))).toBeNull();
-    expect(supportProblem(l, [], clear("antibacterial", "s3"))).toBe(
+    expect(chargeOrderProblem(l, [], clear("antifungal", "s3"))).toBeNull();
+    expect(chargeOrderProblem(l, [], clear("antibacterial", "s3"))).toBe(
       "antibacterial cannot clear what s3 carries",
     );
     expect(
-      supportProblem(
+      chargeOrderProblem(
         l,
         [{ type: "wallOff", swarmId: "s3" }],
         clear("antifungal", "s3"),
@@ -122,12 +122,12 @@ describe("supportProblem", () => {
         charges: { antibacterial: 0, antifungal: 0, strong: 0 },
       },
     };
-    expect(supportProblem(spent, [], kill("antibacterial", "p1"))).toBe(
+    expect(chargeOrderProblem(spent, [], kill("antibacterial", "p1"))).toBe(
       "no antibacterial charge left",
     );
   });
 
-  it("makes resolveTurn throw on an invalid support, listing it with order problems", () => {
+  it("makes resolveTurn throw on an invalid charge order, listing it with order problems", () => {
     expect(
       turnProblems(b, [{ type: "hold", swarmId: "s9" }], kill("strong", "p1")),
     ).toEqual(["no swarm s9", "no strong charge left"]);
@@ -137,13 +137,13 @@ describe("supportProblem", () => {
   });
 });
 
-describe("resolving a support charge", () => {
+describe("resolving a charge", () => {
   it("kills the pathogen before it acts, cancels its intent and spends the charge", () => {
     const b = duel();
     const { state, events } = resolveTurn(b, [], kill("antifungal", "p2"));
     expect(events.slice(0, 2)).toEqual([
       {
-        type: "SupportUsed",
+        type: "ChargeUsed",
         charge: "antifungal",
         target: "pathogen",
         at: { x: 5, y: 2 },
@@ -157,7 +157,7 @@ describe("resolving a support charge", () => {
         (e) =>
           "pathogenId" in e &&
           e.pathogenId === "p2" &&
-          e.type !== "SupportUsed" &&
+          e.type !== "ChargeUsed" &&
           e.type !== "Killed",
       ),
     ).toBe(false);
@@ -180,7 +180,7 @@ describe("resolving a support charge", () => {
     const { events, status } = resolveTurn(b, orders, kill("antifungal", "p2"));
     expect(events.map((e) => e.type).slice(0, 5)).toEqual([
       "SwarmMoved",
-      "SupportUsed",
+      "ChargeUsed",
       "Killed",
       "Engulfed",
       "Killed",
@@ -209,7 +209,7 @@ describe("resolving a support charge", () => {
     const { state, events } = resolveTurn(two, [], clear("antifungal", "s3"));
     expect(events.slice(0, 2)).toEqual([
       {
-        type: "SupportUsed",
+        type: "ChargeUsed",
         charge: "antifungal",
         target: "load",
         at: { x: 5, y: 6 },
@@ -240,16 +240,16 @@ describe("resolving a support charge", () => {
 
   it("is deterministic and survives a JSON round-trip", () => {
     const b = duel(5);
-    const support = kill("antibacterial", "p1");
-    const r = resolveTurn(b, [], support);
-    expect(resolveTurn(b, [], support)).toEqual(r);
+    const chargeOrder = kill("antibacterial", "p1");
+    const r = resolveTurn(b, [], chargeOrder);
+    expect(resolveTurn(b, [], chargeOrder)).toEqual(r);
     expect(JSON.parse(JSON.stringify(r))).toEqual(r);
     const reloaded = JSON.parse(JSON.stringify(b)) as BattleState;
-    expect(resolveTurn(reloaded, [], support)).toEqual(r);
+    expect(resolveTurn(reloaded, [], chargeOrder)).toEqual(r);
   });
 });
 
-describe("support previews", () => {
+describe("charge order previews", () => {
   it("telegraph marks a charged pathogen's intent as cancelled", () => {
     const b = duel();
     const marks = telegraph(b, [], kill("antifungal", "p2"));
@@ -259,7 +259,7 @@ describe("support previews", () => {
     expect(
       marks.find((m) => m.pathogenId === "p1")?.cancelledByCharge,
     ).toBeNull();
-    // An invalid support cancels nothing.
+    // An invalid charge order cancels nothing.
     expect(
       telegraph(b, [], kill("antifungal", "p1")).every(
         (m) => m.cancelledByCharge === null,
@@ -267,9 +267,9 @@ describe("support previews", () => {
     ).toBe(true);
   });
 
-  it("supportPreview describes the kill or the cleared load", () => {
+  it("chargeOrderPreview describes the kill or the cleared load", () => {
     const b = duel();
-    expect(supportPreview(b, [], kill("antifungal", "p2"))).toEqual({
+    expect(chargeOrderPreview(b, [], kill("antifungal", "p2"))).toEqual({
       reason: null,
       charge: "antifungal",
       chargesLeft: 1,
@@ -280,34 +280,34 @@ describe("support previews", () => {
       moveRangeAfter: null,
     });
     expect(
-      supportPreview(b, [engulfP2], kill("antifungal", "p2"))?.reason,
+      chargeOrderPreview(b, [engulfP2], kill("antifungal", "p2"))?.reason,
     ).toBe("s3 is already engulfing p2");
     expect(
-      supportPreview(loaded(), [], clear("antifungal", "s3")),
+      chargeOrderPreview(loaded(), [], clear("antifungal", "s3")),
     ).toMatchObject({
       reason: null,
       kills: { kind: "aspergillus", size: 2 },
       loadAfter: [],
       moveRangeAfter: 3,
     });
-    expect(supportPreview(b, [], kill("antifungal", "p9"))).toBeNull();
-    expect(supportPreview(b, [], clear("antifungal", "s1"))).toBeNull();
+    expect(chargeOrderPreview(b, [], kill("antifungal", "p9"))).toBeNull();
+    expect(chargeOrderPreview(b, [], clear("antifungal", "s1"))).toBeNull();
   });
 
-  it("supportTargets lists every legal use, minus pathogens being engulfed", () => {
+  it("chargeOrderTargets lists every legal use, minus pathogens being engulfed", () => {
     const b = duel();
     expect(availableCharges(b)).toEqual(["antibacterial", "antifungal"]);
-    expect(supportTargets(b, [], "antibacterial").map((t) => t.order)).toEqual([
-      kill("antibacterial", "p1"),
-    ]);
-    expect(supportTargets(b, [], "antifungal").map((t) => t.at)).toEqual([
+    expect(
+      chargeOrderTargets(b, [], "antibacterial").map((t) => t.order),
+    ).toEqual([kill("antibacterial", "p1")]);
+    expect(chargeOrderTargets(b, [], "antifungal").map((t) => t.at)).toEqual([
       { x: 5, y: 2 },
     ]);
-    expect(supportTargets(b, [engulfP2], "antifungal")).toEqual([]);
+    expect(chargeOrderTargets(b, [engulfP2], "antifungal")).toEqual([]);
     expect(
-      supportTargets(loaded(), [], "antifungal").map((t) => t.order),
+      chargeOrderTargets(loaded(), [], "antifungal").map((t) => t.order),
     ).toEqual([clear("antifungal", "s3")]);
-    expect(supportTargets(b, [], "strong")).toEqual([]);
+    expect(chargeOrderTargets(b, [], "strong")).toEqual([]);
   });
 
   it("inflammationPreview counts the charged pathogen as gone", () => {
@@ -324,6 +324,8 @@ describe("support previews", () => {
 describe("first-board at full meds", () => {
   it("cannot charge the mold until it shrinks below spore size", () => {
     const b = battleFromLoadout(firstBoardLoadout(1));
-    expect(supportProblem(b, [], kill("antifungal", "p2"))).toMatch(/too big/);
+    expect(chargeOrderProblem(b, [], kill("antifungal", "p2"))).toMatch(
+      /too big/,
+    );
   });
 });

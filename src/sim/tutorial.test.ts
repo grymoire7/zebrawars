@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOTS, playBattle, SUPPORT_BOTS } from "./battle/bots";
+import { BOTS, playBattle, CHARGE_BOTS } from "./battle/bots";
 import { resolveTurn } from "./battle/resolve";
 import { battleFromLoadout } from "./battle/setup";
 import { battleStatus } from "./battle/outcome";
@@ -136,7 +136,7 @@ describe("part A, before the diagnosis", () => {
     ];
     let lowest: number = PARAMS.maxTissueHealth;
     for (const [bot, seed] of runs) {
-      const { outcome, final } = playBattle(bot, A(), seed, SUPPORT_BOTS.eager);
+      const { outcome, final } = playBattle(bot, A(), seed, CHARGE_BOTS.eager);
       expect(validateBattle(final)).toEqual([]);
       expect(unfinished(outcome)).toBe(true);
       // The mold is somewhere: on the board, inside a swarm or walled off.
@@ -172,7 +172,7 @@ describe("part A, before the diagnosis", () => {
           residualKillChance: residual,
         });
         return !unfinished(
-          playBattle(bot, start, seed, SUPPORT_BOTS.eager).outcome,
+          playBattle(bot, start, seed, CHARGE_BOTS.eager).outcome,
         );
       }).length;
       rates[v] = `${cleared}/${plays.length}`;
@@ -196,7 +196,7 @@ describe.each(Object.entries(RESIDUALS))(
           BOTS[name],
           bFor(residual),
           1,
-          SUPPORT_BOTS.eager,
+          CHARGE_BOTS.eager,
         );
         expect(validateBattle(final)).toEqual([]);
         expect(outcome.grade, name).toBe("cleared");
@@ -219,7 +219,7 @@ describe.each(Object.entries(RESIDUALS))(
           bot,
           bFor(residual),
           seed,
-          SUPPORT_BOTS.eager,
+          CHARGE_BOTS.eager,
         );
         grades[outcome.grade]++;
         total++;
