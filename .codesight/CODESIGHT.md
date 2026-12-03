@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-03 06:24 — re-run after significant changes
+> **Last scanned:** 2026-12-03 06:43 — re-run after significant changes
 
 ---
 
@@ -345,7 +345,7 @@
   - const LIFE_SEEN_KEY
   - const HELP_SEEN_KEYS: readonly string[]
   - const BATTLE_LINES: readonly (readonly [string, string])[]
-  - _...1 more_
+  - _...2 more_
 - `src/ui/hud.ts`
   - function createHud: (mounts, handlers, options) => Hud
   - interface HudOrder
@@ -461,7 +461,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 88 test files found
+> 89 test files found
 
 ---
 

@@ -335,7 +335,7 @@
   - const LIFE_SEEN_KEY
   - const HELP_SEEN_KEYS: readonly string[]
   - const BATTLE_LINES: readonly (readonly [string, string])[]
-  - _...1 more_
+  - _...2 more_
 - `src/ui/hud.ts`
   - function createHud: (mounts, handlers, options) => Hud
   - interface HudOrder
