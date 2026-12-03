@@ -1,4 +1,5 @@
 import { ARCS } from "./arcs";
+import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import { skinSkirmish } from "../sim/skirmish";
 import { describe, expect, it } from "vitest";
 import type { WeekScore } from "../sim/score";
@@ -25,7 +26,7 @@ const week: WeekScore = {
     goalMet: 0,
     total: 215,
   },
-  outcome: { tissue: 40, fight: 40, clear: 20, total: 100 },
+  outcomeScore: { tissue: 40, fight: 40, clear: 20, total: 100 },
   total: 315,
 };
 const entry = { total: 600, choices: 300, outcome: 300, runs: 2, at: "x" };
@@ -84,7 +85,10 @@ describe("thisWeekRows", () => {
       { label: "Lived", text: "13 of 13 living points, goal met" },
       { label: "Odds", text: "35%: you were exposed anyway" },
       { label: "Fight", text: "backup arrived, tissue 10 of 20" },
-      { label: "Score", text: "315 = Choices 215 + Outcome 100" },
+      {
+        label: "Score",
+        text: `315 = ${CHOICES_SCORE_LABEL} 215 + ${OUTCOME_SCORE_LABEL} 100`,
+      },
     ]);
   });
   it("says short of the goal and you were not exposed, without blame", () => {
@@ -171,7 +175,7 @@ describe("a met goal", () => {
       scoreCard(
         [record(met)],
         2,
-        { choices: 255, outcome: 100, total: 355 },
+        { choices: 255, outcomeScore: 100, total: 355 },
         null,
       ).weeks[0].choices,
     ).toContain("goal met +40");
@@ -204,25 +208,31 @@ describe("scoreCard", () => {
     const card = scoreCard(
       [record(week), record(week)],
       2,
-      { choices: 430, outcome: 200, total: 630 },
+      { choices: 430, outcomeScore: 200, total: 630 },
       null,
     );
     expect(card.weeks).toHaveLength(2);
     expect(card.weeks[0]).toEqual({
       head: "Week 1: 315",
       odds: "Odds 35%, you were not exposed. Just a virus, no fight.",
-      choices: `Choices 215: living 120, odds pushed 65, routine kept 30, ${DOCTOR_VISITED_LABEL} 0`,
-      outcome: "Outcome 100: tissue 40, fight 40, clear 20",
+      choices: `${CHOICES_SCORE_LABEL} 215: living 120, odds pushed 65, routine kept 30, ${DOCTOR_VISITED_LABEL} 0`,
+      outcomeScore: `${OUTCOME_SCORE_LABEL} 100: tissue 40, fight 40, clear 20`,
     });
-    expect(card.total).toBe("Total: Choices 430 + Outcome 200 = 630");
+    expect(card.total).toBe(
+      `Total: ${CHOICES_SCORE_LABEL} 430 + ${OUTCOME_SCORE_LABEL} 200 = 630`,
+    );
     expect(card.best).toEqual([]);
     expect(card.headline).toBe("Goals met: 0 of 2. A quieter summer.");
   });
   it("counts the met goals in the headline", () => {
     const met = record(week, { goalMet: true });
     expect(
-      scoreCard([met, met], 2, { choices: 430, outcome: 200, total: 630 }, null)
-        .headline,
+      scoreCard(
+        [met, met],
+        2,
+        { choices: 430, outcomeScore: 200, total: 630 },
+        null,
+      ).headline,
     ).toBe("Goals met: 2 of 2. You lived it fully.");
   });
 });

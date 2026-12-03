@@ -146,7 +146,7 @@ export interface Reading {
 
 /** What part A ended on, as the story card prints it and Part B's table compares it. */
 export interface PartAReadings {
-  /** The result word. Part A has no score and no grade letter. */
+  /** The result word. Part A has no score. */
   readonly result: string;
   readonly rows: readonly Reading[];
 }

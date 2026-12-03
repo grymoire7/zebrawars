@@ -36,7 +36,7 @@ interface Row {
 
 const parts = (h: CycleRecord) => [
   ...Object.values(h.score.choices),
-  ...Object.values(h.score.outcome),
+  ...Object.values(h.score.outcomeScore),
   h.score.total,
 ];
 
@@ -62,7 +62,7 @@ function survey(bot: CampaignBot): Row {
       for (const n of parts(h)) expect(n).toBeGreaterThanOrEqual(0);
       for (const [k, v] of Object.entries({
         ...h.score.choices,
-        ...h.score.outcome,
+        ...h.score.outcomeScore,
       }))
         PART_MAX[k] = Math.max(PART_MAX[k] ?? 0, v);
       // The all-risky week with six energy reaches 17 points (170); the smarter hand never passes 14.
@@ -76,17 +76,17 @@ function survey(bot: CampaignBot): Row {
       expect(h.score.choices.goalMet).toBeLessThanOrEqual(40);
       expect(h.score.choices.meds).toBeLessThanOrEqual(90);
       expect(h.score.choices.doctorVisited).toBeLessThanOrEqual(20);
-      expect(h.score.outcome.tissue).toBeLessThanOrEqual(40);
-      expect(h.score.outcome.fight).toBeGreaterThanOrEqual(10);
-      expect(h.score.outcome.fight).toBeLessThanOrEqual(40);
-      expect(h.score.outcome.clear).toBeLessThanOrEqual(20);
+      expect(h.score.outcomeScore.tissue).toBeLessThanOrEqual(40);
+      expect(h.score.outcomeScore.fight).toBeGreaterThanOrEqual(10);
+      expect(h.score.outcomeScore.fight).toBeLessThanOrEqual(40);
+      expect(h.score.outcomeScore.clear).toBeLessThanOrEqual(20);
     }
-    expect(s.total).toBe(s.choices + s.outcome);
+    expect(s.total).toBe(s.choices + s.outcomeScore);
     // Best reachable: about 283 + 20 per week at 0.5; at 0.7 odds pushed the planner scores about
     // 790, and up to about 850 on a lucky seed now that the sleepover costs no energy for its meds.
     expect(s.total).toBeLessThanOrEqual(870);
     r.choices += s.choices / SEEDS;
-    r.outcome += s.outcome / SEEDS;
+    r.outcome += s.outcomeScore / SEEDS;
     r.total += s.total / SEEDS;
     r.min = Math.min(r.min, s.total);
     r.max = Math.max(r.max, s.total);

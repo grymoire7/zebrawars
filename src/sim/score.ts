@@ -5,7 +5,7 @@ import { PARAMS } from "./params";
 import type { CycleResult } from "./campaign";
 
 // The score (B1a, docs/specs/b1a-design.md section 1). Pure: a finished week in, numbers out.
-// Choices is what the player controls; Outcome includes the dice. Every weight is on PARAMS.score
+// Choices is what the player controls; the Outcome score includes the dice. Every weight is on PARAMS.score
 // and nothing here ever goes below zero.
 
 const S = PARAMS.score;
@@ -25,8 +25,8 @@ export interface ChoicesParts {
   readonly total: number;
 }
 
-/** The Outcome parts of one week. */
-export interface OutcomeParts {
+/** The Outcome score parts of one week. */
+export interface OutcomeScoreParts {
   /** Tissue health kept. */
   readonly tissue: number;
   /** The battle result. */
@@ -39,13 +39,13 @@ export interface OutcomeParts {
 export interface WeekScore {
   readonly version: number;
   readonly choices: ChoicesParts;
-  readonly outcome: OutcomeParts;
+  readonly outcomeScore: OutcomeScoreParts;
   readonly total: number;
 }
 
 export interface CampaignScore {
   readonly choices: number;
-  readonly outcome: number;
+  readonly outcomeScore: number;
   readonly total: number;
 }
 
@@ -58,7 +58,7 @@ const dodgedFor = (basePct: number, chosenPct: number) =>
 /**
  * How much of a dose the plan keeps safe: 1 for routine, 1 minus the slip chance for a late night,
  * 0 for a dose that is missed. Luck-free: a dose that did slip still counts as its forecast (the
- * real cost falls on Outcome through the battle). A forced or actual miss (friction, a skipped
+ * real cost falls on the Outcome score through the battle). A forced or actual miss (friction, a skipped
  * dose, debug setDose) is 0 for that day; a debug-forced "taken" on a late-night day still carries
  * the late night's slip chance.
  */
@@ -159,11 +159,11 @@ export function plannedChoices(life: LifeState): ChoicesParts {
   };
 }
 
-/** Outcome from the week's result and how many reservoirs carry into the next week. */
-export function weekOutcome(
+/** Outcome score from the week's result and how many reservoirs carry into the next week. */
+export function weekOutcomeScore(
   result: CycleResult,
   carriedCount: number,
-): OutcomeParts {
+): OutcomeScoreParts {
   let tissue: number;
   let fight: number;
   if (result.kind === "quiet") {
@@ -186,18 +186,18 @@ export function weekScore(
   carriedCount: number,
 ): WeekScore {
   const choices = weekChoices(life);
-  const outcome = weekOutcome(result, carriedCount);
+  const outcomeScore = weekOutcomeScore(result, carriedCount);
   return {
     version: S.version,
     choices,
-    outcome,
-    total: choices.total + outcome.total,
+    outcomeScore,
+    total: choices.total + outcomeScore.total,
   };
 }
 
-/** Choices and Outcome totals over finished weeks. */
+/** Choices and Outcome score totals over finished weeks. */
 export function campaignScore(weeks: readonly WeekScore[]): CampaignScore {
   const choices = weeks.reduce((n, w) => n + w.choices.total, 0);
-  const outcome = weeks.reduce((n, w) => n + w.outcome.total, 0);
-  return { choices, outcome, total: choices + outcome };
+  const outcomeScore = weeks.reduce((n, w) => n + w.outcomeScore.total, 0);
+  return { choices, outcomeScore, total: choices + outcomeScore };
 }

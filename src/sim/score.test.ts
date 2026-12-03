@@ -17,7 +17,7 @@ import {
   cardChoices,
   plannedChoices,
   weekChoices,
-  weekOutcome,
+  weekOutcomeScore,
   weekScore,
 } from "./score";
 
@@ -204,7 +204,7 @@ describe("Choices", () => {
 
 describe("Outcome", () => {
   it("scores a quiet week 100 with nothing carried", () => {
-    expect(weekOutcome({ kind: "quiet" }, 0)).toEqual({
+    expect(weekOutcomeScore({ kind: "quiet" }, 0)).toEqual({
       tissue: 40,
       fight: 40,
       clear: 20,
@@ -213,34 +213,34 @@ describe("Outcome", () => {
   });
 
   it("scores full battles by grade and tissue kept", () => {
-    expect(weekOutcome(battle("cleared", 20), 0).total).toBe(100);
-    expect(weekOutcome(battle("contained", 15), 0)).toMatchObject({
+    expect(weekOutcomeScore(battle("cleared", 20), 0).total).toBe(100);
+    expect(weekOutcomeScore(battle("contained", 15), 0)).toMatchObject({
       tissue: 30,
       fight: 20,
     });
-    expect(weekOutcome(battle("neededBackup", 8), 0)).toMatchObject({
+    expect(weekOutcomeScore(battle("neededBackup", 8), 0)).toMatchObject({
       tissue: 16,
       fight: 10,
     });
   });
 
   it("scores a skirmish cleared or notCleared", () => {
-    expect(weekOutcome(skirmish("cleared", 20), 0).fight).toBe(40);
-    expect(weekOutcome(skirmish("notCleared", 20), 0).fight).toBe(20);
+    expect(weekOutcomeScore(skirmish("cleared", 20), 0).fight).toBe(40);
+    expect(weekOutcomeScore(skirmish("notCleared", 20), 0).fight).toBe(20);
   });
 
   it("scores a skin and a lung skirmish alike", () => {
     for (const grade of ["cleared", "notCleared"] as const)
-      expect(weekOutcome(skirmish(grade, 13, "skin"), 0)).toEqual(
-        weekOutcome(skirmish(grade, 13, "lung"), 0),
+      expect(weekOutcomeScore(skirmish(grade, 13, "skin"), 0)).toEqual(
+        weekOutcomeScore(skirmish(grade, 13, "lung"), 0),
       );
   });
 
   it("takes ten off the clear part per carried reservoir, never below zero", () => {
     const r = battle("contained", 20);
-    expect(weekOutcome(r, 1).clear).toBe(10);
-    expect(weekOutcome(r, 2).clear).toBe(0);
-    expect(weekOutcome(r, 5).clear).toBe(0);
+    expect(weekOutcomeScore(r, 1).clear).toBe(10);
+    expect(weekOutcomeScore(r, 2).clear).toBe(0);
+    expect(weekOutcomeScore(r, 5).clear).toBe(0);
   });
 });
 
@@ -251,7 +251,7 @@ describe("week and campaign totals", () => {
       { kind: "quiet" },
       0,
     );
-    expect(w.total).toBe(w.choices.total + w.outcome.total);
+    expect(w.total).toBe(w.choices.total + w.outcomeScore.total);
     expect(w.version).toBe(PARAMS.score.version);
   });
 
@@ -268,15 +268,15 @@ describe("week and campaign totals", () => {
     );
     const t = campaignScore([a, b]);
     expect(t.choices).toBe(a.choices.total + b.choices.total);
-    expect(t.outcome).toBe(a.outcome.total + b.outcome.total);
-    expect(t.total).toBe(t.choices + t.outcome);
+    expect(t.outcomeScore).toBe(a.outcomeScore.total + b.outcomeScore.total);
+    expect(t.total).toBe(t.choices + t.outcomeScore);
   });
 
   it("has no negative part on any input", () => {
     const w = weekScore(week(), battle("neededBackup", 0), 9);
     for (const n of [
       ...Object.values(w.choices),
-      ...Object.values(w.outcome),
+      ...Object.values(w.outcomeScore),
       w.total,
     ])
       expect(n).toBeGreaterThanOrEqual(0);

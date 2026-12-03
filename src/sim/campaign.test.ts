@@ -881,7 +881,7 @@ describe("skin skirmishes", () => {
     });
     const next = nextCycle(notCleared).state;
     expect(next.life.aftermath).toBeTruthy();
-    expect(next.history[0].score.outcome.fight).toBe(
+    expect(next.history[0].score.outcomeScore.fight).toBe(
       PARAMS.score.skirmish.notCleared,
     );
   });
@@ -889,7 +889,7 @@ describe("skin skirmishes", () => {
   it("a cleared skin skirmish scores the cleared fight and leaves no aftermath", () => {
     const next = nextCycle(check(skin(4, "cleared", 5))).state;
     expect(next.life.aftermath).toBeNull();
-    expect(next.history[0].score.outcome.fight).toBe(
+    expect(next.history[0].score.outcomeScore.fight).toBe(
       PARAMS.score.skirmish.cleared,
     );
     expect(PARAMS.score.skirmish.cleared).toBe(40);
@@ -907,7 +907,7 @@ describe("skin skirmishes", () => {
     ] as const) {
       const lost = PARAMS.campaign.skirmish.skinTissueLost[grade];
       const skinTotal = nextCycle(check(skin(4, grade, 5))).state.history[0]
-        .score.outcome;
+        .score.outcomeScore;
       expect(skinTotal.tissue).toBe(S.perTissue * (max - lost));
       expect(skinTotal.total).toBe(
         S.perTissue * (max - lost) + S.skirmish[grade] + skinTotal.clear,
@@ -918,7 +918,7 @@ describe("skin skirmishes", () => {
           seed,
           clear,
         );
-        const lung = nextCycle(lungEnd).state.history[0].score.outcome;
+        const lung = nextCycle(lungEnd).state.history[0].score.outcomeScore;
         expect(lung.fight).toBe(skinTotal.fight);
         expect(Math.abs(lung.total - skinTotal.total)).toBeLessThanOrEqual(
           tolerance,

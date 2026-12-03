@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-03 17:34 — re-run after significant changes
+> **Last scanned:** 2026-12-03 17:40 — re-run after significant changes
 
 ---
 
@@ -256,7 +256,7 @@
   - function cardChoices: (card) => void
   - function weekChoices: (life) => ChoicesParts
   - function plannedChoices: (life) => ChoicesParts
-  - function weekOutcome: (result, carriedCount) => OutcomeParts
+  - function weekOutcomeScore: (result, carriedCount) => OutcomeScoreParts
   - function weekScore: (life, result, carriedCount) => WeekScore
   - function campaignScore: (weeks) => CampaignScore
   - _...4 more_

@@ -6,7 +6,7 @@ export interface ScoreCardModel {
     readonly head: string;
     readonly odds: string;
     readonly choices: string;
-    readonly outcome: string;
+    readonly outcomeScore: string;
   }[];
   readonly total: string;
   readonly best: readonly string[];
@@ -63,7 +63,7 @@ function scoreView(s: ScoreCardModel): HTMLElement[] {
       line(w.head, "font-weight:600;"),
       line(w.odds),
       line(w.choices),
-      line(w.outcome),
+      line(w.outcomeScore),
     ),
   );
   const total = box("", line(s.total, "font-weight:700;"));

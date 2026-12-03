@@ -151,7 +151,7 @@ export function mountInterlude(
     const sk = sum.skirmishes;
     const skirmishes = sk.cleared + sk.notCleared;
     const s = sum.score;
-    const rec = recordOnce(run, s.total, s.choices, s.outcome);
+    const rec = recordOnce(run, s.total, s.choices, s.outcomeScore);
     model = {
       title: `Your ${c.cycles} weeks: ${s.total}`,
       score: scoreCard(c.history, c.cycles, s, rec),

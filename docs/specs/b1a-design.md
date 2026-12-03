@@ -99,7 +99,7 @@ into the existing balance thresholds). Assert:
 
 ### 1.4 Where the code goes
 
-- `src/sim/score.ts` (pure): `weekChoices(life)`, `weekOutcome(result, carriedCount)`,
+- `src/sim/score.ts` (pure): `weekChoices(life)`, `weekOutcomeScore(result, carriedCount)`,
   `weekScore(life, result, carriedCount): WeekScore` with every part named, and
   `plannedChoices(life)` (Choices if the calendar plays out as placed and doses default, for the
   live meter).

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PARAMS } from "../sim/params";
+import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import {
   battleStatusModel,
   inflammationState,
@@ -41,12 +42,12 @@ describe("inflammationState", () => {
 });
 
 describe("battleStatusModel", () => {
-  it("has Tissue, Inflammation, Medication and Score in order", () => {
+  it("has Tissue, Inflammation, Medication and Choices score in order", () => {
     expect(battleStatusModel(base).cells.map((c) => c.label)).toEqual([
       "Tissue",
       "Inflammation",
       "Medication",
-      "Score",
+      CHOICES_SCORE_LABEL,
     ]);
   });
 
@@ -93,7 +94,7 @@ describe("battleStatusModel", () => {
   it("shows the score, and drops the cell in a standalone battle", () => {
     const s = cell(base, "score");
     expect(s.value).toBe("215");
-    expect(s.state).toBe("Outcome next");
+    expect(s.state).toBe(`${OUTCOME_SCORE_LABEL} next`);
     expect(
       battleStatusModel({ ...base, choices: null }).cells.map((c) => c.id),
     ).toEqual(["tissue", "inflammation", "medication"]);

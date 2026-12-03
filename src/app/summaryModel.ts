@@ -1,5 +1,6 @@
 import type { CycleRecord, CycleResult } from "../sim/campaign";
 import type { LifeState } from "../sim/life/types";
+import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import type { CampaignScore, WeekScore } from "../sim/score";
 import { showsTissue } from "../sim/skirmish";
 import type { ScoreCardModel } from "../ui/interlude";
@@ -10,8 +11,7 @@ import { oddsLabel, type WeekOdds } from "./lifeOdds";
 // The campaign-complete score view (docs/specs/b1a-design.md 1.6). Plain and non-blaming:
 // Choices is "what you chose", Outcome is "how it went"; nothing is subtracted or shamed.
 
-export const SCORE_FRAMING =
-  "Infections happen whatever you do. Choices is what you chose, and the part you control. Outcome is how it went, and includes the dice.";
+export const SCORE_FRAMING = `Infections happen whatever you do. The ${CHOICES_SCORE_LABEL} is what you chose, and the part you control. The ${OUTCOME_SCORE_LABEL} is how it went, and includes the dice.`;
 
 /** The summer's headline (outcomes design 4.3): goals met, said as a fact with no judgement. */
 export function goalsHeadline(met: number, of: number): string {
@@ -67,8 +67,8 @@ export const choicesParts = (w: WeekScore) =>
   `living ${w.choices.living}, odds pushed ${w.choices.dodged}, routine kept ${w.choices.meds}, ${DOCTOR_VISITED_LABEL} ${w.choices.doctorVisited}` +
   (w.choices.goalMet > 0 ? `, goal met +${w.choices.goalMet}` : "");
 
-export const outcomeParts = (w: WeekScore) =>
-  `tissue ${w.outcome.tissue}, fight ${w.outcome.fight}, clear ${w.outcome.clear}`;
+export const outcomeScoreParts = (w: WeekScore) =>
+  `tissue ${w.outcomeScore.tissue}, fight ${w.outcomeScore.fight}, clear ${w.outcomeScore.clear}`;
 
 /** One labelled row of the outcome card's "This week" block. */
 export interface WeekRow {
@@ -123,7 +123,7 @@ export function thisWeekRows(
     { label: "Fight", text: fight },
     {
       label: "Score",
-      text: `${score.total} = Choices ${score.choices.total} + Outcome ${score.outcome.total}`,
+      text: `${score.total} = ${CHOICES_SCORE_LABEL} ${score.choices.total} + ${OUTCOME_SCORE_LABEL} ${score.outcomeScore.total}`,
     },
   ];
 }
@@ -152,11 +152,11 @@ export function scoreCard(
       return {
         head: `Week ${i + 1}: ${w.total}`,
         odds: summerOddsRow(h),
-        choices: `Choices ${w.choices.total}: ${choicesParts(w)}`,
-        outcome: `Outcome ${w.outcome.total}: ${outcomeParts(w)}`,
+        choices: `${CHOICES_SCORE_LABEL} ${w.choices.total}: ${choicesParts(w)}`,
+        outcomeScore: `${OUTCOME_SCORE_LABEL} ${w.outcomeScore.total}: ${outcomeScoreParts(w)}`,
       };
     }),
-    total: `Total: Choices ${totals.choices} + Outcome ${totals.outcome} = ${totals.total}`,
+    total: `Total: ${CHOICES_SCORE_LABEL} ${totals.choices} + ${OUTCOME_SCORE_LABEL} ${totals.outcomeScore} = ${totals.total}`,
     best: bestLines(rec),
     framing: SCORE_FRAMING,
   };

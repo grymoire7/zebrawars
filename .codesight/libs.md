@@ -246,7 +246,7 @@
   - function cardChoices: (card) => void
   - function weekChoices: (life) => ChoicesParts
   - function plannedChoices: (life) => ChoicesParts
-  - function weekOutcome: (result, carriedCount) => OutcomeParts
+  - function weekOutcomeScore: (result, carriedCount) => OutcomeScoreParts
   - function weekScore: (life, result, carriedCount) => WeekScore
   - function campaignScore: (weeks) => CampaignScore
   - _...4 more_

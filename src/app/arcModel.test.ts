@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PARAMS } from "../sim/params";
 import { ARCS, VARIANTS } from "./arcs";
+import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import {
   arcChoices,
   bestsText,
@@ -154,7 +155,9 @@ describe("bestsText", () => {
     ];
     const t = bestsText("summer", "xl", list);
     expect(t).toHaveLength(3);
-    expect(t[0]).toBe("1 score (Choices -9, Outcome 10)");
+    expect(t[0]).toBe(
+      `1 score (${CHOICES_SCORE_LABEL} -9, ${OUTCOME_SCORE_LABEL} 10)`,
+    );
   });
 });
 

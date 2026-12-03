@@ -4,6 +4,7 @@ import type { EventId } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import { hasBattleToShow } from "../sim/skirmish";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
+import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import { bestId, idDifficulty, listBest, type BestEntry } from "./bestScores";
 import {
   ARCS,
@@ -61,7 +62,7 @@ export function bestsText(
   );
   if (mine.length === 0) return [];
   return mine.slice(0, max).map(({ entry }) => {
-    return `${entry.total} score (Choices ${entry.choices}, Outcome ${entry.outcome})`;
+    return `${entry.total} score (${CHOICES_SCORE_LABEL} ${entry.choices}, ${OUTCOME_SCORE_LABEL} ${entry.outcome})`;
   });
 }
 

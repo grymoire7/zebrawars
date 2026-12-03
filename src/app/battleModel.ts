@@ -3,6 +3,7 @@ import { PARAMS } from "../sim/params";
 import type { MedCharges } from "../sim/types";
 import type { StatusCell, StatusModel } from "../ui/statusStrip";
 import { chargesText, medDoses, medStateWord } from "./lifeOdds";
+import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 
 // Pure builder for the battle screen's status strip (B1a design, section 2.3).
 
@@ -82,7 +83,7 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
         notch: PARAMS.outcome.backupTissueHealth / max,
       },
       color: "tissue",
-      explain: `Tissue health out of ${max}. Heat and loose germs wear it down. Each point kept adds ${PARAMS.score.perTissue} to Outcome. The notch marks where backup is called.`,
+      explain: `Tissue health out of ${max}. Heat and loose germs wear it down. Each point kept adds ${PARAMS.score.perTissue} to the ${OUTCOME_SCORE_LABEL}. The notch marks where backup is called.`,
     },
     {
       id: "inflammation",
@@ -106,14 +107,14 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
   if (i.choices !== null) {
     cells.push({
       id: "score",
-      label: "Score",
+      label: CHOICES_SCORE_LABEL,
       value: `${i.choices}`,
-      state: "Outcome next",
+      state: `${OUTCOME_SCORE_LABEL} next`,
       showState: false,
       bar: null,
       color: "goal",
       explain:
-        "Your score for this week's choices. Outcome is added when the fight ends.",
+        "Your Choices score for this week. The Outcome score is added when the fight ends.",
     });
   }
   return { cells };

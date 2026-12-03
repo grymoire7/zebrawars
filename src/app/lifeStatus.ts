@@ -5,6 +5,7 @@ import { energyPlan } from "../sim/life/calendar";
 import { eventDef } from "../sim/life/events";
 import type { CardId, LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
+import { CHOICES_SCORE_LABEL } from "./scoreLabels";
 import {
   chargesText,
   medDoses,
@@ -141,14 +142,14 @@ export function lifeStatusModel(
   };
   const scoreCell: StatusCell = {
     id: "score",
-    label: "Score",
+    label: CHOICES_SCORE_LABEL,
     value: `${choices}`,
     state: "planned",
     showState: false,
     bar: null,
     color: "goal",
     explain:
-      "Your score for this week's choices, if the plan plays out: living points, odds pushed, routine kept and a bonus for meeting the goal. Outcome is added after the fight." +
+      "Your Choices score for this week, if the plan plays out: living points, odds pushed, routine kept and a bonus for meeting the goal. The Outcome score is added after the fight." +
       (earlier > 0 ? ` Earlier weeks: ${earlier}.` : ""),
   };
   return {

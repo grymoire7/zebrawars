@@ -6,6 +6,7 @@ import { slipChanceFor } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
 import { lifeStatusModel } from "./lifeStatus";
 import { medTone } from "./lifeOdds";
+import { CHOICES_SCORE_LABEL } from "./scoreLabels";
 
 const put = (
   l: LifeState,
@@ -106,7 +107,13 @@ describe("lifeStatusModel", () => {
       lifeStatusModel(createLife({ event: null, seed: 1 })).cells.map(
         (c) => c.label,
       ),
-    ).toEqual(["Living points", "Energy", "Medication", "Exposure", "Score"]);
+    ).toEqual([
+      "Living points",
+      "Energy",
+      "Medication",
+      "Exposure",
+      CHOICES_SCORE_LABEL,
+    ]);
   });
 
   it("reads points earned out of the target, with planned points in the sentence", () => {
