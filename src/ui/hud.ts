@@ -465,7 +465,7 @@ export function createHud(
               ? [
                   keyRow(
                     glyph("~", "var(--zw-med)"),
-                    "Green glow on the board edge: medication aura",
+                    "Green glow on the board edge: medication glow",
                   ),
                 ]
               : []),

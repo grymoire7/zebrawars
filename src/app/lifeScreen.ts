@@ -189,7 +189,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     // Only what the doctor found (or a flare) shows; hidden ones stay hidden.
     inset.setReservoirs(life.reservoirs.filter((r) => !r.hidden || r.flared));
     const card = previewCard();
-    let label = `Body view: medication shield ${pct(life.medLevel)}.`;
+    let label = `Body view: medication level ${pct(life.medLevel)}.`;
     if (card && !cardDef(card).doctor) {
       const p = cardPreview(life, card);
       const entry = cardDef(card).exposure.at[0] ?? { x: 3, y: 2 };

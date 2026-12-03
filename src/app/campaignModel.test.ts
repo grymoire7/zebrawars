@@ -13,6 +13,7 @@ import {
   DOCTOR_NUDGE,
   DOCTOR_NO_SLOT_NOTE,
   medTier,
+  MED_TIER_NAMES,
   parseReservoirs,
   probeDue,
   symptomText,
@@ -65,6 +66,11 @@ describe("medTier", () => {
     expect(medTier(1).index).toBe(0);
     expect(medTier(0.5).index).toBe(1);
     expect(medTier(0).index).toBe(2);
+  });
+
+  it("names each tier with the level wording", () => {
+    expect(medTier(1).name).toBe(MED_TIER_NAMES[0]);
+    expect(medTier(0).name).toBe(MED_TIER_NAMES[2]);
   });
 });
 

@@ -157,11 +157,11 @@ _Avoid_: infection (the germ has only arrived), landed (as the verb: say "was ex
 
 **Medication level**:
 How well the player's routine has kept up with their medication: the share of doses taken over the last three days, shown as a percentage. A missed dose lowers it for a few days.
-_Avoid_: adherence, medication shield, medication meter (the meter only displays it), meds (as a name for the level; "meds" is fine everyday wording for the medicine itself), medicine (bare, as the level)
+_Avoid_: adherence, medication shield, medication meter (as a name for the level: the Medication meter only displays it), meds (as a name for the level; "meds" is fine everyday wording for the medicine itself), medicine (bare, as the level)
 
-**Medication aura**:
+**Medication glow**:
 The green glow around the battle board: the medication level at the start of a fight. The stronger it is, the more likely each germ is held back on a turn.
-_Avoid_: glow, shield (as names for it)
+_Avoid_: aura, shield (as names for it)
 
 **Dose**:
 One day's medication, taken or missed. A routine keeps doses taken; a late night or a left-behind bag can make one slip.

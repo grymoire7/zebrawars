@@ -142,12 +142,17 @@ export function doctorLines(p: {
   ];
 }
 
+/** Player-facing names of the medication level tiers, strongest first. */
+export const MED_TIER_NAMES = ["high", "partial", "low"] as const;
+
 /** Medication tier from the same table that sets charges. */
 export function medTier(level: number): { name: string; index: number } {
   const tiers = PARAMS.meds.chargeTiers;
   const index = tiers.findIndex((t) => level >= t.minLevel);
-  const names = ["full shield", "partial shield", "shield is down"];
-  return { name: names[Math.max(0, index)] ?? "shield", index };
+  return {
+    name: MED_TIER_NAMES[Math.max(0, index)] ?? "low",
+    index,
+  };
 }
 
 export interface BroughtItem {
