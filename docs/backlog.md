@@ -247,123 +247,30 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
 ## Glossary alignment (from the GLOSSARY.md sessions)
 
-Code and docs that still use a word the glossary avoids. Align the code with the glossary term, then
-delete the item.
+The mechanical renames are tickets: see #1 (parent) and its children. These four need a decision
+first (run `/grill-with-docs`), then become tickets under #1.
 
-- **character to disease.** `changeCharacter` (menu item id) in `src/app/gameMenuModel.ts`,
-  `gameMenu.ts`, `screenShell.ts`, `battleScreen.ts`, `interludeScreen.ts`, `skinScreen.ts` and
-  `lifeScreen.ts`; "per-character" in comments and docs in `src/app/arcs.ts`, `src/sim/types.ts`,
-  `campaign.ts`, `params.ts` and `life/loadout.ts`. The player-facing label already reads "Change
-  disease". The `arcs.ts` comment says "form of CGD": say "disease variant".
-- **pathogen to germ.** About 43 files use `pathogen` for what the glossary calls a germ: `src/sim`
-  (`pathogens.ts`, `battle/`, `life/`), `src/render` (`pathogenView.ts`, `telegraphView.ts`),
-  `src/app` and `src/ui`. Includes `PathogenKindId`, `PATHOGEN_KINDS` and the `organisms.ts` name
-  layer (`organism` is also avoided). `PathogenForm` (round, rod, mold) is a germ's shape: rename it
-  so it cannot be mistaken for the avoided "form" of a disease variant. `organisms.test.ts` forbids
-  "pathogen" in player-facing string literals; keep it passing through the rename.
-- **phase.** The glossary defines only "life phase". Rename the playback `Phase` type
-  (`move`, `engulf`, `pathogen`, `tick`) in `src/render/playback.ts` and the `Phase` function type
-  in `src/sim/battle/resolve.ts`, for example to `ResolveStep`. Bare "phase" should not mean either.
-- **Unchecked words.** `round` never appears as a game term in `src/`. The shape uses ("round dots")
-  are fine.
-- **arc and campaign.** `help.ts` (the "An arc" entry, around line 76) says "an arc has one or more
-  weeks to play", which is wrong for Arc 1, a single fight. Reword it so only Arc 2's campaign has
-  weeks. In `src/app/arcs.ts`, `ArcPlay` kind `"campaign"` already matches the glossary.
-- **time slot.** `src/app/lifeStatus.ts:95` calls the first slot "morning"; the glossary name is
-  "daytime". Player-facing "slot" on its own ("the next free slot", in `help.ts` and the doctor
-  banner text) should read "time slot". The code identifier `slot` can stay.
 - **activity and rest.** The glossary treats a rest as an activity, and the player sees it as one (a
   "Rest" activity card). The code models it as an empty slot plus a `"rest"` pick id:
   `pending.activity as HandCardId | "rest" | null` in `src/app/lifeScreen.ts:100` and
   `src/app/lifePanelModel.ts:66`, and `HandCardId` in `src/sim/life/types.ts:29` has no rest.
-  Consider making rest a real activity in the life model. Separately, `card` for an activity
-  (`HandCardId`, `cardDef`, `cardStyle.ts`) is internal; `lifePanelModel.ts:74` treats the doctor as
-  "not an activity", which the glossary now contradicts.
-- **doctor visit.** The player-facing "Book the doctor" button and banner can stay. Rename "doctor
-  card" in comments and the life panel model (`doctor` in `src/ui/lifePanel.ts:36`, "doctor card" in
-  `src/app/lifeWeek.ts:151`) to doctor visit or activity card where it is prose.
-- **outcome, summary and Reflect.** Consider re-titling the end-of-campaign summary (at least in
+  Decide whether to make rest a real activity in the life model. Separately, `card` for an activity
+  (`HandCardId`, `cardDef`, `cardStyle.ts`) is internal.
+- **summary to Reflect.** Consider re-titling the end-of-campaign summary (at least in
   player-facing text) as "Reflect", to match the Plan, Battle, Reflect tagline; the screen is
   `mode: "summary"` in `src/app/screen.ts`, built in `summaryModel.ts` and `interludeScreen.ts`. The
   `help.ts:77` entry says the player will "see a summary of how things went" each week, and
   `docs/specs/clinician-brief-nih.md:57` says "the week summary"; each week's outcome card is what
-  the player sees after a battle, and the only summary is the one at the end. Reword both. Also
-  rename the `outcome.ts` "outcome card" prose and `weekOutcome` (`src/sim/score.ts:161`, a score,
-  not an outcome) when the scoring cluster is done. `tutorialModel.ts:149` mentions a "grade letter"
-  that does not exist.
-- **grade `loose` to `notCleared`.** The skirmish grade `"cleared" | "loose"` becomes
-  `"cleared" | "notCleared"`; titles stay "All quiet" and "Still stirring". Locations: `src/sim/skirmish.ts`
-  (12-35), `src/sim/battle/outcome.ts:104`, `src/sim/campaign.ts` (337, 564, 583), `src/sim/validate.ts:219`,
-  `src/sim/sessionLog.ts:121`, `src/sim/params.ts` (`energy.loose`, `skinTissueLost.loose`,
-  `skirmish.loose`), `src/app/run.ts:94`, `src/app/skinScreen.ts:210`, `src/app/interludeScreen.ts`
-  (152, 164), `src/app/campaignModel.ts:311` and `src/ui/outcome.ts:87`. Check whether saved runs or
-  session logs store `"loose"` before renaming. The prose "loose germs" can stay.
-- **weekOutcome to weekOutcomeScore.** `weekOutcome()` (`src/sim/score.ts:161`) returns the Outcome
-  score, not an outcome; also `OutcomeParts`, `WeekScore.outcome`, `CampaignScore.outcome` and the
-  "Outcome" labels in `src/app/summaryModel.ts`, `arcModel.ts:64` and `battleModel.ts`. Player-facing
-  "Choices" and "Outcome" may stay inside a block already labelled as a score. The HUD and life-panel
-  "Score" cells show only the Choices score so far ("Outcome next"): label them accordingly.
-- **points to living points.** Bare "points" means living points in `src/app/lifeWeek.ts:272-274`
-  (card face "+4 points, -2 energy, +40 score"), `lifeStatus.ts`, `summaryModel.ts:116`
-  ("N of T points") and `campaignModel.ts:344`, but means score in `src/app/arcModel.ts:64`
-  ("N points (Choices ..., Outcome ...)"): say "score" there, and "living points" for the rest.
-- **goal to battle aim (battle sense).** `src/ui/help.ts:27` ("Your goal" for clearing the board) and
-  `src/app/skinModel.ts:147` (`SKIN_HELP_GOAL_LABEL`) use "goal" for the battle aim. The player-facing
-  label may stay; rename the identifier. `--zw-goal` / `color: "goal"` (`battleModel.ts:114`,
-  `lifeStatus.ts:64,147`, `arcModel.ts:269`, `palette.ts`) is a colour token shared by both senses:
-  check which it means before renaming.
-- **skinTissueLost is a stand-in.** `PARAMS.campaign.skirmish.skinTissueLost` (`src/sim/params.ts:516`),
-  used in `src/sim/skirmish.ts` (14-45) and `validate.ts:223`, is not skin tissue health: the skin
-  skirmish has none, so the figure only lets it score like a lung skirmish. Name it as a stand-in.
+  the player sees after a battle, and the only summary is the one at the end. Reword both once decided.
 - **carry wording.** "Carrying forward" (the reservoir rows), "carried-over spot" and "still carried by a
   swarm" are all used for different things in `src/ui/outcome.ts` (111, 156, 205-212, 344),
   `src/app/campaignModel.ts` (218, 225, 337) and `interludeScreen.ts` (130-168). The glossary term for
   a reservoir carried into later weeks is Reservoir; energy is "the energy you start next week with".
   The `PARAMS.campaign.carry` group and `carryPreview` (`outcomeExtra.ts`, `interludeScreen.ts`) name
-  reservoirs and energy together: split or rename. The swarm "load" sense goes with the battle cluster.
-- **landed to exposure.** "Landed", "came home" and "brought in" all mean "was exposed". Player-facing:
-  `src/ui/help.ts:113` ("If something landed"), `src/ui/lifePanel.ts:632-635` ("What landed", "No
-  exposures landed."), `src/app/lifeWeek.ts:90` ("Exposure to X landed") and `:249` ("Nothing big
-  landed"), `src/app/summaryModel.ts:50-51` ("something came home"). Identifiers: `landed` in
-  `src/sim/life/types.ts` (`ExposureRoll.landed`, `LandedExposure`), `lifeWeek.ts`, `lifeOdds.ts:145`,
-  `lifePanel.ts:74`, `summaryModel.ts`, `outcomeExtra.ts` and `src/sim/sessionLog.ts:85,257`
-  (check whether saved session logs store `landed` before renaming). Comments in `src/sim/skirmish.ts:4`,
-  `campaign.ts` (51, 59, 151) and `types.ts:179`.
-- **medication level and aura.** The medication level is also called a "medication shield" in
-  `src/app/lifeScreen.ts:192`, a "Medication meter" in `src/ui/help.ts:97` and `lifePanel.ts`, and
-  "meds" or "medicine" in `src/app/arcs.ts` (86, 121), `src/sim/params.ts` (the `meds` group and
-  comments), `src/sim/score.ts` (`meds`, the "routine kept" part) and `src/app/lifeOdds.ts:189`
-  (`medDosesKept`). "Aura" for the battle glow (`types.ts:153`, `PARAMS.meds.auraStallChance`) matches
-  the glossary. The player-facing "Medication" label can stay; fix the "shield" wording.
-- **dose and charge.** The battle HUD calls a charge a "dose": "Dose set: ...", "Clear the dose" and the
-  "Dose" label (`src/ui/hud.ts` 531-641), "Take it back" copy in `help.ts:50`, and "the antibacterial
-  dose kills it first" (`src/app/info.ts:115`). Say "charge". In code, `support` means charge:
-  `SupportOrder`, `SupportUsed`, `SupportEvent`, `src/sim/battle/support.ts`, `controller.ts:83`,
-  `battleModel.ts`, `playback.ts`, `orderView.ts`; rename to charge (`ChargeKind` and `MedCharges`
-  already match). Check `docs/specs/battle-depth-design.md` for "support".
-- **pills to meds.** Patient medicine may not be a pill, so everyday wording moves from "pills" to
-  "meds" (or "medication"). Player-facing: `src/ui/help.ts` (97, 101), `src/app/lifeWeek.ts` (54, 96),
-  `lifeStatus.ts` (96-100), `lifePlan.ts` (261-262), `src/sim/life/calendar.ts:371`, `cards.ts`
-  (73, 82, 91, 92), `events.ts` (40, 49, 50) and `preview.ts` (58, 63). The same word is in comments
-  (`params.ts`, `calendar.ts`, `types.ts`, `score.ts`, `campaignBots.ts`) and in `docs/specs`
-  (`week-phase-design.md`, `b1a-design.md`, `week-activities-design.md`, `pitch-4.md`). The
-  "pill" shapes in `render/` (`fxView.ts`, `playbackView.ts`, `launch.ts`) and the "pill" UI badge
-  sense are a different word and can stay; the thrown capsule there is Zoreo's attack, not a dose.
-- **flare to turns active.** A reservoir that stops hiding is "flared", but the glossary keeps "flare" for
-  the temporary worsening in Aftermath. Rename `flared`, `ReservoirFlared`, `flareChance` and
-  `PARAMS.life.carry.flare` (`src/sim/life/types.ts` 95-96 and 263-264, `body.ts` 114-118,
-  `calendar.ts` 481-618 and 696-703, `loadout.ts` 143-194, `preview.ts` 82-119, `params.ts`
-  478-481 and 527) to `active` wording. Player-facing: "Something left over flared up"
-  (`src/app/campaignModel.ts:255`), "flared up this week" (`:226`) and the "Your symptoms are spiking:
-  something is flaring up" beat (`:69-71`; a symptom does not spike, the reservoir turned active).
-  The `Aftermath` kind `"flareUp"` and "A spot flares up" (`campaignModel.ts:78`) match the glossary
-  and stay. Also fix the `loadout.ts:189` comment: "an active infection" is fine in a comment.
-- **hidden germ.** The same thing is a "hidden token" (`hiddenTokens` in `src/sim/campaign.ts` 148, 288,
-  325; `hidden` in `src/sim/types.ts:60` and `battle/`), a "hidden spot" (`src/app/campaignModel.ts:55`),
-  a "carried-over spot" (`campaignModel.ts:218`) and "hidden, not yet found" (`src/ui/outcome.ts:214`).
-  Say hidden germ in player-facing text; "spot" clashes with the sore-spot symptom. The `hidden` flag
-  and `source: "hidden"` (`types.ts:223`) can stay as identifiers.
-- **checked to doctor visited.** The doctor-visit part of the Choices score is "checked", which does not
-  say what it rewards. Rename `checked` in `src/sim/score.ts` (22, 112-121, 154-156), `PARAMS`
-  (`checked: { early: 20, late: 10 }`, `src/sim/params.ts:554`) and the "checked" label in
-  `src/app/summaryModel.ts:63`; grep for any other score block or test that prints it.
+  reservoirs and energy together: decide how to split or rename. The swarm "load" sense goes with the
+  battle cluster.
+- **goal to battle aim (battle sense).** `src/ui/help.ts:27` ("Your goal" for clearing the board) and
+  `src/app/skinModel.ts:147` (`SKIN_HELP_GOAL_LABEL`) use "goal" for the battle aim. The player-facing
+  label may stay; rename the identifier. `--zw-goal` / `color: "goal"` (`battleModel.ts:114`,
+  `lifeStatus.ts:64,147`, `arcModel.ts:269`, `palette.ts`) is a colour token shared by both senses:
+  decide which it means before renaming.
