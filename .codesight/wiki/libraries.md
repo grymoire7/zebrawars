@@ -83,7 +83,7 @@
 
 ## E2e (1 files)
 
-- `e2e/support.ts` — watchErrors, changedPixels, isMonochrome, screenPixels, canvasPixels, expectSettled, …
+- `e2e/support.ts` — watchErrors, changedPixels, colouredShare, expectColourfulBackdrop, screenPixels, canvasPixels, …
 
 ## Theme (1 files)
 

@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 75 lib files | 1 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~29,000 tokens. **Saves ~23,300 tokens per conversation.**
-> **Last scanned:** 2026-12-04 20:00 — re-run after significant changes
+> **Last scanned:** 2026-12-04 22:16 — re-run after significant changes
 
 ---
 
@@ -17,11 +17,11 @@
 - `e2e/support.ts`
   - function watchErrors: (page) => () => string[]
   - function changedPixels: (a, b, tolerance) => number
-  - function isMonochrome: (rgba, tolerance) => boolean
+  - function colouredShare: (rgba, tolerance) => number
+  - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - function expectSettled: (page) => Promise<void>
-  - _...4 more_
+  - _...5 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView

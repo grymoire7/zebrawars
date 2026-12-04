@@ -4,10 +4,9 @@ import {
   START_URLS,
   expectPrimaryReachable,
   expectSettled,
-  isMonochrome,
+  expectColourfulBackdrop,
   canvasPixels,
   mainButton,
-  screenPixels,
   watchErrors,
 } from "./support";
 
@@ -30,7 +29,7 @@ for (const vp of VIEWPORTS) {
         await expectSettled(page);
 
         await expect(page.getByText(NO_WEBGL.title)).toHaveCount(0);
-        expect(isMonochrome(await screenPixels(page))).toBe(false);
+        await expectColourfulBackdrop(page);
         if (entry.board) {
           expect(await canvasPixels(page)).toBeGreaterThan(MIN_CANVAS_PIXELS);
         }

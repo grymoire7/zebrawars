@@ -5,9 +5,8 @@ import { MENU_LABELS } from "../src/app/gameMenuModel";
 import { KEEP } from "../src/ui/gameMenu";
 import {
   expectSettled,
-  isMonochrome,
+  expectColourfulBackdrop,
   mainButton,
-  screenPixels,
   watchErrors,
 } from "./support";
 
@@ -18,7 +17,7 @@ const keepButton = (page: Page) => page.getByRole("button", { name: KEEP });
 /** Every test ends the same way: no errors, and the screen still has colour. */
 async function expectClean(page: Page, problems: () => string[]) {
   expect(problems()).toEqual([]);
-  expect(isMonochrome(await screenPixels(page))).toBe(false);
+  await expectColourfulBackdrop(page);
 }
 
 /**

@@ -35,15 +35,36 @@ export function changedPixels(
   return n;
 }
 
-/** True when every pixel is black, white or grey: its channels differ by no more than `tolerance`. */
-export function isMonochrome(rgba: Uint8Array, tolerance = 12): boolean {
+/** The fraction of pixels (0 to 1) with colour: channels differing by more than `tolerance`. */
+export function colouredShare(rgba: Uint8Array, tolerance = 12): number {
+  let n = 0;
   for (let i = 0; i < rgba.length; i += 4) {
     const r = rgba[i];
     const g = rgba[i + 1];
     const b = rgba[i + 2];
-    if (Math.max(r, g, b) - Math.min(r, g, b) > tolerance) return false;
+    if (Math.max(r, g, b) - Math.min(r, g, b) > tolerance) n++;
   }
-  return true;
+  return n / (rgba.length / 4);
+}
+
+/** What the screen behind its cards must show: measured 0.60 to 0.98 on every start URL. */
+const MIN_BACKDROP_SHARE = 0.25;
+
+/**
+ * The screen is not monochrome (the UI rule). The cards are hidden first: their own buttons are
+ * coloured, so a card over a black page would pass if they were counted. The title scene or the
+ * board has to supply the colour.
+ */
+export async function expectColourfulBackdrop(page: Page): Promise<void> {
+  const behind = await screenPixels(
+    page,
+    undefined,
+    '[role="dialog"]{visibility:hidden}',
+  );
+  expect(
+    colouredShare(behind),
+    "the screen behind its cards is black, white and grey only",
+  ).toBeGreaterThan(MIN_BACKDROP_SHARE);
 }
 
 /**

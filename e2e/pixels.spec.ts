@@ -1,26 +1,26 @@
 import { expect, test } from "@playwright/test";
-import { changedPixels, isMonochrome } from "./support";
+import { changedPixels, colouredShare } from "./support";
 
 /** An RGBA buffer from a list of [r, g, b] pixels. */
 const rgba = (pixels: readonly (readonly [number, number, number])[]) =>
   Uint8Array.from(pixels.flatMap(([r, g, b]) => [r, g, b, 255]));
 
-test("isMonochrome is true for a grey ramp", () => {
+test("colouredShare is 0 for a grey ramp", () => {
   const ramp = Array.from({ length: 64 }, (_, i) => {
     const v = i * 4;
     return [v, v, v] as const;
   });
-  expect(isMonochrome(rgba(ramp))).toBe(true);
+  expect(colouredShare(rgba(ramp))).toBe(0);
 });
 
-test("isMonochrome is true for pure black", () => {
-  expect(isMonochrome(rgba(Array(16).fill([0, 0, 0] as const)))).toBe(true);
+test("colouredShare is 0 for pure black", () => {
+  expect(colouredShare(rgba(Array(16).fill([0, 0, 0] as const)))).toBe(0);
 });
 
-test("isMonochrome is false for one saturated pixel among greys", () => {
+test("colouredShare is the fraction of pixels with colour", () => {
   const px = Array(200).fill([90, 90, 90] as const);
-  px[100] = [200, 40, 40] as const;
-  expect(isMonochrome(rgba(px))).toBe(false);
+  for (let i = 0; i < 50; i++) px[i] = [200, 40, 40] as const;
+  expect(colouredShare(rgba(px))).toBe(0.25);
 });
 
 test("changedPixels is 0 for identical buffers", () => {
