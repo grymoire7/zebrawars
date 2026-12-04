@@ -244,27 +244,3 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   intro and legend. Not seen: the skin help dialog (it needs a campaign skin week), Part B's
   before-and-now table with real Part A rows (Part A has to be played first), and the cards for an
   all-clear and a contained grade.
-
-## Glossary alignment (from the GLOSSARY.md sessions)
-
-The mechanical renames are tickets: see #1 (parent) and its children. These three need a decision
-first (run `/grill-with-docs`), then become tickets under #1.
-
-- **summary to Reflect.** Consider re-titling the end-of-campaign summary (at least in
-  player-facing text) as "Reflect", to match the Plan, Battle, Reflect tagline; the screen is
-  `mode: "summary"` in `src/app/screen.ts`, built in `summaryModel.ts` and `interludeScreen.ts`. The
-  `help.ts:77` entry says the player will "see a summary of how things went" each week, and
-  `docs/specs/clinician-brief-nih.md:57` says "the week summary"; each week's outcome card is what
-  the player sees after a battle, and the only summary is the one at the end. Reword both once decided.
-- **carry wording.** "Carrying forward" (the reservoir rows), "carried-over spot" and "still carried by a
-  swarm" are all used for different things in `src/ui/outcome.ts` (111, 156, 205-212, 344),
-  `src/app/campaignModel.ts` (218, 225, 337) and `interludeScreen.ts` (130-168). The glossary term for
-  a reservoir carried into later weeks is Reservoir; energy is "the energy you start next week with".
-  The `PARAMS.campaign.carry` group and `carryPreview` (`outcomeExtra.ts`, `interludeScreen.ts`) name
-  reservoirs and energy together: decide how to split or rename. The swarm "load" sense goes with the
-  battle cluster.
-- **goal to battle aim (battle sense).** `src/ui/help.ts:27` ("Your goal" for clearing the board) and
-  `src/app/skinModel.ts:147` (`SKIN_HELP_GOAL_LABEL`) use "goal" for the battle aim. The player-facing
-  label may stay; rename the identifier. `--zw-goal` / `color: "goal"` (`battleModel.ts:114`,
-  `lifeStatus.ts:64,147`, `arcModel.ts:269`, `palette.ts`) is a colour token shared by both senses:
-  decide which it means before renaming.
