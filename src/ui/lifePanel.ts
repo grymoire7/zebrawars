@@ -1,5 +1,5 @@
 import type { HudMounts } from "./hud";
-import { cardAccent, cardBadge, cardTint } from "./cardStyle";
+import { activityAccent, activityBadge, activityTint } from "./activityStyle";
 import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
@@ -466,10 +466,10 @@ export function createLifePanel(
         );
         const name = `Day ${s.day + 1} ${s.name.toLowerCase()}`;
         if (s.activity) {
-          b.style.background = `var(--zw-${cardTint(s.activity.version)})`;
-          b.style.borderLeft = `6px solid var(--zw-${cardAccent(s.activity.version)})`;
+          b.style.background = `var(--zw-${activityTint(s.activity.version)})`;
+          b.style.borderLeft = `6px solid var(--zw-${activityAccent(s.activity.version)})`;
           b.append(
-            cardBadge(s.activity.version, 24),
+            activityBadge(s.activity.version, 24),
             el(
               "span",
               "font-weight:600;min-width:0;max-width:100%;overflow-wrap:break-word;hyphens:manual;",
@@ -507,18 +507,18 @@ export function createLifePanel(
         "div",
         PANEL +
           "padding:8px 10px;display:flex;flex-direction:column;gap:6px;" +
-          `background:var(--zw-${cardTint(c.version)});` +
+          `background:var(--zw-${activityTint(c.version)});` +
           (c.selected
             ? `border-color:${MINT};box-shadow:0 0 0 1px ${MINT};`
             : "") +
-          `border-left:6px solid var(--zw-${cardAccent(c.version)});` +
+          `border-left:6px solid var(--zw-${activityAccent(c.version)});` +
           (c.played ? "opacity:0.55;" : ""),
       );
       const pick = button(
         "",
         () => h.onPickActivity(c.base),
         "display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px 10px;border:0;background:transparent;width:100%;",
-        `card-${c.base}`,
+        `activity-${c.base}`,
       );
       pick.disabled = c.played;
       pick.setAttribute("aria-pressed", String(c.selected));
@@ -556,7 +556,7 @@ export function createLifePanel(
       pick.addEventListener("focus", () => h.onPreview(c.version));
       pick.addEventListener("blur", () => h.onPreview(null));
       const cardTip = tip(
-        `card-${c.base}`,
+        `activity-${c.base}`,
         [c.people, c.blurb].filter(Boolean).join(" "),
         c.label,
       );
@@ -564,7 +564,7 @@ export function createLifePanel(
       pick.style.flex = "1 1 auto";
       pick.style.width = "auto";
       pick.style.minWidth = "0";
-      const badge = cardBadge(c.version);
+      const badge = activityBadge(c.version);
       badge.style.marginTop = "8px";
       cardRow.append(badge, pick, cardTip.button);
       box.append(cardRow, cardTip.note);
@@ -573,12 +573,12 @@ export function createLifePanel(
           "",
           () => h.onSwap(c.base),
           "text-align:left;padding:6px 10px;font-size:13px;min-height:44px;display:flex;align-items:center;gap:8px;" +
-            `background:var(--zw-${cardTint(c.alt.version)});border-left:6px solid var(--zw-${cardAccent(c.alt.version)});`,
+            `background:var(--zw-${activityTint(c.alt.version)});border-left:6px solid var(--zw-${activityAccent(c.alt.version)});`,
           `swap-${c.base}`,
         );
         const altText = el("span", "min-width:0;", c.alt.text);
         altText.append(el("span", "display:block;opacity:0.8;", c.alt.odds));
-        alt.append(cardBadge(c.alt.version, 24), altText);
+        alt.append(activityBadge(c.alt.version, 24), altText);
         alt.addEventListener("pointerenter", () =>
           h.onPreview(c.alt?.version ?? null),
         );
@@ -591,7 +591,7 @@ export function createLifePanel(
       "",
       h.onPickRest,
       `text-align:left;padding:8px 12px;display:flex;flex-direction:row;gap:10px;align-items:center;` +
-        `background:var(--zw-card-rest-bg);border-left:6px solid var(--zw-card-rest);` +
+        `background:var(--zw-activity-rest-bg);border-left:6px solid var(--zw-activity-rest);` +
         (m.restSelected
           ? `border-color:${MINT};box-shadow:0 0 0 1px ${MINT};`
           : ""),
@@ -607,7 +607,7 @@ export function createLifePanel(
         "+1 energy, no exposure",
       ),
     );
-    rest.append(cardBadge("rest"), restText);
+    rest.append(activityBadge("rest"), restText);
     handBox.append(rest);
   }
 

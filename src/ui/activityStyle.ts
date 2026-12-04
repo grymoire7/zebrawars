@@ -3,7 +3,7 @@ import type { PaletteName } from "../theme/palette";
 // Each activity card family has its own colour and each card its own icon, so cards can be told
 // apart at a glance. Colour never carries meaning alone: the icon and the title ride with it.
 
-export type CardFamily =
+export type ActivityFamily =
   | "yard"
   | "lake"
   | "band"
@@ -16,8 +16,8 @@ export type CardFamily =
   | "flytrap"
   | "trip";
 
-/** The family colour of every card id (and "rest"). */
-export const CARD_FAMILY: Readonly<Record<string, CardFamily>> = {
+/** The family colour of every activity id (and "rest"). */
+export const ACTIVITY_FAMILY: Readonly<Record<string, ActivityFamily>> = {
   yard: "yard",
   yardIndoor: "yard",
   lake: "lake",
@@ -39,7 +39,7 @@ export const CARD_FAMILY: Readonly<Record<string, CardFamily>> = {
 };
 
 /** 24x24 outline icons, drawn in currentColor. */
-export const CARD_ICON: Readonly<Record<string, string>> = {
+export const ACTIVITY_ICON: Readonly<Record<string, string>> = {
   // A leaf with its vein.
   yard: '<path d="M5 19C5 10 10 5 19 5c0 9-5 14-14 14z"/><path d="M5 19 14 10"/>',
   // A house with a door.
@@ -86,18 +86,18 @@ export const CARD_ICON: Readonly<Record<string, string>> = {
     '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V5h6v3"/><path d="m8.5 14.5 2 2 4-4"/>',
 };
 
-/** The accent colour token of a card id (or "rest"). */
-export function cardAccent(id: string): PaletteName {
-  return `card-${CARD_FAMILY[id] ?? "rest"}`;
+/** The accent colour token of a activity id (or "rest"). */
+export function activityAccent(id: string): PaletteName {
+  return `activity-${ACTIVITY_FAMILY[id] ?? "rest"}`;
 }
 
-/** The dark tint token of a card id (or "rest"), for the card body. */
-export function cardTint(id: string): PaletteName {
-  return `card-${CARD_FAMILY[id] ?? "rest"}-bg`;
+/** The dark tint token of a activity id (or "rest"), for the activity card body. */
+export function activityTint(id: string): PaletteName {
+  return `activity-${ACTIVITY_FAMILY[id] ?? "rest"}-bg`;
 }
 
 /** A round badge in the family colour holding the icon. Decorative: aria-hidden. */
-export function cardBadge(id: string, size = 32): HTMLElement {
+export function activityBadge(id: string, size = 32): HTMLElement {
   const badge = document.createElement("span");
   badge.setAttribute("aria-hidden", "true");
   badge.dataset.icon = id;
@@ -105,10 +105,10 @@ export function cardBadge(id: string, size = 32): HTMLElement {
   badge.style.cssText =
     `flex:none;display:inline-flex;align-items:center;justify-content:center;` +
     `width:${size}px;height:${size}px;border-radius:50%;box-sizing:border-box;padding:${pad}px;` +
-    `background:var(--zw-${cardAccent(id)});color:var(--zw-bg);`;
+    `background:var(--zw-${activityAccent(id)});color:var(--zw-bg);`;
   badge.innerHTML =
     `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" ` +
     `stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false">` +
-    `${CARD_ICON[id] ?? CARD_ICON.rest}</svg>`;
+    `${ACTIVITY_ICON[id] ?? ACTIVITY_ICON.rest}</svg>`;
   return badge;
 }

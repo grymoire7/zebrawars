@@ -165,7 +165,7 @@ export interface BroughtItem {
   readonly detail: string;
 }
 
-const CARD_ICON: Record<ActivityId, string> = {
+const ACTIVITY_ICON: Record<ActivityId, string> = {
   yard: "🌿",
   yardIndoor: "🌿",
   lake: "🌊",
@@ -210,7 +210,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
   for (const g of byCard.values()) {
     const sealed = g.kinds.filter((k) => germKind(k).wall === "sealed").length;
     items.push({
-      icon: CARD_ICON[g.activity],
+      icon: ACTIVITY_ICON[g.activity],
       title: activityDef(g.activity).label,
       detail:
         g.kinds.map(germName).join(" + ") + (sealed > 0 ? " (shelled)" : ""),

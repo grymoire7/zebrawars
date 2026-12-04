@@ -303,17 +303,17 @@
   - function applyCssTokens: (root) => void
   - type PaletteName
   - const PALETTE
+- `src/ui/activityStyle.ts`
+  - function activityAccent: (id) => PaletteName
+  - function activityTint: (id) => PaletteName
+  - function activityBadge: (id, size) => HTMLElement
+  - type ActivityFamily
+  - const ACTIVITY_FAMILY: Readonly<Record<string, ActivityFamily>>
+  - const ACTIVITY_ICON: Readonly<Record<string, string>>
 - `src/ui/broughtStrip.ts`
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
   - interface BroughtStrip
-- `src/ui/cardStyle.ts`
-  - function cardAccent: (id) => PaletteName
-  - function cardTint: (id) => PaletteName
-  - function cardBadge: (id, size) => HTMLElement
-  - type CardFamily
-  - const CARD_FAMILY: Readonly<Record<string, CardFamily>>
-  - const CARD_ICON: Readonly<Record<string, string>>
 - `src/ui/coachStrip.ts` — function createCoachStrip: (root, onDismiss) => void, interface CoachStrip
 - `src/ui/debugPanel.ts`
   - function createDebugPanel: (root, opts) => DebugPanel
