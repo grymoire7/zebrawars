@@ -247,15 +247,9 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
 ## Glossary alignment (from the GLOSSARY.md sessions)
 
-The mechanical renames are tickets: see #1 (parent) and its children. These four need a decision
-first (run `/grill-with-docs`), then become tickets under #1. `card` for an activity (identifiers) is issue #20.
+The mechanical renames are tickets: see #1 (parent) and its children. These three need a decision
+first (run `/grill-with-docs`), then become tickets under #1.
 
-- **activity and rest.** The glossary treats a rest as an activity, and the player sees it as one (a
-  "Rest" activity card). The code models it as an empty slot plus a `"rest"` pick id:
-  `pending.activity as HandCardId | "rest" | null` in `src/app/lifeScreen.ts:100` and
-  `src/app/lifePanelModel.ts:66`, and `HandCardId` in `src/sim/life/types.ts:29` has no rest.
-  Decide whether to make rest a real activity in the life model. Separately, `card` for an activity
-  (`HandCardId`, `cardDef`, `cardStyle.ts`) is internal.
 - **summary to Reflect.** Consider re-titling the end-of-campaign summary (at least in
   player-facing text) as "Reflect", to match the Plan, Battle, Reflect tagline; the screen is
   `mode: "summary"` in `src/app/screen.ts`, built in `summaryModel.ts` and `interludeScreen.ts`. The
