@@ -186,8 +186,8 @@ describe("week 2 strategies into battle", () => {
   );
   const life = createLife({ seed: 1, week: 2 });
   const points = (
-    cards: readonly { card: Parameters<typeof activityDef>[0] }[],
-  ) => cards.reduce((n, p) => n + activityDef(p.card).points, 0);
+    cards: readonly { activity: Parameters<typeof activityDef>[0] }[],
+  ) => cards.reduce((n, p) => n + activityDef(p.activity).points, 0);
 
   it("prints the table", () => {
     // smarterSkipMeds plays its own all-smarter plan, so its row is a different plan, not only
@@ -199,7 +199,7 @@ describe("week 2 strategies into battle", () => {
     expect(rows.smarter.goal).toBeGreaterThanOrEqual(0.9);
   });
 
-  // A fresh week is luck-free (energy 5, points are paid by card), so each fixed plan meets the
+  // A fresh week is luck-free (energy 5, points are paid by activity), so each fixed plan meets the
   // goal always or never, and the all-risky plan has the most points of any plan. Its 55-85% goal
   // rate is a campaign number (late doctor, varying energy): see campaign.balance.test.ts.
   it("lets the all-risky plan reach the goal whenever the best plan does", () => {
@@ -217,7 +217,7 @@ describe("week 2 strategies into battle", () => {
     expect(rows.risky.score).toBeLessThan(rows.smarter.score);
   });
 
-  it("makes the trip the best-paying and riskiest card of the hand", () => {
+  it("makes the trip the best-paying and riskiest activity of the hand", () => {
     const others = offeredFor(2)
       .filter((c) => c !== "trip")
       .map(activityDef);
@@ -234,7 +234,7 @@ describe("week 2 strategies into battle", () => {
         .plan.flat()
         .filter((p) => p !== null);
     const ok = [1, 2, 3, 4, 5].some((seed) => {
-      const cards = placed(seed).map((p) => p.card);
+      const cards = placed(seed).map((p) => p.activity);
       return cards.includes("trip") && cards.length >= 3;
     });
     expect(ok).toBe(true);

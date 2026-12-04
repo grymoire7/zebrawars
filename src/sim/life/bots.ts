@@ -20,12 +20,12 @@ import type {
 // Headless life-phase players for balance checks. The bots that name their versions play one fixed
 // calendar shape, which fits a first week's energy:
 //   day 1: yard, sleepover   day 2: rest, lake   day 3: band, game night
-// The full hand costs more than a week's energy, so cards are placed in the bot's drop order (first
+// The full offer costs more than a week's energy, so activities are placed in the bot's drop order (first
 // = most wanted) and any that no longer fit stay home. The planner picks its own shape. The shape
-// only fits the week-1 hand: with any other hand these bots play the best plan from the versions
+// only fits the week-1 offered activities: with any other offer these bots play the best plan from the versions
 // they name (bestPlacements with "risky" or "smarter").
 
-/** Where each hand card sits in the fixed calendar shape. */
+/** Where each offered activity sits in the fixed calendar shape. */
 export const SLOTS: Partial<
   Record<Exclude<OfferedActivityId, "doctor">, { day: number; slot: number }>
 > = {
@@ -36,9 +36,9 @@ export const SLOTS: Partial<
   band: { day: 2, slot: 0 },
 };
 
-/** A card in a slot, for plans that choose their own calendar. */
+/** An activity in a slot, for plans that choose their own calendar. */
 export interface Placement {
-  readonly card: ActivityId;
+  readonly activity: ActivityId;
   readonly day: number;
   readonly slot: number;
 }
@@ -63,12 +63,12 @@ const RISKY_ORDER: readonly Base[] = [
 ];
 
 export interface WeekPlan {
-  /** The version to play per hand card; missing = leave the slot as rest. */
+  /** The version to play per offered activity; missing = leave the slot as rest. */
   readonly cards: Partial<Record<OfferedActivityId, ActivityId>>;
   readonly skipMeds: boolean;
-  /** Which card to place first, and so the last to be dropped when energy runs out (default: the smart order). */
+  /** Which activity to place first, and so the last to be dropped when energy runs out (default: the smart order). */
   readonly order?: readonly OfferedActivityId[];
-  /** An explicit calendar (the planner's); replaces `cards`, `order` and the fixed shape. */
+  /** An explicit calendar (the planner's); replaces `activities`, `order` and the fixed shape. */
   readonly placements?: readonly Placement[];
 }
 
@@ -89,16 +89,16 @@ const SMARTER = {
   game: "gameEarly",
 } as const;
 
-/** Every placement, in order, that fits `life`: the cards of `plan` in its drop order. */
+/** Every placement, in order, that fits `life`: the activities of `plan` in its drop order. */
 export function planPlacements(plan: WeekPlan): readonly Placement[] {
   if (plan.placements) return plan.placements;
   const out: Placement[] = [];
   for (const base of (plan.order ?? SMART_ORDER) as readonly Base[]) {
-    const card = plan.cards[base];
+    const activity = plan.cards[base];
     const at = SLOTS[base];
-    if (!card || !at) continue;
+    if (!activity || !at) continue;
     const { day, slot } = at;
-    out.push({ card, day, slot });
+    out.push({ activity, day, slot });
   }
   return out;
 }
@@ -108,9 +108,9 @@ export function placeFitting(
   life: LifeState,
   placements: readonly Placement[],
 ): LifeState {
-  for (const { card, day, slot } of placements)
-    if (placementProblems(life, day, slot, card).length === 0)
-      life = placeActivity(life, day, slot, card).state;
+  for (const { activity, day, slot } of placements)
+    if (placementProblems(life, day, slot, activity).length === 0)
+      life = placeActivity(life, day, slot, activity).state;
   return life;
 }
 
@@ -121,9 +121,9 @@ type Versions = "any" | "risky" | "smarter";
 
 /**
  * The legal plan with the highest planned Choices (ties: the lowest total landing chance), found by
- * trying every card version in every slot. `versions` limits the search to the risky or the
- * smarter version of each card ("any" tries both), or picks one per card (unnamed cards: both).
- * Memoized by what the search reads (versions, hand, energy, doses, the week's event), since the
+ * trying every activity version in every slot. `versions` limits the search to the risky or the
+ * smarter version of each activity ("any" tries both), or picks one per activity (unnamed activities: both).
+ * Memoized by what the search reads (versions, offered activities, energy, doses, the week's event), since the
  * answer does not depend on the seed.
  */
 export function bestPlacements(
@@ -133,7 +133,7 @@ export function bestPlacements(
 ): readonly Placement[] {
   const key = JSON.stringify([
     versions,
-    life.hand,
+    life.offered,
     life.energy,
     life.day,
     life.doses,
@@ -141,14 +141,14 @@ export function bestPlacements(
   ]);
   const hit = bestCache.get(key);
   if (hit) return hit;
-  const bases = life.hand.filter((c) => c !== DOCTOR_ACTIVITY);
+  const bases = life.offered.filter((c) => c !== DOCTOR_ACTIVITY);
   let best: readonly Placement[] = [];
   let bestKey: [number, number] = [-1, 0];
   const walk = (i: number, at: LifeState, chosen: Placement[]) => {
     if (i === bases.length) {
       const total = plannedChoices(at).total;
       const risk = chosen.reduce(
-        (n, p) => n + activityDef(p.card).exposure.chance,
+        (n, p) => n + activityDef(p.activity).exposure.chance,
         0,
       );
       if (total > bestKey[0] || (total === bestKey[0] && risk < bestKey[1])) {
@@ -170,12 +170,12 @@ export function bestPlacements(
           : smarter
             ? [base, smarter]
             : [base];
-    for (const card of cards)
+    for (const activity of cards)
       for (let day = at.day; day < at.plan.length; day++)
         for (let slot = 0; slot < at.plan[day].length; slot++) {
-          if (placementProblems(at, day, slot, card).length > 0) continue;
-          const next = placeActivity(at, day, slot, card).state;
-          walk(i + 1, next, [...chosen, { card, day, slot }]);
+          if (placementProblems(at, day, slot, activity).length > 0) continue;
+          const next = placeActivity(at, day, slot, activity).state;
+          walk(i + 1, next, [...chosen, { activity, day, slot }]);
         }
   };
   walk(0, life, []);
@@ -183,17 +183,17 @@ export function bestPlacements(
   return best;
 }
 
-/** True when `life` holds the week-1 hand the fixed shape was built for (a doctor aside). */
+/** True when `life` holds the week-1 offer the fixed shape was built for (a doctor aside). */
 function fixedShapeFits(life: LifeState | undefined): boolean {
   if (!life) return true;
-  const bases: readonly OfferedActivityId[] = life.hand.filter(
+  const bases: readonly OfferedActivityId[] = life.offered.filter(
     (c) => c !== DOCTOR_ACTIVITY,
   );
   const week1 = offeredFor(1);
   return bases.length === week1.length && week1.every((c) => bases.includes(c));
 }
 
-/** A fixed-shape bot for the week-1 hand; the best plan from `versions` for any other hand. */
+/** A fixed-shape bot for the week-1 offer; the best plan from `versions` for any other offer. */
 const shaped =
   (
     versions: "risky" | "smarter",
@@ -211,12 +211,12 @@ const shaped =
 export const LIFE_BOTS: Record<string, LifeBot> = {
   /** Rests every slot. */
   home: () => ({ cards: {}, skipMeds: false }),
-  /** Only the safe card. */
+  /** Only the safe activity. */
   bandOnly: () => ({
     cards: { band: "band" },
     skipMeds: false,
   }),
-  /** Every card in its risky version (game night at Alex's included). */
+  /** Every activity in its risky version (game night at Alex's included). */
   risky: shaped("risky", () => ({
     cards: RISKY,
     skipMeds: false,
@@ -224,8 +224,8 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
   })),
   /**
    * The thoughtful player: with the week in view it plays the best plan by the score's own forecast
-   * (at goal 13 that takes one risky card, since the all-smarter week scores 12). Without a week it
-   * falls back to every card in its smarter version.
+   * (at goal 13 that takes one risky activity, since the all-smarter week scores 12). Without a week it
+   * falls back to every activity in its smarter version.
    */
   smarter: (_roll, life) =>
     life
@@ -236,14 +236,14 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
         }
       : { cards: SMARTER, skipMeds: false },
   /**
-   * A coin flip per card version. Drops in the smart order. With another hand, the best plan
+   * A coin flip per activity version. Drops in the smart order. With another offer, the best plan
    * from the flipped versions.
    */
   mixed: (roll, life) => {
     if (life && !fixedShapeFits(life)) {
       const versions: Partial<Record<OfferedActivityId, "risky" | "smarter">> =
         {};
-      for (const c of life.hand)
+      for (const c of life.offered)
         if (c !== DOCTOR_ACTIVITY)
           versions[c] = roll() < 0.5 ? "risky" : "smarter";
       return {
@@ -279,12 +279,12 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
       placements: bestPlacements(life),
     };
   },
-  /** Smarter cards but skips every dose ("I feel fine"): a test bot that models misses with skipMeds. */
+  /** Smarter activities but skips every dose ("I feel fine"): a test bot that models misses with skipMeds. */
   smarterSkipMeds: shaped("smarter", () => ({
     cards: SMARTER,
     skipMeds: true,
   })),
-  /** Risky cards and skips every dose. */
+  /** Risky activities and skips every dose. */
   riskySkipMeds: shaped("risky", () => ({
     cards: RISKY,
     skipMeds: true,

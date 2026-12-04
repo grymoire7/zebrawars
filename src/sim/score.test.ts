@@ -23,12 +23,12 @@ import {
 
 // Hand-built weeks: a fresh life with the finished-week fields overridden.
 
-const roll = (card: ActivityId): ExposureRoll => ({
+const roll = (activity: ActivityId): ExposureRoll => ({
   day: 0,
   slot: 0,
-  card,
-  kind: activityDef(card).exposure.kind,
-  chance: activityDef(card).exposure.chance,
+  activity,
+  kind: activityDef(activity).exposure.kind,
+  chance: activityDef(activity).exposure.chance,
   roll: 0.99,
   exposed: false,
 });
@@ -100,7 +100,7 @@ describe("Choices", () => {
     );
   });
 
-  it("pays the avoided chance for a smarter card, nothing for a risky one", () => {
+  it("pays the avoided chance for a smarter activity, nothing for a risky one", () => {
     expect(weekChoices(week({ rolls: [roll("yardIndoor")] })).dodged).toBe(25);
     expect(weekChoices(week({ rolls: [roll("beach")] })).dodged).toBe(21);
     expect(
@@ -327,7 +327,7 @@ describe("a goal override", () => {
 });
 
 describe("activityChoices", () => {
-  it("is points only for a base card", () => {
+  it("is points only for a base activity", () => {
     expect(activityChoices("yard")).toEqual({
       living: 40,
       dodged: 0,

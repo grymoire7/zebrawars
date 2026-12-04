@@ -128,7 +128,7 @@ export function lifeStatusModel(
     value: odds.leftover ? `${odds.value} + leftover` : odds.value,
     state: odds.state,
     showState: true,
-    // A picked card ghosts the part it would add (or, if safer, the part it would take away).
+    // A picked activity ghosts the part it would add (or, if safer, the part it would take away).
     bar: {
       kind: "fill",
       solid: Math.min(odds.chance, next.chance),

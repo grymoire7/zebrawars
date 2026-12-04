@@ -38,7 +38,7 @@ describe("lifePanelModel slot targets", () => {
   it("marks each unplayed slot with the placement check when an activity is picked", () => {
     let life = fresh();
     life = advanceDay(life).state;
-    const base = life.hand[0];
+    const base = life.offered[0];
     const m = lifePanelModel(
       input({ life, pending: { activity: base, slot: null } }),
     );
@@ -131,14 +131,14 @@ describe("lifePanelModel hint", () => {
 
   it("names the picked activity", () => {
     const life = fresh();
-    const base = life.hand[0];
+    const base = life.offered[0];
     const m = lifePanelModel(
       input({ life, pending: { activity: base, slot: null } }),
     );
     expect(m.hint).toMatch(
       new RegExp(`^Now tap a time slot for ${activityDef(base).label}\\.`),
     );
-    expect(m.hand.find((h) => h.base === base)!.selected).toBe(true);
+    expect(m.offered.find((h) => h.base === base)!.selected).toBe(true);
   });
 
   it("asks for a slot when rest is picked", () => {

@@ -53,15 +53,15 @@ const POLICIES: readonly DoctorPolicy[] = ["early", "late", "never"];
 
 export const CAMPAIGN_BOTS: Record<string, CampaignBot> = {
   home: withDoctor("home", "early"),
-  /** Every risky card; sees the doctor, but late. */
+  /** Every risky activity; sees the doctor, but late. */
   risky: withDoctor("risky", "late"),
   smarter: withDoctor("smarter", "early"),
-  /** Coin flips for the cards and meds, and any doctor policy. */
+  /** Coin flips for the activities and meds, and any doctor policy. */
   mixed: (roll, life) => ({
     ...LIFE_BOTS.mixed(roll, life),
     doctor: POLICIES[Math.floor(roll() * POLICIES.length)],
   }),
-  /** Smarter cards, every dose skipped (a test bot: a player never chooses this). */
+  /** Smarter activities, every dose skipped (a test bot: a player never chooses this). */
   skipMeds: withDoctor("smarterSkipMeds", "early"),
   /** Smarter versions, but the sleepover meds stay home and game night runs late. */
   forgetful: withDoctor("forgetful", "early"),
@@ -94,8 +94,8 @@ function setLife(c: Campaign, life: LifeState): Campaign {
 }
 
 /**
- * The hand's cards (the doctor aside) in the order the doctor displaces them: the cheapest by
- * energy first, then the lowest points, then the lowest landing odds (for the week-1 hand: band,
+ * The offered activities (the doctor aside) in the order the doctor displaces them: the cheapest by
+ * energy first, then the lowest points, then the lowest landing odds (for the week-1 offered activities: band,
  * game night, sleepover, yard, lake).
  */
 function dropOrder(life: LifeState): OfferedActivityId[] {
@@ -103,7 +103,7 @@ function dropOrder(life: LifeState): OfferedActivityId[] {
     const d = activityDef(c);
     return [d.energy, d.points, d.exposure.chance];
   };
-  return life.hand
+  return life.offered
     .filter((c) => c !== DOCTOR_ACTIVITY)
     .sort((a, b) => {
       const [x, y] = [key(a), key(b)];
@@ -112,12 +112,12 @@ function dropOrder(life: LifeState): OfferedActivityId[] {
 }
 
 /**
- * Books the doctor once it is in hand: early policy on the first slot in the early window, late on
+ * Books the doctor once it is offered: early policy on the first slot in the early window, late on
  * the first slot after it (else the last day). Empty slots first; if the energy will not stretch,
- * the cheapest card still to play is dropped and it tries again.
+ * the cheapest activity still to play is dropped and it tries again.
  */
 function bookDoctor(life: LifeState, policy: DoctorPolicy): LifeState {
-  if (policy === "never" || !life.hand.includes("doctor")) return life;
+  if (policy === "never" || !life.offered.includes("doctor")) return life;
   if (findPlaced(life, "doctor")) return life;
   const until = doctorPreview(life).earlyUntil ?? life.day;
   const last = PARAMS.life.days - 1;
@@ -139,7 +139,7 @@ function bookDoctor(life: LifeState, policy: DoctorPolicy): LifeState {
     );
     if (ok) return placeActivity(life, ok.day, ok.slot, "doctor").state;
     const cheapest = dropOrder(life)
-      .map((card) => findPlaced(life, card))
+      .map((activity) => findPlaced(life, activity))
       .find((at) => at && at.day >= life.day);
     if (!cheapest) return life;
     life = unplaceActivity(life, cheapest.day, cheapest.slot).state;

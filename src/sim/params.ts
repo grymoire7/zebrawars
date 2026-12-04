@@ -223,7 +223,7 @@ export const PARAMS = {
     energy: { cleared: 3, contained: 2, neededBackup: 1 },
   },
   /**
-   * The life phase (T11): three days of two slots (day, evening) and a hand of four cards, each
+   * The life phase (T11): three days of two slots (day, evening) and four offered activities, each
    * played at most once, in its own or its smarter version. An empty slot is rest.
    * - goalTarget: points that fill the goal meter. The all-smarter week scores 12 (all four
    *   activities, the sleepover included), one short, so reaching it takes a risky card or a better
@@ -434,7 +434,7 @@ export const PARAMS = {
         count: 1,
         at: [{ x: 6, y: 2 }],
       },
-      /** Only in hand once a symptom shows; its energy is set by PARAMS.campaign.doctor. */
+      /** Only offered once a symptom shows; its energy is set by PARAMS.campaign.doctor. */
       doctor: {
         points: 0,
         energy: 0,
@@ -480,7 +480,7 @@ export const PARAMS = {
    *   turning active makes a full battle due and that token starts visible; the others start hidden. A week
    *   with no exposure, no reservoir turning active and no doctor finding skirmishes, and its reservoirs carry on
    *   (grown).
-   * - doctor: the doctor visit comes into hand with the first symptom and takes a slot. Within
+   * - doctor: the doctor visit comes into the offer with the first symptom and takes a slot. Within
    *   `earlyDays` of that symptom it is early and costs `earlyEnergy` (-1: as restful as the rest
    *   it replaces, so an early visit costs only the slot); later it costs `lateEnergy` and the
    *   reservoir has grown meanwhile. Either way it reveals every token, adds
@@ -488,7 +488,7 @@ export const PARAMS = {
    *   fought on the player's terms. With no reservoir the fever was viral: the visit gives back
    *   `viralRefund` more energy (reassurance), so checking a fever never costs more than resting.
    * - weekRecovery is 4 so a contained week (2) still starts the next one at the 6 cap, where the
-   *   full hand plus an early visit fits; a backup week (1) starts at 5 and has to drop a card.
+   *   full offer plus an early visit fits; a backup week (1) starts at 5 and has to drop an activity.
    */
   campaign: {
     cycles: 2,

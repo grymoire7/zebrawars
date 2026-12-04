@@ -5,7 +5,7 @@ const slot = (over: Partial<LifeSlotModel> = {}): LifeSlotModel => ({
   day: 1,
   slot: 1,
   name: "Evening",
-  card: null,
+  activity: null,
   played: false,
   today: false,
   pending: false,
@@ -25,14 +25,14 @@ describe("slotAriaLabel", () => {
     ).toBe("Day 2 evening: taken by Family dinner");
   });
 
-  it("names a card and offers to remove it until it is played", () => {
-    const card = { version: "a", label: "Game night", points: 2 };
-    expect(slotAriaLabel(slot({ card }), "Day 2 evening")).toBe(
+  it("names an activity and offers to remove it until it is played", () => {
+    const activity = { version: "a", label: "Game night", points: 2 };
+    expect(slotAriaLabel(slot({ activity }), "Day 2 evening")).toBe(
       "Day 2 evening: Game night, tap to remove",
     );
-    expect(slotAriaLabel(slot({ card, played: true }), "Day 2 evening")).toBe(
-      "Day 2 evening: Game night, played",
-    );
+    expect(
+      slotAriaLabel(slot({ activity, played: true }), "Day 2 evening"),
+    ).toBe("Day 2 evening: Game night, played");
   });
 
   it("adds why an activity cannot go here", () => {

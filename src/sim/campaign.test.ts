@@ -107,7 +107,7 @@ describe("symptoms", () => {
     const seed = seedWithoutVirus();
     const life = createLife({ event: null, seed, reservoirs: [MOLD2] });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
-    expect(life.hand).toContain("doctor");
+    expect(life.offered).toContain("doctor");
     expect(life.reservoirs[0]).toMatchObject({ symptomDay: 0, active: false });
     expect(validateLife(life)).toEqual([]);
   });
@@ -116,16 +116,16 @@ describe("symptoms", () => {
     const seed = seedWithoutVirus();
     const life = createLife({ event: null, seed, reservoirs: [STAPH1] });
     expect(life.symptoms).toEqual([]);
-    expect(life.hand).not.toContain("doctor");
+    expect(life.offered).not.toContain("doctor");
     expect(placementProblems(life, 0, 0, "doctor")).toContain(
-      "doctor is not in hand",
+      "doctor is not offered",
     );
     const r = advanceDay(life);
     expect(r.events).toContainEqual({
       type: "SymptomAppeared",
       symptom: { kind: "soreSpot", day: 1 },
     });
-    expect(r.state.hand).toContain("doctor");
+    expect(r.state.offered).toContain("doctor");
   });
 
   it("starts the week tired when the carried total is big enough", () => {
@@ -408,7 +408,7 @@ describe("campaign transitions", () => {
       ).state;
       c = nextCycle(c).state;
       expect(c.life.week).toBe(2);
-      expect(c.life.hand).toEqual(offeredFor(2));
+      expect(c.life.offered).toEqual(offeredFor(2));
       return;
     }
     throw new Error("no campaign reached week 2 in 400 seeds");
@@ -610,7 +610,7 @@ describe("skirmishes", () => {
       // Flavor only: no symptom, no doctor, no reservoir.
       if (viralFeverDay(seed, 2) === null) {
         expect(next.life.symptoms).toEqual([]);
-        expect(next.life.hand).not.toContain("doctor");
+        expect(next.life.offered).not.toContain("doctor");
       }
       expect(next.life.reservoirs).toEqual([]);
       expect(carry.kept).toEqual([]);
@@ -708,14 +708,14 @@ describe("session log", () => {
     return log;
   }
 
-  it("records card choices, doses and the week's result in order", () => {
+  it("records activity choices, doses and the week's result in order", () => {
     const log = session();
     const kinds = log.entries.map((e) => e.type);
     expect(kinds[0]).toBe("session");
     expect(log.entries).toContainEqual(
       expect.objectContaining({
-        type: "card",
-        card: "sleepover",
+        type: "activity",
+        activity: "sleepover",
       }),
     );
     expect(kinds.filter((k) => k === "meds")).toHaveLength(PARAMS.life.days);

@@ -120,7 +120,7 @@ export function activeChance(day: number, size: number): number {
 }
 
 export interface DoctorPreview {
-  /** In hand: a symptom has shown. */
+  /** Offered when a symptom has shown. */
   readonly available: boolean;
   /** Early or late if seen on `day`, and its energy. */
   readonly timing: DoctorTiming;
@@ -143,7 +143,7 @@ export function doctorPreview(
 ): DoctorPreview {
   const first = life.symptoms[0]?.day;
   return {
-    available: life.hand.includes("doctor"),
+    available: life.offered.includes("doctor"),
     timing: doctorTiming(life, day),
     energy: doctorCost(life, day),
     earlyUntil: first === undefined ? null : first + C.doctor.earlyDays,

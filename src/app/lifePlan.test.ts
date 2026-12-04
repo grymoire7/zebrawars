@@ -144,7 +144,10 @@ describe("earliestDoctorSlot", () => {
   it("is the first empty slot from today once the doctor is in hand", () => {
     const l = {
       ...createLife({ event: null, seed: 1 }),
-      hand: [...createLife({ event: null, seed: 1 }).hand, "doctor" as const],
+      offered: [
+        ...createLife({ event: null, seed: 1 }).offered,
+        "doctor" as const,
+      ],
     };
     const filled = put(l, 0, 0, "band");
     expect(earliestDoctorSlot(filled)).toEqual({ day: 0, slot: 1 });

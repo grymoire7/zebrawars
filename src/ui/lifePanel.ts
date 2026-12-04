@@ -39,7 +39,7 @@ export interface LifeSlotModel {
   readonly day: number;
   readonly slot: number;
   readonly name: string;
-  readonly card: {
+  readonly activity: {
     readonly version: string;
     readonly label: string;
     readonly points: number;
@@ -58,11 +58,11 @@ export interface LifeSlotModel {
 export function slotAriaLabel(s: LifeSlotModel, name: string): string {
   const blocked = s.target !== null && !s.target.ok;
   return (
-    `${name}: ${s.card ? s.card.label : s.blocked ? `taken by ${s.blocked}` : "rest"}` +
+    `${name}: ${s.activity ? s.activity.label : s.blocked ? `taken by ${s.blocked}` : "rest"}` +
     (s.pending ? ", chosen, now pick an activity" : "") +
     (s.played ? ", played" : "") +
     (blocked && s.target ? `, ${s.target.reason}` : "") +
-    (s.card && !s.played ? ", tap to remove" : "")
+    (s.activity && !s.played ? ", tap to remove" : "")
   );
 }
 
@@ -91,7 +91,7 @@ export interface LifePanelModel {
   /** How the planner works, behind the (?) beside "Your week". */
   readonly help: string;
   readonly restSelected: boolean;
-  readonly hand: readonly LifeActivityModel[];
+  readonly offered: readonly LifeActivityModel[];
   readonly grid: readonly (readonly LifeSlotModel[])[];
   readonly beats: readonly {
     readonly day: string;
@@ -381,7 +381,7 @@ export function createLifePanel(
     // without any scrolling back and forth.
     const picked =
       m.restSelected ||
-      m.hand.some((c) => c.selected) ||
+      m.offered.some((c) => c.selected) ||
       m.grid.some((d) => d.some((s) => s.pending));
     const pinned = picked && !m.over && PHONE.matches;
     calBox.style.cssText =
@@ -465,17 +465,17 @@ export function createLifePanel(
           `slot-${s.day}-${s.slot}`,
         );
         const name = `Day ${s.day + 1} ${s.name.toLowerCase()}`;
-        if (s.card) {
-          b.style.background = `var(--zw-${cardTint(s.card.version)})`;
-          b.style.borderLeft = `6px solid var(--zw-${cardAccent(s.card.version)})`;
+        if (s.activity) {
+          b.style.background = `var(--zw-${cardTint(s.activity.version)})`;
+          b.style.borderLeft = `6px solid var(--zw-${cardAccent(s.activity.version)})`;
           b.append(
-            cardBadge(s.card.version, 24),
+            cardBadge(s.activity.version, 24),
             el(
               "span",
               "font-weight:600;min-width:0;max-width:100%;overflow-wrap:break-word;hyphens:manual;",
-              s.card.label,
+              s.activity.label,
             ),
-            el("span", "opacity:0.8;", `+${s.card.points} living pts`),
+            el("span", "opacity:0.8;", `+${s.activity.points} living pts`),
           );
         } else if (s.blocked) {
           b.append(el("span", "font-weight:600;", s.blocked));
@@ -502,7 +502,7 @@ export function createLifePanel(
 
   function renderHand(m: LifePanelModel) {
     handBox.replaceChildren();
-    for (const c of m.hand) {
+    for (const c of m.offered) {
       const box = el(
         "div",
         PANEL +

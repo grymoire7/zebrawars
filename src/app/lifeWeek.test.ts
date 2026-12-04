@@ -134,7 +134,7 @@ describe("weekPlayStops", () => {
 
   it("does not stop for the sleepover's missed dose", () => {
     expect(
-      weekPlayStops([{ type: "FrictionEvent", day: 1, card: "sleepover" }]),
+      weekPlayStops([{ type: "FrictionEvent", day: 1, activity: "sleepover" }]),
     ).toBe(false);
   });
 

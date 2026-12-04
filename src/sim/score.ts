@@ -14,7 +14,7 @@ const S = PARAMS.score;
 export interface ChoicesParts {
   /** Life points lived. */
   readonly living: number;
-  /** Landing chance avoided by playing smarter versions of cards. */
+  /** Landing chance avoided by playing smarter versions of activities. */
   readonly dodged: number;
   /** Routine kept: doses the plan keeps safe (a slip chance counts against a dose, not the roll). */
   readonly meds: number;
@@ -51,7 +51,7 @@ export interface CampaignScore {
 
 const pct = (chance: number) => Math.round(100 * chance);
 
-/** Odds pushed for one card: the avoided landing chance (in points), rounded per card. */
+/** Odds pushed for one activity: the avoided landing chance (in points), rounded per activity. */
 const dodgedFor = (basePct: number, chosenPct: number) =>
   Math.round(S.perDodgedPercent * Math.max(0, basePct - chosenPct));
 
@@ -73,16 +73,16 @@ function doseKept(
 }
 
 /**
- * What choosing a card adds to Choices: its life points, plus (for a smarter version) the landing
- * chance it avoids against its base card. No luck, so it is the same every week. The doctor visit
+ * What choosing an activity adds to Choices: its life points, plus (for a smarter version) the landing
+ * chance it avoids against its base activity. No luck, so it is the same every week. The doctor visit
  * adds nothing here: its bonus depends on the day and on what is found.
  */
-export function activityChoices(card: ActivityId): {
+export function activityChoices(activity: ActivityId): {
   readonly living: number;
   readonly dodged: number;
   readonly total: number;
 } {
-  const def = activityDef(card);
+  const def = activityDef(activity);
   const living = S.perPoint * def.points;
   const dodged =
     def.id === def.base || def.doctor
@@ -99,7 +99,7 @@ export function weekChoices(life: LifeState): ChoicesParts {
   const living = S.perPoint * life.goal.points;
   let dodged = 0;
   for (const r of life.rolls) {
-    const def = activityDef(r.card);
+    const def = activityDef(r.activity);
     if (def.id === def.base) continue;
     dodged += dodgedFor(
       pct(activityDef(def.base).exposure.chance),
@@ -139,7 +139,7 @@ export function plannedChoices(life: LifeState): ChoicesParts {
   for (let day = life.day; day < PARAMS.life.days; day++) {
     for (const p of life.plan[day]) {
       if (!p) continue;
-      const c = activityChoices(p.card);
+      const c = activityChoices(p.activity);
       living += c.living;
       dodged += c.dodged;
     }

@@ -10,7 +10,7 @@ import { eventDef } from "../sim/life/events";
 import type { ActivityId, LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 
-// Planning and picking: whether a card fits a slot and why not, the pending activity and slot pick,
+// Planning and picking: whether an activity fits a slot and why not, the pending activity and slot pick,
 // and the card-face lines for the late night. Nothing here touches the DOM or three.js.
 
 const L = PARAMS.life;
@@ -53,21 +53,23 @@ function tooTight(
   life: LifeState,
   day: number,
   slot: number,
-  card: ActivityId,
+  activity: ActivityId,
 ): boolean {
-  return placementProblems(life, day, slot, card).includes("not enough energy");
+  return placementProblems(life, day, slot, activity).includes(
+    "not enough energy",
+  );
 }
 
 /**
- * What to do when `card` does not fit the energy in this slot: another slot where it does, or the
- * placed card(s) that cost the fewest life points to drop. Plain and concrete, never a scolding.
- * `life` must already have `card` lifted off any other spot.
+ * What to do when `activity` does not fit the energy in this slot: another slot where it does, or the
+ * placed activity(s) that cost the fewest life points to drop. Plain and concrete, never a scolding.
+ * `life` must already have `activity` lifted off any other spot.
  */
 export function energyAdvice(
   life: LifeState,
   day: number,
   slot: number,
-  card: ActivityId,
+  activity: ActivityId,
 ): string {
   const lead = "Not enough energy.";
   // A later slot has had more rests before it.
@@ -75,7 +77,7 @@ export function energyAdvice(
     for (let s = 0; s < L.slotsPerDay; s++) {
       if (d === day && s === slot) continue;
       if (life.plan[d][s]) continue;
-      if (placementProblems(life, d, s, card).length === 0)
+      if (placementProblems(life, d, s, activity).length === 0)
         return `${lead} It fits in the ${dayName(d, s)}.`;
     }
   }
@@ -84,10 +86,10 @@ export function energyAdvice(
   for (let d = life.day; d < L.days; d++) {
     for (let s = 0; s < L.slotsPerDay; s++) {
       const p = life.plan[d][s];
-      if (p && !activityDef(p.card).doctor && !(d === day && s === slot))
+      if (p && !activityDef(p.activity).doctor && !(d === day && s === slot))
         placed.push({
-          label: activityDef(p.card).label,
-          points: activityDef(p.card).points,
+          label: activityDef(p.activity).label,
+          points: activityDef(p.activity).points,
           day: d,
           slot: s,
         });
@@ -95,11 +97,11 @@ export function energyAdvice(
   }
   const without = (...xs: typeof placed) =>
     xs.reduce((l, x) => unplaceActivity(l, x.day, x.slot).state, life);
-  const fits = (l: LifeState) => !tooTight(l, day, slot, card);
+  const fits = (l: LifeState) => !tooTight(l, day, slot, activity);
   const one = placed
     .filter((x) => fits(without(x)))
     .sort((a, b) => a.points - b.points)[0];
-  const swapWith = activityDef(card).label;
+  const swapWith = activityDef(activity).label;
   if (one)
     return `${lead} Drop ${one.label} (${one.points} living points) to fit ${swapWith}, or rest a time slot first.`;
   let best: [(typeof placed)[number], (typeof placed)[number]] | null = null;
@@ -113,27 +115,27 @@ export function energyAdvice(
   }
   if (best)
     return `${lead} Drop ${best[0].label} and ${best[1].label} to fit ${swapWith}, or rest a time slot first.`;
-  return `${lead} Rest a slot first, or drop a card.`;
+  return `${lead} Rest a slot first, or drop a activity.`;
 }
 
 /**
- * Whether `card` can go in this slot. A card already on a future slot moves (the old spot is
- * cleared first), so only a played card or a real conflict blocks it.
+ * Whether `activity` can go in this slot. An activity already on a future slot moves (the old spot is
+ * cleared first), so only a played activity or a real conflict blocks it.
  */
 export function placementCheck(
   life: LifeState,
   day: number,
   slot: number,
-  card: ActivityId,
+  activity: ActivityId,
 ): PlacementCheck {
-  const at = findPlaced(life, card);
+  const at = findPlaced(life, activity);
   const base =
     at && (at.day !== day || at.slot !== slot) && at.day >= life.day
       ? unplaceActivity(life, at.day, at.slot).state
       : life;
-  const reasons = placementProblems(base, day, slot, card).map((r) =>
+  const reasons = placementProblems(base, day, slot, activity).map((r) =>
     r === "not enough energy"
-      ? energyAdvice(base, day, slot, card)
+      ? energyAdvice(base, day, slot, activity)
       : friendlyProblem(r),
   );
   return { day, slot, ok: reasons.length === 0, reasons };

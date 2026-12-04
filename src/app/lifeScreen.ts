@@ -102,7 +102,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     pending.activity as OfferedActivityId | "rest" | null;
   const placed = (base: OfferedActivityId) => findPlaced(life, base);
   const versionOf = (base: OfferedActivityId): ActivityId =>
-    placed(base)?.placement.card ?? chosen.get(base) ?? base;
+    placed(base)?.placement.activity ?? chosen.get(base) ?? base;
 
   const help = createHelp(ui, {
     lines: LIFE_LINES,
@@ -206,7 +206,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     canvas.setAttribute("aria-label", label);
   };
 
-  // The picked card to preview in the Exposure cell: an activity with no slot yet (not rest, not the doctor).
+  // The picked activity to preview in the Exposure cell: an activity with no slot yet (not rest, not the doctor).
   const pickActivity = (): ActivityId | null => {
     const sel = selOf();
     if (!sel || sel === "rest" || pending.slot) return null;
@@ -317,7 +317,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       if (at && at.day >= life.day) {
         apply(() => placeActivity(life, at.day, at.slot, next));
       }
-      // A placed card stays placed; only an unplaced one becomes the pick.
+      // A placed activity stays placed; only an unplaced one becomes the pick.
       pending = at ? NO_PENDING : selectActivity(pending, b);
       draw();
     },
@@ -329,7 +329,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
         pending,
         day,
         slot,
-        occupant ? activityDef(occupant.card).base : null,
+        occupant ? activityDef(occupant.activity).base : null,
       );
       pending = r.pending;
       message = "";

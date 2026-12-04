@@ -48,7 +48,7 @@ export interface LifePanelInput {
   readonly banner: StopBanner | null;
   readonly bookNote: string;
   readonly beats: { day: string; lines: string[] }[];
-  /** The version the player chose for each hand card not yet placed. */
+  /** The version the player chose for each offered activity not yet placed. */
   readonly chosen: ReadonlyMap<OfferedActivityId, ActivityId>;
   readonly standalone: boolean;
   readonly skirmishPick: SkirmishPick;
@@ -72,10 +72,10 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     pending.activity as OfferedActivityId | "rest" | null;
   const placed = (base: OfferedActivityId) => findPlaced(life, base);
   const versionOf = (base: OfferedActivityId): ActivityId =>
-    placed(base)?.placement.card ?? chosen.get(base) ?? base;
+    placed(base)?.placement.activity ?? chosen.get(base) ?? base;
   const here = (day: number, slot: number) =>
     `Day ${day + 1} ${slotName(slot).toLowerCase()}`;
-  // The picked card to preview in the Exposure cell: an activity with no slot yet (not rest, and not the doctor visit, which brings nothing in to preview).
+  // The picked activity to preview in the Exposure cell: an activity with no slot yet (not rest, and not the doctor visit, which brings nothing in to preview).
   const pickActivity = (): ActivityId | null => {
     const sel = selOf();
     if (!sel || sel === "rest" || pending.slot) return null;
@@ -88,7 +88,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
   };
   const canBookBanner = () =>
     banner?.kind === "symptom" &&
-    life.hand.includes("doctor") &&
+    life.offered.includes("doctor") &&
     !life.doctor &&
     !placed("doctor");
 
@@ -108,11 +108,11 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
         day,
         slot,
         name: slotName(slot),
-        card: p
+        activity: p
           ? {
-              version: p.card,
-              label: activityDef(p.card).label,
-              points: activityDef(p.card).points,
+              version: p.activity,
+              label: activityDef(p.activity).label,
+              points: activityDef(p.activity).points,
             }
           : null,
         played,
@@ -123,7 +123,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
       };
     }),
   );
-  const hand = life.hand.map((base) => {
+  const offeredTiles = life.offered.map((base) => {
     const version = versionOf(base);
     const pv = activityPreview(life, version);
     const at = placed(base);
@@ -146,11 +146,11 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
       doseRisk: pv.doseRisk ? pv.doseRisk.text : null,
       alt: other
         ? {
-            version: other.card,
+            version: other.activity,
             text: pv.smarter
               ? `Back to: ${other.label}`
               : `Try instead: ${other.label}`,
-            odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, activityChoices(other.card).total)}${pv.doseRisk && !other.doseRisk ? (at ? `. ${earlyHomeCardLine(life, at.day)}` : ". No late night, the meds stay on routine") : ""}`,
+            odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, activityChoices(other.activity).total)}${pv.doseRisk && !other.doseRisk ? (at ? `. ${earlyHomeCardLine(life, at.day)}` : ". No late night, the meds stay on routine") : ""}`,
           }
         : null,
       placedAt: at ? here(at.day, at.slot) : null,
@@ -186,7 +186,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     hint: message ? `Can't do that: ${message}` : hintBase,
     help: "Tap an activity, then a time slot. Or tap a time slot first. Tap a planned activity to take it off.",
     restSelected: sel === "rest",
-    hand,
+    offered: offeredTiles,
     grid,
     beats,
     summary: over
@@ -211,7 +211,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     feel: {
       lines: symptomLines,
       nudge:
-        life.hand.includes("doctor") &&
+        life.offered.includes("doctor") &&
         !life.doctor &&
         !over &&
         !canBookBanner()

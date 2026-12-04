@@ -10,9 +10,9 @@ interface ActivityText {
   /** Who asks, so the choice is about people. */
   readonly people: string;
   readonly blurb: string;
-  /** The hand card this is a version of. */
+  /** The offered activity this is a version of. */
   readonly base: OfferedActivityId;
-  /** The smarter version of a base card. */
+  /** The smarter version of a base activity. */
   readonly smarter?: ActivityId;
   /** What it brings: germ i is kinds[i % kinds.length]. Empty for the doctor. */
   readonly kinds: readonly GermKindId[];
@@ -183,7 +183,7 @@ export interface ActivityDef extends ActivityText {
     /** The main kind (kinds[0]); strep for the doctor, which brings nothing. */
     readonly kind: GermKindId;
     readonly kinds: readonly GermKindId[];
-    /** Odds the exposure lands when the card's day ends. */
+    /** Odds the exposure lands when the activity's day ends. */
     readonly chance: number;
     readonly size: number;
     readonly count: number;
@@ -194,13 +194,13 @@ export interface ActivityDef extends ActivityText {
 
 export const ACTIVITY_IDS = Object.keys(TEXT) as ActivityId[];
 
-/** The kind of the i-th germ a card brings. */
+/** The kind of the i-th germ an activity brings. */
 export function exposureKind(card: ActivityId, i: number): GermKindId {
   const kinds = TEXT[card].kinds;
   return kinds[i % kinds.length];
 }
 
-/** Every non-doctor hand card, across all weeks. */
+/** Every non-doctor offered activity, across all weeks. */
 export const POOL: readonly OfferedActivityId[] = [
   "yard",
   "lake",
@@ -213,13 +213,13 @@ export const POOL: readonly OfferedActivityId[] = [
   "trip",
 ];
 
-/** The five cards dealt in each week; later weeks reuse the last entry. */
+/** The five activities dealt in each week; later weeks reuse the last entry. */
 const HANDS: Record<1 | 2, readonly OfferedActivityId[]> = {
   1: ["yard", "lake", "band", "sleepover", "game"],
   2: ["band", "wood", "crawl", "flytrap", "trip"],
 };
 
-/** The five cards dealt in `week` (week 1's before week 1, week 2's from week 2 on); see DOCTOR_ACTIVITY. */
+/** The five activities dealt in `week` (week 1's before week 1, week 2's from week 2 on); see DOCTOR_ACTIVITY. */
 export function offeredFor(week: number): readonly OfferedActivityId[] {
   return week <= 1 ? HANDS[1] : HANDS[2];
 }
@@ -256,7 +256,7 @@ export function activityDef(id: ActivityId): ActivityDef {
   return def;
 }
 
-/** The versions a hand card can be played as: itself first, then its smarter version. */
+/** The versions an offered activity can be played as: itself first, then its smarter version. */
 export function versionsOf(base: OfferedActivityId): ActivityId[] {
   const s = TEXT[base].smarter;
   return s ? [base, s] : [base];

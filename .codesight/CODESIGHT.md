@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-04 01:26 — re-run after significant changes
+> **Last scanned:** 2026-12-04 01:30 — re-run after significant changes
 
 ---
 
@@ -166,7 +166,7 @@
   - function difficultyOf
   - type DifficultyId
   - const DIFFICULTIES: readonly DifficultyId[]
-- `src/sim/enumerate.ts` — function enumeratePlans: (base, hand) => Plan[], interface Plan
+- `src/sim/enumerate.ts` — function enumeratePlans: (base, offered) => Plan[], interface Plan
 - `src/sim/germNames.ts`
   - function germList: (kinds) => string
   - function shapeNoun: (shape, plural) => string
@@ -209,10 +209,10 @@
   - _...2 more_
 - `src/sim/life/calendar.ts`
   - function lifeRngSeed: (seed, week) => number
-  - function activityRoll: (seed, week, card) => number
+  - function activityRoll: (seed, week, activity) => number
   - function createLife: (opts) => LifeState
   - function weekStartEvents: (life) => LifeEvent[]
-  - function findPlaced: (life, card) => void
+  - function findPlaced: (life, activity) => void
   - function blockedBy: (life, day, slot) => EventId | null
   - _...25 more_
 - `src/sim/life/events.ts`
@@ -234,7 +234,7 @@
   - function streakOf: (doses) => number
   - function preWeekDoses: (week) => Dose[]
 - `src/sim/life/preview.ts`
-  - function activityPreview: (_life, card) => ActivityPreview
+  - function activityPreview: (_life, activity) => ActivityPreview
   - function exposurePreview: (life) => WeekPreview
   - interface ActivityPreview
   - interface WeekPreview
@@ -253,7 +253,7 @@
   - function tutorialALoadout: (seed) => Loadout
   - _...10 more_
 - `src/sim/score.ts`
-  - function activityChoices: (card) => void
+  - function activityChoices: (activity) => void
   - function weekChoices: (life) => ChoicesParts
   - function plannedChoices: (life) => ChoicesParts
   - function weekOutcomeScore: (result, carriedCount) => OutcomeScoreParts

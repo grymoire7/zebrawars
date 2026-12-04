@@ -27,7 +27,7 @@ export function oddsText(chance: number, kinds: readonly GermKindId[]): string {
 export type ExposureWord = "none" | "low" | "some" | "likely";
 
 export interface WeekOdds {
-  /** 1 - product(1 - chance) over every played roll and pending card, 0..1, unrounded. */
+  /** 1 - product(1 - chance) over every played roll and pending activity, 0..1, unrounded. */
   readonly chance: number;
   /** The chance rounded to 5 ("35%"), or "under 5%" when non-zero but below 5. */
   readonly value: string;
@@ -40,8 +40,8 @@ export interface WeekOdds {
 }
 
 /**
- * The Exposure cell: the chance something from this week's plan exposes you. Played cards
- * count with the odds they rolled at, pending ones with the odds on their cards. The doctor visit
+ * The Exposure cell: the chance something from this week's plan exposes you. Played activities
+ * count with the odds they rolled at, pending ones with the odds on their activities. The doctor visit
  * brings nothing in and a leftover is only a tag, so neither moves the number. The state word comes
  * from the rounded value, so the word never disagrees with the number beside it.
  */
@@ -49,7 +49,7 @@ export function weekOdds(life: LifeState): WeekOdds {
   return oddsFrom(life, pendingChances(life));
 }
 
-/** The odds of the cards still to play, in play order. */
+/** The odds of the activities still to play, in play order. */
 const pendingChances = (life: LifeState): number[] =>
   exposurePreview(life).pending.map((p) => p.preview.chance);
 
@@ -95,8 +95,8 @@ function oddsFrom(life: LifeState, pending: readonly number[]): WeekOdds {
 }
 
 /**
- * The Exposure cell as it would read with `card` in the plan (the before/after preview, design
- * 3.4). A card already planned is swapped for this version, never counted twice; one already
+ * The Exposure cell as it would read with `activity` in the plan (the before/after preview, design
+ * 3.4). An activity already planned is swapped for this version, never counted twice; one already
  * played, or the doctor, changes nothing. Leftovers and the doctor never move it.
  */
 export function weekOddsWith(
@@ -120,7 +120,7 @@ export interface ExposureShift {
   readonly text: string;
 }
 
-/** The pair a picked card shows: the plan's odds now and with the card added (or swapped in). */
+/** The pair a picked activity shows: the plan's odds now and with the activity added (or swapped in). */
 export function exposureShift(
   life: LifeState,
   card: ActivityId,
@@ -252,7 +252,7 @@ export const medDoses = (level: number) =>
 const MAX_PARTICLES = 40;
 const PARTICLES_PER_GERM = 30;
 
-/** Preview dots for a card: proportional to the germs it brings on average, never 0 if risky. */
+/** Preview dots for an activity: proportional to the germs it brings on average, never 0 if risky. */
 export function particleCount(expectedGerms: number): number {
   if (expectedGerms <= 0) return 0;
   return Math.min(

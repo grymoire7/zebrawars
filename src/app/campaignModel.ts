@@ -119,7 +119,7 @@ export function chargesText(c: MedCharges): string {
   return parts.length > 0 ? parts.join(", ") : "none";
 }
 
-/** The doctor visit card's body, from the sim's preview. It never says whether anything is hiding. */
+/** The doctor visit activity's body, from the sim's preview. It never says whether anything is hiding. */
 export function doctorLines(p: {
   readonly timing: "early" | "late";
   readonly energy: number;
@@ -197,18 +197,21 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     title: `Medication ${Math.round(life.medLevel * 100)}%`,
     detail: `${tier.name}; charges: ${charges}`,
   });
-  const byCard = new Map<string, { card: ActivityId; kinds: GermKindId[] }>();
+  const byCard = new Map<
+    string,
+    { activity: ActivityId; kinds: GermKindId[] }
+  >();
   for (const x of life.exposures) {
     const key = `${x.day}:${x.slot}`;
-    const g = byCard.get(key) ?? { card: x.card, kinds: [] };
+    const g = byCard.get(key) ?? { activity: x.activity, kinds: [] };
     g.kinds.push(x.kind);
     byCard.set(key, g);
   }
   for (const g of byCard.values()) {
     const sealed = g.kinds.filter((k) => germKind(k).wall === "sealed").length;
     items.push({
-      icon: CARD_ICON[g.card],
-      title: activityDef(g.card).label,
+      icon: CARD_ICON[g.activity],
+      title: activityDef(g.activity).label,
       detail:
         g.kinds.map(germName).join(" + ") + (sealed > 0 ? " (shelled)" : ""),
     });
