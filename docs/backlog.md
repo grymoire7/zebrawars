@@ -30,8 +30,9 @@ came from.
 - Look at the narrow phone layout (about 360px) with an event on: banner, blocked cell, calendar.
 - See the stomach bug's day-2 energy line and the energy readout on screen.
 - Click the blocked family-dinner cell and confirm it does nothing and reads "taken by".
-- The event banner's show and hide and the blocked cell's look are drawn but untested; there is no
-  DOM test environment. Add one (happy-dom) if more of the life screen needs tests.
+- The event banner's show and hide and the blocked cell's look are drawn but untested; the browser
+  smoke tier loads the life screen but does not trigger an event. Add a test with an event URL
+  (`?event=`) if the banner needs one, or a DOM environment (happy-dom) for unit-level checks.
 
 ### Waiting on a feature
 
@@ -177,13 +178,15 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - The skin menu can open before Start (Escape or the menu button on the intro card).
 - The interlude passes a help `seenKey` it never uses, because it never calls `showFirstTime`.
 - `skinScreen` builds DOM with inline CSS strings (`style.cssText`); the other screens use classes.
-- **The play screens have no tests.** The shell's own logic is unit-tested, and the pure Escape and
-  Back rules were already, but nothing covers how each screen wires them. Two kinds of tooling are
-  missing: a DOM test environment (happy-dom or jsdom) for the menu, Escape, Back and dispose
-  wiring; and a headless browser (for example Playwright) for flows that need WebGL, a real board
-  and a campaign played through. Until then these screens are checked by eye. The shell already
-  lets a screen's lifetime (timers, listeners, panel clearing, dispose order) be tested without
-  either, since it takes the environment as an argument.
+- **The play screens are only partly tested.** The shell's own logic is unit-tested, and the browser
+  smoke tier (`mise run test:e2e`, `e2e/`) now boots every start URL at desktop and 360px sizes and
+  walks Escape, Back and leaving a play screen on the Arc 1 fight and the Arc 2 week. Still by eye:
+  the interlude cards (the two-week summary, the quiet week, the epilogue), the week-over panel,
+  and anything that needs a campaign played through (a UI bot would duplicate the sim's balance
+  bots). Still open: a DOM test environment (happy-dom or jsdom, set per file with
+  `// @vitest-environment`) for unit-level focus and keyboard checks, for example `menu.ts`
+  `firstButton` and the skin screen's Tab, Enter and Space. The standalone `?mode=` debug screens
+  have no game menu, so their Escape and Back are not covered.
 
 ### Skin week (after the sim took it over)
 

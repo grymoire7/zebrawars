@@ -38,6 +38,20 @@ jobs:
       - name: Check and build
         run: mise run check
 
+      # The browser smoke tests (e2e/) run against the dist/ built above, so a release cannot ship
+      # with a screen that fails to boot. They are not part of `mise run check`.
+      - name: Cache the Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install the Playwright browser
+        run: mise exec -- npx playwright install --with-deps chromium
+
+      - name: Browser smoke tests
+        run: mise exec -- npm run test:e2e
+
       - name: Deploy dist/ to DreamHost via SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         with:

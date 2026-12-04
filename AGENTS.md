@@ -12,13 +12,14 @@ Node comes from mise (`mise.toml`, Node 26); plain `node` in a non-interactive s
 
 - `mise run test` is the fast unit suite (about 6s). The balance suites, which simulate whole campaigns (`*balance*.test.ts`, about 40s), run separately in `mise run test:balance`.
 - `mise run check` runs typecheck, lint, format:check, test, test:balance and build. The individual tasks are `typecheck`, `lint`, `format:check`, `test`, `test:balance` and `build`.
+- `mise run test:e2e` builds, then runs the browser smoke tests (`e2e/`, Playwright with Chromium) against the built game: every start URL at 1280x800 and 360x740, plus Escape and Back through the menus (about 20s). Run it on request. The deploy workflow runs it before uploading a release; `check` and the git hooks do not. The first run needs `npx playwright install chromium`. When a test finds a real bug, file a GitHub issue labelled `bug` and mark the test `test.fixme` with the issue number.
 - Git hooks live in `.githooks/`; run `mise run hooks:install` once per clone. Pre-commit runs prettier and eslint on staged files plus `mise run test`, then regenerates the codesight wiki. Pre-push runs `mise run check`.
 - `pitchfork start web` (daemon in `pitchfork.toml`) serves the dev server at http://localhost:5199/. `mise run dev` runs it in the foreground.
 - Run `mise run format` only when the whole tree is yours; otherwise run Prettier on the files you edited.
 
 ## Releasing
 
-Production (the DreamHost site a remote reviewer plays) only changes when a version tag is pushed. Work lands on `main` without shipping. `.github/workflows/deploy.yml` runs `mise run check` and uploads `dist/` over SFTP. `workflow_dispatch` redeploys an older tag.
+Production (the DreamHost site a remote reviewer plays) only changes when a version tag is pushed. Work lands on `main` without shipping. `.github/workflows/deploy.yml` runs `mise run check` and the browser smoke tests (`mise run test:e2e`'s tests, on the `dist/` it just built), then uploads `dist/` over SFTP. `workflow_dispatch` redeploys an older tag.
 
 1. Bump `"version"` in `package.json` (semver; the tag must be `v` plus that version or the workflow fails).
 2. Commit, then `git tag vX.Y.Z` and `git push origin main vX.Y.Z`.
