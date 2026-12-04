@@ -9,7 +9,7 @@ import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 // The calendar screen's side panel. Views are read-only: the app builds a LifePanelModel from the
 // life state and passes handlers back; the panel never touches sim state.
 
-export interface LifeCardModel {
+export interface LifeActivityModel {
   readonly base: string;
   readonly version: string;
   readonly label: string;
@@ -91,7 +91,7 @@ export interface LifePanelModel {
   /** How the planner works, behind the (?) beside "Your week". */
   readonly help: string;
   readonly restSelected: boolean;
-  readonly hand: readonly LifeCardModel[];
+  readonly hand: readonly LifeActivityModel[];
   readonly grid: readonly (readonly LifeSlotModel[])[];
   readonly beats: readonly {
     readonly day: string;
@@ -132,7 +132,7 @@ export interface LifePanelModel {
 }
 
 export interface LifePanelHandlers {
-  onPickCard(base: string): void;
+  onPickActivity(base: string): void;
   onPickRest(): void;
   onSwap(base: string): void;
   onSlot(day: number, slot: number): void;
@@ -516,7 +516,7 @@ export function createLifePanel(
       );
       const pick = button(
         "",
-        () => h.onPickCard(c.base),
+        () => h.onPickActivity(c.base),
         "display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px 10px;border:0;background:transparent;width:100%;",
         `card-${c.base}`,
       );

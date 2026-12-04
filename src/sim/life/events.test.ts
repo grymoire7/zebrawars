@@ -5,7 +5,7 @@ import {
   createLife,
   energyPlan,
   medForecast,
-  placeCard,
+  placeActivity,
   placementProblems,
   slipCause,
   slipChanceFor,
@@ -31,7 +31,7 @@ function fillWeek(start: LifeState): LifeState {
     for (let day = 0; day < PARAMS.life.days && !placed; day++)
       for (let slot = 0; slot < PARAMS.life.slotsPerDay && !placed; slot++) {
         if (placementProblems(life, day, slot, card).length === 0) {
-          life = placeCard(life, day, slot, card).state;
+          life = placeActivity(life, day, slot, card).state;
           placed = true;
         }
       }
@@ -92,7 +92,7 @@ describe("event deck", () => {
   it("gives no energy for a blocked slot, unlike a rest", () => {
     // A card on day 2's evening brings energy below the maximum, so a refund would show.
     const place = (event: EventId | null) =>
-      placeCard(createLife({ seed: 1, event }), 1, 1, "yard").state;
+      placeActivity(createLife({ seed: 1, event }), 1, 1, "yard").state;
     const blocked = energyPlan(place("examReview"));
     const open = energyPlan(place(null));
     expect(blocked[2][0]).toBe(blocked[1][1]);
@@ -126,7 +126,7 @@ describe("event deck", () => {
   });
   it("skips a card planted straight into a blocked slot, as if the event took it", () => {
     const base = createLife({ seed: 1, event: "examReview" });
-    // placeCard refuses this, so write the plan directly.
+    // placeActivity refuses this, so write the plan directly.
     const planted: LifeState = {
       ...base,
       plan: base.plan.map((row, d) =>
@@ -181,7 +181,7 @@ describe("event deck", () => {
   });
   it("counts the drop in the energy plan, so placement and play agree", () => {
     const place = (event: EventId | null) =>
-      placeCard(createLife({ seed: 1, event }), 0, 0, "yard").state;
+      placeActivity(createLife({ seed: 1, event }), 0, 0, "yard").state;
     expect(energyPlan(place("stomachBug"))[1][0]).toBe(
       energyPlan(place(null))[1][0] - 1,
     );
@@ -217,7 +217,7 @@ describe("an event's risk to the day's meds", () => {
   it("risks day 2's meds in a stomach bug unless the morning is a rest", () => {
     let life = createLife({ seed: 1, event: "stomachBug" });
     expect(slipChanceFor(life, 1)).toBeNull();
-    life = placeCard(life, 1, 0, "band").state;
+    life = placeActivity(life, 1, 0, "band").state;
     expect(slipChanceFor(life, 1)).toBe(0.5);
     expect(slipCause(life, 1)).toBe("event");
   });
@@ -225,19 +225,19 @@ describe("an event's risk to the day's meds", () => {
     let life = createLife({ seed: 1, event: "busyNight" });
     expect(slipChanceFor(life, 1)).toBeNull();
     expect(slipCause(life, 1)).toBeNull();
-    life = placeCard(life, 1, 1, "sleepover").state;
+    life = placeActivity(life, 1, 1, "sleepover").state;
     expect(slipChanceFor(life, 1)).toBe(0.3);
   });
   it("takes the larger of a late night and an event, with one roll", () => {
     let life = createLife({ seed: 1, event: "busyNight" });
-    life = placeCard(life, 1, 1, "game").state;
+    life = placeActivity(life, 1, 1, "game").state;
     expect(slipChanceFor(life, 1)).toBe(PARAMS.life.meds.slip.lateNight);
     expect(slipCause(life, 1)).toBe("lateNight");
   });
   it("says an event slip was the event's", () => {
     const seed = firstSeed((s) => slipRoll(s, 1, 1) < 0.3);
     let life = createLife({ seed, event: "busyNight" });
-    life = placeCard(life, 1, 1, "sleepover").state;
+    life = placeActivity(life, 1, 1, "sleepover").state;
     const events: LifeEvent[] = [];
     while (!weekOver(life)) {
       const r = advanceDay(life);
@@ -254,22 +254,22 @@ describe("an event's risk to the day's meds", () => {
   it("lets a tie go to the late night", () => {
     // The bug (50%) and game night (50%) on day 2: the late night is named.
     let life = createLife({ seed: 1, event: "stomachBug" });
-    life = placeCard(life, 1, 0, "band").state;
-    life = placeCard(life, 1, 1, "game").state;
+    life = placeActivity(life, 1, 0, "band").state;
+    life = placeActivity(life, 1, 1, "game").state;
     expect(slipChanceFor(life, 1)).toBe(0.5);
     expect(slipCause(life, 1)).toBe("lateNight");
   });
   it("does not risk another day's meds", () => {
     // A card in day 1's morning is not the stomach bug's rest slot on day 2.
     let life = createLife({ seed: 1, event: "stomachBug" });
-    life = placeCard(life, 0, 0, "band").state;
+    life = placeActivity(life, 0, 0, "band").state;
     expect(slipChanceFor(life, 0)).toBeNull();
     expect(slipCause(life, 0)).toBeNull();
     expect(slipChanceFor(life, 2)).toBeNull();
   });
   it("lists the event risk in the dose forecast", () => {
     let life = createLife({ seed: 1, event: "busyNight" });
-    life = placeCard(life, 1, 1, "sleepover").state;
+    life = placeActivity(life, 1, 1, "sleepover").state;
     const day = medForecast(life).find((f) => f.day === 1);
     expect(day, "a forecast for day 2").toBeDefined();
     expect(day!.risks).toContainEqual({ kind: "event", chance: 0.3 });

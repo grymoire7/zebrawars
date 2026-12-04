@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
-import { cardDef } from "../sim/life/cards";
+import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
+import { activityDef } from "../sim/life/activities";
 import type { LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import { lifePanelModel, type LifePanelInput } from "./lifePanelModel";
@@ -10,8 +10,8 @@ const put = (
   l: LifeState,
   d: number,
   s: number,
-  c: Parameters<typeof placeCard>[3],
-) => placeCard(l, d, s, c).state;
+  c: Parameters<typeof placeActivity>[3],
+) => placeActivity(l, d, s, c).state;
 
 const fresh = () => createLife({ event: null, seed: 3 });
 
@@ -136,7 +136,7 @@ describe("lifePanelModel hint", () => {
       input({ life, pending: { activity: base, slot: null } }),
     );
     expect(m.hint).toMatch(
-      new RegExp(`^Now tap a time slot for ${cardDef(base).label}\\.`),
+      new RegExp(`^Now tap a time slot for ${activityDef(base).label}\\.`),
     );
     expect(m.hand.find((h) => h.base === base)!.selected).toBe(true);
   });

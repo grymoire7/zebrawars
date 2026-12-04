@@ -1,6 +1,6 @@
 import { medForecast, slipChanceFor } from "./life/calendar";
-import { cardDef } from "./life/cards";
-import type { CardId, LifeState } from "./life/types";
+import { activityDef } from "./life/activities";
+import type { ActivityId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import type { CycleResult } from "./campaign";
 
@@ -77,18 +77,18 @@ function doseKept(
  * chance it avoids against its base card. No luck, so it is the same every week. The doctor visit
  * adds nothing here: its bonus depends on the day and on what is found.
  */
-export function cardChoices(card: CardId): {
+export function activityChoices(card: ActivityId): {
   readonly living: number;
   readonly dodged: number;
   readonly total: number;
 } {
-  const def = cardDef(card);
+  const def = activityDef(card);
   const living = S.perPoint * def.points;
   const dodged =
     def.id === def.base || def.doctor
       ? 0
       : dodgedFor(
-          pct(cardDef(def.base).exposure.chance),
+          pct(activityDef(def.base).exposure.chance),
           pct(def.exposure.chance),
         );
   return { living, dodged, total: living + dodged };
@@ -99,9 +99,12 @@ export function weekChoices(life: LifeState): ChoicesParts {
   const living = S.perPoint * life.goal.points;
   let dodged = 0;
   for (const r of life.rolls) {
-    const def = cardDef(r.card);
+    const def = activityDef(r.card);
     if (def.id === def.base) continue;
-    dodged += dodgedFor(pct(cardDef(def.base).exposure.chance), pct(r.chance));
+    dodged += dodgedFor(
+      pct(activityDef(def.base).exposure.chance),
+      pct(r.chance),
+    );
   }
   const meds = Math.round(
     S.perDose *
@@ -136,7 +139,7 @@ export function plannedChoices(life: LifeState): ChoicesParts {
   for (let day = life.day; day < PARAMS.life.days; day++) {
     for (const p of life.plan[day]) {
       if (!p) continue;
-      const c = cardChoices(p.card);
+      const c = activityChoices(p.card);
       living += c.living;
       dodged += c.dodged;
     }

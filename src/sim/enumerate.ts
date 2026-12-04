@@ -1,6 +1,6 @@
-import { placeCard, placementProblems } from "./life/calendar";
-import { cardDef } from "./life/cards";
-import type { CardId, HandCardId, LifeState } from "./life/types";
+import { placeActivity, placementProblems } from "./life/calendar";
+import { activityDef } from "./life/activities";
+import type { ActivityId, OfferedActivityId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { plannedChoices } from "./score";
 
@@ -18,11 +18,11 @@ export interface Plan {
  */
 export function enumeratePlans(
   base: LifeState,
-  hand: readonly HandCardId[],
+  hand: readonly OfferedActivityId[],
 ): Plan[] {
   const out: Plan[] = [];
-  const versions = (card: CardId): CardId[] => {
-    const def = cardDef(card);
+  const versions = (card: ActivityId): ActivityId[] => {
+    const def = activityDef(card);
     return def.smarter ? [card, def.smarter] : [card];
   };
   const walk = (i: number, life: LifeState, cards: string[]) => {
@@ -41,7 +41,7 @@ export function enumeratePlans(
       for (let day = 0; day < PARAMS.life.days; day++) {
         for (let slot = 0; slot < PARAMS.life.slotsPerDay; slot++) {
           if (placementProblems(life, day, slot, v).length > 0) continue;
-          walk(i + 1, placeCard(life, day, slot, v).state, [
+          walk(i + 1, placeActivity(life, day, slot, v).state, [
             ...cards,
             `${v}@${day}.${slot}`,
           ]);

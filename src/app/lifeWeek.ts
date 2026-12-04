@@ -1,8 +1,8 @@
-import { cardDef } from "../sim/life/cards";
+import { activityDef } from "../sim/life/activities";
 import { eventDef } from "../sim/life/events";
 import type {
   BattleReason,
-  CardId,
+  ActivityId,
   EventId,
   LifeEvent,
   LifeState,
@@ -22,7 +22,7 @@ export const RESERVOIR_ACTIVE_LINE =
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-const labelOf = (card: CardId) => cardDef(card).label;
+const labelOf = (card: ActivityId) => activityDef(card).label;
 
 /** The day's beats for the week in `life`: lifeBeats with the week's event, as the screen shows them. */
 export function dayBeatLines(
@@ -190,7 +190,7 @@ export interface WeekSummary {
 export function weekSummary(life: LifeState): WeekSummary {
   const groups = new Map<
     string,
-    { card: CardId; kinds: GermKindId[]; n: number }
+    { card: ActivityId; kinds: GermKindId[]; n: number }
   >();
   for (const x of life.exposures) {
     const key = `${x.day}:${x.slot}`;

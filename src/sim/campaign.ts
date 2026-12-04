@@ -243,7 +243,7 @@ function expectMode(c: Campaign, mode: CampaignMode): void {
   if (c.mode !== mode) throw new Error(`not in ${mode} mode (${c.mode})`);
 }
 
-/** Applies a life-phase step (placeCard, takeMeds, advanceDay, ...) to the campaign's week. */
+/** Applies a life-phase step (placeActivity, takeMeds, advanceDay, ...) to the campaign's week. */
 export function lifeAction(
   c: Campaign,
   step: (life: LifeState) => LifeStep,

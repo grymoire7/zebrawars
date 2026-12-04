@@ -6,7 +6,7 @@ import type { CarriedReservoir } from "./loadout";
 // Life-phase state is plain JSON, like the battle: no classes, Maps or functions.
 
 /** Every card version. The hand holds base cards; a smarter version replaces its base when placed. */
-export type CardId =
+export type ActivityId =
   | "yard"
   | "yardIndoor"
   | "lake"
@@ -25,8 +25,8 @@ export type CardId =
   | "tripPlan"
   | "doctor";
 
-/** The base cards a hand is dealt from (five a week, see handFor), plus the doctor once a symptom shows. */
-export type HandCardId =
+/** The base cards a hand is dealt from (five a week, see offeredFor), plus the doctor once a symptom shows. */
+export type OfferedActivityId =
   | "yard"
   | "lake"
   | "band"
@@ -40,7 +40,7 @@ export type HandCardId =
 
 /** A card on the calendar. */
 export interface Placement {
-  readonly card: CardId;
+  readonly card: ActivityId;
 }
 
 /** One day's dose. Days before the week (pre-filled as taken) have week = this week - 1. */
@@ -60,8 +60,8 @@ export interface Dose {
 export interface ExposureRoll {
   readonly day: number;
   readonly slot: number;
-  readonly card: CardId;
-  /** The card's main kind (see CardDef.exposure.kinds for a mix). */
+  readonly card: ActivityId;
+  /** The card's main kind (see ActivityDef.exposure.kinds for a mix). */
   readonly kind: GermKindId;
   readonly chance: number;
   /** The uniform roll; the player was exposed if roll < chance. */
@@ -73,7 +73,7 @@ export interface ExposureRoll {
 export interface ExposedGerm {
   readonly day: number;
   readonly slot: number;
-  readonly card: CardId;
+  readonly card: ActivityId;
   readonly kind: GermKindId;
   readonly size: number;
 }
@@ -131,7 +131,7 @@ export interface LifeState {
   readonly week: number;
   /** 0-based current day; equals PARAMS.life.days once the week is over. */
   readonly day: number;
-  readonly hand: readonly HandCardId[];
+  readonly hand: readonly OfferedActivityId[];
   /** [day][slot] (slot 0 = day, 1 = evening); null = rest. */
   readonly plan: readonly (readonly (Placement | null)[])[];
   /** Every dose, oldest first, including the pre-week days that seed the window. */
@@ -182,19 +182,19 @@ export type LifeEvent =
       readonly type: "CardPlaced";
       readonly day: number;
       readonly slot: number;
-      readonly card: CardId;
+      readonly card: ActivityId;
     }
   | {
       readonly type: "CardRemoved";
       readonly day: number;
       readonly slot: number;
-      readonly card: CardId;
+      readonly card: ActivityId;
     }
   | {
       readonly type: "CardPlayed";
       readonly day: number;
       readonly slot: number;
-      readonly card: CardId;
+      readonly card: ActivityId;
     }
   | {
       readonly type: "Rested";
@@ -217,7 +217,7 @@ export type LifeEvent =
       /** The sleepover's "meds are in the other bag": the next morning's dose is missed. */
       readonly type: "FrictionEvent";
       readonly day: number;
-      readonly card: CardId;
+      readonly card: ActivityId;
     }
   | {
       readonly type: "MedLevelChanged";
@@ -237,7 +237,7 @@ export type LifeEvent =
       })
   | {
       readonly type: "GoalPoints";
-      readonly card: CardId;
+      readonly card: ActivityId;
       readonly points: number;
       readonly total: number;
       readonly target: number;

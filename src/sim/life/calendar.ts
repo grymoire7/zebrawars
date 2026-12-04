@@ -10,12 +10,12 @@ import {
   toLifeReservoirs,
 } from "./body";
 import {
-  cardDef,
-  DOCTOR_CARD,
+  activityDef,
+  DOCTOR_ACTIVITY,
   exposureKind,
-  handFor,
+  offeredFor,
   placementCost,
-} from "./cards";
+} from "./activities";
 import type { CarriedReservoir } from "./loadout";
 import { eventDef, eventFor } from "./events";
 import { medLevelOf, preWeekDoses, streakOf } from "./meds";
@@ -23,7 +23,7 @@ import type { BattleKind } from "../types";
 import type {
   Aftermath,
   BattleReason,
-  CardId,
+  ActivityId,
   Dose,
   EventId,
   ExposedGerm,
@@ -69,8 +69,12 @@ export function lifeRngSeed(seed: number, week: number): number {
  * calendar slot and not the version), so moving a card, or swapping its version, on the same seed
  * never changes its luck: a replay changes only what the player changed.
  */
-export function cardRoll(seed: number, week: number, card: CardId): number {
-  const base = cardDef(card).base;
+export function activityRoll(
+  seed: number,
+  week: number,
+  card: ActivityId,
+): number {
+  const base = activityDef(card).base;
   let h = 0x811c9dc5;
   for (let i = 0; i < base.length; i++) {
     h = Math.imul(h ^ base.charCodeAt(i), 0x01000193);
@@ -92,7 +96,7 @@ export function cardRoll(seed: number, week: number, card: CardId): number {
  */
 export function createLife(opts: LifeOptions): LifeState {
   const week = opts.week ?? 1;
-  const hand = handFor(week);
+  const hand = offeredFor(week);
   const doses = opts.doses ?? preWeekDoses(week);
   const reservoirs = toLifeReservoirs(opts.reservoirs ?? []);
   const symptoms = scheduledSymptoms(opts.seed, week, reservoirs).filter(
@@ -109,7 +113,7 @@ export function createLife(opts: LifeOptions): LifeState {
     seed: opts.seed,
     week,
     day: 0,
-    hand: symptoms.length > 0 ? [...hand, DOCTOR_CARD] : hand,
+    hand: symptoms.length > 0 ? [...hand, DOCTOR_ACTIVITY] : hand,
     plan: Array.from({ length: L.days }, () =>
       Array.from({ length: L.slotsPerDay }, () => null),
     ),
@@ -154,13 +158,13 @@ export const weekOver = (life: LifeState) => life.day >= L.days;
 /** Where a hand card sits on the calendar, if anywhere. */
 export function findPlaced(
   life: LifeState,
-  card: CardId,
+  card: ActivityId,
 ): { day: number; slot: number; placement: Placement } | null {
-  const base = cardDef(card).base;
+  const base = activityDef(card).base;
   for (let day = 0; day < L.days; day++) {
     for (let slot = 0; slot < L.slotsPerDay; slot++) {
       const p = life.plan[day][slot];
-      if (p && cardDef(p.card).base === base)
+      if (p && activityDef(p.card).base === base)
         return { day, slot, placement: p };
     }
   }
@@ -182,7 +186,9 @@ export function blockedBy(
 
 /** Energy a planned slot costs: the card's, or the doctor's for that day. */
 export function slotCost(life: LifeState, day: number, p: Placement): number {
-  return cardDef(p.card).doctor ? doctorCost(life, day) : placementCost(p.card);
+  return activityDef(p.card).doctor
+    ? doctorCost(life, day)
+    : placementCost(p.card);
 }
 
 /**
@@ -243,18 +249,18 @@ function slotProblem(
 }
 
 /**
- * Why `card` cannot go in this slot (an empty list means placeCard will accept it). A card
+ * Why `card` cannot go in this slot (an empty list means placeActivity will accept it). A card
  * already in the slot is replaced; the same hand card elsewhere on the calendar blocks it.
  */
 export function placementProblems(
   life: LifeState,
   day: number,
   slot: number,
-  card: CardId,
+  card: ActivityId,
 ): string[] {
   const s = slotProblem(life, day, slot);
   if (s) return [s];
-  const def = cardDef(card);
+  const def = activityDef(card);
   const problems: string[] = [];
   if (!life.hand.includes(def.base))
     problems.push(`${def.base} is not in hand`);
@@ -285,11 +291,11 @@ export function placementProblems(
 }
 
 /** Puts a card (either version) in a slot, replacing whatever was there. Throws if not allowed. */
-export function placeCard(
+export function placeActivity(
   life: LifeState,
   day: number,
   slot: number,
-  card: CardId,
+  card: ActivityId,
 ): LifeStep {
   const problems = placementProblems(life, day, slot, card);
   if (problems.length > 0) throw new Error(problems.join("; "));
@@ -306,7 +312,7 @@ export function placeCard(
   };
 }
 
-export function unplaceCard(
+export function unplaceActivity(
   life: LifeState,
   day: number,
   slot: number,
@@ -415,7 +421,7 @@ export const skipMeds = (life: LifeState): LifeStep =>
 /** The late-night card's chance that `day`'s evening meds slip, or null. */
 function lateNightSlip(life: LifeState, day: number): number | null {
   const p = life.plan[day]?.[EVENING];
-  return p && cardDef(p.card).lateNight ? L.meds.slip.lateNight : null;
+  return p && activityDef(p.card).lateNight ? L.meds.slip.lateNight : null;
 }
 
 /** The week's event's chance on `day`, or null: none, another day, or its rest slot is a rest. */
@@ -459,9 +465,12 @@ export function slipRoll(seed: number, week: number, day: number): number {
 }
 
 /** The overnight card on the evening before `day`, if any: the meds may be left behind there. */
-export function overnightBefore(life: LifeState, day: number): CardId | null {
+export function overnightBefore(
+  life: LifeState,
+  day: number,
+): ActivityId | null {
   const p = day > 0 ? life.plan[day - 1][EVENING] : null;
-  return p && cardDef(p.card).overnight ? p.card : null;
+  return p && activityDef(p.card).overnight ? p.card : null;
 }
 
 /** Chance the meds are left behind for `day`'s morning dose, from the overnight card before it, or null. */
@@ -510,7 +519,7 @@ export function advanceDay(life: LifeState): LifeStep {
     const p = s.plan[day][slot];
     const from = energy;
     // The week rng still advances once per slot (the week-end skirmish reads it), but exposure
-    // dice come from cardRoll, keyed by card, not from this draw.
+    // dice come from activityRoll, keyed by card, not from this draw.
     rng = rngNext(rng).rng;
     const blocker = blockedBy(s, day, slot);
     if (blocker) {
@@ -518,7 +527,7 @@ export function advanceDay(life: LifeState): LifeStep {
     } else if (!p) {
       energy = Math.min(L.maxEnergy, energy + L.restEnergy);
       events.push({ type: "Rested", day, slot });
-    } else if (cardDef(p.card).doctor) {
+    } else if (activityDef(p.card).doctor) {
       const finding = reservoirs.length > 0 ? "reservoir" : "viral";
       const cost = doctorCost(s, day);
       const refund = finding === "viral" ? C.doctor.viralRefund : 0;
@@ -537,7 +546,7 @@ export function advanceDay(life: LifeState): LifeStep {
         { type: "DoctorVisited", ...doctor, revealed },
       );
     } else {
-      const def = cardDef(p.card);
+      const def = activityDef(p.card);
       energy -= placementCost(p.card);
       points += def.points;
       events.push(
@@ -557,8 +566,8 @@ export function advanceDay(life: LifeState): LifeStep {
         card: p.card,
         kind: x.kind,
         chance: x.chance,
-        roll: cardRoll(s.seed, s.week, p.card),
-        exposed: cardRoll(s.seed, s.week, p.card) < x.chance,
+        roll: activityRoll(s.seed, s.week, p.card),
+        exposed: activityRoll(s.seed, s.week, p.card) < x.chance,
       };
       rolls.push(roll);
       events.push({
@@ -658,7 +667,9 @@ export function advanceDay(life: LifeState): LifeStep {
     s = {
       ...s,
       symptoms: [...s.symptoms, ...today],
-      hand: s.hand.includes(DOCTOR_CARD) ? s.hand : [...s.hand, DOCTOR_CARD],
+      hand: s.hand.includes(DOCTOR_ACTIVITY)
+        ? s.hand
+        : [...s.hand, DOCTOR_ACTIVITY],
     };
     for (const symptom of today)
       events.push({ type: "SymptomAppeared", symptom });

@@ -1,16 +1,21 @@
 import { rngFromSeed, rngNext } from "../rng";
-import { cardDef, DOCTOR_CARD, handFor } from "./cards";
+import { activityDef, DOCTOR_ACTIVITY, offeredFor } from "./activities";
 import {
   advanceDay,
   createLife,
-  placeCard,
+  placeActivity,
   placementProblems,
   skipMeds,
   todayDose,
   weekOver,
 } from "./calendar";
 import { plannedChoices } from "../score";
-import type { CardId, EventId, HandCardId, LifeState } from "./types";
+import type {
+  ActivityId,
+  EventId,
+  OfferedActivityId,
+  LifeState,
+} from "./types";
 
 // Headless life-phase players for balance checks. The bots that name their versions play one fixed
 // calendar shape, which fits a first week's energy:
@@ -22,7 +27,7 @@ import type { CardId, EventId, HandCardId, LifeState } from "./types";
 
 /** Where each hand card sits in the fixed calendar shape. */
 export const SLOTS: Partial<
-  Record<Exclude<HandCardId, "doctor">, { day: number; slot: number }>
+  Record<Exclude<OfferedActivityId, "doctor">, { day: number; slot: number }>
 > = {
   yard: { day: 0, slot: 0 },
   sleepover: { day: 0, slot: 1 },
@@ -33,12 +38,12 @@ export const SLOTS: Partial<
 
 /** A card in a slot, for plans that choose their own calendar. */
 export interface Placement {
-  readonly card: CardId;
+  readonly card: ActivityId;
   readonly day: number;
   readonly slot: number;
 }
 
-type Base = Exclude<HandCardId, "doctor">;
+type Base = Exclude<OfferedActivityId, "doctor">;
 
 /** What the naive careful player keeps first: the lagoon swap, the yard, the sleepover, then game night, then band. */
 const SMART_ORDER: readonly Base[] = [
@@ -59,10 +64,10 @@ const RISKY_ORDER: readonly Base[] = [
 
 export interface WeekPlan {
   /** The version to play per hand card; missing = leave the slot as rest. */
-  readonly cards: Partial<Record<HandCardId, CardId>>;
+  readonly cards: Partial<Record<OfferedActivityId, ActivityId>>;
   readonly skipMeds: boolean;
   /** Which card to place first, and so the last to be dropped when energy runs out (default: the smart order). */
-  readonly order?: readonly HandCardId[];
+  readonly order?: readonly OfferedActivityId[];
   /** An explicit calendar (the planner's); replaces `cards`, `order` and the fixed shape. */
   readonly placements?: readonly Placement[];
 }
@@ -105,7 +110,7 @@ export function placeFitting(
 ): LifeState {
   for (const { card, day, slot } of placements)
     if (placementProblems(life, day, slot, card).length === 0)
-      life = placeCard(life, day, slot, card).state;
+      life = placeActivity(life, day, slot, card).state;
   return life;
 }
 
@@ -123,7 +128,8 @@ type Versions = "any" | "risky" | "smarter";
  */
 export function bestPlacements(
   life: LifeState,
-  versions: Versions | Partial<Record<HandCardId, "risky" | "smarter">> = "any",
+  versions:
+    Versions | Partial<Record<OfferedActivityId, "risky" | "smarter">> = "any",
 ): readonly Placement[] {
   const key = JSON.stringify([
     versions,
@@ -135,14 +141,14 @@ export function bestPlacements(
   ]);
   const hit = bestCache.get(key);
   if (hit) return hit;
-  const bases = life.hand.filter((c) => c !== DOCTOR_CARD);
+  const bases = life.hand.filter((c) => c !== DOCTOR_ACTIVITY);
   let best: readonly Placement[] = [];
   let bestKey: [number, number] = [-1, 0];
   const walk = (i: number, at: LifeState, chosen: Placement[]) => {
     if (i === bases.length) {
       const total = plannedChoices(at).total;
       const risk = chosen.reduce(
-        (n, p) => n + cardDef(p.card).exposure.chance,
+        (n, p) => n + activityDef(p.card).exposure.chance,
         0,
       );
       if (total > bestKey[0] || (total === bestKey[0] && risk < bestKey[1])) {
@@ -153,10 +159,10 @@ export function bestPlacements(
     }
     walk(i + 1, at, chosen);
     const base = bases[i];
-    const smarter = cardDef(base).smarter;
+    const smarter = activityDef(base).smarter;
     const pick =
       typeof versions === "string" ? versions : (versions[base] ?? "any");
-    const cards: CardId[] =
+    const cards: ActivityId[] =
       pick === "risky"
         ? [base]
         : pick === "smarter"
@@ -168,7 +174,7 @@ export function bestPlacements(
       for (let day = at.day; day < at.plan.length; day++)
         for (let slot = 0; slot < at.plan[day].length; slot++) {
           if (placementProblems(at, day, slot, card).length > 0) continue;
-          const next = placeCard(at, day, slot, card).state;
+          const next = placeActivity(at, day, slot, card).state;
           walk(i + 1, next, [...chosen, { card, day, slot }]);
         }
   };
@@ -180,10 +186,10 @@ export function bestPlacements(
 /** True when `life` holds the week-1 hand the fixed shape was built for (a doctor aside). */
 function fixedShapeFits(life: LifeState | undefined): boolean {
   if (!life) return true;
-  const bases: readonly HandCardId[] = life.hand.filter(
-    (c) => c !== DOCTOR_CARD,
+  const bases: readonly OfferedActivityId[] = life.hand.filter(
+    (c) => c !== DOCTOR_ACTIVITY,
   );
-  const week1 = handFor(1);
+  const week1 = offeredFor(1);
   return bases.length === week1.length && week1.every((c) => bases.includes(c));
 }
 
@@ -235,9 +241,11 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
    */
   mixed: (roll, life) => {
     if (life && !fixedShapeFits(life)) {
-      const versions: Partial<Record<HandCardId, "risky" | "smarter">> = {};
+      const versions: Partial<Record<OfferedActivityId, "risky" | "smarter">> =
+        {};
       for (const c of life.hand)
-        if (c !== DOCTOR_CARD) versions[c] = roll() < 0.5 ? "risky" : "smarter";
+        if (c !== DOCTOR_ACTIVITY)
+          versions[c] = roll() < 0.5 ? "risky" : "smarter";
       return {
         cards: {},
         skipMeds: false,

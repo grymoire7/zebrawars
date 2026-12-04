@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-04 01:24 — re-run after significant changes
+> **Last scanned:** 2026-12-04 01:26 — re-run after significant changes
 
 ---
 
@@ -183,6 +183,14 @@
   - type Wall
   - type GermShape
   - _...2 more_
+- `src/sim/life/activities.ts`
+  - function exposureKind: (card, i) => GermKindId
+  - function offeredFor: (week) => readonly OfferedActivityId[]
+  - function isActivityId: (id) => id is ActivityId
+  - function activityDef: (id) => ActivityDef
+  - function versionsOf: (base) => ActivityId[]
+  - function placementCost: (card) => number
+  - _...4 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number
@@ -201,20 +209,12 @@
   - _...2 more_
 - `src/sim/life/calendar.ts`
   - function lifeRngSeed: (seed, week) => number
-  - function cardRoll: (seed, week, card) => number
+  - function activityRoll: (seed, week, card) => number
   - function createLife: (opts) => LifeState
   - function weekStartEvents: (life) => LifeEvent[]
   - function findPlaced: (life, card) => void
   - function blockedBy: (life, day, slot) => EventId | null
   - _...25 more_
-- `src/sim/life/cards.ts`
-  - function exposureKind: (card, i) => GermKindId
-  - function handFor: (week) => readonly HandCardId[]
-  - function isCardId: (id) => id is CardId
-  - function cardDef: (id) => CardDef
-  - function versionsOf: (base) => CardId[]
-  - function placementCost: (card) => number
-  - _...4 more_
 - `src/sim/life/events.ts`
   - function eventDef: (id) => EventDef
   - function eventFor: (seed, week) => EventId
@@ -234,9 +234,9 @@
   - function streakOf: (doses) => number
   - function preWeekDoses: (week) => Dose[]
 - `src/sim/life/preview.ts`
-  - function cardPreview: (_life, card) => CardPreview
+  - function activityPreview: (_life, card) => ActivityPreview
   - function exposurePreview: (life) => WeekPreview
-  - interface CardPreview
+  - interface ActivityPreview
   - interface WeekPreview
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState
@@ -253,7 +253,7 @@
   - function tutorialALoadout: (seed) => Loadout
   - _...10 more_
 - `src/sim/score.ts`
-  - function cardChoices: (card) => void
+  - function activityChoices: (card) => void
   - function weekChoices: (life) => ChoicesParts
   - function plannedChoices: (life) => ChoicesParts
   - function weekOutcomeScore: (result, carriedCount) => OutcomeScoreParts
@@ -367,7 +367,7 @@
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel
-  - interface LifeCardModel
+  - interface LifeActivityModel
   - interface LifeSlotModel
   - interface LifeSummaryModel
   - interface LifePanelModel
@@ -425,14 +425,14 @@
 - `src/sim/params.ts` — imported by **72** files
 - `src/sim/types.ts` — imported by **64** files
 - `src/sim/germs.ts` — imported by **31** files
-- `src/sim/life/types.ts` — imported by **29** files
+- `src/sim/life/types.ts` — imported by **27** files
 - `src/sim/scenarios.ts` — imported by **26** files
 - `src/sim/rng.ts` — imported by **24** files
 - `src/sim/life/calendar.ts` — imported by **22** files
 - `src/sim/board.ts` — imported by **21** files
 - `src/sim/battle/setup.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
-- `src/sim/life/cards.ts` — imported by **20** files
+- `src/sim/life/activities.ts` — imported by **20** files
 - `src/app/arcs.ts` — imported by **19** files
 - `src/app/run.ts` — imported by **19** files
 - `src/sim/campaign.ts` — imported by **19** files
@@ -448,7 +448,7 @@
 - `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/battleModel.test.ts`, `src/app/battleModel.ts` +67 more
 - `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +59 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
-- `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePanelModel.ts` +24 more
+- `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +22 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +21 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +19 more
 - `src/sim/life/calendar.ts` ← `src/app/battleScreen.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePanelModel.ts` +17 more

@@ -35,7 +35,7 @@ import {
 import {
   advanceDay,
   createLife,
-  placeCard,
+  placeActivity,
   placementProblems,
   weekOver,
 } from "./life/calendar";
@@ -44,7 +44,7 @@ import {
   loadoutFromLife,
   type CarriedReservoir,
 } from "./life/loadout";
-import { handFor } from "./life/cards";
+import { offeredFor } from "./life/activities";
 import type { LifeEvent, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { wallOf } from "./germs";
@@ -90,7 +90,7 @@ describe("staph and the lake", () => {
   it("brings a strep and a staph when the lake lands", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const life = finish(
-        placeCard(createLife({ event: null, seed }), 1, 0, "lake").state,
+        placeActivity(createLife({ event: null, seed }), 1, 0, "lake").state,
       );
       if (life.exposures.length === 0) continue;
       expect(life.exposures.map((e) => e.kind)).toEqual(["strep", "staph"]);
@@ -229,7 +229,7 @@ describe("the doctor", () => {
   });
 
   it("early: reveals, stops growth and turning active, and makes the battle due", () => {
-    const placed = placeCard(start, 0, 0, "doctor").state;
+    const placed = placeActivity(start, 0, 0, "doctor").state;
     const { state, events } = eventsOf(placed);
     expect(events).toContainEqual(
       expect.objectContaining({
@@ -249,7 +249,7 @@ describe("the doctor", () => {
   });
 
   it("late: still reveals, but the reservoir grew and it cost energy", () => {
-    const placed = placeCard(start, 2, 0, "doctor").state;
+    const placed = placeActivity(start, 2, 0, "doctor").state;
     const { state, events } = eventsOf(placed);
     const visit = events.find((e) => e.type === "DoctorVisited");
     expect(visit).toMatchObject({
@@ -266,7 +266,7 @@ describe("the doctor", () => {
     while (viralFeverDay(s, 1) !== 0) s++;
     const life = createLife({ event: null, seed: s, energy: 3 });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
-    const r = advanceDay(placeCard(life, 0, 0, "doctor").state);
+    const r = advanceDay(placeActivity(life, 0, 0, "doctor").state);
     const visit = r.events.find((e) => e.type === "DoctorVisited");
     expect(visit).toMatchObject({ finding: "viral", revealed: 0 });
     // Never costlier than resting: the early visit plus the viral refund.
@@ -318,7 +318,7 @@ describe("campaign transitions", () => {
     let seed = 1;
     while (viralFeverDay(seed, 1) !== 0) seed++;
     let c = check(createCampaign({ seed }));
-    c = check(lifeAction(c, (l) => placeCard(l, 0, 0, "doctor")));
+    c = check(lifeAction(c, (l) => placeActivity(l, 0, 0, "doctor")));
     while (!weekOver(c.life)) c = check(lifeAction(c, advanceDay));
     const step = endWeek(c);
     c = check(step);
@@ -408,7 +408,7 @@ describe("campaign transitions", () => {
       ).state;
       c = nextCycle(c).state;
       expect(c.life.week).toBe(2);
-      expect(c.life.hand).toEqual(handFor(2));
+      expect(c.life.hand).toEqual(offeredFor(2));
       return;
     }
     throw new Error("no campaign reached week 2 in 400 seeds");
@@ -682,7 +682,7 @@ describe("session log", () => {
     let t = 0;
     let step = createCampaign({ seed: 4 });
     log = logStep(log, step, t);
-    step = lifeAction(step.state, (l) => placeCard(l, 0, 1, "sleepover"));
+    step = lifeAction(step.state, (l) => placeActivity(l, 0, 1, "sleepover"));
     log = logStep(log, step, (t += 1200));
     while (!weekOver(step.state.life)) {
       step = lifeAction(step.state, advanceDay);

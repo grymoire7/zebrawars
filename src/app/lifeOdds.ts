@@ -1,7 +1,7 @@
 import { exposurePreview } from "../sim/life/preview";
 import { findPlaced } from "../sim/life/calendar";
-import { cardDef } from "../sim/life/cards";
-import type { CardId, LifeState } from "../sim/life/types";
+import { activityDef } from "../sim/life/activities";
+import type { ActivityId, LifeState } from "../sim/life/types";
 import type { BattleGrade, BattleKind, MedCharges } from "../sim/types";
 import { PARAMS } from "../sim/params";
 import { PALETTE } from "../theme/palette";
@@ -99,15 +99,18 @@ function oddsFrom(life: LifeState, pending: readonly number[]): WeekOdds {
  * 3.4). A card already planned is swapped for this version, never counted twice; one already
  * played, or the doctor, changes nothing. Leftovers and the doctor never move it.
  */
-export function weekOddsWith(life: LifeState, card: CardId | null): WeekOdds {
-  if (!card || cardDef(card).doctor) return weekOdds(life);
+export function weekOddsWith(
+  life: LifeState,
+  card: ActivityId | null,
+): WeekOdds {
+  if (!card || activityDef(card).doctor) return weekOdds(life);
   const at = findPlaced(life, card);
   if (at && at.day < life.day) return weekOdds(life);
   const week = exposurePreview(life).pending;
   const others = week
     .filter((p) => !(at && p.day === at.day && p.slot === at.slot))
     .map((p) => p.preview.chance);
-  return oddsFrom(life, [...others, cardDef(card).exposure.chance]);
+  return oddsFrom(life, [...others, activityDef(card).exposure.chance]);
 }
 
 export interface ExposureShift {
@@ -118,7 +121,10 @@ export interface ExposureShift {
 }
 
 /** The pair a picked card shows: the plan's odds now and with the card added (or swapped in). */
-export function exposureShift(life: LifeState, card: CardId): ExposureShift {
+export function exposureShift(
+  life: LifeState,
+  card: ActivityId,
+): ExposureShift {
   const before = weekOdds(life);
   const after = weekOddsWith(life, card);
   const text =

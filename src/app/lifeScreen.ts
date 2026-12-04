@@ -2,17 +2,17 @@ import { createInsetView } from "../render/insetView";
 import {
   advanceDay,
   findPlaced,
-  placeCard,
+  placeActivity,
   setDose,
-  unplaceCard,
+  unplaceActivity,
   weekOver,
 } from "../sim/life/calendar";
-import { cardDef, versionsOf } from "../sim/life/cards";
+import { activityDef, versionsOf } from "../sim/life/activities";
 import { loadoutFromLife } from "../sim/life/loadout";
-import { cardPreview } from "../sim/life/preview";
+import { activityPreview } from "../sim/life/preview";
 import type {
-  CardId,
-  HandCardId,
+  ActivityId,
+  OfferedActivityId,
   LifeEvent,
   LifeState,
   LifeStep,
@@ -64,7 +64,7 @@ interface KeptView {
   readonly beats: { day: string; lines: string[] }[];
   readonly banner: StopBanner | null;
   readonly bookNote: string;
-  readonly chosen: readonly [HandCardId, CardId][];
+  readonly chosen: readonly [OfferedActivityId, ActivityId][];
 }
 const kept = new WeakMap<Run, KeptView>();
 
@@ -74,7 +74,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   document.getElementById("app")?.classList.add("life");
   let life: LifeState = run.campaign().life;
   let pending: Pending = NO_PENDING;
-  let hover: CardId | null = null;
+  let hover: ActivityId | null = null;
   let message = "";
   const back = kept.get(run);
   const restore = back && back.cycle === run.campaign().cycle ? back : null;
@@ -91,17 +91,17 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
           },
         ]
       : [];
-  const chosen = new Map<HandCardId, CardId>(restore?.chosen ?? []);
+  const chosen = new Map<OfferedActivityId, ActivityId>(restore?.chosen ?? []);
 
   // The board only supplies the slab; the life phase puts nothing on it but the preview.
   const slab = battleFromLoadout(loadoutFromLife(life));
   const inset = createInsetView(root, slab);
 
   // The activity currently picked, if any (the slot half of the pick lives in `pending.slot`).
-  const selOf = (): HandCardId | "rest" | null =>
-    pending.activity as HandCardId | "rest" | null;
-  const placed = (base: HandCardId) => findPlaced(life, base);
-  const versionOf = (base: HandCardId): CardId =>
+  const selOf = (): OfferedActivityId | "rest" | null =>
+    pending.activity as OfferedActivityId | "rest" | null;
+  const placed = (base: OfferedActivityId) => findPlaced(life, base);
+  const versionOf = (base: OfferedActivityId): ActivityId =>
     placed(base)?.placement.card ?? chosen.get(base) ?? base;
 
   const help = createHelp(ui, {
@@ -176,7 +176,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     }
   };
 
-  const previewCard = (): CardId | null => {
+  const previewCard = (): ActivityId | null => {
     if (hover) return hover;
     const sel = selOf();
     return sel && sel !== "rest" ? versionOf(sel) : null;
@@ -190,9 +190,9 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     inset.setReservoirs(life.reservoirs.filter((r) => !r.hidden || r.active));
     const card = previewCard();
     let label = `Body view: medication level ${pct(life.medLevel)}.`;
-    if (card && !cardDef(card).doctor) {
-      const p = cardPreview(life, card);
-      const entry = cardDef(card).exposure.at[0] ?? { x: 3, y: 2 };
+    if (card && !activityDef(card).doctor) {
+      const p = activityPreview(life, card);
+      const entry = activityDef(card).exposure.at[0] ?? { x: 3, y: 2 };
       inset.setPreview({
         kind: p.kind,
         kinds: p.kinds,
@@ -207,11 +207,11 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   };
 
   // The picked card to preview in the Exposure cell: an activity with no slot yet (not rest, not the doctor).
-  const pickCard = (): CardId | null => {
+  const pickActivity = (): ActivityId | null => {
     const sel = selOf();
     if (!sel || sel === "rest" || pending.slot) return null;
     const v = versionOf(sel);
-    return cardDef(v).doctor ? null : v;
+    return activityDef(v).doctor ? null : v;
   };
 
   const model = (): LifePanelModel =>
@@ -261,16 +261,16 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   function runEffect(effect: PickEffect | null) {
     if (!effect) return;
     if (effect.type === "remove") {
-      apply(() => unplaceCard(life, effect.day, effect.slot));
+      apply(() => unplaceActivity(life, effect.day, effect.slot));
       return;
     }
     if (effect.activity === "rest") {
       // Rest on a waiting slot just clears it.
       if (life.plan[effect.day][effect.slot])
-        apply(() => unplaceCard(life, effect.day, effect.slot));
+        apply(() => unplaceActivity(life, effect.day, effect.slot));
       return;
     }
-    const base = effect.activity as HandCardId;
+    const base = effect.activity as OfferedActivityId;
     if (effect.day < life.day) return;
     const card = versionOf(base);
     const check = placementCheck(life, effect.day, effect.slot, card);
@@ -285,13 +285,13 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       old.day >= life.day &&
       (old.day !== effect.day || old.slot !== effect.slot)
     ) {
-      apply(() => unplaceCard(life, old.day, old.slot));
+      apply(() => unplaceActivity(life, old.day, old.slot));
     }
-    apply(() => placeCard(life, effect.day, effect.slot, card));
+    apply(() => placeActivity(life, effect.day, effect.slot, card));
   }
 
   const panel = createLifePanel(panels, {
-    onPickCard: (base) => {
+    onPickActivity: (base) => {
       clearBanner();
       const r = tapActivity(pending, base);
       pending = r.pending;
@@ -309,13 +309,13 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     },
     onSwap: (base) => {
       clearBanner();
-      const b = base as HandCardId;
+      const b = base as OfferedActivityId;
       const [first, second] = versionsOf(b);
       const next = versionOf(b) === first ? second : first;
       chosen.set(b, next);
       const at = placed(b);
       if (at && at.day >= life.day) {
-        apply(() => placeCard(life, at.day, at.slot, next));
+        apply(() => placeActivity(life, at.day, at.slot, next));
       }
       // A placed card stays placed; only an unplaced one becomes the pick.
       pending = at ? NO_PENDING : selectActivity(pending, b);
@@ -329,7 +329,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
         pending,
         day,
         slot,
-        occupant ? cardDef(occupant.card).base : null,
+        occupant ? activityDef(occupant.card).base : null,
       );
       pending = r.pending;
       message = "";
@@ -360,7 +360,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
         draw();
         return;
       }
-      apply(() => placeCard(life, at.day, at.slot, "doctor"));
+      apply(() => placeActivity(life, at.day, at.slot, "doctor"));
       clearBanner();
       pending = NO_PENDING;
       draw();
@@ -388,7 +388,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     },
     onAgain: () => env.go({ mode: "life" }),
     onPreview: (version) => {
-      hover = version as CardId | null;
+      hover = version as ActivityId | null;
       showInset();
     },
   });
@@ -419,7 +419,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     run.campaign().history.reduce((n, h) => n + h.score.total, 0);
 
   function draw() {
-    strip.update(lifeStatusModel(life, earlierScore(), pickCard()));
+    strip.update(lifeStatusModel(life, earlierScore(), pickActivity()));
     panel.update(model());
     showInset();
   }

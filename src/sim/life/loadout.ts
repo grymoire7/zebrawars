@@ -5,7 +5,7 @@ import { rngInt, type RngState } from "../rng";
 import type { Arrival, BattleKind, Coord } from "../types";
 import { missedDosesOf } from "./meds";
 import { battleDueReasons, battleKindOf, weekOver } from "./calendar";
-import { cardDef } from "./cards";
+import { activityDef } from "./activities";
 import type { BattleReason, LifeState } from "./types";
 
 // The only bridge from the life phase into a battle: plain JSON, read by battleFromLoadout
@@ -162,7 +162,7 @@ export function loadoutFromLife(life: LifeState): Loadout {
   }
   const taken: Coord[] = [];
   const exposures = life.exposures.map((e): Exposure => {
-    const at = cardDef(e.card).exposure.at.find(
+    const at = activityDef(e.card).exposure.at.find(
       (c) => !taken.some((t) => sameCoord(t, c)),
     );
     if (at) taken.push(at);

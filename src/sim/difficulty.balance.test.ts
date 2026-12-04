@@ -4,7 +4,7 @@ import { CAMPAIGN_BOTS, playCampaign } from "./campaignBots";
 import type { DifficultyId } from "./difficulty";
 import { enumeratePlans } from "./enumerate";
 import { createLife } from "./life/calendar";
-import { handFor } from "./life/cards";
+import { offeredFor } from "./life/activities";
 import { EVENT_IDS } from "./life/events";
 import type { EventId } from "./life/types";
 import { PARAMS } from "./params";
@@ -102,7 +102,7 @@ interface Count {
 function count(week: 1 | 2, event: EventId | null, energy: number): Count {
   const plans = enumeratePlans(
     createLife({ seed: 1, week, event, energy }),
-    handFor(week),
+    offeredFor(week),
   );
   return {
     plans: plans.length,

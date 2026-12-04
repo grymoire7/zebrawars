@@ -1,10 +1,10 @@
 import type { Campaign, CampaignEvent, CycleRecord } from "../sim/campaign";
-import { cardDef } from "../sim/life/cards";
+import { activityDef } from "../sim/life/activities";
 import type { CarriedReservoir } from "../sim/life/loadout";
 import { germName } from "../sim/germNames";
 import type {
   Aftermath,
-  CardId,
+  ActivityId,
   Dose,
   LifeEvent,
   Symptom,
@@ -165,7 +165,7 @@ export interface BroughtItem {
   readonly detail: string;
 }
 
-const CARD_ICON: Record<CardId, string> = {
+const CARD_ICON: Record<ActivityId, string> = {
   yard: "🌿",
   yardIndoor: "🌿",
   lake: "🌊",
@@ -197,7 +197,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     title: `Medication ${Math.round(life.medLevel * 100)}%`,
     detail: `${tier.name}; charges: ${charges}`,
   });
-  const byCard = new Map<string, { card: CardId; kinds: GermKindId[] }>();
+  const byCard = new Map<string, { card: ActivityId; kinds: GermKindId[] }>();
   for (const x of life.exposures) {
     const key = `${x.day}:${x.slot}`;
     const g = byCard.get(key) ?? { card: x.card, kinds: [] };
@@ -208,7 +208,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     const sealed = g.kinds.filter((k) => germKind(k).wall === "sealed").length;
     items.push({
       icon: CARD_ICON[g.card],
-      title: cardDef(g.card).label,
+      title: activityDef(g.card).label,
       detail:
         g.kinds.map(germName).join(" + ") + (sealed > 0 ? " (shelled)" : ""),
     });

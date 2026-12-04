@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
+import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
 import {
   oddsText,
@@ -20,8 +20,8 @@ const put = (
   l: LifeState,
   d: number,
   s: number,
-  c: Parameters<typeof placeCard>[3],
-) => placeCard(l, d, s, c).state;
+  c: Parameters<typeof placeActivity>[3],
+) => placeActivity(l, d, s, c).state;
 
 describe("oddsText", () => {
   it("states the chance in words", () => {

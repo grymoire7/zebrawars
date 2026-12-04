@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { enumeratePlans } from "./enumerate";
-import { createLife, placeCard, slipChanceFor } from "./life/calendar";
-import { handFor } from "./life/cards";
+import { createLife, placeActivity, slipChanceFor } from "./life/calendar";
+import { offeredFor } from "./life/activities";
 import {
   bestPlacements,
   LIFE_BOTS,
@@ -15,7 +15,7 @@ import { plannedChoices } from "./score";
 // most once, either version, any slot, sleepover packed or not), scored by plannedChoices. Checks
 // the claims the design makes about the Score v4 landscape, which Score v5 keeps for a week with no event.
 
-const HAND = handFor(1);
+const HAND = offeredFor(1);
 
 const plans = enumeratePlans(createLife({ seed: 1, event: null }), HAND);
 const goal = PARAMS.life.goalTarget;
@@ -71,7 +71,7 @@ describe("week 1 plan landscape (no event)", () => {
       [1, 1, "beach"],
       [2, 1, "gameEarly"],
     ] as const)
-      l = placeCard(l, day, slot, card).state;
+      l = placeActivity(l, day, slot, card).state;
     const c = plannedChoices(l);
     (
       globalThis as unknown as { console: { log(s: string): void } }

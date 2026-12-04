@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
+import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
 import { slipRoll } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
 import { lifeBeats } from "./lifeWeek";
@@ -21,8 +21,8 @@ const put = (
   l: LifeState,
   d: number,
   s: number,
-  c: Parameters<typeof placeCard>[3],
-) => placeCard(l, d, s, c).state;
+  c: Parameters<typeof placeActivity>[3],
+) => placeActivity(l, d, s, c).state;
 
 describe("friendlyProblem", () => {
   it("rewords sim problems and passes unknown ones through", () => {
@@ -182,7 +182,9 @@ describe("game night in the UI model", () => {
 });
 
 describe("energy hint", () => {
-  const fill = (...xs: [number, number, Parameters<typeof placeCard>[3]][]) =>
+  const fill = (
+    ...xs: [number, number, Parameters<typeof placeActivity>[3]][]
+  ) =>
     xs.reduce(
       (l, [d, s, c]) => put(l, d, s, c),
       createLife({ event: null, seed: 1 }),
@@ -217,7 +219,7 @@ describe("energy hint", () => {
 
   it("with the full hand, the plan really does not fit and each refusal says what to drop", () => {
     let l = createLife({ event: null, seed: 1 });
-    const order: [number, number, Parameters<typeof placeCard>[3]][] = [
+    const order: [number, number, Parameters<typeof placeActivity>[3]][] = [
       [0, 0, "yard"],
       [0, 1, "sleepover"],
       [1, 1, "lake"],

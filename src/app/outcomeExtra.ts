@@ -13,12 +13,12 @@ export function outcomeExtraFor(c: Campaign): OutcomeExtra {
     dropped: carry.dropped.length,
     energyNext: carry.energy.next,
     lastWeek: c.cycle >= c.cycles,
-    ...weekCardLines(c, carry.kept.length),
+    ...weekActivityLines(c, carry.kept.length),
   };
 }
 
 /** The luck line, the "still hard" line and the "This week" block for a finished campaign week. */
-function weekCardLines(
+function weekActivityLines(
   c: Campaign,
   kept: number,
 ): Pick<OutcomeExtra, "luck" | "stillHard" | "week"> {

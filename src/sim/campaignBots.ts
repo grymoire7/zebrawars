@@ -12,11 +12,11 @@ import { doctorPreview } from "./life/body";
 import {
   advanceDay,
   findPlaced,
-  placeCard,
+  placeActivity,
   placementProblems,
   skipMeds,
   todayDose,
-  unplaceCard,
+  unplaceActivity,
   weekOver,
 } from "./life/calendar";
 import {
@@ -25,8 +25,8 @@ import {
   planPlacements,
   type WeekPlan,
 } from "./life/bots";
-import { cardDef, DOCTOR_CARD } from "./life/cards";
-import type { HandCardId, LifeState } from "./life/types";
+import { activityDef, DOCTOR_ACTIVITY } from "./life/activities";
+import type { OfferedActivityId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { rngFromSeed, rngNext } from "./rng";
 import type { BattleGrade, BattleOutcome, BattleState } from "./types";
@@ -98,13 +98,13 @@ function setLife(c: Campaign, life: LifeState): Campaign {
  * energy first, then the lowest points, then the lowest landing odds (for the week-1 hand: band,
  * game night, sleepover, yard, lake).
  */
-function dropOrder(life: LifeState): HandCardId[] {
-  const key = (c: HandCardId) => {
-    const d = cardDef(c);
+function dropOrder(life: LifeState): OfferedActivityId[] {
+  const key = (c: OfferedActivityId) => {
+    const d = activityDef(c);
     return [d.energy, d.points, d.exposure.chance];
   };
   return life.hand
-    .filter((c) => c !== DOCTOR_CARD)
+    .filter((c) => c !== DOCTOR_ACTIVITY)
     .sort((a, b) => {
       const [x, y] = [key(a), key(b)];
       return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
@@ -137,12 +137,12 @@ function bookDoctor(life: LifeState, policy: DoctorPolicy): LifeState {
       ({ day, slot }) =>
         placementProblems(life, day, slot, "doctor").length === 0,
     );
-    if (ok) return placeCard(life, ok.day, ok.slot, "doctor").state;
+    if (ok) return placeActivity(life, ok.day, ok.slot, "doctor").state;
     const cheapest = dropOrder(life)
       .map((card) => findPlaced(life, card))
       .find((at) => at && at.day >= life.day);
     if (!cheapest) return life;
-    life = unplaceCard(life, cheapest.day, cheapest.slot).state;
+    life = unplaceActivity(life, cheapest.day, cheapest.slot).state;
   }
 }
 

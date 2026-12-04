@@ -4,7 +4,7 @@ import { battleFromLoadout } from "../battle/setup";
 import type { BattleGrade, BattleOutcome, BattleState } from "../types";
 import { bestPlacements, LIFE_BOTS, playWeek, type LifeBot } from "./bots";
 import { createLife } from "./calendar";
-import { cardDef, handFor } from "./cards";
+import { activityDef, offeredFor } from "./activities";
 import { battleDue, loadoutFromLife } from "./loadout";
 
 // Headless life-to-battle balance: each life strategy plays the same seeded weeks; any battle that
@@ -185,8 +185,9 @@ describe("week 2 strategies into battle", () => {
     2,
   );
   const life = createLife({ seed: 1, week: 2 });
-  const points = (cards: readonly { card: Parameters<typeof cardDef>[0] }[]) =>
-    cards.reduce((n, p) => n + cardDef(p.card).points, 0);
+  const points = (
+    cards: readonly { card: Parameters<typeof activityDef>[0] }[],
+  ) => cards.reduce((n, p) => n + activityDef(p.card).points, 0);
 
   it("prints the table", () => {
     // smarterSkipMeds plays its own all-smarter plan, so its row is a different plan, not only
@@ -217,10 +218,10 @@ describe("week 2 strategies into battle", () => {
   });
 
   it("makes the trip the best-paying and riskiest card of the hand", () => {
-    const others = handFor(2)
+    const others = offeredFor(2)
       .filter((c) => c !== "trip")
-      .map(cardDef);
-    const trip = cardDef("trip");
+      .map(activityDef);
+    const trip = activityDef("trip");
     for (const c of others) {
       expect(trip.points, c.id).toBeGreaterThan(c.points);
       expect(trip.exposure.chance, c.id).toBeGreaterThan(c.exposure.chance);

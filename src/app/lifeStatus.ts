@@ -3,7 +3,7 @@ import { plannedChoices } from "../sim/score";
 import type { StatusCell, StatusModel } from "../ui/statusStrip";
 import { energyPlan } from "../sim/life/calendar";
 import { eventDef } from "../sim/life/events";
-import type { CardId, LifeState } from "../sim/life/types";
+import type { ActivityId, LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import { CHOICES_SCORE_LABEL } from "./scoreLabels";
 import {
@@ -37,7 +37,7 @@ export const LEFTOVER_MAY_TURN_ACTIVE =
 export function lifeStatusModel(
   life: LifeState,
   earlier = 0,
-  pick: CardId | null = null,
+  pick: ActivityId | null = null,
 ): StatusModel {
   const week = exposurePreview(life);
   const rows = energyPlan(life).flat();

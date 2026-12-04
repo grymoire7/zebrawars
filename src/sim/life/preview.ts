@@ -2,12 +2,12 @@ import type { GermKindId } from "../germs";
 import { PARAMS } from "../params";
 import { chargesFor } from "../battle/setup";
 import type { MedCharges } from "../types";
-import { cardDef, exposureKind } from "./cards";
+import { activityDef, exposureKind } from "./activities";
 import { medForecast, weekOver, type DoseRisk } from "./calendar";
-import type { CardId, LifeState } from "./types";
+import type { ActivityId, LifeState } from "./types";
 
-export interface CardPreview {
-  readonly card: CardId;
+export interface ActivityPreview {
+  readonly card: ActivityId;
   readonly label: string;
   readonly people: string;
   readonly blurb: string;
@@ -24,16 +24,19 @@ export interface CardPreview {
   /** chance * count: germs expected on average (the inset's particle density). */
   readonly expectedGerms: number;
   /** The other version of the same hand card, if any. */
-  readonly otherVersion: CardId | null;
+  readonly otherVersion: ActivityId | null;
   readonly smarter: boolean;
   /** A late-night card: the chance that evening's meds slip; an overnight card: that they are left behind. Null otherwise. */
   readonly doseRisk: { readonly chance: number; readonly text: string } | null;
 }
 
 /** Everything a card's face and hover need, before committing to it. */
-export function cardPreview(_life: LifeState, card: CardId): CardPreview {
-  const d = cardDef(card);
-  const base = cardDef(d.base);
+export function activityPreview(
+  _life: LifeState,
+  card: ActivityId,
+): ActivityPreview {
+  const d = activityDef(card);
+  const base = activityDef(d.base);
   const other = d.id === d.base ? (d.smarter ?? null) : d.base;
   return {
     card,
@@ -71,7 +74,7 @@ export interface WeekPreview {
   readonly pending: readonly {
     readonly day: number;
     readonly slot: number;
-    readonly preview: CardPreview;
+    readonly preview: ActivityPreview;
   }[];
   /** Germs already in from days that ended. */
   readonly exposed: number;
@@ -107,7 +110,7 @@ export function exposurePreview(life: LifeState): WeekPreview {
   for (let day = life.day; day < PARAMS.life.days; day++) {
     life.plan[day].forEach((p, slot) => {
       if (!p) return;
-      const preview = cardPreview(life, p.card);
+      const preview = activityPreview(life, p.card);
       pending.push({ day, slot, preview });
       none *= 1 - preview.chance;
       for (const k of preview.kinds) expected[k] += preview.chance;

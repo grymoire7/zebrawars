@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { enumeratePlans } from "./enumerate";
 import { bestPlacements, LIFE_BOTS, placeFitting, playWeek } from "./life/bots";
 import { advanceDay, blockedBy, createLife, weekOver } from "./life/calendar";
-import { handFor } from "./life/cards";
+import { offeredFor } from "./life/activities";
 import { EVENT_IDS } from "./life/events";
 import type { EventId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
@@ -43,7 +43,7 @@ describe("the event deck", () => {
         for (const seed of [1, 2, 3]) {
           const plans = enumeratePlans(
             createLife({ seed, week, event }),
-            handFor(week),
+            offeredFor(week),
           );
           expect(
             Math.max(...plans.map((p) => p.points)),

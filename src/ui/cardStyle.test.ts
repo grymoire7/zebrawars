@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_IDS } from "../sim/life/cards";
+import { ACTIVITY_IDS } from "../sim/life/activities";
 import { PALETTE, type PaletteName } from "../theme/palette";
 import { CARD_FAMILY, CARD_ICON, cardAccent, cardTint } from "./cardStyle";
 
@@ -18,7 +18,7 @@ function contrast(a: PaletteName, b: PaletteName): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-const ids = [...CARD_IDS, "rest"];
+const ids = [...ACTIVITY_IDS, "rest"];
 
 describe("card styles", () => {
   for (const id of ids) {

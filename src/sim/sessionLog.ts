@@ -2,7 +2,7 @@ import type { DifficultyId } from "./difficulty";
 import type { CampaignStep, CampaignSummary } from "./campaign";
 import type {
   BattleReason,
-  CardId,
+  ActivityId,
   Dose,
   DoctorTiming,
   EventId,
@@ -40,7 +40,7 @@ export type SessionEntry =
       readonly action: "placed" | "removed";
       readonly day: number;
       readonly slot: number;
-      readonly card: CardId;
+      readonly card: ActivityId;
     })
   | (InCycle & {
       readonly type: "meds";
@@ -58,7 +58,7 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "friction";
       readonly day: number;
-      readonly card: CardId;
+      readonly card: ActivityId;
     })
   | (InCycle & {
       readonly type: "symptom";
@@ -80,7 +80,7 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "exposure";
       readonly day: number;
-      readonly card: CardId;
+      readonly card: ActivityId;
       readonly chance: number;
       readonly exposed: boolean;
       readonly kinds: readonly GermKindId[];
