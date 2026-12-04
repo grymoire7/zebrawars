@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**74 library files** across 5 modules
+**75 library files** across 6 modules
 
 ## Sim (34 files)
 
@@ -80,6 +80,10 @@
 ## Docs (1 files)
 
 - `docs/specs/build-clinician-form.py` — underscore_field, convert, main
+
+## E2e (1 files)
+
+- `e2e/support.ts` — watchErrors, changedPixels, isMonochrome, screenPixels, canvasPixels, expectSettled, …
 
 ## Theme (1 files)
 

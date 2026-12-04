@@ -7,6 +7,9 @@ const PORT = 4180;
 export default defineConfig({
   testDir: "e2e",
   retries: 0,
+  // Every test loads its own page, so they run side by side: about 18s with 4 workers, 30s with 1.
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 4,
   reporter: [["list"]],
   webServer: {
     command: `npm run preview -- --port ${PORT} --strictPort`,

@@ -1,0 +1,172 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { PNG } from "pngjs";
+
+/**
+ * Collects every console error and uncaught exception on the page. Nothing is ignored on purpose:
+ * a failed resource load (a missing asset or font) is a real failure of the shipped build too.
+ * Returns a getter, so a test can read the list at the end.
+ */
+export function watchErrors(page: Page): () => string[] {
+  const problems: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error")
+      problems.push(`${m.text()} (${m.location().url})`);
+  });
+  page.on("pageerror", (e) => problems.push(e.message));
+  return () => problems;
+}
+
+/** How many pixels differ between two same-size RGBA buffers by more than `tolerance` in any channel. */
+export function changedPixels(
+  a: Uint8Array,
+  b: Uint8Array,
+  tolerance = 8,
+): number {
+  let n = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    if (
+      Math.abs(a[i] - b[i]) > tolerance ||
+      Math.abs(a[i + 1] - b[i + 1]) > tolerance ||
+      Math.abs(a[i + 2] - b[i + 2]) > tolerance
+    ) {
+      n++;
+    }
+  }
+  return n;
+}
+
+/** True when every pixel is black, white or grey: its channels differ by no more than `tolerance`. */
+export function isMonochrome(rgba: Uint8Array, tolerance = 12): boolean {
+  for (let i = 0; i < rgba.length; i += 4) {
+    const r = rgba[i];
+    const g = rgba[i + 1];
+    const b = rgba[i + 2];
+    if (Math.max(r, g, b) - Math.min(r, g, b) > tolerance) return false;
+  }
+  return true;
+}
+
+/**
+ * The page's (or one element's) pixels as RGBA, from a PNG screenshot. `style` is CSS applied for
+ * the shot only, for example to hide the cards that sit over the board.
+ */
+export async function screenPixels(
+  page: Page,
+  locator?: Locator,
+  style?: string,
+): Promise<Uint8Array> {
+  const png = await (locator ?? page).screenshot({ type: "png", style });
+  return new Uint8Array(PNG.sync.read(png).data);
+}
+
+/**
+ * How many pixels of the board the WebGL canvas paints: the board with the cards hidden, against
+ * the same board with the canvas hidden too. A blank or missing canvas gives 0. (Counting colours
+ * does not work: the page behind the canvas has gradients of its own.)
+ */
+export async function canvasPixels(page: Page): Promise<number> {
+  const board = page.locator("#board");
+  const hideCards = "#ui{visibility:hidden}";
+  const withCanvas = await screenPixels(page, board, hideCards);
+  const without = await screenPixels(
+    page,
+    board,
+    `${hideCards} #scene{visibility:hidden}`,
+  );
+  return changedPixels(withCanvas, without);
+}
+
+/** The first button of the topmost visible dialog: a menu card's main choice, or a help card's Got it. */
+export const mainButton = (page: Page): Locator =>
+  page.locator('[role="dialog"]:visible').last().getByRole("button").first();
+
+/**
+ * Waits until the screen has stopped moving: a button is visible and every finite CSS animation
+ * and transition has finished. Sampling pixels before this flakes.
+ */
+export async function expectSettled(page: Page): Promise<void> {
+  await expect(page.locator("button:visible").first()).toBeVisible();
+  await page.evaluate(async () => {
+    await Promise.all(
+      document
+        .getAnimations()
+        // Skip loops, and scroll-driven animations (`zw-scroll-more`), which never finish.
+        .filter(
+          (a) =>
+            a.timeline instanceof DocumentTimeline &&
+            a.effect?.getTiming().iterations !== Infinity,
+        )
+        .map((a) => a.finished.catch(() => undefined)),
+    );
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+}
+
+/**
+ * The button can be reached: it is inside the viewport, or its scrollable ancestor brings it in
+ * and nothing covers it afterwards. A card whose button is off screen and cannot scroll fails.
+ */
+export async function expectPrimaryReachable(
+  page: Page,
+  button: Locator,
+): Promise<void> {
+  await expect(button).toBeVisible();
+  const view = page.viewportSize();
+  if (!view) throw new Error("expectPrimaryReachable needs a viewport");
+  const inside = async () => {
+    const box = await button.boundingBox();
+    return (
+      box !== null &&
+      box.x >= 0 &&
+      box.y >= 0 &&
+      box.x + box.width <= view.width &&
+      box.y + box.height <= view.height
+    );
+  };
+  if (!(await inside())) {
+    const scrolls = await button.evaluate((el) => {
+      for (let p = el.parentElement; p; p = p.parentElement) {
+        const overflow = getComputedStyle(p).overflowY;
+        if (
+          (overflow === "auto" || overflow === "scroll") &&
+          p.scrollHeight > p.clientHeight
+        ) {
+          return true;
+        }
+      }
+      return false;
+    });
+    expect(scrolls, "the button is off screen and nothing scrolls").toBe(true);
+    await button.scrollIntoViewIfNeeded();
+    expect(
+      await inside(),
+      "the button is still off screen after scrolling",
+    ).toBe(true);
+  }
+  const covered = await button.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      r.left + r.width / 2,
+      r.top + r.height / 2,
+    );
+    return !(hit && (hit === el || el.contains(hit)));
+  });
+  expect(covered, "something covers the button").toBe(false);
+}
+
+/** One start URL for the tour. `board`: the screen draws the board, so check its canvas too. */
+export interface StartUrl {
+  readonly name: string;
+  readonly url: string;
+  readonly board: boolean;
+}
+
+export const START_URLS: readonly StartUrl[] = [
+  { name: "title", url: "./", board: false },
+  { name: "arc picker", url: "./?variant=xl", board: false },
+  { name: "arc 1 intro", url: "./?arc=1", board: false },
+  { name: "arc 2 intro", url: "./?arc=2", board: false },
+  { name: "life screen", url: "./?mode=life", board: true },
+  { name: "battle screen", url: "./?mode=battle", board: true },
+  { name: "skin screen", url: "./?mode=skin", board: true },
+];

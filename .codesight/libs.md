@@ -4,6 +4,14 @@
   - function underscore_field: (match) -> str
   - function convert: (text) -> str
   - function main: () -> int
+- `e2e/support.ts`
+  - function watchErrors: (page) => () => string[]
+  - function changedPixels: (a, b, tolerance) => number
+  - function isMonochrome: (rgba, tolerance) => boolean
+  - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
+  - function canvasPixels: (page) => Promise<number>
+  - function expectSettled: (page) => Promise<void>
+  - _...4 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
