@@ -22,4 +22,4 @@ Changes to these files have the widest blast radius across the codebase:
 - `src/sim/rng.ts` — imported by **24** files
 
 ---
-_Back to [index.md](./index.md) · Generated 2026-12-03_
+_Back to [index.md](./index.md) · Generated 2026-12-04_
