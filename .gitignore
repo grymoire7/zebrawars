@@ -10,3 +10,5 @@ docs/**/*.pdf
 **/__pycache__/
 
 .vitest/
+test-results/
+playwright-report/

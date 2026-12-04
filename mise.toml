@@ -17,6 +17,10 @@ run = "npm run preview"
 description = "Run the fast Vitest suite once (everything except the balance suites; under 10s)"
 run = "npm test"
 
+[tasks."test:e2e"]
+description = "Browser smoke tests against the built game (about 30s; not part of check)"
+run = "npm run build && npm run test:e2e"
+
 [tasks."test:balance"]
 description = "Run the balance suites, which simulate whole campaigns (about 40s)"
 run = "npm run test:balance"

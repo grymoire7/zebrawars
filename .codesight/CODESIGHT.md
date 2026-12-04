@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
-> **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~23,000 tokens per conversation.**
-> **Last scanned:** 2026-12-04 19:40 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 74 lib files | 1 env vars | 1 middleware | 0% test coverage
+> **Token savings:** this file is ~5,600 tokens. Without it, AI exploration would cost ~28,700 tokens. **Saves ~23,100 tokens per conversation.**
+> **Last scanned:** 2026-12-04 19:43 — re-run after significant changes
 
 ---
 
@@ -404,6 +404,10 @@
 
 # Config
 
+## Environment Variables
+
+- `CI` **required** — playwright.config.ts
+
 ## Config Files
 
 - `tsconfig.json`
@@ -461,7 +465,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 89 test files found
+> 90 test files found
 
 ---
 

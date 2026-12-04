@@ -1,0 +1,33 @@
+import { defineConfig, devices } from "@playwright/test";
+
+// The browser smoke tier. It serves the built dist/ (run `mise run test:e2e`, which builds first),
+// so it tests the artifact that ships. 4180 avoids pitchfork's 5199 and `mise run demo`'s 4173.
+const PORT = 4180;
+
+export default defineConfig({
+  testDir: "e2e",
+  retries: 0,
+  reporter: [["list"]],
+  webServer: {
+    command: `npm run preview -- --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}/`,
+    reuseExistingServer: !process.env.CI,
+  },
+  use: {
+    baseURL: `http://localhost:${PORT}/`,
+  },
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        launchOptions: {
+          // Software WebGL (SwiftShader), so the probe in src/app/boot.ts succeeds on a machine
+          // with no GPU. On a Mac the headless shell already does this; the flags pin it down for
+          // CI. Checked: with WebGL disabled the title never appears and e2e/boot.spec.ts fails.
+          args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+        },
+      },
+    },
+  ],
+});

@@ -6,7 +6,7 @@
 
 ## Scale
 
-74 library files · 1 middleware layers
+74 library files · 1 middleware layers · 1 environment variables
 
 **Libraries:** 74 files — see [libraries.md](./libraries.md)
 
@@ -20,6 +20,10 @@ Changes to these files have the widest blast radius across the codebase:
 - `src/sim/life/types.ts` — imported by **26** files
 - `src/sim/scenarios.ts` — imported by **26** files
 - `src/sim/rng.ts` — imported by **24** files
+
+## Required Environment Variables
+
+- `CI` — `playwright.config.ts`
 
 ---
 _Back to [index.md](./index.md) · Generated 2026-12-04_

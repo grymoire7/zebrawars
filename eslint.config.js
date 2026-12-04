@@ -2,7 +2,17 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", "docs", "tmp", ".worktrees"] },
+  {
+    ignores: [
+      "dist",
+      "node_modules",
+      "docs",
+      "tmp",
+      ".worktrees",
+      "test-results",
+      "playwright-report",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
