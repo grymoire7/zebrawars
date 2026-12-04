@@ -9,7 +9,7 @@ export interface Plan {
   readonly life: LifeState;
   readonly choices: number;
   readonly points: number;
-  readonly cards: readonly string[];
+  readonly activities: readonly string[];
 }
 
 /**
@@ -21,28 +21,28 @@ export function enumeratePlans(
   offered: readonly OfferedActivityId[],
 ): Plan[] {
   const out: Plan[] = [];
-  const versions = (card: ActivityId): ActivityId[] => {
-    const def = activityDef(card);
-    return def.smarter ? [card, def.smarter] : [card];
+  const versions = (activity: ActivityId): ActivityId[] => {
+    const def = activityDef(activity);
+    return def.smarter ? [activity, def.smarter] : [activity];
   };
-  const walk = (i: number, life: LifeState, cards: string[]) => {
+  const walk = (i: number, life: LifeState, activities: string[]) => {
     if (i === offered.length) {
       const p = plannedChoices(life);
       out.push({
         life,
         choices: p.total,
         points: p.living / PARAMS.score.perPoint,
-        cards,
+        activities,
       });
       return;
     }
-    walk(i + 1, life, cards);
+    walk(i + 1, life, activities);
     for (const v of versions(offered[i])) {
       for (let day = 0; day < PARAMS.life.days; day++) {
         for (let slot = 0; slot < PARAMS.life.slotsPerDay; slot++) {
           if (placementProblems(life, day, slot, v).length > 0) continue;
           walk(i + 1, placeActivity(life, day, slot, v).state, [
-            ...cards,
+            ...activities,
             `${v}@${day}.${slot}`,
           ]);
         }

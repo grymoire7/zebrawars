@@ -64,7 +64,7 @@ const RISKY_ORDER: readonly Base[] = [
 
 export interface WeekPlan {
   /** The version to play per offered activity; missing = leave the slot as rest. */
-  readonly cards: Partial<Record<OfferedActivityId, ActivityId>>;
+  readonly activities: Partial<Record<OfferedActivityId, ActivityId>>;
   readonly skipMeds: boolean;
   /** Which activity to place first, and so the last to be dropped when energy runs out (default: the smart order). */
   readonly order?: readonly OfferedActivityId[];
@@ -94,7 +94,7 @@ export function planPlacements(plan: WeekPlan): readonly Placement[] {
   if (plan.placements) return plan.placements;
   const out: Placement[] = [];
   for (const base of (plan.order ?? SMART_ORDER) as readonly Base[]) {
-    const activity = plan.cards[base];
+    const activity = plan.activities[base];
     const at = SLOTS[base];
     if (!activity || !at) continue;
     const { day, slot } = at;
@@ -162,7 +162,7 @@ export function bestPlacements(
     const smarter = activityDef(base).smarter;
     const pick =
       typeof versions === "string" ? versions : (versions[base] ?? "any");
-    const cards: ActivityId[] =
+    const activities: ActivityId[] =
       pick === "risky"
         ? [base]
         : pick === "smarter"
@@ -170,7 +170,7 @@ export function bestPlacements(
           : smarter
             ? [base, smarter]
             : [base];
-    for (const activity of cards)
+    for (const activity of activities)
       for (let day = at.day; day < at.plan.length; day++)
         for (let slot = 0; slot < at.plan[day].length; slot++) {
           if (placementProblems(at, day, slot, activity).length > 0) continue;
@@ -202,7 +202,7 @@ const shaped =
   (roll, life) => {
     if (!life || fixedShapeFits(life)) return plan(roll);
     return {
-      cards: {},
+      activities: {},
       skipMeds: plan(roll).skipMeds,
       placements: bestPlacements(life, versions),
     };
@@ -210,15 +210,15 @@ const shaped =
 
 export const LIFE_BOTS: Record<string, LifeBot> = {
   /** Rests every slot. */
-  home: () => ({ cards: {}, skipMeds: false }),
+  home: () => ({ activities: {}, skipMeds: false }),
   /** Only the safe activity. */
   bandOnly: () => ({
-    cards: { band: "band" },
+    activities: { band: "band" },
     skipMeds: false,
   }),
   /** Every activity in its risky version (game night at Alex's included). */
   risky: shaped("risky", () => ({
-    cards: RISKY,
+    activities: RISKY,
     skipMeds: false,
     order: RISKY_ORDER,
   })),
@@ -230,11 +230,11 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
   smarter: (_roll, life) =>
     life
       ? {
-          cards: {},
+          activities: {},
           skipMeds: false,
           placements: bestPlacements(life),
         }
-      : { cards: SMARTER, skipMeds: false },
+      : { activities: SMARTER, skipMeds: false },
   /**
    * A coin flip per activity version. Drops in the smart order. With another offer, the best plan
    * from the flipped versions.
@@ -247,19 +247,19 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
         if (c !== DOCTOR_ACTIVITY)
           versions[c] = roll() < 0.5 ? "risky" : "smarter";
       return {
-        cards: {},
+        activities: {},
         skipMeds: false,
         placements: bestPlacements(life, versions),
       };
     }
-    const cards = {
+    const activities = {
       yard: roll() < 0.5 ? "yard" : "yardIndoor",
       lake: roll() < 0.5 ? "lake" : "beach",
       band: "band",
       sleepover: "sleepover",
       game: roll() < 0.5 ? "game" : "gameEarly",
     } as const;
-    return { cards, skipMeds: false };
+    return { activities, skipMeds: false };
   },
   /**
    * The fixed shape with smarter versions, but the sleepover meds stay home and game night runs
@@ -267,26 +267,26 @@ export const LIFE_BOTS: Record<string, LifeBot> = {
    * game night, not through a plan.)
    */
   forgetful: shaped("smarter", () => ({
-    cards: { ...SMARTER, game: "game" },
+    activities: { ...SMARTER, game: "game" },
     skipMeds: false,
   })),
   /** The reference best: the legal plan with the highest planned Choices. */
   planner: (_roll, life) => {
     if (!life) throw new Error("the planner needs the week's life state");
     return {
-      cards: {},
+      activities: {},
       skipMeds: false,
       placements: bestPlacements(life),
     };
   },
   /** Smarter activities but skips every dose ("I feel fine"): a test bot that models misses with skipMeds. */
   smarterSkipMeds: shaped("smarter", () => ({
-    cards: SMARTER,
+    activities: SMARTER,
     skipMeds: true,
   })),
   /** Risky activities and skips every dose. */
   riskySkipMeds: shaped("risky", () => ({
-    cards: RISKY,
+    activities: RISKY,
     skipMeds: true,
     order: RISKY_ORDER,
   })),

@@ -232,7 +232,7 @@ describe("week 2 strategies into battle", () => {
     const placed = (seed: number) =>
       playWeek(LIFE_BOTS.risky, seed, 2)
         .plan.flat()
-        .filter((p) => p !== null);
+        .filter((p) => p.activity !== "rest");
     const ok = [1, 2, 3, 4, 5].some((seed) => {
       const cards = placed(seed).map((p) => p.activity);
       return cards.includes("trip") && cards.length >= 3;

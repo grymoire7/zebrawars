@@ -7,7 +7,11 @@ import {
 } from "../sim/life/calendar";
 import { activityDef } from "../sim/life/activities";
 import { eventDef } from "../sim/life/events";
-import type { ActivityId, LifeState } from "../sim/life/types";
+import type {
+  ActivityId,
+  LifeState,
+  OfferedActivityId,
+} from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 
 // Planning and picking: whether an activity fits a slot and why not, the pending activity and slot pick,
@@ -59,6 +63,9 @@ function tooTight(
     "not enough energy",
   );
 }
+
+/** The last-resort line when no move or single drop makes the activity fit. */
+export const ENERGY_ADVICE_FALLBACK = "Rest a slot first, or drop an activity.";
 
 /**
  * What to do when `activity` does not fit the energy in this slot: another slot where it does, or the
@@ -119,7 +126,7 @@ export function energyAdvice(
   }
   if (best)
     return `${lead} Drop ${best[0].label} and ${best[1].label} to fit ${swapWith}, or rest a time slot first.`;
-  return `${lead} Rest a slot first, or drop a activity.`;
+  return `${lead} ${ENERGY_ADVICE_FALLBACK}`;
 }
 
 /**
@@ -164,7 +171,7 @@ export function earliestDoctorSlot(
 // ---- Pending pick: an activity and a time slot, chosen in either order. ----
 
 /** What the player has picked: an offered activity's base id, or "rest" (which clears a slot). */
-export type PickedActivity = string;
+export type PickedActivity = OfferedActivityId | "rest";
 
 export interface Pending {
   readonly activity: PickedActivity | null;

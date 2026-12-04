@@ -4,7 +4,7 @@ import type { GermKindId } from "../germs";
 import type { Coord } from "../types";
 import type { ActivityId, OfferedActivityId, Placement } from "./types";
 
-/** Words and structure; every number lives in PARAMS.life.cards. */
+/** Words and structure; every number lives in PARAMS.life.activities. */
 interface ActivityText {
   readonly label: string;
   /** Who asks, so the choice is about people. */
@@ -205,8 +205,8 @@ export interface ActivityDef extends ActivityText {
 export const ACTIVITY_IDS = Object.keys(TEXT) as ActivityId[];
 
 /** The kind of the i-th germ an activity brings. */
-export function exposureKind(card: ActivityId, i: number): GermKindId {
-  const kinds = TEXT[card].kinds;
+export function exposureKind(activity: ActivityId, i: number): GermKindId {
+  const kinds = TEXT[activity].kinds;
   return kinds[i % kinds.length];
 }
 
@@ -224,14 +224,14 @@ export const POOL: readonly OfferedActivityId[] = [
 ];
 
 /** The five activities dealt in each week; later weeks reuse the last entry. */
-const HANDS: Record<1 | 2, readonly OfferedActivityId[]> = {
+const OFFERED: Record<1 | 2, readonly OfferedActivityId[]> = {
   1: ["yard", "lake", "band", "sleepover", "game"],
   2: ["band", "wood", "crawl", "flytrap", "trip"],
 };
 
 /** The five activities dealt in `week` (week 1's before week 1, week 2's from week 2 on); see DOCTOR_ACTIVITY. */
 export function offeredFor(week: number): readonly OfferedActivityId[] {
-  return week <= 1 ? HANDS[1] : HANDS[2];
+  return week <= 1 ? OFFERED[1] : OFFERED[2];
 }
 
 export function isActivityId(id: string): id is ActivityId {
@@ -246,7 +246,7 @@ export function activityDef(id: ActivityId): ActivityDef {
   let def = ACTIVITY_DEFS.get(id);
   if (!def) {
     const t = TEXT[id];
-    const n = PARAMS.life.cards[id];
+    const n = PARAMS.life.activities[id];
     def = {
       id,
       ...t,
@@ -278,6 +278,6 @@ export const DOCTOR_ACTIVITY = "doctor" satisfies OfferedActivityId;
 export const REST_PLACEMENT: Placement = Object.freeze({ activity: "rest" });
 
 /** Energy a placement costs. The doctor's cost depends on its timing; see doctorCost in body.ts. */
-export function placementCost(card: ActivityId): number {
-  return activityDef(card).energy;
+export function placementCost(activity: ActivityId): number {
+  return activityDef(activity).energy;
 }

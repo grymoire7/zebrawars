@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~22,900 tokens per conversation.**
-> **Last scanned:** 2026-12-04 01:37 — re-run after significant changes
+> **Last scanned:** 2026-12-04 02:47 — re-run after significant changes
 
 ---
 
@@ -184,12 +184,12 @@
   - type GermShape
   - _...2 more_
 - `src/sim/life/activities.ts`
-  - function exposureKind: (card, i) => GermKindId
+  - function exposureKind: (activity, i) => GermKindId
   - function offeredFor: (week) => readonly OfferedActivityId[]
   - function isActivityId: (id) => id is ActivityId
   - function activityDef: (id) => ActivityDef
   - function versionsOf: (base) => ActivityId[]
-  - function placementCost: (card) => number
+  - function placementCost: (activity) => number
   - _...5 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number

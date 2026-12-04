@@ -174,12 +174,12 @@
   - type GermShape
   - _...2 more_
 - `src/sim/life/activities.ts`
-  - function exposureKind: (card, i) => GermKindId
+  - function exposureKind: (activity, i) => GermKindId
   - function offeredFor: (week) => readonly OfferedActivityId[]
   - function isActivityId: (id) => id is ActivityId
   - function activityDef: (id) => ActivityDef
   - function versionsOf: (base) => ActivityId[]
-  - function placementCost: (card) => number
+  - function placementCost: (activity) => number
   - _...5 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number

@@ -101,16 +101,16 @@ function oddsFrom(life: LifeState, pending: readonly number[]): WeekOdds {
  */
 export function weekOddsWith(
   life: LifeState,
-  card: ActivityId | null,
+  activity: ActivityId | null,
 ): WeekOdds {
-  if (!card || activityDef(card).doctor) return weekOdds(life);
-  const at = findPlaced(life, card);
+  if (!activity || activityDef(activity).doctor) return weekOdds(life);
+  const at = findPlaced(life, activity);
   if (at && at.day < life.day) return weekOdds(life);
   const week = exposurePreview(life).pending;
   const others = week
     .filter((p) => !(at && p.day === at.day && p.slot === at.slot))
     .map((p) => p.preview.chance);
-  return oddsFrom(life, [...others, activityDef(card).exposure.chance]);
+  return oddsFrom(life, [...others, activityDef(activity).exposure.chance]);
 }
 
 export interface ExposureShift {
@@ -123,10 +123,10 @@ export interface ExposureShift {
 /** The pair a picked activity shows: the plan's odds now and with the activity added (or swapped in). */
 export function exposureShift(
   life: LifeState,
-  card: ActivityId,
+  activity: ActivityId,
 ): ExposureShift {
   const before = weekOdds(life);
-  const after = weekOddsWith(life, card);
+  const after = weekOddsWith(life, activity);
   const text =
     before.value === after.value
       ? `Exposure stays at ${before.value}.`

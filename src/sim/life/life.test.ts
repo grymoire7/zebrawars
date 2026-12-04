@@ -539,11 +539,11 @@ describe("exposure", () => {
     const life = createLife({ event: null, seed: 1 });
     expect(activityPreview(life, "lake")).toMatchObject({
       kind: "strep",
-      chance: L.cards.lake.chance,
-      size: L.cards.lake.size,
-      count: L.cards.lake.count,
-      expectedGerms: L.cards.lake.chance * L.cards.lake.count,
-      points: L.cards.lake.points,
+      chance: L.activities.lake.chance,
+      size: L.activities.lake.size,
+      count: L.activities.lake.count,
+      expectedGerms: L.activities.lake.chance * L.activities.lake.count,
+      points: L.activities.lake.points,
       otherVersion: "beach",
       smarter: false,
     });
@@ -560,11 +560,13 @@ describe("exposure", () => {
       place(1, 0, "beach"),
     ).state;
     const p = exposurePreview(s);
-    const y = L.cards.yard.chance;
-    const b = L.cards.beach.chance;
+    const y = L.activities.yard.chance;
+    const b = L.activities.beach.chance;
     expect(p.chanceAnyExposure).toBeCloseTo(1 - (1 - y) * (1 - b));
     expect(p.chanceBattle).toBeCloseTo(p.chanceAnyExposure);
-    expect(p.points.planned).toBe(L.cards.yard.points + L.cards.beach.points);
+    expect(p.points.planned).toBe(
+      L.activities.yard.points + L.activities.beach.points,
+    );
     expect(p.expectedGerms.aspergillus).toBeCloseTo(y);
     expect(p.pending.map((x) => x.preview.activity)).toEqual(["yard", "beach"]);
     expect(
@@ -590,8 +592,8 @@ describe("exposure", () => {
         if (r.exposed && r.activity in exposed) exposed[r.activity]++;
       if (end.exposures.length > 0) anyExposed++;
     }
-    expect(exposed.yard / n).toBeCloseTo(L.cards.yard.chance, 1);
-    expect(exposed.lake / n).toBeCloseTo(L.cards.lake.chance, 1);
+    expect(exposed.yard / n).toBeCloseTo(L.activities.yard.chance, 1);
+    expect(exposed.lake / n).toBeCloseTo(L.activities.lake.chance, 1);
     expect(anyExposed / n).toBeCloseTo(previewed, 1);
   });
 
@@ -616,13 +618,18 @@ describe("exposure", () => {
       placeActivity(createLife({ event: null, seed: 1 }), 0, 0, "lake").state,
     );
     const roll = end.rolls[0];
-    expect(end.exposures).toHaveLength(roll.exposed ? L.cards.lake.count : 0);
+    expect(end.exposures).toHaveLength(
+      roll.exposed ? L.activities.lake.count : 0,
+    );
     // Dice are keyed by activity now, so seed 1's lake lands: both of its kinds appear.
     expect(end.exposures.map((e) => e.kind)).toEqual(
       roll.exposed ? ["strep", "staph"] : [],
     );
     for (const e of end.exposures)
-      expect(e).toMatchObject({ size: L.cards.lake.size, activity: "lake" });
+      expect(e).toMatchObject({
+        size: L.activities.lake.size,
+        activity: "lake",
+      });
   });
 
   it("rolls each activity's dice from seed, week and activity, wherever it sits in the calendar", () => {
@@ -791,8 +798,8 @@ describe("loadoutFromLife and battleDue", () => {
       expect(loadoutFromLife(life).exposures).toEqual([
         {
           kind: "aspergillus",
-          size: L.cards.yard.size,
-          at: L.cards.yard.at[0],
+          size: L.activities.yard.size,
+          at: L.activities.yard.at[0],
         },
       ]);
       return;

@@ -3,6 +3,7 @@ import { activityAccent, activityBadge, activityTint } from "./activityStyle";
 import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
+import type { OfferedActivityId } from "../sim/life/types";
 import type { SkirmishPick, WeekEndText } from "../app/lifeWeek";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 
@@ -10,7 +11,7 @@ import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 // life state and passes handlers back; the panel never touches sim state.
 
 export interface LifeActivityModel {
-  readonly base: string;
+  readonly base: OfferedActivityId;
   readonly version: string;
   readonly label: string;
   readonly people: string;
@@ -132,7 +133,7 @@ export interface LifePanelModel {
 }
 
 export interface LifePanelHandlers {
-  onPickActivity(base: string): void;
+  onPickActivity(base: OfferedActivityId): void;
   onPickRest(): void;
   onSwap(base: string): void;
   onSlot(day: number, slot: number): void;
@@ -221,7 +222,7 @@ export function createLifePanel(
       "display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:var(--zw-text);",
   );
   eventBox.setAttribute("role", "status");
-  const handBox = el("div", "display:flex;flex-direction:column;gap:8px;");
+  const offeredBox = el("div", "display:flex;flex-direction:column;gap:8px;");
   const beatsBox = el("details", PANEL) as HTMLDetailsElement;
   beatsBox.open = true;
   const beatsBody = el(
@@ -307,7 +308,7 @@ export function createLifePanel(
     eventBox,
     feelBox,
     calBox,
-    handBox,
+    offeredBox,
     beatsBox,
     key,
   );
@@ -500,8 +501,8 @@ export function createLifePanel(
     calBox.append(grid);
   }
 
-  function renderHand(m: LifePanelModel) {
-    handBox.replaceChildren();
+  function renderOffered(m: LifePanelModel) {
+    offeredBox.replaceChildren();
     for (const c of m.offered) {
       const box = el(
         "div",
@@ -555,19 +556,22 @@ export function createLifePanel(
       pick.addEventListener("pointerleave", () => h.onPreview(null));
       pick.addEventListener("focus", () => h.onPreview(c.version));
       pick.addEventListener("blur", () => h.onPreview(null));
-      const cardTip = tip(
+      const activityTip = tip(
         `activity-${c.base}`,
         [c.people, c.blurb].filter(Boolean).join(" "),
         c.label,
       );
-      const cardRow = el("div", "display:flex;align-items:flex-start;gap:2px;");
+      const activityRow = el(
+        "div",
+        "display:flex;align-items:flex-start;gap:2px;",
+      );
       pick.style.flex = "1 1 auto";
       pick.style.width = "auto";
       pick.style.minWidth = "0";
       const badge = activityBadge(c.version);
       badge.style.marginTop = "8px";
-      cardRow.append(badge, pick, cardTip.button);
-      box.append(cardRow, cardTip.note);
+      activityRow.append(badge, pick, activityTip.button);
+      box.append(activityRow, activityTip.note);
       if (c.alt && !c.played) {
         const alt = button(
           "",
@@ -585,7 +589,7 @@ export function createLifePanel(
         alt.addEventListener("pointerleave", () => h.onPreview(null));
         box.append(alt);
       }
-      handBox.append(box);
+      offeredBox.append(box);
     }
     const rest = button(
       "",
@@ -608,11 +612,11 @@ export function createLifePanel(
       ),
     );
     rest.append(activityBadge("rest"), restText);
-    handBox.append(rest);
+    offeredBox.append(rest);
   }
 
   function renderSummary(s: LifeSummaryModel) {
-    handBox.replaceChildren();
+    offeredBox.replaceChildren();
     const box = el(
       "div",
       PANEL +
@@ -647,7 +651,7 @@ export function createLifePanel(
         s.battle.line,
       ),
     );
-    handBox.append(box);
+    offeredBox.append(box);
   }
 
   return {
@@ -696,7 +700,7 @@ export function createLifePanel(
       } else bannerBox.replaceChildren();
       renderCalendar(m);
       if (m.over && m.summary) renderSummary(m.summary);
-      else renderHand(m);
+      else renderOffered(m);
       beatsBody.replaceChildren();
       if (m.beats.length === 0) {
         beatsBody.append(

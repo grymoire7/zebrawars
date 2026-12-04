@@ -86,12 +86,12 @@ export const ACTIVITY_ICON: Readonly<Record<string, string>> = {
     '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V5h6v3"/><path d="m8.5 14.5 2 2 4-4"/>',
 };
 
-/** The accent colour token of a activity id (or "rest"). */
+/** The accent colour token of an activity id (or "rest"). */
 export function activityAccent(id: string): PaletteName {
   return `activity-${ACTIVITY_FAMILY[id] ?? "rest"}`;
 }
 
-/** The dark tint token of a activity id (or "rest"), for the activity card body. */
+/** The dark tint token of an activity id (or "rest"), for the activity card body. */
 export function activityTint(id: string): PaletteName {
   return `activity-${ACTIVITY_FAMILY[id] ?? "rest"}-bg`;
 }

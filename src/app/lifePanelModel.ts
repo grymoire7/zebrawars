@@ -25,6 +25,7 @@ import {
   placementCheck,
   slotName,
   type Pending,
+  type PickedActivity,
 } from "./lifePlan";
 import {
   eventBanner,
@@ -68,8 +69,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     skirmishPick,
   } = input;
   // The activity currently picked, if any (the slot half of the pick lives in `pending.slot`).
-  const selOf = (): OfferedActivityId | "rest" | null =>
-    pending.activity as OfferedActivityId | "rest" | null;
+  const selOf = (): PickedActivity | null => pending.activity;
   const placed = (base: OfferedActivityId) => findPlaced(life, base);
   const versionOf = (base: OfferedActivityId): ActivityId =>
     placed(base)?.placement.activity ?? chosen.get(base) ?? base;

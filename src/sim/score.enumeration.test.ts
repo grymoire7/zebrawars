@@ -29,7 +29,7 @@ describe("week 1 plan landscape (no event)", () => {
     (
       globalThis as unknown as { console: { log(s: string): void } }
     ).console.log(
-      `plans ${plans.length}, goal met ${met}, within 10% of best ${near}, best ${best} (${top.length} plans tie, e.g. ${top[0].cards.join(" ")})`,
+      `plans ${plans.length}, goal met ${met}, within 10% of best ${near}, best ${best} (${top.length} plans tie, e.g. ${top[0].activities.join(" ")})`,
     );
   });
 
@@ -46,7 +46,7 @@ describe("week 1 plan landscape (no event)", () => {
       for (let d = 0; d < PARAMS.life.days; d++) {
         if (slipChanceFor(l, d) !== null) late++;
       }
-      expect(late, t.cards.join(" ")).toBeLessThanOrEqual(1);
+      expect(late, t.activities.join(" ")).toBeLessThanOrEqual(1);
     }
   });
 

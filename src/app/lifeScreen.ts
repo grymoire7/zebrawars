@@ -45,6 +45,7 @@ import {
   tapActivity,
   tapSlot,
   type Pending,
+  type PickedActivity,
   type PickEffect,
 } from "./lifePlan";
 import { oddsText, particleCount } from "./lifeOdds";
@@ -97,8 +98,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   const inset = createInsetView(root, slab);
 
   // The activity currently picked, if any (the slot half of the pick lives in `pending.slot`).
-  const selOf = (): OfferedActivityId | "rest" | null =>
-    pending.activity as OfferedActivityId | "rest" | null;
+  const selOf = (): PickedActivity | null => pending.activity;
   const placed = (base: OfferedActivityId) => findPlaced(life, base);
   const versionOf = (base: OfferedActivityId): ActivityId =>
     placed(base)?.placement.activity ?? chosen.get(base) ?? base;
@@ -175,7 +175,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     }
   };
 
-  const previewCard = (): ActivityId | null => {
+  const previewActivity = (): ActivityId | null => {
     if (hover) return hover;
     const sel = selOf();
     return sel && sel !== "rest" ? versionOf(sel) : null;
@@ -187,11 +187,11 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     inset.setAura(life.medLevel);
     // Only what the doctor found (or one that turned active) shows; hidden ones stay hidden.
     inset.setReservoirs(life.reservoirs.filter((r) => !r.hidden || r.active));
-    const card = previewCard();
+    const activity = previewActivity();
     let label = `Body view: medication level ${pct(life.medLevel)}.`;
-    if (card && !activityDef(card).doctor) {
-      const p = activityPreview(life, card);
-      const entry = activityDef(card).exposure.at[0] ?? { x: 3, y: 2 };
+    if (activity && !activityDef(activity).doctor) {
+      const p = activityPreview(life, activity);
+      const entry = activityDef(activity).exposure.at[0] ?? { x: 3, y: 2 };
       inset.setPreview({
         kind: p.kind,
         kinds: p.kinds,
@@ -270,8 +270,8 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     }
     const base = effect.activity as OfferedActivityId;
     if (effect.day < life.day) return;
-    const card = versionOf(base);
-    const check = placementCheck(life, effect.day, effect.slot, card);
+    const activity = versionOf(base);
+    const check = placementCheck(life, effect.day, effect.slot, activity);
     if (!check.ok) {
       message = check.reasons[0];
       pending = { activity: base, slot: null };
@@ -285,7 +285,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     ) {
       apply(() => placeActivity(life, old.day, old.slot, "rest"));
     }
-    apply(() => placeActivity(life, effect.day, effect.slot, card));
+    apply(() => placeActivity(life, effect.day, effect.slot, activity));
   }
 
   const panel = createLifePanel(panels, {

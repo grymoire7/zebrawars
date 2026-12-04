@@ -8,6 +8,7 @@ import {
   clearPending,
   earliestDoctorSlot,
   earlyHomeCardLine,
+  ENERGY_ADVICE_FALLBACK,
   energyAdvice,
   friendlyProblem,
   NO_PENDING,
@@ -83,12 +84,12 @@ describe("placementCheck for the trip", () => {
 
 describe("pending pick", () => {
   it("activity first, then a slot, places it", () => {
-    const a = tapActivity(NO_PENDING, "dinner");
-    expect(a.pending).toEqual({ activity: "dinner", slot: null });
+    const a = tapActivity(NO_PENDING, "yard");
+    expect(a.pending).toEqual({ activity: "yard", slot: null });
     const b = tapSlot(a.pending, 1, 0, null);
     expect(b.effect).toEqual({
       type: "place",
-      activity: "dinner",
+      activity: "yard",
       day: 1,
       slot: 0,
     });
@@ -99,10 +100,10 @@ describe("pending pick", () => {
     const a = tapSlot(NO_PENDING, 2, 1, null);
     expect(a.pending.slot).toEqual({ day: 2, slot: 1 });
     expect(a.effect).toBeNull();
-    const b = tapActivity(a.pending, "dinner");
+    const b = tapActivity(a.pending, "yard");
     expect(b.effect).toEqual({
       type: "place",
-      activity: "dinner",
+      activity: "yard",
       day: 2,
       slot: 1,
     });
@@ -112,26 +113,26 @@ describe("pending pick", () => {
   it("tapping the chosen slot or activity again unselects", () => {
     const s = tapSlot(NO_PENDING, 0, 0, null).pending;
     expect(tapSlot(s, 0, 0, null).pending).toEqual(NO_PENDING);
-    const a = tapActivity(NO_PENDING, "dinner").pending;
-    expect(tapActivity(a, "dinner").pending).toEqual(NO_PENDING);
+    const a = tapActivity(NO_PENDING, "yard").pending;
+    expect(tapActivity(a, "yard").pending).toEqual(NO_PENDING);
   });
 
   it("tapping a placed activity with nothing picked takes it off", () => {
-    const r = tapSlot(NO_PENDING, 0, 1, "dinner");
+    const r = tapSlot(NO_PENDING, 0, 1, "yard");
     expect(r.effect).toEqual({ type: "remove", day: 0, slot: 1 });
   });
 
   it("an option change selects the activity and drops a waiting slot", () => {
     const waiting = tapSlot(NO_PENDING, 0, 0, null).pending;
-    expect(selectActivity(waiting, "dinner")).toEqual({
-      activity: "dinner",
+    expect(selectActivity(waiting, "yard")).toEqual({
+      activity: "yard",
       slot: null,
     });
   });
 
   it("rest clears an occupied slot and escape clears the pick", () => {
     const rest = tapActivity(NO_PENDING, "rest").pending;
-    expect(tapSlot(rest, 1, 1, "dinner").effect).toEqual({
+    expect(tapSlot(rest, 1, 1, "yard").effect).toEqual({
       type: "remove",
       day: 1,
       slot: 1,
@@ -238,6 +239,12 @@ describe("energy hint", () => {
     expect(refused.length).toBeGreaterThan(0);
     for (const r of refused) expect(r).toMatch(/Not enough energy\. .*\./);
   });
+});
+
+it("the last-resort energy line says an activity, not a card", () => {
+  expect(ENERGY_ADVICE_FALLBACK).toBe(
+    "Rest a slot first, or drop an activity.",
+  );
 });
 
 describe("earlyHomeCardLine", () => {
