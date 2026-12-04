@@ -76,7 +76,7 @@ export function createInsetView(
   // Two stacked layers and a curve (level^1.6) so a dropped dose reads at a glance in the inset.
   const glows = [createGlowView(root, extent), createGlowView(root, extent)];
   const showGlow = (level: number) => {
-    for (const a of glows) a.setGlow(level ** 1.6);
+    for (const view of glows) view.setGlow(level ** 1.6);
   };
   const group = new THREE.Group();
   root.add(group);
@@ -263,11 +263,11 @@ export function createInsetView(
             : shown + Math.sign(target - shown) * step;
         showGlow(shown);
       }
-      for (const a of glows) a.tick(dt);
+      for (const view of glows) view.tick(dt);
       if (preview && !calm.matches) draw();
     },
     dispose() {
-      root.remove(board3.group, ...glows.map((a) => a.group), group);
+      root.remove(board3.group, ...glows.map((view) => view.group), group);
     },
   };
 }
