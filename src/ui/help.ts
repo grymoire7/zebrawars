@@ -72,7 +72,7 @@ export const BATTLE_LINES: readonly (readonly [string, string])[] = [
 ];
 
 export const ARC_HELP_TEXT =
-  "Arc 1 is a single fight. Arc 2 is a campaign of weeks. The basic pattern in a week is Plan, Battle, Reflect. You plan your week, battle in the body, and see a summary of how things went.";
+  "Arc 1 is a single fight. Arc 2 is a campaign of weeks. The basic pattern in a week is Plan, Battle, Reflect. You plan your week, battle in the body, then look back at how it went.";
 
 export const LIFE_LINES: readonly (readonly [string, string])[] = [
   ["An arc", ARC_HELP_TEXT],
