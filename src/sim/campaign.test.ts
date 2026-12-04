@@ -103,7 +103,7 @@ describe("staph and the lake", () => {
 });
 
 describe("symptoms", () => {
-  it("shows a size-2 mold as a fever on day 0 and puts the doctor in hand", () => {
+  it("shows a size-2 mold as a fever on day 0 and offers the doctor", () => {
     const seed = seedWithoutVirus();
     const life = createLife({ event: null, seed, reservoirs: [MOLD2] });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
@@ -393,7 +393,7 @@ describe("campaign transitions", () => {
     expect(found).toBeGreaterThan(0);
   });
 
-  it("deals week 2 its own hand", () => {
+  it("deals week 2 its own offer", () => {
     for (let seed = 1; seed <= 400; seed++) {
       let c = createCampaign({ seed }).state;
       c = playLifeWeek(

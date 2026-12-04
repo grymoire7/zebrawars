@@ -74,7 +74,7 @@ describe("weekOdds", () => {
     expect(o.state).toBe("some");
   });
 
-  it("combines several cards as 1 - product of the misses", () => {
+  it("combines several activities as 1 - product of the misses", () => {
     let l = put(fresh(), 0, 0, "yard");
     l = put(l, 1, 0, "lake");
     expect(weekOdds(l).chance).toBeCloseTo(1 - 0.55 * 0.55, 10);
@@ -105,7 +105,7 @@ describe("weekOdds", () => {
     expect(day0(0.01).state).toBe("low");
   });
 
-  it("counts played rolls and pending cards together", () => {
+  it("counts played rolls and pending activities together", () => {
     let l = put(fresh(), 0, 0, "yard");
     l = put(l, 2, 0, "lake");
     const before = weekOdds(l).chance;

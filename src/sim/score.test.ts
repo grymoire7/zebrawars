@@ -292,7 +292,7 @@ describe("plannedChoices", () => {
     expect(p.total).toBe(p.meds);
   });
 
-  it("adds placed cards: points and the odds a smarter version pushes", () => {
+  it("adds placed activities: points and the odds a smarter version pushes", () => {
     let l = createLife({ seed: 1 });
     l = placeActivity(l, 0, 0, "yardIndoor").state;
     const p = plannedChoices(l);

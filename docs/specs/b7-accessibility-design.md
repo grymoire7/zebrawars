@@ -406,7 +406,7 @@ new colour alone), in the file named:
 | battle | free vs loaded swarm; idle-swarm mark | `swarmView.ts`, `orderView.ts` |
 | battle | granuloma vs germ token | `granulomaView.ts` |
 | battle | status strip meters (each has a number or word) | `statusStrip.ts` |
-| life | activity families (icon badge), rest | `cardStyle.ts`, `lifePanel.ts` |
+| life | activity families (icon badge), rest | `activityStyle.ts`, `lifePanel.ts` |
 | life | open slot vs blocked slot (dashed + reason) vs chosen slot ("Chosen") | `lifePanel.ts` |
 | life | dose cells taken / missed / at risk (✓ ✗ !, dashed) | `lifePanel.ts` |
 | life | inset exposure dots and the doctor's dashed ring | `insetView.ts` |

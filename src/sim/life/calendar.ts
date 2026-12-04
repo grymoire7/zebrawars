@@ -307,7 +307,7 @@ export function placeActivity(
   if (problems.length > 0) throw new Error(problems.join("; "));
   if (
     life.plan[day][slot].activity === activity &&
-    activityDef(activity).rest
+    activityDef(activity).base === "rest"
   ) {
     return { state: life, events: [] };
   }
@@ -517,7 +517,7 @@ export function advanceDay(life: LifeState): LifeStep {
     const blocker = blockedBy(s, day, slot);
     if (blocker) {
       events.push({ type: "SlotBlocked", day, slot, event: blocker });
-    } else if (activityDef(p.activity).rest) {
+    } else if (activityDef(p.activity).base === "rest") {
       energy = Math.min(L.maxEnergy, energy + L.restEnergy);
       events.push({ type: "ActivityPlayed", day, slot, activity: p.activity });
     } else if (activityDef(p.activity).doctor) {

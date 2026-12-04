@@ -217,7 +217,7 @@ describe("week 2 strategies into battle", () => {
     expect(rows.risky.score).toBeLessThan(rows.smarter.score);
   });
 
-  it("makes the trip the best-paying and riskiest activity of the hand", () => {
+  it("makes the trip the best-paying and riskiest activity of the offer", () => {
     const others = offeredFor(2)
       .filter((c) => c !== "trip")
       .map(activityDef);
@@ -228,7 +228,7 @@ describe("week 2 strategies into battle", () => {
     }
   });
 
-  it("places the trip and at least two more cards for the risky bot", () => {
+  it("places the trip and at least two more activities for the risky bot", () => {
     const placed = (seed: number) =>
       playWeek(LIFE_BOTS.risky, seed, 2)
         .plan.flat()

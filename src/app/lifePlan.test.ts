@@ -142,7 +142,7 @@ describe("pending pick", () => {
 });
 
 describe("earliestDoctorSlot", () => {
-  it("is the first empty slot from today once the doctor is in hand", () => {
+  it("is the first empty slot from today once the doctor is offered", () => {
     const l = {
       ...createLife({ event: null, seed: 1 }),
       offered: [
@@ -221,7 +221,7 @@ describe("energy hint", () => {
     expect(energyAdvice(l, 0, 0, "lake")).toMatch(/^Not enough energy\./);
   });
 
-  it("with the full hand, the plan really does not fit and each refusal says what to drop", () => {
+  it("with the full offer, the plan really does not fit and each refusal says what to drop", () => {
     let l = createLife({ event: null, seed: 1 });
     const order: [number, number, Parameters<typeof placeActivity>[3]][] = [
       [0, 0, "yard"],

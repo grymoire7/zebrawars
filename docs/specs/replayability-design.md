@@ -124,7 +124,7 @@ here.
 
 ### 6.2 Hands from slot roles
 
-Replace authored hands (`handFor(week)`) with a seeded draw, one card per **slot role**. A role is a
+Replace authored offers (`offeredFor(week)`) with a seeded draw, one activity per **slot role**. A role is a
 job a card does in a hand. Drawing one card per role gives every hand the same shape (some risk, some
 safety, some fun), so difficulty stays in a predictable band and balance tests cover roles, not every
 possible hand.
@@ -152,8 +152,8 @@ week for anyone.
   status never enter the draw.
 - The draw uses its own salted stream, like `diceSalt` in `src/sim/params.ts`. If it read the
   existing life-phase stream (`lifeRngSeed` in `src/sim/life/calendar.ts`), every current seed would
-  shift and the balance tests would break. `cardRoll` stays keyed by card, and the chosen hand is
-  stored in `LifeState.hand`, so a held run replays correctly.
+  shift and the balance tests would break. `activityRoll` stays keyed by activity, and the chosen offer is
+  stored in `LifeState.offered`, so a held run replays correctly.
 - The draw version is part of the best-score key. `bestId` in `src/app/bestScores.ts` is
   `scoreVersion|arc|variant|seed`, so without it an authored run and a drawn run on one seed would
   share a best score. Existing entries migrate as draw version 0.

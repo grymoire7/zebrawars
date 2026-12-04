@@ -30,7 +30,7 @@ export const SYMPTOM_TEXT: Record<Symptom["kind"], string> = {
 export const symptomText = (s: Symptom): string => SYMPTOM_TEXT[s.kind];
 
 export const DOCTOR_NUDGE =
-  "Not sure what it is? Your care team can fit you in. The doctor visit is in your hand.";
+  "Not sure what it is? Your care team can fit you in. The doctor visit is one of this week's activities.";
 
 export const DOCTOR_NO_SLOT_NOTE =
   "The doctor needs an empty time slot with enough energy, and none is free. Clear a time slot in your week, then tap the doctor visit.";

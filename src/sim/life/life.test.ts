@@ -64,7 +64,7 @@ const place =
     placeActivity(s, day, slot, activity);
 
 describe("activities", () => {
-  it("deals five cards, three of them with a smarter version", () => {
+  it("deals five activities, three of them with a smarter version", () => {
     expect(HAND).toEqual(["yard", "lake", "band", "sleepover", "game"]);
     expect(HAND.filter((c) => versionsOf(c).length === 2)).toEqual([
       "yard",
@@ -109,7 +109,7 @@ describe("activities", () => {
     }
   });
 
-  it("deals each week its own hand, repeating only band practice in week 2", () => {
+  it("deals each week its own offer, repeating only band practice in week 2", () => {
     expect(offeredFor(1)).toEqual([
       "yard",
       "lake",
@@ -164,7 +164,7 @@ describe("activities", () => {
     ]);
   });
 
-  it("still plays a week-2 life that was saved with the week-1 hand", () => {
+  it("still plays a week-2 life that was saved with the week-1 offer", () => {
     const life = createLife({ event: null, seed: 3, week: 2 });
     const old = { ...life, offered: offeredFor(1) };
     expect(() => finish(placeActivity(old, 0, 0, "yard").state)).not.toThrow();
@@ -192,7 +192,7 @@ describe("activities", () => {
 describe("calendar rules", () => {
   const life = createLife({ event: null, seed: 1 });
 
-  it("starts a week at day 0 with the hand, empty slots and full meds", () => {
+  it("starts a week at day 0 with the offer, rest in every slot and full meds", () => {
     expect(life.day).toBe(0);
     expect(life.offered).toEqual(HAND);
     expect(life.plan).toHaveLength(L.days);
@@ -815,7 +815,7 @@ describe("game night at Alex's", () => {
   const lastDose = (l: LifeState, day: number) =>
     l.doses.find((d) => d.week === l.week && d.day === day)!;
 
-  it("deals five cards to both weeks, game night evening only", () => {
+  it("deals five activities to both weeks, game night evening only", () => {
     expect(offeredFor(1)).toHaveLength(5);
     expect(offeredFor(2)).toHaveLength(5);
     const life = createLife({ event: null, seed: 1 });
@@ -1075,5 +1075,33 @@ describe("rest as an activity", () => {
     const life = run(fresh(), place(0, 0, "band")).state;
     expect(JSON.parse(JSON.stringify(life))).toEqual(life);
     expect(validateLife(life)).toEqual([]);
+  });
+
+  it("is refused on a slot an event has taken", () => {
+    const life = createLife({ event: "examReview", seed: 1 });
+    expect(placementProblems(life, 2, 0, "rest").join()).toContain(
+      "Exam review",
+    );
+    expect(() => placeActivity(life, 2, 0, "rest")).toThrow();
+  });
+
+  it("is never blocked by low energy, since it gives energy", () => {
+    const empty = createLife({ event: null, seed: 1, energy: 0 });
+    expect(placementProblems(empty, 0, 0, "lake")).toContain(
+      "not enough energy",
+    );
+    expect(placementProblems(empty, 0, 0, "rest")).toEqual([]);
+  });
+
+  it("compares by id, so a round-tripped plan plays and clears like the original", () => {
+    const life = run(fresh(), place(0, 0, "band")).state;
+    const copy: LifeState = JSON.parse(JSON.stringify(life));
+    expect(placeActivity(copy, 1, 1, "rest")).toEqual({
+      state: copy,
+      events: [],
+    });
+    expect(advanceDay(copy)).toEqual(advanceDay(life));
+    const cleared = placeActivity(copy, 0, 0, "rest").state;
+    expect(cleared.plan.flat().every(isRest)).toBe(true);
   });
 });

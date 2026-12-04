@@ -198,7 +198,7 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
 ### Life model (after the split)
 
-- `pickCard` exists in both `src/app/lifeScreen.ts` (for the status strip) and
+- `pickActivity` exists in both `src/app/lifeScreen.ts` (for the status strip) and
   `src/app/lifePanelModel.ts` (for the hint and the Exposure preview). Share one helper.
 - `lifePanelModel` has no test for `endLabel` being empty on a standalone week with no battle due (it
   needs a viral-doctor week), nor for `nudge` and `banner.canBook`, which depend on `canBookBanner`.
