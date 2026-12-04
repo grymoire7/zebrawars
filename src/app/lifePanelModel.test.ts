@@ -146,7 +146,16 @@ describe("lifePanelModel hint", () => {
       input({ pending: { activity: "rest", slot: null } }),
     );
     expect(m.hint).toBe("Now tap a time slot to clear it for a rest.");
-    expect(m.restSelected).toBe(true);
+    expect(m.offered.at(-1)).toMatchObject({ base: "rest", selected: true });
+  });
+
+  it("always ends the offered list with an unselected rest tile", () => {
+    const m = lifePanelModel(input());
+    expect(m.offered.at(-1)).toMatchObject({
+      base: "rest",
+      facts: "+1 energy, no exposure",
+      selected: false,
+    });
   });
 
   it("is empty with nothing picked", () => {

@@ -297,14 +297,6 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       runEffect(r.effect);
       draw();
     },
-    onPickRest: () => {
-      clearBanner();
-      const r = tapActivity(pending, "rest");
-      pending = r.pending;
-      message = "";
-      runEffect(r.effect);
-      draw();
-    },
     onSwap: (base) => {
       clearBanner();
       const b = base as OfferedActivityId;

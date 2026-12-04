@@ -3,7 +3,7 @@ import { activityAccent, activityBadge, activityTint } from "./activityStyle";
 import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
-import type { OfferedActivityId } from "../sim/life/types";
+import type { PickedActivity } from "../app/lifePlan";
 import type { SkirmishPick, WeekEndText } from "../app/lifeWeek";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 
@@ -11,7 +11,8 @@ import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 // life state and passes handlers back; the panel never touches sim state.
 
 export interface LifeActivityModel {
-  readonly base: OfferedActivityId;
+  /** An offered activity, or "rest": the always-available last tile. */
+  readonly base: PickedActivity;
   readonly version: string;
   readonly label: string;
   readonly people: string;
@@ -91,7 +92,6 @@ export interface LifePanelModel {
   readonly hint: string;
   /** How the planner works, behind the (?) beside "Your week". */
   readonly help: string;
-  readonly restSelected: boolean;
   readonly offered: readonly LifeActivityModel[];
   readonly grid: readonly (readonly LifeSlotModel[])[];
   readonly beats: readonly {
@@ -133,8 +133,7 @@ export interface LifePanelModel {
 }
 
 export interface LifePanelHandlers {
-  onPickActivity(base: OfferedActivityId): void;
-  onPickRest(): void;
+  onPickActivity(base: PickedActivity): void;
   onSwap(base: string): void;
   onSlot(day: number, slot: number): void;
   /** Plays the rest of the week, stopping on a symptom or when the week ends. */
@@ -381,7 +380,6 @@ export function createLifePanel(
     // area, compact, so the activity list (and its easier version) stays reachable below it
     // without any scrolling back and forth.
     const picked =
-      m.restSelected ||
       m.offered.some((c) => c.selected) ||
       m.grid.some((d) => d.some((s) => s.pending));
     const pinned = picked && !m.over && PHONE.matches;
@@ -531,7 +529,9 @@ export function createLifePanel(
             )
           : [
               el("span", "font-size:13px;", c.facts),
-              el("span", "font-size:13px;font-weight:600;", c.odds),
+              ...(c.odds
+                ? [el("span", "font-size:13px;font-weight:600;", c.odds)]
+                : []),
               ...(c.doseRisk
                 ? [
                     el(
@@ -552,15 +552,16 @@ export function createLifePanel(
               : "",
         ),
       );
-      pick.addEventListener("pointerenter", () => h.onPreview(c.version));
-      pick.addEventListener("pointerleave", () => h.onPreview(null));
-      pick.addEventListener("focus", () => h.onPreview(c.version));
-      pick.addEventListener("blur", () => h.onPreview(null));
-      const activityTip = tip(
-        `activity-${c.base}`,
-        [c.people, c.blurb].filter(Boolean).join(" "),
-        c.label,
-      );
+      if (c.base !== "rest") {
+        pick.addEventListener("pointerenter", () => h.onPreview(c.version));
+        pick.addEventListener("pointerleave", () => h.onPreview(null));
+        pick.addEventListener("focus", () => h.onPreview(c.version));
+        pick.addEventListener("blur", () => h.onPreview(null));
+      }
+      const tipText = [c.people, c.blurb].filter(Boolean).join(" ");
+      const activityTip = tipText
+        ? tip(`activity-${c.base}`, tipText, c.label)
+        : null;
       const activityRow = el(
         "div",
         "display:flex;align-items:flex-start;gap:2px;",
@@ -570,8 +571,12 @@ export function createLifePanel(
       pick.style.minWidth = "0";
       const badge = activityBadge(c.version);
       badge.style.marginTop = "8px";
-      activityRow.append(badge, pick, activityTip.button);
-      box.append(activityRow, activityTip.note);
+      activityRow.append(badge, pick);
+      box.append(activityRow);
+      if (activityTip) {
+        activityRow.append(activityTip.button);
+        box.append(activityTip.note);
+      }
       if (c.alt && !c.played) {
         const alt = button(
           "",
@@ -591,28 +596,6 @@ export function createLifePanel(
       }
       offeredBox.append(box);
     }
-    const rest = button(
-      "",
-      h.onPickRest,
-      `text-align:left;padding:8px 12px;display:flex;flex-direction:row;gap:10px;align-items:center;` +
-        `background:var(--zw-activity-rest-bg);border-left:6px solid var(--zw-activity-rest);` +
-        (m.restSelected
-          ? `border-color:${MINT};box-shadow:0 0 0 1px ${MINT};`
-          : ""),
-      "rest",
-    );
-    rest.setAttribute("aria-pressed", String(m.restSelected));
-    const restText = el("span", "display:flex;flex-direction:column;gap:2px;");
-    restText.append(
-      el("span", "font-weight:700;font-size:15px;", "Rest"),
-      el(
-        "span",
-        "font-size:13px;opacity:0.8;line-height:1.3;",
-        "+1 energy, no exposure",
-      ),
-    );
-    rest.append(activityBadge("rest"), restText);
-    offeredBox.append(rest);
   }
 
   function renderSummary(s: LifeSummaryModel) {

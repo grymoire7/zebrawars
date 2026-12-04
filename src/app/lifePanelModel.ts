@@ -10,7 +10,11 @@ import type {
 } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import { activityChoices } from "../sim/score";
-import type { LifePanelModel, LifeSlotModel } from "../ui/lifePanel";
+import type {
+  LifeActivityModel,
+  LifePanelModel,
+  LifeSlotModel,
+} from "../ui/lifePanel";
 import {
   aftermathDetail,
   aftermathTitle,
@@ -160,6 +164,23 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
       played: !!at && at.day < life.day,
     };
   });
+  // Rest is always on offer, last, and has no slot to place: it clears one.
+  const restTile: LifeActivityModel = {
+    base: "rest",
+    version: "rest",
+    label: "Rest",
+    people: "",
+    blurb: "",
+    facts: "+1 energy, no exposure",
+    odds: "",
+    chance: 0,
+    doseRisk: null,
+    alt: null,
+    placedAt: null,
+    doctor: null,
+    selected: sel === "rest",
+    played: false,
+  };
   const due = battleDue(life);
   const s = weekSummary(life);
   const end = weekEndText(due.battleKind, due.reasons, pct(s.medLevel));
@@ -187,8 +208,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     day: over ? null : life.day,
     hint: message ? `Can't do that: ${message}` : hintBase,
     help: "Tap an activity, then a time slot. Or tap a time slot first. Tap a planned activity to take it off.",
-    restSelected: sel === "rest",
-    offered: offeredTiles,
+    offered: [...offeredTiles, restTile],
     grid,
     beats,
     summary: over
