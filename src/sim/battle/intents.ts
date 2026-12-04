@@ -59,14 +59,14 @@ function targetsFor(
     .sort(compareCoords);
 }
 
-/** The chance a visible germ stalls each turn under `aura` (0..1). Always under 1. */
-export function stallChance(aura: number): number {
-  return Math.min(1, Math.max(0, aura)) * PARAMS.meds.auraStallChance;
+/** The chance a visible germ stalls each turn under `glow` (0..1). Always under 1. */
+export function stallChance(glow: number): number {
+  return Math.min(1, Math.max(0, glow)) * PARAMS.meds.glowStallChance;
 }
 
 /**
  * The stall roll comes first and is always made, so the same seed lines up across med levels: a
- * germ that stalls at a weaker aura also stalls at a stronger one on that roll.
+ * germ that stalls at a weaker glow also stalls at a stronger one on that roll.
  */
 function rollIntent(
   battle: BattleState,
@@ -76,7 +76,7 @@ function rollIntent(
 ): { intent: Intent | null; rng: RngState } {
   const stall = rngNext(rng);
   rng = stall.rng;
-  if (stall.value < stallChance(battle.meds.aura)) {
+  if (stall.value < stallChance(battle.meds.glow)) {
     return { intent: { type: "stall", germId: p.id }, rng };
   }
   const b = PARAMS.intents[p.kind];
@@ -117,7 +117,7 @@ function rollIntent(
 
 /**
  * Rolls the telegraph for the coming resolve from `rng.intents` only: at most one intent per
- * visible germ, in germ (id) order. Under the med aura a germ may stall instead. Each new target is taken, so no two intents share a
+ * visible germ, in germ (id) order. Under the med glow a germ may stall instead. Each new target is taken, so no two intents share a
  * tile. A germ at max size with nowhere to go gets no intent.
  */
 export function generateIntents(battle: BattleState): BattleState {

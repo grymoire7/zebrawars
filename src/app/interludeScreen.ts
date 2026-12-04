@@ -56,7 +56,7 @@ export function mountInterlude(
   const c = run.campaign();
   const slab = battleFromLoadout(loadoutFromLife(c.life));
   const inset = createInsetView(root, slab);
-  inset.setAura(c.life.medLevel);
+  inset.setGlow(c.life.medLevel);
   const card = createInterlude(ui);
   const help = createHelp(ui, {
     lines: LIFE_LINES,

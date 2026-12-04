@@ -132,9 +132,9 @@ export const PARAMS = {
    */
   carried: { medBonus: 0.25 },
   /**
-   * Medication in battle (T10). Med level is 0..1 from adherence; the aura equals it.
-   * - auraStallChance: the stall chance per visible germ per turn at a full aura. It scales
-   *   linearly with the aura and is under 1, so meds slow germs but never stop them.
+   * Medication in battle (T10). Med level is 0..1 from adherence; the glow equals it.
+   * - glowStallChance: the stall chance per visible germ per turn at a full glow. It scales
+   *   linearly with the glow and is under 1, so meds slow germs but never stop them.
    * - chargeTiers: charges for a level, the first tier whose minLevel the level reaches. A full
    *   week of doses buys two antifungal charges (enough to finish a mold and its spore without
    *   dice) and an antibacterial; a few missed doses leave one antifungal, which only buys time;
@@ -145,7 +145,7 @@ export const PARAMS = {
    *   charge it" competes with "engulf it now". strongMaxSize is the same for the doctor's charge.
    */
   meds: {
-    auraStallChance: 0.3,
+    glowStallChance: 0.3,
     chargeMaxSize: 2,
     strongMaxSize: 4,
     chargeTiers: [
@@ -237,7 +237,7 @@ export const PARAMS = {
    * - meds.window: the med level is the share of doses taken over the last `window` days (pre-week
    *   days count as taken). With 3, one miss in the week gives 0.67 at battle time (one antifungal
    *   charge instead of 1 + 2), two give 0.33 (no charges), and a miss leaves the window three days
-   *   later, so the aura dims for as long as the dose would have lasted.
+   *   later, so the glow dims for as long as the dose would have lasted.
    * - activities: tuning per activity. `chance` is the honest landing odds of the activity's exposure, rolled
    *   once when its day ends; when it lands it brings `count` germs of `size`, entering at the
    *   first free tile of `at` (then PARAMS.setup.doors). Risky versions pay more points

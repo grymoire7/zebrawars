@@ -21,7 +21,7 @@ export function chargesFor(medLevel: number, doctorVisit = false): MedCharges {
 
 export function medStateFor(medLevel: number, doctorVisit = false): MedState {
   const level = clamp01(medLevel);
-  return { level, aura: level, charges: chargesFor(level, doctorVisit) };
+  return { level, glow: level, charges: chargesFor(level, doctorVisit) };
 }
 
 /**

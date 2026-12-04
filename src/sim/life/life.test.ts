@@ -298,7 +298,7 @@ describe("meds", () => {
     expect(s.medLevel).toBe(1);
   });
 
-  it("dims the aura on a skip, keeps it dim while the miss is in the window, then recovers", () => {
+  it("dims the glow on a skip, keeps it dim while the miss is in the window, then recovers", () => {
     let s = createLife({ event: null, seed: 2 });
     const r = skipMeds(s);
     expect(r.events).toContainEqual({

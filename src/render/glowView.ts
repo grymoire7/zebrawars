@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { basePlaneUnits, createAuraTexture } from "./tissueTexture";
+import { basePlaneUnits, createGlowTexture } from "./tissueTexture";
 
-export interface AuraView {
+export interface GlowView {
   readonly group: THREE.Group;
-  /** Glow strength from the medication aura, 0..1. 0 hides it. */
-  setAura(aura: number): void;
+  /** Medication glow strength, 0..1. 0 hides it. */
+  setGlow(glow: number): void;
   /** Slow breathing of the glow. */
   tick(dtSeconds: number): void;
   /** Leaves the scene and frees the plane, its material and its texture. */
@@ -13,15 +13,15 @@ export interface AuraView {
 
 const MAX_OPACITY = 0.32;
 
-export function createAuraView(
+export function createGlowView(
   scene: THREE.Scene,
   extent: { width: number; depth: number },
-): AuraView {
+): GlowView {
   const group = new THREE.Group();
   scene.add(group);
   const units = basePlaneUnits({ width: extent.width, height: extent.depth });
   const mat = new THREE.MeshBasicMaterial({
-    map: createAuraTexture(units),
+    map: createGlowTexture(units),
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -44,8 +44,8 @@ export function createAuraView(
   };
   return {
     group,
-    setAura(aura) {
-      level = Math.min(1, Math.max(0, aura));
+    setGlow(glow) {
+      level = Math.min(1, Math.max(0, glow));
       apply();
     },
     tick(dt) {

@@ -10,7 +10,7 @@ import { clientToNdc, hitPlane } from "../render/launch";
 import { createPlaybackView } from "../render/playbackView";
 import { createSwarmView } from "../render/swarmView";
 import { createTelegraphView } from "../render/telegraphView";
-import { createAuraView } from "../render/auraView";
+import { createGlowView } from "../render/glowView";
 import { battleFromLoadout } from "../sim/battle/setup";
 import {
   DEFAULT_SCENARIO,
@@ -144,7 +144,7 @@ export function mountBattle(
 
   const { board } = state;
   const view = createBoardView(scene, state);
-  const auraView = createAuraView(scene, {
+  const glowView = createGlowView(scene, {
     width: board.width,
     depth: board.height,
   });
@@ -246,7 +246,7 @@ export function mountBattle(
   );
   // Disposed in reverse: the views last in, the menu, help and the strips first out.
   shell.own(view);
-  shell.own(auraView);
+  shell.own(glowView);
   shell.own(germView);
   shell.own(granulomaView);
   shell.own(swarmView);
@@ -522,7 +522,7 @@ export function mountBattle(
       idle,
       controller.dose(),
     );
-    auraView.setAura(s.meds.aura);
+    glowView.setGlow(s.meds.glow);
     const sel = s.swarms.find((w) => w.id === controller.selected());
     view.setSelected(sel?.at ?? null);
     view.setOptions(controller.options());
@@ -650,7 +650,7 @@ export function mountBattle(
       },
       chargeOrderCard,
       key: {
-        aura: s.meds.aura > 0,
+        glow: s.meds.glow > 0,
         charges: controller.charges().length > 0,
         kinds: GERM_ORDER.filter((k) =>
           s.germs.some((p) => !p.hidden && p.kind === k),
@@ -819,7 +819,7 @@ export function mountBattle(
       germView.tick(dt);
       swarmView.tick(dt);
       orderView.tick(dt);
-      auraView.tick(dt);
+      glowView.tick(dt);
       view.tick(dt);
     },
     back: shell.menu ? () => shell.handleBack() : undefined,

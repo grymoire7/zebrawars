@@ -19,7 +19,7 @@ describe("carried germ chance", () => {
     const carrying = (level: number): BattleState => ({
       ...battle,
       residualKillChance: 0.1,
-      meds: { ...battle.meds, level, aura: level },
+      meds: { ...battle.meds, level, glow: level },
       swarms: battle.swarms.map((s, i) =>
         i === 0 ? { ...s, load: [{ kind: "staph", size: 1 }] } : s,
       ),

@@ -3,7 +3,7 @@ import type { Dose } from "./types";
 
 /**
  * Med level: the share of doses taken over the last PARAMS.life.meds.window days, so 1, 0.67,
- * 0.33 or 0 with a window of 3. A missed dose dims the aura at once and keeps it dim until it
+ * 0.33 or 0 with a window of 3. A missed dose dims the glow at once and keeps it dim until it
  * leaves the window; a second miss stacks. Fewer doses than the window count as taken (a player
  * arrives on their meds).
  */

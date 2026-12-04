@@ -46,8 +46,8 @@ export interface HudKey {
   readonly heatLevels: readonly number[];
   /** Some tile will heat up next turn (the flame glow). */
   readonly forecast: boolean;
-  /** Medication aura above zero: germs can be held back. */
-  readonly aura: boolean;
+  /** Medication glow above zero: germs can be held back. */
+  readonly glow: boolean;
   /** At least one charge is left. */
   readonly charges: boolean;
   /** Germ kinds on the board right now (hidden ones left out), for the shape and rim key. */
@@ -392,7 +392,7 @@ export function createHud(
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
-    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.aura}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}`;
+    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}`;
     if (sig === keyText) return;
     keyText = sig;
     const heat = [
@@ -435,7 +435,7 @@ export function createHud(
       keyRow(glyph("···", "var(--zw-spore)"), "Blue dotted arc: spore"),
       keyRow(glyph("◯", "var(--zw-grow)"), "Faint outline: the germ grows"),
       keyRow(glyph("✕", "var(--zw-warn-line)"), "Red: blocked by your swarm"),
-      ...(k.aura
+      ...(k.glow
         ? [
             keyRow(
               glyph("❚❚", "var(--zw-stall)"),
@@ -460,10 +460,10 @@ export function createHud(
           ]
         : []),
       keyRow(glyph("3", "var(--zw-white)"), "Number on a germ: its size"),
-      ...(k.aura || k.charges
+      ...(k.glow || k.charges
         ? [
             line("Medication", "font-weight:600;margin-top:4px;"),
-            ...(k.aura
+            ...(k.glow
               ? [
                   keyRow(
                     glyph("~", "var(--zw-med)"),

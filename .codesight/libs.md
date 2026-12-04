@@ -4,7 +4,6 @@
   - function underscore_field: (match) -> str
   - function convert: (text) -> str
   - function main: () -> int
-- `src/render/auraView.ts` — function createAuraView: (scene, extent) => AuraView, interface AuraView
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -21,6 +20,7 @@
   - function createGermView: (scene, tilePosition) => void
   - interface GermView
   - const KIND_COLOR: Record<GermKindId, number>
+- `src/render/glowView.ts` — function createGlowView: (scene, extent) => GlowView, interface GlowView
 - `src/render/granulomaView.ts` — function createGranulomaView: (scene, tilePosition) => void, interface GranulomaView
 - `src/render/insetView.ts` — function createInsetView: (root, state) => InsetView, interface InsetView
 - `src/render/labels.ts`
@@ -64,7 +64,7 @@
 - `src/render/telegraphView.ts` — function createTelegraphView: (scene, tilePosition) => void, interface TelegraphView
 - `src/render/tissueTexture.ts`
   - function basePlaneUnits: (board) => void
-  - function createAuraTexture: (planeUnits) => THREE.CanvasTexture
+  - function createGlowTexture: (planeUnits) => THREE.CanvasTexture
   - function createTissueTexture: (planeUnits) => THREE.CanvasTexture
 - `src/render/viewTestKit.ts`
   - function fakeScene: () => void
@@ -98,7 +98,7 @@
   - type InflammationCause
 - `src/sim/battle/intents.ts`
   - function landingBlockers: (battle) => Set<TileId>
-  - function stallChance: (aura) => number
+  - function stallChance: (glow) => number
   - function generateIntents: (battle) => BattleState
   - function initBattle: (battle) => BattleState
   - function telegraph: (current, orders, chargeOrder) => TelegraphMark[]

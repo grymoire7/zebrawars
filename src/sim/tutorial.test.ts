@@ -47,7 +47,7 @@ describe("the scenarios", () => {
     });
     expect(A().meds).toMatchObject({
       level: 0,
-      aura: 0,
+      glow: 0,
       charges: { antibacterial: 0, antifungal: 0, strong: 0 },
     });
     expect(B()).toMatchObject({ kind: "full", maxTurns: PARAMS.maxTurns });

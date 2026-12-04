@@ -93,7 +93,7 @@ export type Intent =
       readonly cost: number;
     }
   | {
-      /** Held back by the medication aura: it does nothing this turn (and emits no event). */
+      /** Held back by the medication glow: it does nothing this turn (and emits no event). */
       readonly type: "stall";
       readonly germId: GermId;
     };
@@ -146,11 +146,11 @@ export interface MedState {
   /** 0..1, from adherence in the life phase. */
   readonly level: number;
   /**
-   * 0..1 aura strength, equal to the level at setup. Each turn every visible germ stalls with
-   * chance aura * PARAMS.meds.auraStallChance (rolled with its intent), so even a full aura only
+   * 0..1 glow strength, equal to the level at setup. Each turn every visible germ stalls with
+   * chance glow * PARAMS.meds.glowStallChance (rolled with its intent), so even a full glow only
    * slows germs and never stops them.
    */
-  readonly aura: number;
+  readonly glow: number;
   readonly charges: MedCharges;
 }
 

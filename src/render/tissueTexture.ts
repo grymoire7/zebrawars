@@ -17,7 +17,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Side of the square plane that carries the base and its aura, in board units. */
+/** Side of the square plane that carries the base and its glow, in board units. */
 export function basePlaneUnits(board: { width: number; height: number }) {
   return Math.max(board.width, board.height) + 1.6;
 }
@@ -26,7 +26,7 @@ export function basePlaneUnits(board: { width: number; height: number }) {
  * Diffuse mint medication glow around the organic outline, on the same plane size as the base.
  * Transparent everywhere else, so nothing square shows.
  */
-export function createAuraTexture(planeUnits: number): THREE.CanvasTexture {
+export function createGlowTexture(planeUnits: number): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = SIZE;
   canvas.height = SIZE;

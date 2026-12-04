@@ -3,15 +3,15 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { PARAMS } from "../sim/params";
 import { germKind, type GermKindId } from "../sim/germs";
 import type { BattleState, Coord } from "../sim/types";
-import { createAuraView } from "./auraView";
+import { createGlowView } from "./glowView";
 import { createBoardView } from "./boardView";
 import { KIND_COLOR } from "./germView";
 import { hex } from "../theme/palette";
 
-/** The body inset for the life screen: the slab at reduced detail, the aura, and preview dots. */
+/** The body inset for the life screen: the slab at reduced detail, the glow, and preview dots. */
 export interface InsetView {
-  /** Medication level, 0..1. The shown aura eases toward it (or snaps under reduced motion). */
-  setAura(level: number): void;
+  /** Medication level, 0..1. The shown glow eases toward it (or snaps under reduced motion). */
+  setGlow(level: number): void;
   /** Dots drifting in from the nearest board edge toward `entry`; null clears them. */
   setPreview(
     p: {
@@ -30,8 +30,8 @@ export interface InsetView {
       readonly at?: Coord;
     }[],
   ): void;
-  /** The aura level on screen right now (for tests and the live label). */
-  shownAura(): number;
+  /** The glow level on screen right now (for tests and the live label). */
+  shownGlow(): number;
   tick(dtSeconds: number): void;
   dispose(): void;
 }
@@ -39,7 +39,7 @@ export interface InsetView {
 const MAX_DOTS = 40;
 const DOT = 0.11;
 const RIM_COLOR = hex("sealed-rim");
-const AURA_RATE = 0.35;
+const GLOW_RATE = 0.35;
 const DRIFT_SPEED = 0.22;
 const SPREAD = 0.8;
 
@@ -74,9 +74,9 @@ export function createInsetView(
   const board3 = createBoardView(root, state);
   const extent = { width: board.width, depth: board.height };
   // Two stacked layers and a curve (level^1.6) so a dropped dose reads at a glance in the inset.
-  const auras = [createAuraView(root, extent), createAuraView(root, extent)];
-  const showAura = (level: number) => {
-    for (const a of auras) a.setAura(level ** 1.6);
+  const glows = [createGlowView(root, extent), createGlowView(root, extent)];
+  const showGlow = (level: number) => {
+    for (const a of glows) a.setGlow(level ** 1.6);
   };
   const group = new THREE.Group();
   root.add(group);
@@ -186,12 +186,12 @@ export function createInsetView(
   let first = true;
 
   return {
-    setAura(level) {
+    setGlow(level) {
       target = Math.min(1, Math.max(0, level));
       if (first || calm.matches) {
         shown = target;
         first = false;
-        showAura(shown);
+        showGlow(shown);
       }
     },
     setPreview(p) {
@@ -251,23 +251,23 @@ export function createInsetView(
         markers.add(m, ring);
       });
     },
-    shownAura: () => shown,
+    shownGlow: () => shown,
     tick(dt) {
       clock += dt;
       board3.tick(dt);
       if (shown !== target) {
-        const step = AURA_RATE * dt;
+        const step = GLOW_RATE * dt;
         shown =
           Math.abs(target - shown) <= step
             ? target
             : shown + Math.sign(target - shown) * step;
-        showAura(shown);
+        showGlow(shown);
       }
-      for (const a of auras) a.tick(dt);
+      for (const a of glows) a.tick(dt);
       if (preview && !calm.matches) draw();
     },
     dispose() {
-      root.remove(board3.group, ...auras.map((a) => a.group), group);
+      root.remove(board3.group, ...glows.map((a) => a.group), group);
     },
   };
 }

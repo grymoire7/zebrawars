@@ -115,7 +115,7 @@ export function lifeStatusModel(
     color: "med",
     barTone: medTone(fullChance),
     explain:
-      `Doses taken over the last ${window} days, as planned: ${doses} of ${window}. That gives ${chargesText(week.charges)} in the fight. Fewer doses means a weaker aura and fewer charges.` +
+      `Doses taken over the last ${window} days, as planned: ${doses} of ${window}. That gives ${chargesText(week.charges)} in the fight. Fewer doses means a weaker glow and fewer charges.` +
       (medNotes.length
         ? ` ${medNotes.join(" ")} The bar shades from green to red as a full set of doses gets less likely.`
         : ""),

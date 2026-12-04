@@ -45,10 +45,10 @@ describe("chargesFor", () => {
     expect(chargesFor(0, true).strong).toBe(PARAMS.meds.doctorStrongCharges);
   });
 
-  it("clamps the level into 0..1 for the aura", () => {
-    expect(medStateFor(1.5).aura).toBe(1);
-    expect(medStateFor(-1).aura).toBe(0);
-    expect(medStateFor(0.6)).toMatchObject({ level: 0.6, aura: 0.6 });
+  it("clamps the level into 0..1 for the glow", () => {
+    expect(medStateFor(1.5).glow).toBe(1);
+    expect(medStateFor(-1).glow).toBe(0);
+    expect(medStateFor(0.6)).toMatchObject({ level: 0.6, glow: 0.6 });
   });
 });
 
@@ -72,7 +72,7 @@ describe("battleFromLoadout", () => {
     expect(b.nextId).toBe(5);
     expect(b.meds).toEqual({
       level: 1,
-      aura: 1,
+      glow: 1,
       charges: { antibacterial: 1, antifungal: 2, strong: 0 },
     });
     expect(b.swarms.map((s) => s.at)).toEqual(PARAMS.setup.swarmStarts);
@@ -164,12 +164,12 @@ describe("battleFromLoadout", () => {
     expect(withDoctor.intents.map((i) => i.germId)).toContain("p2");
   });
 
-  it("sets the aura and charges from the med level", () => {
+  it("sets the glow and charges from the med level", () => {
     const at = (medLevel: number) =>
       battleFromLoadout(firstBoardLoadout(1, medLevel)).meds;
     expect(at(0.3)).toEqual({
       level: 0.3,
-      aura: 0.3,
+      glow: 0.3,
       charges: { antibacterial: 0, antifungal: 0, strong: 0 },
     });
     expect(at(0.6).charges.antifungal).toBe(1);

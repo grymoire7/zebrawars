@@ -184,7 +184,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   canvas.setAttribute("role", "img");
 
   const showInset = () => {
-    inset.setAura(life.medLevel);
+    inset.setGlow(life.medLevel);
     // Only what the doctor found (or one that turned active) shows; hidden ones stay hidden.
     inset.setReservoirs(life.reservoirs.filter((r) => !r.hidden || r.active));
     const activity = previewActivity();

@@ -46,7 +46,7 @@ function quiet(patch: Partial<BattleState> = {}): BattleState {
     ...b,
     intents: [],
     residualKillChance: 0,
-    meds: { ...b.meds, level: 0, aura: 0 },
+    meds: { ...b.meds, level: 0, glow: 0 },
     ...patch,
   };
 }

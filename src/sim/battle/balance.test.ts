@@ -127,7 +127,7 @@ describe("balance bots on first-board by med level", () => {
       mean(PLAYERS.map((n) => share(at(level)[n], "neededBackup")));
     // Full meds raise the ceiling: two antifungal charges finish the mold without dice.
     expect(ceiling(1)).toBeGreaterThan(ceiling(0.6) + 0.2);
-    // Fewer meds, more backup for the same play. 30% and 0% differ only by a faint aura.
+    // Fewer meds, more backup for the same play. 30% and 0% differ only by a faint glow.
     expect(backup(0.6)).toBeGreaterThan(backup(1) + 0.03);
     expect(backup(0.3)).toBeGreaterThan(backup(1) + 0.08);
     expect(backup(0)).toBeGreaterThanOrEqual(backup(0.3));

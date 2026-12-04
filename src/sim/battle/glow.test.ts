@@ -27,20 +27,20 @@ function intents(medLevel: number, seeds = 300): Intent[] {
 const stallShare = (xs: Intent[]) =>
   xs.filter((i) => i.type === "stall").length / xs.length;
 
-describe("medication aura", () => {
-  it("scales the stall chance with the aura and never reaches 1", () => {
+describe("medication glow", () => {
+  it("scales the stall chance with the glow and never reaches 1", () => {
     expect(stallChance(0)).toBe(0);
-    expect(stallChance(1)).toBe(PARAMS.meds.auraStallChance);
-    expect(stallChance(0.5)).toBeCloseTo(PARAMS.meds.auraStallChance / 2);
-    expect(stallChance(2)).toBe(PARAMS.meds.auraStallChance);
-    expect(PARAMS.meds.auraStallChance).toBeLessThan(1);
+    expect(stallChance(1)).toBe(PARAMS.meds.glowStallChance);
+    expect(stallChance(0.5)).toBeCloseTo(PARAMS.meds.glowStallChance / 2);
+    expect(stallChance(2)).toBe(PARAMS.meds.glowStallChance);
+    expect(PARAMS.meds.glowStallChance).toBeLessThan(1);
   });
 
-  it("stalls nothing at med 0 and about auraStallChance of intents at full meds", () => {
+  it("stalls nothing at med 0 and about glowStallChance of intents at full meds", () => {
     expect(stallShare(intents(0))).toBe(0);
     const full = stallShare(intents(1));
-    expect(full).toBeGreaterThan(PARAMS.meds.auraStallChance - 0.04);
-    expect(full).toBeLessThan(PARAMS.meds.auraStallChance + 0.04);
+    expect(full).toBeGreaterThan(PARAMS.meds.glowStallChance - 0.04);
+    expect(full).toBeLessThan(PARAMS.meds.glowStallChance + 0.04);
   });
 
   it("slows growth but never stops it", () => {
@@ -50,7 +50,7 @@ describe("medication aura", () => {
     expect(grows(1)).toBeLessThan(grows(0));
   });
 
-  it("stalls a superset of germs on the first roll as the aura rises", () => {
+  it("stalls a superset of germs on the first roll as the glow rises", () => {
     for (let seed = 1; seed <= 200; seed++) {
       const stalled = (level: number) =>
         at(seed, level)

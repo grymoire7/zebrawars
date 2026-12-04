@@ -307,7 +307,7 @@ describe("engulf validation", () => {
   it("refuses a sealed engulf at the load cap but still allows a leaky one", () => {
     const base = load();
     const battle = withSwarm(
-      withSwarm({ ...base, meds: { ...base.meds, level: 0, aura: 0 } }, "s3", {
+      withSwarm({ ...base, meds: { ...base.meds, level: 0, glow: 0 } }, "s3", {
         at: { x: 5, y: 3 },
         load: [MOLD, MOLD],
       }),
