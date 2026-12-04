@@ -144,13 +144,12 @@ export function boardOf(state: SkinState): Board {
 }
 
 /** The skin skirmish's rules text: one named source for the help, the intro and the legend. */
-export const SKIN_HELP_GOAL_LABEL = "Your goal";
+export const SKIN_HELP_AIM_LABEL = "Your aim";
 export const SKIN_HELP_MOVE_LABEL = "Your move";
 export const SKIN_HELP_BURST_LABEL = "Bursting";
 export const SKIN_HELP_INFLAMED_LABEL = "Inflamed tiles";
 
-export const SKIN_GOAL_HELP =
-  "Hold every open tile on the board. You go first.";
+export const SKIN_AIM_HELP = "Hold every open tile on the board. You go first.";
 export const SKIN_MOVE_HELP = "Tap an empty tile or one of yours to add a dot.";
 /** Worded the same in the help and in the intro. */
 export const SKIN_BURST =
@@ -160,7 +159,7 @@ export const SKIN_INFLAMED_HELP = "No one can play on an inflamed tile.";
 export const SKIN_INTRO_VERSUS = "Your neutrophils against ";
 export const SKIN_INTRO_MOVE =
   "You go first: tap an empty tile or one of yours to add a dot.";
-export const SKIN_INTRO_GOAL = "Hold every open tile to win.";
+export const SKIN_INTRO_AIM = "Hold every open tile to win.";
 
 export const SKIN_LEGEND_YOURS = "+ your neutrophils";
 export const SKIN_LEGEND_GERM_MARK = "× ";
@@ -169,7 +168,7 @@ const SKIN_LEGEND_SEPARATOR = " · ";
 
 export function skinHelpLines(): readonly (readonly [string, string])[] {
   return [
-    [SKIN_HELP_GOAL_LABEL, SKIN_GOAL_HELP],
+    [SKIN_HELP_AIM_LABEL, SKIN_AIM_HELP],
     [SKIN_HELP_MOVE_LABEL, SKIN_MOVE_HELP],
     [SKIN_HELP_BURST_LABEL, SKIN_BURST],
     [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
@@ -177,7 +176,7 @@ export function skinHelpLines(): readonly (readonly [string, string])[] {
 }
 
 export function skinIntroParagraph(acnesName: string): string {
-  return `${SKIN_INTRO_VERSUS}${acnesName}. ${SKIN_INTRO_MOVE} ${SKIN_BURST} ${SKIN_INTRO_GOAL}`;
+  return `${SKIN_INTRO_VERSUS}${acnesName}. ${SKIN_INTRO_MOVE} ${SKIN_BURST} ${SKIN_INTRO_AIM}`;
 }
 
 export function skinLegend(acnesShort: string): string {

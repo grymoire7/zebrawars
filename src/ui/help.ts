@@ -24,7 +24,7 @@ export const LIFE_SEEN_KEY = "zebrawars.help.life.seen";
 export const HELP_SEEN_KEYS: readonly string[] = [SEEN_KEY, LIFE_SEEN_KEY];
 
 export const BATTLE_LINES: readonly (readonly [string, string])[] = [
-  ["Your goal", "Clear the germs from the board before the tissue wears out."],
+  ["Your aim", "Clear the germs from the board before the tissue wears out."],
   [
     "Orders",
     "Each swarm gets one order per turn: move, engulf or wall off. A swarm with no order holds still. You can play the turn with any number of orders.",

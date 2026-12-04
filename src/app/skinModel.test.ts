@@ -8,13 +8,13 @@ import { stateFrom } from "../sim/skin/testSupport";
 import { rngFromSeed } from "../sim/rng";
 import {
   SKIN_BURST,
-  SKIN_GOAL_HELP,
-  SKIN_HELP_GOAL_LABEL,
+  SKIN_AIM_HELP,
+  SKIN_HELP_AIM_LABEL,
   SKIN_HELP_INFLAMED_LABEL,
   SKIN_HELP_MOVE_LABEL,
   SKIN_HELP_BURST_LABEL,
   SKIN_INFLAMED_HELP,
-  SKIN_INTRO_GOAL,
+  SKIN_INTRO_AIM,
   SKIN_INTRO_MOVE,
   SKIN_MOVE_HELP,
   boardOf,
@@ -290,7 +290,7 @@ describe("cycleTile", () => {
 describe("skin rules text", () => {
   it("the four help lines are the named labels and sentences, in order", () => {
     expect(skinHelpLines()).toEqual([
-      [SKIN_HELP_GOAL_LABEL, SKIN_GOAL_HELP],
+      [SKIN_HELP_AIM_LABEL, SKIN_AIM_HELP],
       [SKIN_HELP_MOVE_LABEL, SKIN_MOVE_HELP],
       [SKIN_HELP_BURST_LABEL, SKIN_BURST],
       [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
@@ -306,7 +306,7 @@ describe("skin rules text", () => {
     const text = skinIntroParagraph("Some Germ");
     expect(text).toContain("Some Germ");
     expect(text).toContain(SKIN_INTRO_MOVE);
-    expect(text).toContain(SKIN_INTRO_GOAL);
+    expect(text).toContain(SKIN_INTRO_AIM);
     expect(skinIntroParagraph("Other")).not.toContain("Some Germ");
   });
 
