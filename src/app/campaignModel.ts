@@ -1,10 +1,10 @@
 import type { Campaign, CampaignEvent, CycleRecord } from "../sim/campaign";
-import { cardDef } from "../sim/life/cards";
+import { activityDef } from "../sim/life/activities";
 import type { CarriedReservoir } from "../sim/life/loadout";
 import { germName } from "../sim/germNames";
 import type {
   Aftermath,
-  CardId,
+  ActivityId,
   Dose,
   LifeEvent,
   Symptom,
@@ -30,7 +30,7 @@ export const SYMPTOM_TEXT: Record<Symptom["kind"], string> = {
 export const symptomText = (s: Symptom): string => SYMPTOM_TEXT[s.kind];
 
 export const DOCTOR_NUDGE =
-  "Not sure what it is? Your care team can fit you in. The doctor visit is in your hand.";
+  "Not sure what it is? Your care team can fit you in. The doctor visit is one of this week's activities.";
 
 export const DOCTOR_NO_SLOT_NOTE =
   "The doctor needs an empty time slot with enough energy, and none is free. Clear a time slot in your week, then tap the doctor visit.";
@@ -119,7 +119,7 @@ export function chargesText(c: MedCharges): string {
   return parts.length > 0 ? parts.join(", ") : "none";
 }
 
-/** The doctor visit card's body, from the sim's preview. It never says whether anything is hiding. */
+/** The doctor visit activity's body, from the sim's preview. It never says whether anything is hiding. */
 export function doctorLines(p: {
   readonly timing: "early" | "late";
   readonly energy: number;
@@ -165,7 +165,7 @@ export interface BroughtItem {
   readonly detail: string;
 }
 
-const CARD_ICON: Record<CardId, string> = {
+const ACTIVITY_ICON: Record<ActivityId, string> = {
   yard: "🌿",
   yardIndoor: "🌿",
   lake: "🌊",
@@ -183,6 +183,7 @@ const CARD_ICON: Record<CardId, string> = {
   trip: "✈️",
   tripPlan: "✈️",
   doctor: "🩺",
+  rest: "💤",
 };
 
 /** How the week shaped this fight: one item per fact, in the order the player lived them. */
@@ -197,18 +198,21 @@ export function broughtItems(c: Campaign): BroughtItem[] {
     title: `Medication ${Math.round(life.medLevel * 100)}%`,
     detail: `${tier.name}; charges: ${charges}`,
   });
-  const byCard = new Map<string, { card: CardId; kinds: GermKindId[] }>();
+  const byCard = new Map<
+    string,
+    { activity: ActivityId; kinds: GermKindId[] }
+  >();
   for (const x of life.exposures) {
     const key = `${x.day}:${x.slot}`;
-    const g = byCard.get(key) ?? { card: x.card, kinds: [] };
+    const g = byCard.get(key) ?? { activity: x.activity, kinds: [] };
     g.kinds.push(x.kind);
     byCard.set(key, g);
   }
   for (const g of byCard.values()) {
     const sealed = g.kinds.filter((k) => germKind(k).wall === "sealed").length;
     items.push({
-      icon: CARD_ICON[g.card],
-      title: cardDef(g.card).label,
+      icon: ACTIVITY_ICON[g.activity],
+      title: activityDef(g.activity).label,
       detail:
         g.kinds.map(germName).join(" + ") + (sealed > 0 ? " (shelled)" : ""),
     });

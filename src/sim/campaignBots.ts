@@ -12,11 +12,10 @@ import { doctorPreview } from "./life/body";
 import {
   advanceDay,
   findPlaced,
-  placeCard,
+  placeActivity,
   placementProblems,
   skipMeds,
   todayDose,
-  unplaceCard,
   weekOver,
 } from "./life/calendar";
 import {
@@ -25,8 +24,8 @@ import {
   planPlacements,
   type WeekPlan,
 } from "./life/bots";
-import { cardDef, DOCTOR_CARD } from "./life/cards";
-import type { HandCardId, LifeState } from "./life/types";
+import { activityDef, DOCTOR_ACTIVITY } from "./life/activities";
+import type { OfferedActivityId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { rngFromSeed, rngNext } from "./rng";
 import type { BattleGrade, BattleOutcome, BattleState } from "./types";
@@ -53,15 +52,15 @@ const POLICIES: readonly DoctorPolicy[] = ["early", "late", "never"];
 
 export const CAMPAIGN_BOTS: Record<string, CampaignBot> = {
   home: withDoctor("home", "early"),
-  /** Every risky card; sees the doctor, but late. */
+  /** Every risky activity; sees the doctor, but late. */
   risky: withDoctor("risky", "late"),
   smarter: withDoctor("smarter", "early"),
-  /** Coin flips for the cards and meds, and any doctor policy. */
+  /** Coin flips for the activities and meds, and any doctor policy. */
   mixed: (roll, life) => ({
     ...LIFE_BOTS.mixed(roll, life),
     doctor: POLICIES[Math.floor(roll() * POLICIES.length)],
   }),
-  /** Smarter cards, every dose skipped (a test bot: a player never chooses this). */
+  /** Smarter activities, every dose skipped (a test bot: a player never chooses this). */
   skipMeds: withDoctor("smarterSkipMeds", "early"),
   /** Smarter versions, but the sleepover meds stay home and game night runs late. */
   forgetful: withDoctor("forgetful", "early"),
@@ -94,17 +93,17 @@ function setLife(c: Campaign, life: LifeState): Campaign {
 }
 
 /**
- * The hand's cards (the doctor aside) in the order the doctor displaces them: the cheapest by
- * energy first, then the lowest points, then the lowest landing odds (for the week-1 hand: band,
+ * The offered activities (the doctor aside) in the order the doctor displaces them: the cheapest by
+ * energy first, then the lowest points, then the lowest landing odds (for the week-1 offered activities: band,
  * game night, sleepover, yard, lake).
  */
-function dropOrder(life: LifeState): HandCardId[] {
-  const key = (c: HandCardId) => {
-    const d = cardDef(c);
+function dropOrder(life: LifeState): OfferedActivityId[] {
+  const key = (c: OfferedActivityId) => {
+    const d = activityDef(c);
     return [d.energy, d.points, d.exposure.chance];
   };
-  return life.hand
-    .filter((c) => c !== DOCTOR_CARD)
+  return life.offered
+    .filter((c) => c !== DOCTOR_ACTIVITY)
     .sort((a, b) => {
       const [x, y] = [key(a), key(b)];
       return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
@@ -112,12 +111,12 @@ function dropOrder(life: LifeState): HandCardId[] {
 }
 
 /**
- * Books the doctor once it is in hand: early policy on the first slot in the early window, late on
+ * Books the doctor once it is offered: early policy on the first slot in the early window, late on
  * the first slot after it (else the last day). Empty slots first; if the energy will not stretch,
- * the cheapest card still to play is dropped and it tries again.
+ * the cheapest activity still to play is dropped and it tries again.
  */
 function bookDoctor(life: LifeState, policy: DoctorPolicy): LifeState {
-  if (policy === "never" || !life.hand.includes("doctor")) return life;
+  if (policy === "never" || !life.offered.includes("doctor")) return life;
   if (findPlaced(life, "doctor")) return life;
   const until = doctorPreview(life).earlyUntil ?? life.day;
   const last = PARAMS.life.days - 1;
@@ -130,19 +129,23 @@ function bookDoctor(life: LifeState, policy: DoctorPolicy): LifeState {
     const slots: { day: number; slot: number; empty: boolean }[] = [];
     for (let day = from; day <= to; day++) {
       for (let slot = 0; slot < PARAMS.life.slotsPerDay; slot++)
-        slots.push({ day, slot, empty: !life.plan[day][slot] });
+        slots.push({
+          day,
+          slot,
+          empty: life.plan[day][slot].activity === "rest",
+        });
     }
     slots.sort((x, y) => Number(y.empty) - Number(x.empty));
     const ok = slots.find(
       ({ day, slot }) =>
         placementProblems(life, day, slot, "doctor").length === 0,
     );
-    if (ok) return placeCard(life, ok.day, ok.slot, "doctor").state;
+    if (ok) return placeActivity(life, ok.day, ok.slot, "doctor").state;
     const cheapest = dropOrder(life)
-      .map((card) => findPlaced(life, card))
+      .map((activity) => findPlaced(life, activity))
       .find((at) => at && at.day >= life.day);
     if (!cheapest) return life;
-    life = unplaceCard(life, cheapest.day, cheapest.slot).state;
+    life = placeActivity(life, cheapest.day, cheapest.slot, "rest").state;
   }
 }
 

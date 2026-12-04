@@ -2,18 +2,18 @@ import { PARAMS } from "../params";
 import { shapeNoun, germList, germName } from "../germNames";
 import type { GermKindId } from "../germs";
 import type { Coord } from "../types";
-import type { CardId, HandCardId } from "./types";
+import type { ActivityId, OfferedActivityId, Placement } from "./types";
 
-/** Words and structure; every number lives in PARAMS.life.cards. */
-interface CardText {
+/** Words and structure; every number lives in PARAMS.life.activities. */
+interface ActivityText {
   readonly label: string;
   /** Who asks, so the choice is about people. */
   readonly people: string;
   readonly blurb: string;
-  /** The hand card this is a version of. */
-  readonly base: HandCardId;
-  /** The smarter version of a base card. */
-  readonly smarter?: CardId;
+  /** The offered activity this is a version of. */
+  readonly base: OfferedActivityId | "rest";
+  /** The smarter version of a base activity. */
+  readonly smarter?: ActivityId;
   /** What it brings: germ i is kinds[i % kinds.length]. Empty for the doctor. */
   readonly kinds: readonly GermKindId[];
   /** Runs overnight: evening slot only, never the last day, and the next morning's dose is away. */
@@ -26,9 +26,11 @@ interface CardText {
   readonly lateNight?: boolean;
   /** The doctor visit: costs set by its timing (PARAMS.campaign.doctor), brings nothing in. */
   readonly doctor?: boolean;
+  /** Rest: gives back PARAMS.life.restEnergy, brings nothing in, and is not offered (always available). */
+  readonly rest?: boolean;
 }
 
-const TEXT: Record<CardId, CardText> = {
+const TEXT: Record<ActivityId, ActivityText> = {
   yard: {
     label: "Yard party with Maya",
     people: "Your sister Maya wants help clearing the yard before the party.",
@@ -173,17 +175,25 @@ const TEXT: Record<CardId, CardText> = {
     kinds: [],
     doctor: true,
   },
+  rest: {
+    label: "Rest",
+    people: "Nothing planned, so you take it easy.",
+    blurb: "You get a little energy back.",
+    base: "rest",
+    kinds: [],
+    rest: true,
+  },
 };
 
-export interface CardDef extends CardText {
-  readonly id: CardId;
+export interface ActivityDef extends ActivityText {
+  readonly id: ActivityId;
   readonly points: number;
   readonly energy: number;
   readonly exposure: {
     /** The main kind (kinds[0]); strep for the doctor, which brings nothing. */
     readonly kind: GermKindId;
     readonly kinds: readonly GermKindId[];
-    /** Odds the exposure lands when the card's day ends. */
+    /** Odds the exposure lands when the activity's day ends. */
     readonly chance: number;
     readonly size: number;
     readonly count: number;
@@ -192,16 +202,16 @@ export interface CardDef extends CardText {
   };
 }
 
-export const CARD_IDS = Object.keys(TEXT) as CardId[];
+export const ACTIVITY_IDS = Object.keys(TEXT) as ActivityId[];
 
-/** The kind of the i-th germ a card brings. */
-export function exposureKind(card: CardId, i: number): GermKindId {
-  const kinds = TEXT[card].kinds;
+/** The kind of the i-th germ an activity brings. */
+export function exposureKind(activity: ActivityId, i: number): GermKindId {
+  const kinds = TEXT[activity].kinds;
   return kinds[i % kinds.length];
 }
 
-/** Every non-doctor hand card, across all weeks. */
-export const POOL: readonly HandCardId[] = [
+/** Every non-doctor offered activity, across all weeks. */
+export const POOL: readonly OfferedActivityId[] = [
   "yard",
   "lake",
   "band",
@@ -213,35 +223,35 @@ export const POOL: readonly HandCardId[] = [
   "trip",
 ];
 
-/** The five cards dealt in each week; later weeks reuse the last entry. */
-const HANDS: Record<1 | 2, readonly HandCardId[]> = {
+/** The five activities dealt in each week; later weeks reuse the last entry. */
+const OFFERED: Record<1 | 2, readonly OfferedActivityId[]> = {
   1: ["yard", "lake", "band", "sleepover", "game"],
   2: ["band", "wood", "crawl", "flytrap", "trip"],
 };
 
-/** The five cards dealt in `week` (week 1's before week 1, week 2's from week 2 on); see DOCTOR_CARD. */
-export function handFor(week: number): readonly HandCardId[] {
-  return week <= 1 ? HANDS[1] : HANDS[2];
+/** The five activities dealt in `week` (week 1's before week 1, week 2's from week 2 on); see DOCTOR_ACTIVITY. */
+export function offeredFor(week: number): readonly OfferedActivityId[] {
+  return week <= 1 ? OFFERED[1] : OFFERED[2];
 }
 
-export function isCardId(id: string): id is CardId {
+export function isActivityId(id: string): id is ActivityId {
   return Object.hasOwn(TEXT, id);
 }
 
 // PARAMS is constant, and the planner asks for the same few definitions millions of times
-// (cardDef was 60% of a balance run's CPU), so each is built once.
-const CARD_DEFS = new Map<CardId, CardDef>();
+// (activityDef was 60% of a balance run's CPU), so each is built once.
+const ACTIVITY_DEFS = new Map<ActivityId, ActivityDef>();
 
-export function cardDef(id: CardId): CardDef {
-  let def = CARD_DEFS.get(id);
+export function activityDef(id: ActivityId): ActivityDef {
+  let def = ACTIVITY_DEFS.get(id);
   if (!def) {
     const t = TEXT[id];
-    const n = PARAMS.life.cards[id];
+    const n = PARAMS.life.activities[id];
     def = {
       id,
       ...t,
       points: n.points,
-      energy: n.energy,
+      energy: t.rest ? -PARAMS.life.restEnergy : n.energy,
       exposure: {
         kind: t.kinds[0] ?? "strep",
         kinds: t.kinds,
@@ -251,20 +261,23 @@ export function cardDef(id: CardId): CardDef {
         at: n.at,
       },
     };
-    CARD_DEFS.set(id, def);
+    ACTIVITY_DEFS.set(id, def);
   }
   return def;
 }
 
-/** The versions a hand card can be played as: itself first, then its smarter version. */
-export function versionsOf(base: HandCardId): CardId[] {
+/** The versions an offered activity can be played as: itself first, then its smarter version. */
+export function versionsOf(base: OfferedActivityId): ActivityId[] {
   const s = TEXT[base].smarter;
   return s ? [base, s] : [base];
 }
 
-export const DOCTOR_CARD = "doctor" satisfies HandCardId;
+export const DOCTOR_ACTIVITY = "doctor" satisfies OfferedActivityId;
+
+/** What every slot holds until the player plans something: the one frozen rest, compared by `.activity`. */
+export const REST_PLACEMENT: Placement = Object.freeze({ activity: "rest" });
 
 /** Energy a placement costs. The doctor's cost depends on its timing; see doctorCost in body.ts. */
-export function placementCost(card: CardId): number {
-  return cardDef(card).energy;
+export function placementCost(activity: ActivityId): number {
+  return activityDef(activity).energy;
 }

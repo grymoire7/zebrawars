@@ -1,11 +1,15 @@
 import { findPlaced, weekOver } from "../sim/life/calendar";
 import { doctorPreview } from "../sim/life/body";
-import { cardDef } from "../sim/life/cards";
+import { activityDef } from "../sim/life/activities";
 import { battleDue } from "../sim/life/loadout";
-import { cardPreview } from "../sim/life/preview";
-import type { CardId, HandCardId, LifeState } from "../sim/life/types";
+import { activityPreview } from "../sim/life/preview";
+import type {
+  ActivityId,
+  OfferedActivityId,
+  LifeState,
+} from "../sim/life/types";
 import { PARAMS } from "../sim/params";
-import { cardChoices } from "../sim/score";
+import { activityChoices } from "../sim/score";
 import type { LifePanelModel, LifeSlotModel } from "../ui/lifePanel";
 import {
   aftermathDetail,
@@ -21,6 +25,7 @@ import {
   placementCheck,
   slotName,
   type Pending,
+  type PickedActivity,
 } from "./lifePlan";
 import {
   eventBanner,
@@ -44,8 +49,8 @@ export interface LifePanelInput {
   readonly banner: StopBanner | null;
   readonly bookNote: string;
   readonly beats: { day: string; lines: string[] }[];
-  /** The version the player chose for each hand card not yet placed. */
-  readonly chosen: ReadonlyMap<HandCardId, CardId>;
+  /** The version the player chose for each offered activity not yet placed. */
+  readonly chosen: ReadonlyMap<OfferedActivityId, ActivityId>;
   readonly standalone: boolean;
   readonly skirmishPick: SkirmishPick;
 }
@@ -64,27 +69,26 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     skirmishPick,
   } = input;
   // The activity currently picked, if any (the slot half of the pick lives in `pending.slot`).
-  const selOf = (): HandCardId | "rest" | null =>
-    pending.activity as HandCardId | "rest" | null;
-  const placed = (base: HandCardId) => findPlaced(life, base);
-  const versionOf = (base: HandCardId): CardId =>
-    placed(base)?.placement.card ?? chosen.get(base) ?? base;
+  const selOf = (): PickedActivity | null => pending.activity;
+  const placed = (base: OfferedActivityId) => findPlaced(life, base);
+  const versionOf = (base: OfferedActivityId): ActivityId =>
+    placed(base)?.placement.activity ?? chosen.get(base) ?? base;
   const here = (day: number, slot: number) =>
     `Day ${day + 1} ${slotName(slot).toLowerCase()}`;
-  // The picked card to preview in the Exposure cell: an activity with no slot yet (not rest, and not the doctor visit, which brings nothing in to preview).
-  const pickCard = (): CardId | null => {
+  // The picked activity to preview in the Exposure cell: an activity with no slot yet (not rest, and not the doctor visit, which brings nothing in to preview).
+  const pickActivity = (): ActivityId | null => {
     const sel = selOf();
     if (!sel || sel === "rest" || pending.slot) return null;
     const v = versionOf(sel);
-    return cardDef(v).doctor ? null : v;
+    return activityDef(v).doctor ? null : v;
   };
   const pickShift = (): string => {
-    const v = pickCard();
+    const v = pickActivity();
     return v ? ` ${exposureShift(life, v).text}` : "";
   };
   const canBookBanner = () =>
     banner?.kind === "symptom" &&
-    life.hand.includes("doctor") &&
+    life.offered.includes("doctor") &&
     !life.doctor &&
     !placed("doctor");
 
@@ -93,6 +97,8 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
   const grid = Array.from({ length: L.days }, (_, day) =>
     Array.from({ length: L.slotsPerDay }, (_, slot): LifeSlotModel => {
       const p = life.plan[day][slot];
+      // The slot shows as unplanned when it holds rest.
+      const planned = p.activity === "rest" ? null : p;
       const base = sel && sel !== "rest" ? sel : null;
       const played = day < life.day;
       let target: LifeSlotModel["target"] = null;
@@ -104,11 +110,11 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
         day,
         slot,
         name: slotName(slot),
-        card: p
+        activity: planned
           ? {
-              version: p.card,
-              label: cardDef(p.card).label,
-              points: cardDef(p.card).points,
+              version: planned.activity,
+              label: activityDef(planned.activity).label,
+              points: activityDef(planned.activity).points,
             }
           : null,
         played,
@@ -119,12 +125,14 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
       };
     }),
   );
-  const hand = life.hand.map((base) => {
+  const offeredTiles = life.offered.map((base) => {
     const version = versionOf(base);
-    const pv = cardPreview(life, version);
+    const pv = activityPreview(life, version);
     const at = placed(base);
-    const other = pv.otherVersion ? cardPreview(life, pv.otherVersion) : null;
-    const isDoctor = cardDef(version).doctor === true;
+    const other = pv.otherVersion
+      ? activityPreview(life, pv.otherVersion)
+      : null;
+    const isDoctor = activityDef(version).doctor === true;
     return {
       doctor: isDoctor
         ? doctorLines(doctorPreview(life, at ? at.day : life.day))
@@ -134,17 +142,17 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
       label: pv.label,
       people: pv.people,
       blurb: pv.blurb,
-      facts: scoreLine(pv.points, pv.energy, cardChoices(version).total),
+      facts: scoreLine(pv.points, pv.energy, activityChoices(version).total),
       odds: oddsText(pv.chance, pv.kinds),
       chance: pv.chance,
       doseRisk: pv.doseRisk ? pv.doseRisk.text : null,
       alt: other
         ? {
-            version: other.card,
+            version: other.activity,
             text: pv.smarter
               ? `Back to: ${other.label}`
               : `Try instead: ${other.label}`,
-            odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, cardChoices(other.card).total)}${pv.doseRisk && !other.doseRisk ? (at ? `. ${earlyHomeCardLine(life, at.day)}` : ". No late night, the meds stay on routine") : ""}`,
+            odds: `${oddsText(other.chance, other.kinds)}. ${scoreLine(other.points, other.energy, activityChoices(other.activity).total)}${pv.doseRisk && !other.doseRisk ? (at ? `. ${earlyHomeCardLine(life, at.day)}` : ". No late night, the meds stay on routine") : ""}`,
           }
         : null,
       placedAt: at ? here(at.day, at.slot) : null,
@@ -171,7 +179,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     : sel === "rest"
       ? "Now tap a time slot to clear it for a rest."
       : sel
-        ? `Now tap a time slot for ${cardDef(versionOf(sel)).label}.${pickShift()}`
+        ? `Now tap a time slot for ${activityDef(versionOf(sel)).label}.${pickShift()}`
         : "";
   return {
     title: over ? `Week ${life.week} is done` : `Week ${life.week}`,
@@ -180,7 +188,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     hint: message ? `Can't do that: ${message}` : hintBase,
     help: "Tap an activity, then a time slot. Or tap a time slot first. Tap a planned activity to take it off.",
     restSelected: sel === "rest",
-    hand,
+    offered: offeredTiles,
     grid,
     beats,
     summary: over
@@ -205,7 +213,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     feel: {
       lines: symptomLines,
       nudge:
-        life.hand.includes("doctor") &&
+        life.offered.includes("doctor") &&
         !life.doctor &&
         !over &&
         !canBookBanner()

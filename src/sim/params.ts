@@ -223,26 +223,26 @@ export const PARAMS = {
     energy: { cleared: 3, contained: 2, neededBackup: 1 },
   },
   /**
-   * The life phase (T11): three days of two slots (day, evening) and a hand of four cards, each
+   * The life phase (T11): three days of two slots (day, evening) and four offered activities, each
    * played at most once, in its own or its smarter version. An empty slot is rest.
    * - goalTarget: points that fill the goal meter. The all-smarter week scores 12 (all four
-   *   activities, the sleepover included), one short, so reaching it takes a risky card or a better
+   *   activities, the sleepover included), one short, so reaching it takes a risky activity or a better
    *   arrangement; the all-risky week scores 14.
-   * - Energy (game-only, labelled as such): cards cost it when their day ends, rest refunds
+   * - Energy (game-only, labelled as such): activities cost it when their day ends, rest refunds
    *   `restEnergy`. The plan's running balance may never
    *   go below 0, so a low-energy week has to rest a slot it would have filled. What is left
    *   carries into the Loadout (the battle ignores it) and on into the next week (T13). A first week
-   *   starts at `startEnergy`: all four cards cost 6, two rests refund 2, which leaves exactly 1
+   *   starts at `startEnergy`: all four activities cost 6, two rests refund 2, which leaves exactly 1
    *   for the meds.
    * - meds.window: the med level is the share of doses taken over the last `window` days (pre-week
    *   days count as taken). With 3, one miss in the week gives 0.67 at battle time (one antifungal
    *   charge instead of 1 + 2), two give 0.33 (no charges), and a miss leaves the window three days
    *   later, so the aura dims for as long as the dose would have lasted.
-   * - cards: tuning per card. `chance` is the honest landing odds of the card's exposure, rolled
+   * - activities: tuning per activity. `chance` is the honest landing odds of the activity's exposure, rolled
    *   once when its day ends; when it lands it brings `count` germs of `size`, entering at the
    *   first free tile of `at` (then PARAMS.setup.doors). Risky versions pay more points
    *   than their smarter versions. Tuned in life/balance.test.ts. The lake brings one strep and
-   *   one staph (cards.ts lists the kinds), so only the antibacterial charge of a full week kills
+   *   one staph (activities.ts lists the kinds), so only the antibacterial charge of a full week kills
    *   its sealed half. The yard's mold arrives at size 2, inside chargeMaxSize, so each charge tier
    *   counts on the risky week: full meds kill both sealed exposures with charges, one miss (one
    *   antifungal) still kills the mold, two misses leave both to the swarms.
@@ -284,7 +284,7 @@ export const PARAMS = {
         slip: { day: 1, chance: 0.3, restSlot: 1 },
       },
     },
-    cards: {
+    activities: {
       yard: {
         points: 4,
         energy: 2,
@@ -356,8 +356,8 @@ export const PARAMS = {
       },
       /**
        * Week 2 hazards, tuned in life/balance.test.ts and campaign.balance.test.ts. Each costs 2
-       * energy (the trip 4), so a week holds three cards: the all-smarter week tops out at 12 points
-       * and the best plan takes one risky card. The smarter versions' odds are low so the best
+       * energy (the trip 4), so a week holds three activities: the all-smarter week tops out at 12 points
+       * and the best plan takes one risky activity. The smarter versions' odds are low so the best
        * plan rarely carries a reservoir out of the last week.
        */
       wood: {
@@ -414,7 +414,7 @@ export const PARAMS = {
         count: 1,
         at: [{ x: 3, y: 0 }],
       },
-      /** The senior class trip: day 3's evening only. The best-paying and riskiest card of week 2. */
+      /** The senior class trip: day 3's evening only. The best-paying and riskiest activity of week 2. */
       trip: {
         points: 7,
         energy: 4,
@@ -434,8 +434,17 @@ export const PARAMS = {
         count: 1,
         at: [{ x: 6, y: 2 }],
       },
-      /** Only in hand once a symptom shows; its energy is set by PARAMS.campaign.doctor. */
+      /** Only offered once a symptom shows; its energy is set by PARAMS.campaign.doctor. */
       doctor: {
+        points: 0,
+        energy: 0,
+        chance: 0,
+        size: 1,
+        count: 0,
+        at: [],
+      },
+      /** Rest: brings nothing in; its energy is -restEnergy (see activityDef). */
+      rest: {
         points: 0,
         energy: 0,
         chance: 0,
@@ -480,7 +489,7 @@ export const PARAMS = {
    *   turning active makes a full battle due and that token starts visible; the others start hidden. A week
    *   with no exposure, no reservoir turning active and no doctor finding skirmishes, and its reservoirs carry on
    *   (grown).
-   * - doctor: the doctor visit comes into hand with the first symptom and takes a slot. Within
+   * - doctor: the doctor visit comes into the offer with the first symptom and takes a slot. Within
    *   `earlyDays` of that symptom it is early and costs `earlyEnergy` (-1: as restful as the rest
    *   it replaces, so an early visit costs only the slot); later it costs `lateEnergy` and the
    *   reservoir has grown meanwhile. Either way it reveals every token, adds
@@ -488,7 +497,7 @@ export const PARAMS = {
    *   fought on the player's terms. With no reservoir the fever was viral: the visit gives back
    *   `viralRefund` more energy (reassurance), so checking a fever never costs more than resting.
    * - weekRecovery is 4 so a contained week (2) still starts the next one at the 6 cap, where the
-   *   full hand plus an early visit fits; a backup week (1) starts at 5 and has to drop a card.
+   *   full offer plus an early visit fits; a backup week (1) starts at 5 and has to drop an activity.
    */
   campaign: {
     cycles: 2,
@@ -527,7 +536,7 @@ export const PARAMS = {
     active: { perDay: 0.12, perSize: 0.08 },
     doctor: { earlyDays: 1, earlyEnergy: -1, lateEnergy: 1, viralRefund: 1 },
     bodySalt: 0x27d4eb2f,
-    /** Mixed into the per-card exposure dice (seed + week + card). */
+    /** Mixed into the per-activity exposure dice (seed + week + activity). */
     diceSalt: 0x7f4a7c15,
     /** Mixed into the week's event draw (seed + week); the draw never touches the other dice. */
     eventSalt: 0x2c1b3c6d,
@@ -536,8 +545,8 @@ export const PARAMS = {
   /**
    * Score (B1a, docs/specs/b1a-design.md section 1). Two parts per week, never negative, nothing
    * subtracted. Choices (no luck): `perPoint` per life point, `perDodgedPercent` per percentage
-   * point of landing chance a smarter card avoids against its base card (the numbers printed on
-   * the card faces, rounded per card), `perDose` per dose the plan keeps safe ("Routine kept": a day
+   * point of landing chance a smarter activity avoids against its base activity (the numbers printed on
+   * the card faces, rounded per activity), `perDose` per dose the plan keeps safe ("Routine kept": a day
    * counts one minus its slip chance), `goal` for meeting the life-points goal, and `doctorVisited` for seeing the doctor when
    * a symptom showed (a viral visit pays the same, so checking a fever is never wasted). Outcome
    * (luck plays a part): `perTissue` per tissue health kept (a quiet week counts as full), the

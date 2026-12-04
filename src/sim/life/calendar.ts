@@ -10,12 +10,13 @@ import {
   toLifeReservoirs,
 } from "./body";
 import {
-  cardDef,
-  DOCTOR_CARD,
+  activityDef,
+  DOCTOR_ACTIVITY,
   exposureKind,
-  handFor,
+  offeredFor,
   placementCost,
-} from "./cards";
+  REST_PLACEMENT,
+} from "./activities";
 import type { CarriedReservoir } from "./loadout";
 import { eventDef, eventFor } from "./events";
 import { medLevelOf, preWeekDoses, streakOf } from "./meds";
@@ -23,7 +24,7 @@ import type { BattleKind } from "../types";
 import type {
   Aftermath,
   BattleReason,
-  CardId,
+  ActivityId,
   Dose,
   EventId,
   ExposedGerm,
@@ -65,12 +66,16 @@ export function lifeRngSeed(seed: number, week: number): number {
 }
 
 /**
- * The exposure roll of a card this week. The key is seed + week + the card's base id (not the
- * calendar slot and not the version), so moving a card, or swapping its version, on the same seed
+ * The exposure roll of an activity this week. The key is seed + week + the activity's base id (not the
+ * calendar slot and not the version), so moving an activity, or swapping its version, on the same seed
  * never changes its luck: a replay changes only what the player changed.
  */
-export function cardRoll(seed: number, week: number, card: CardId): number {
-  const base = cardDef(card).base;
+export function activityRoll(
+  seed: number,
+  week: number,
+  activity: ActivityId,
+): number {
+  const base = activityDef(activity).base;
   let h = 0x811c9dc5;
   for (let i = 0; i < base.length; i++) {
     h = Math.imul(h ^ base.charCodeAt(i), 0x01000193);
@@ -92,7 +97,7 @@ export function cardRoll(seed: number, week: number, card: CardId): number {
  */
 export function createLife(opts: LifeOptions): LifeState {
   const week = opts.week ?? 1;
-  const hand = handFor(week);
+  const offered = offeredFor(week);
   const doses = opts.doses ?? preWeekDoses(week);
   const reservoirs = toLifeReservoirs(opts.reservoirs ?? []);
   const symptoms = scheduledSymptoms(opts.seed, week, reservoirs).filter(
@@ -109,9 +114,9 @@ export function createLife(opts: LifeOptions): LifeState {
     seed: opts.seed,
     week,
     day: 0,
-    hand: symptoms.length > 0 ? [...hand, DOCTOR_CARD] : hand,
+    offered: symptoms.length > 0 ? [...offered, DOCTOR_ACTIVITY] : offered,
     plan: Array.from({ length: L.days }, () =>
-      Array.from({ length: L.slotsPerDay }, () => null),
+      Array.from({ length: L.slotsPerDay }, () => REST_PLACEMENT),
     ),
     doses,
     planned: Array.from({ length: L.days }, () => null),
@@ -151,16 +156,16 @@ export function weekStartEvents(life: LifeState): LifeEvent[] {
 
 export const weekOver = (life: LifeState) => life.day >= L.days;
 
-/** Where a hand card sits on the calendar, if anywhere. */
+/** Where a offered activity sits on the calendar, if anywhere. */
 export function findPlaced(
   life: LifeState,
-  card: CardId,
+  activity: ActivityId,
 ): { day: number; slot: number; placement: Placement } | null {
-  const base = cardDef(card).base;
+  const base = activityDef(activity).base;
   for (let day = 0; day < L.days; day++) {
     for (let slot = 0; slot < L.slotsPerDay; slot++) {
       const p = life.plan[day][slot];
-      if (p && cardDef(p.card).base === base)
+      if (activityDef(p.activity).base === base)
         return { day, slot, placement: p };
     }
   }
@@ -180,13 +185,15 @@ export function blockedBy(
   return taken ? life.event : null;
 }
 
-/** Energy a planned slot costs: the card's, or the doctor's for that day. */
+/** Energy a planned slot costs: the activity's, or the doctor's for that day. */
 export function slotCost(life: LifeState, day: number, p: Placement): number {
-  return cardDef(p.card).doctor ? doctorCost(life, day) : placementCost(p.card);
+  return activityDef(p.activity).doctor
+    ? doctorCost(life, day)
+    : placementCost(p.activity);
 }
 
 /**
- * Energy after each remaining slot, in play order, starting from the current energy: a card costs
+ * Energy after each remaining slot, in play order, starting from the current energy: an activity costs
  * slotCost, a rest refunds PARAMS.life.restEnergy up to maxEnergy. The doctor's viral refund is
  * not counted (nobody knows yet). A slot an event blocks changes nothing; an event's energy drop
  * lands as its day starts. Index [d][s] is relative to `life.day`.
@@ -206,9 +213,7 @@ export function energyPlan(
     out.push(
       plan[day].map((p, slot) => {
         if (blockedBy(life, day, slot)) return e;
-        e = p
-          ? Math.min(L.maxEnergy, e - slotCost(life, day, p))
-          : Math.min(L.maxEnergy, e + L.restEnergy);
+        e = Math.min(L.maxEnergy, e - slotCost(life, day, p));
         return e;
       }),
     );
@@ -220,7 +225,7 @@ function withPlacement(
   life: LifeState,
   day: number,
   slot: number,
-  placement: Placement | null,
+  placement: Placement,
 ): LifeState["plan"] {
   return life.plan.map((row, d) =>
     row.map((p, s) => (d === day && s === slot ? placement : p)),
@@ -243,22 +248,29 @@ function slotProblem(
 }
 
 /**
- * Why `card` cannot go in this slot (an empty list means placeCard will accept it). A card
- * already in the slot is replaced; the same hand card elsewhere on the calendar blocks it.
+ * Why `activity` cannot go in this slot (an empty list means placeActivity will accept it). An activity
+ * already in the slot is replaced; the same offered activity elsewhere on the calendar blocks it.
  */
 export function placementProblems(
   life: LifeState,
   day: number,
   slot: number,
-  card: CardId,
+  activity: ActivityId,
 ): string[] {
   const s = slotProblem(life, day, slot);
   if (s) return [s];
-  const def = cardDef(card);
+  const def = activityDef(activity);
   const problems: string[] = [];
-  if (!life.hand.includes(def.base))
-    problems.push(`${def.base} is not in hand`);
-  const at = findPlaced(life, card);
+  if (def.base === "rest") {
+    const taken = blockedBy(life, day, slot);
+    if (taken) {
+      problems.push(`that time slot is taken by ${eventDef(taken).title}`);
+    }
+    return problems;
+  }
+  if (!life.offered.includes(def.base))
+    problems.push(`${def.base} is not offered`);
+  const at = findPlaced(life, activity);
   if (at && (at.day !== day || at.slot !== slot)) {
     problems.push(`${def.base} is already on day ${at.day + 1}`);
   }
@@ -277,47 +289,34 @@ export function placementProblems(
       `${def.base === "trip" ? "the trip" : "game night"} is only in the evening`,
     );
   }
-  const plan = withPlacement(life, day, slot, { card });
+  const plan = withPlacement(life, day, slot, { activity });
   if (energyPlan(life, plan).some((row) => row.some((e) => e < 0))) {
     problems.push("not enough energy");
   }
   return problems;
 }
 
-/** Puts a card (either version) in a slot, replacing whatever was there. Throws if not allowed. */
-export function placeCard(
+/** Puts an activity (either version) in a slot, replacing whatever was there. Throws if not allowed. */
+export function placeActivity(
   life: LifeState,
   day: number,
   slot: number,
-  card: CardId,
+  activity: ActivityId,
 ): LifeStep {
-  const problems = placementProblems(life, day, slot, card);
+  const problems = placementProblems(life, day, slot, activity);
   if (problems.length > 0) throw new Error(problems.join("; "));
-  const old = life.plan[day][slot];
-  const events: LifeEvent[] = [];
-  if (old) events.push({ type: "CardRemoved", day, slot, card: old.card });
-  events.push({ type: "CardPlaced", day, slot, card });
+  if (
+    life.plan[day][slot].activity === activity &&
+    activityDef(activity).base === "rest"
+  ) {
+    return { state: life, events: [] };
+  }
   return {
     state: {
       ...life,
-      plan: withPlacement(life, day, slot, { card }),
+      plan: withPlacement(life, day, slot, { activity }),
     },
-    events,
-  };
-}
-
-export function unplaceCard(
-  life: LifeState,
-  day: number,
-  slot: number,
-): LifeStep {
-  const s = slotProblem(life, day, slot);
-  if (s) throw new Error(s);
-  const old = life.plan[day][slot];
-  if (!old) return { state: life, events: [] };
-  return {
-    state: { ...life, plan: withPlacement(life, day, slot, null) },
-    events: [{ type: "CardRemoved", day, slot, card: old.card }],
+    events: [{ type: "ActivityPlaced", day, slot, activity }],
   };
 }
 
@@ -412,17 +411,17 @@ export const takeMeds = (life: LifeState): LifeStep =>
 export const skipMeds = (life: LifeState): LifeStep =>
   setDose(life, life.day, false);
 
-/** The late-night card's chance that `day`'s evening meds slip, or null. */
+/** The late-night activity's chance that `day`'s evening meds slip, or null. */
 function lateNightSlip(life: LifeState, day: number): number | null {
   const p = life.plan[day]?.[EVENING];
-  return p && cardDef(p.card).lateNight ? L.meds.slip.lateNight : null;
+  return p && activityDef(p.activity).lateNight ? L.meds.slip.lateNight : null;
 }
 
 /** The week's event's chance on `day`, or null: none, another day, or its rest slot is a rest. */
 function eventSlip(life: LifeState, day: number): number | null {
   const slip = life.event ? eventDef(life.event).slip : null;
-  if (!slip || slip.day !== day || !life.plan[day]?.[slip.restSlot])
-    return null;
+  const p = slip ? life.plan[day]?.[slip.restSlot] : undefined;
+  if (!slip || slip.day !== day || !p || p.activity === "rest") return null;
   return slip.chance;
 }
 
@@ -445,7 +444,7 @@ export function slipWithoutLateNight(
   return eventSlip(life, day);
 }
 
-/** Chance that `day`'s meds slip, from a late-night card or the week's event (the larger), or null. */
+/** Chance that `day`'s meds slip, from a late-night activity or the week's event (the larger), or null. */
 export function slipChanceFor(life: LifeState, day: number): number | null {
   const late = lateNightSlip(life, day);
   const event = eventSlip(life, day);
@@ -453,33 +452,36 @@ export function slipChanceFor(life: LifeState, day: number): number | null {
   return event === null ? late : Math.max(late, event);
 }
 
-/** The fixed roll behind a day's slip: per seed, week and day, never per card or slot. */
+/** The fixed roll behind a day's slip: per seed, week and day, never per activity or slot. */
 export function slipRoll(seed: number, week: number, day: number): number {
   return bodyRoll(seed, week, day, SLIP_ROLL);
 }
 
-/** The overnight card on the evening before `day`, if any: the meds may be left behind there. */
-export function overnightBefore(life: LifeState, day: number): CardId | null {
+/** The overnight activity on the evening before `day`, if any: the meds may be left behind there. */
+export function overnightBefore(
+  life: LifeState,
+  day: number,
+): ActivityId | null {
   const p = day > 0 ? life.plan[day - 1][EVENING] : null;
-  return p && cardDef(p.card).overnight ? p.card : null;
+  return p && activityDef(p.activity).overnight ? p.activity : null;
 }
 
-/** Chance the meds are left behind for `day`'s morning dose, from the overnight card before it, or null. */
+/** Chance the meds are left behind for `day`'s morning dose, from the overnight activity before it, or null. */
 export function forgetChanceFor(life: LifeState, day: number): number | null {
   return overnightBefore(life, day) ? L.meds.slip.sleepover : null;
 }
 
-/** The fixed roll behind the meds left behind: per seed, week and day, never per card or slot. */
+/** The fixed roll behind the meds left behind: per seed, week and day, never per activity or slot. */
 export function forgetRoll(seed: number, week: number, day: number): number {
   return bodyRoll(seed, week, day, FORGET_ROLL);
 }
 
 /**
  * Ends the current day: an undecided dose is taken (the default), each slot plays in order
- * (points and energy for a card, a refund for a rest, the visit for the doctor), then one roll per
- * slot decides each card's exposure. Then the body: an untreated reservoir at the end of its early
+ * (points and energy for an activity, a refund for a rest, the visit for the doctor), then one roll per
+ * slot decides each activity's exposure. Then the body: an untreated reservoir at the end of its early
  * window grows, and each not yet active one rolls whether it turns active (both stop once the doctor is seen). The
- * next day then starts: its symptoms show (the first puts the doctor in hand), and after a
+ * next day then starts: its symptoms show (the first puts the doctor on offer), and after a
  * sleepover the night before the meds may be left behind (a fixed roll against
  * PARAMS.life.meds.slip.sleepover), which fires the friction event and misses that morning's dose. After the last day, WeekEnded.
  */
@@ -510,15 +512,15 @@ export function advanceDay(life: LifeState): LifeStep {
     const p = s.plan[day][slot];
     const from = energy;
     // The week rng still advances once per slot (the week-end skirmish reads it), but exposure
-    // dice come from cardRoll, keyed by card, not from this draw.
+    // dice come from activityRoll, keyed by activity, not from this draw.
     rng = rngNext(rng).rng;
     const blocker = blockedBy(s, day, slot);
     if (blocker) {
       events.push({ type: "SlotBlocked", day, slot, event: blocker });
-    } else if (!p) {
+    } else if (activityDef(p.activity).base === "rest") {
       energy = Math.min(L.maxEnergy, energy + L.restEnergy);
-      events.push({ type: "Rested", day, slot });
-    } else if (cardDef(p.card).doctor) {
+      events.push({ type: "ActivityPlayed", day, slot, activity: p.activity });
+    } else if (activityDef(p.activity).doctor) {
       const finding = reservoirs.length > 0 ? "reservoir" : "viral";
       const cost = doctorCost(s, day);
       const refund = finding === "viral" ? C.doctor.viralRefund : 0;
@@ -533,18 +535,18 @@ export function advanceDay(life: LifeState): LifeStep {
       const revealed = reservoirs.filter((r) => r.hidden).length;
       reservoirs = reservoirs.map((r) => ({ ...r, hidden: false }));
       events.push(
-        { type: "CardPlayed", day, slot, card: p.card },
+        { type: "ActivityPlayed", day, slot, activity: p.activity },
         { type: "DoctorVisited", ...doctor, revealed },
       );
     } else {
-      const def = cardDef(p.card);
-      energy -= placementCost(p.card);
+      const def = activityDef(p.activity);
+      energy -= placementCost(p.activity);
       points += def.points;
       events.push(
-        { type: "CardPlayed", day, slot, card: p.card },
+        { type: "ActivityPlayed", day, slot, activity: p.activity },
         {
           type: "GoalPoints",
-          card: p.card,
+          activity: p.activity,
           points: def.points,
           total: points,
           target: s.goal.target,
@@ -554,11 +556,11 @@ export function advanceDay(life: LifeState): LifeStep {
       const roll = {
         day,
         slot,
-        card: p.card,
+        activity: p.activity,
         kind: x.kind,
         chance: x.chance,
-        roll: cardRoll(s.seed, s.week, p.card),
-        exposed: cardRoll(s.seed, s.week, p.card) < x.chance,
+        roll: activityRoll(s.seed, s.week, p.activity),
+        exposed: activityRoll(s.seed, s.week, p.activity) < x.chance,
       };
       rolls.push(roll);
       events.push({
@@ -567,7 +569,7 @@ export function advanceDay(life: LifeState): LifeStep {
         size: x.size,
         count: x.count,
         kinds: Array.from({ length: x.count }, (_, i) =>
-          exposureKind(p.card, i),
+          exposureKind(p.activity, i),
         ),
       });
       if (roll.exposed) {
@@ -575,8 +577,8 @@ export function advanceDay(life: LifeState): LifeStep {
           exposures.push({
             day,
             slot,
-            card: p.card,
-            kind: exposureKind(p.card, i),
+            activity: p.activity,
+            kind: exposureKind(p.activity, i),
             size: x.size,
           });
         }
@@ -586,7 +588,7 @@ export function advanceDay(life: LifeState): LifeStep {
       events.push({ type: "EnergyChanged", from, to: energy });
   }
 
-  // A late night or the week's event: the day's meds may slip. Rolled once per seed, week and day, so moving the card
+  // A late night or the week's event: the day's meds may slip. Rolled once per seed, week and day, so moving the activity
   // to another day changes which day, never the roll's fairness. A dose already missed stays so.
   const slipChance = slipChanceFor(s, day);
   if (
@@ -658,7 +660,9 @@ export function advanceDay(life: LifeState): LifeStep {
     s = {
       ...s,
       symptoms: [...s.symptoms, ...today],
-      hand: s.hand.includes(DOCTOR_CARD) ? s.hand : [...s.hand, DOCTOR_CARD],
+      offered: s.offered.includes(DOCTOR_ACTIVITY)
+        ? s.offered
+        : [...s.offered, DOCTOR_ACTIVITY],
     };
     for (const symptom of today)
       events.push({ type: "SymptomAppeared", symptom });
@@ -669,7 +673,7 @@ export function advanceDay(life: LifeState): LifeStep {
       ? overnightBefore(s, s.day)
       : null;
   if (away) {
-    events.push({ type: "FrictionEvent", day: s.day, card: away });
+    events.push({ type: "FrictionEvent", day: s.day, activity: away });
     const r = recordDose(s, {
       week: s.week,
       day: s.day,
@@ -729,7 +733,7 @@ export interface DoseForecast {
   readonly taken: boolean;
   readonly cause: Dose["cause"];
   /**
-   * What could still break this day's dose (a late-night card in its evening; an overnight card the
+   * What could still break this day's dose (a late-night activity in its evening; an overnight activity the
    * evening before; the week's event). The forecast still counts the dose as taken: the rolls are only made when the
    * day is played, and are never shown.
    */

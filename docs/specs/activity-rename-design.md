@@ -1,6 +1,6 @@
 # Activity, not card: identifiers, and rest as a real activity (#20)
 
-Status: draft for approval. Parent: #1. Settles the "activity and rest" item in `docs/backlog.md`.
+Status: approved and implemented (#20). Parent: #1. Settles the "activity and rest" item in `docs/backlog.md`.
 
 ## Intent
 

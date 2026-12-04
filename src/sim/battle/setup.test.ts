@@ -232,7 +232,7 @@ describe("doors", () => {
     for (const d of PARAMS.setup.doors) expect(farFromSwarms(d)).toBe(true);
     for (const t of PARAMS.campaign.skirmish.tiles)
       expect(PARAMS.setup.doors.some((d) => sameCoord(d, t))).toBe(true);
-    for (const card of Object.values(PARAMS.life.cards))
+    for (const card of Object.values(PARAMS.life.activities))
       for (const at of card.at)
         expect(PARAMS.setup.doors.some((d) => sameCoord(d, at))).toBe(true);
   });

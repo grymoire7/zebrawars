@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { CycleResult } from "./campaign";
-import { createLife, placeCard } from "./life/calendar";
+import { createLife, placeActivity } from "./life/calendar";
 import type {
-  CardId,
+  ActivityId,
   Dose,
   DoctorVisit,
   ExposureRoll,
   LifeState,
   Symptom,
 } from "./life/types";
-import { cardDef } from "./life/cards";
+import { activityDef } from "./life/activities";
 import { PARAMS } from "./params";
 import type { BattleGrade } from "./types";
 import {
   campaignScore,
-  cardChoices,
+  activityChoices,
   plannedChoices,
   weekChoices,
   weekOutcomeScore,
@@ -23,12 +23,12 @@ import {
 
 // Hand-built weeks: a fresh life with the finished-week fields overridden.
 
-const roll = (card: CardId): ExposureRoll => ({
+const roll = (activity: ActivityId): ExposureRoll => ({
   day: 0,
   slot: 0,
-  card,
-  kind: cardDef(card).exposure.kind,
-  chance: cardDef(card).exposure.chance,
+  activity,
+  kind: activityDef(activity).exposure.kind,
+  chance: activityDef(activity).exposure.chance,
   roll: 0.99,
   exposed: false,
 });
@@ -100,7 +100,7 @@ describe("Choices", () => {
     );
   });
 
-  it("pays the avoided chance for a smarter card, nothing for a risky one", () => {
+  it("pays the avoided chance for a smarter activity, nothing for a risky one", () => {
     expect(weekChoices(week({ rolls: [roll("yardIndoor")] })).dodged).toBe(25);
     expect(weekChoices(week({ rolls: [roll("beach")] })).dodged).toBe(21);
     expect(
@@ -135,7 +135,7 @@ describe("Choices", () => {
 
   it("counts a late night's dose at one minus its slip chance, slipped or not", () => {
     let l = createLife({ seed: 1 });
-    l = placeCard(l, 1, 1, "game").state;
+    l = placeActivity(l, 1, 1, "game").state;
     const taken = {
       ...l,
       doses: [dose(0, true), dose(1, true), dose(2, true)],
@@ -292,11 +292,13 @@ describe("plannedChoices", () => {
     expect(p.total).toBe(p.meds);
   });
 
-  it("adds placed cards: points and the odds a smarter version pushes", () => {
+  it("adds placed activities: points and the odds a smarter version pushes", () => {
     let l = createLife({ seed: 1 });
-    l = placeCard(l, 0, 0, "yardIndoor").state;
+    l = placeActivity(l, 0, 0, "yardIndoor").state;
     const p = plannedChoices(l);
-    expect(p.living).toBe(PARAMS.score.perPoint * cardDef("yardIndoor").points);
+    expect(p.living).toBe(
+      PARAMS.score.perPoint * activityDef("yardIndoor").points,
+    );
     expect(p.dodged).toBe(25);
     expect(p.total).toBe(
       p.living + p.dodged + p.meds + p.doctorVisited + p.goalMet,
@@ -324,31 +326,43 @@ describe("a goal override", () => {
   });
 });
 
-describe("cardChoices", () => {
-  it("is points only for a base card", () => {
-    expect(cardChoices("yard")).toEqual({ living: 40, dodged: 0, total: 40 });
-    expect(cardChoices("lake")).toEqual({ living: 50, dodged: 0, total: 50 });
+describe("activityChoices", () => {
+  it("is points only for a base activity", () => {
+    expect(activityChoices("yard")).toEqual({
+      living: 40,
+      dodged: 0,
+      total: 40,
+    });
+    expect(activityChoices("lake")).toEqual({
+      living: 50,
+      dodged: 0,
+      total: 50,
+    });
   });
 
   it("adds the landing chance a smarter version avoids", () => {
-    expect(cardChoices("yardIndoor")).toEqual({
+    expect(activityChoices("yardIndoor")).toEqual({
       living: 30,
       dodged: 25,
       total: 55,
     });
-    expect(cardChoices("beach")).toEqual({ living: 40, dodged: 21, total: 61 });
+    expect(activityChoices("beach")).toEqual({
+      living: 40,
+      dodged: 21,
+      total: 61,
+    });
   });
 
   it("keeps the risky version's life points above the smarter one's", () => {
-    expect(cardChoices("yard").living).toBeGreaterThan(
-      cardChoices("yardIndoor").living,
+    expect(activityChoices("yard").living).toBeGreaterThan(
+      activityChoices("yardIndoor").living,
     );
-    expect(cardChoices("lake").living).toBeGreaterThan(
-      cardChoices("beach").living,
+    expect(activityChoices("lake").living).toBeGreaterThan(
+      activityChoices("beach").living,
     );
   });
 
   it("is nothing for the doctor visit", () => {
-    expect(cardChoices("doctor").total).toBe(0);
+    expect(activityChoices("doctor").total).toBe(0);
   });
 });

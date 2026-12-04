@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
+import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
 import {
   lifeBeats,
@@ -17,8 +17,8 @@ const put = (
   l: LifeState,
   d: number,
   s: number,
-  c: Parameters<typeof placeCard>[3],
-) => placeCard(l, d, s, c).state;
+  c: Parameters<typeof placeActivity>[3],
+) => placeActivity(l, d, s, c).state;
 
 describe("lifeBeats and weekSummary", () => {
   it("narrates a day and sums the week", () => {
@@ -134,7 +134,7 @@ describe("weekPlayStops", () => {
 
   it("does not stop for the sleepover's missed dose", () => {
     expect(
-      weekPlayStops([{ type: "FrictionEvent", day: 1, card: "sleepover" }]),
+      weekPlayStops([{ type: "FrictionEvent", day: 1, activity: "sleepover" }]),
     ).toBe(false);
   });
 
@@ -223,7 +223,7 @@ describe("the event's own wording in the day's beats", () => {
       lifeBeats(
         [
           { type: "DayStarted", day: 1 },
-          { type: "Rested", day: 1, slot: 0 },
+          { type: "ActivityPlayed", day: 1, slot: 0, activity: "rest" },
           { type: "EnergyChanged", from: 3, to: 2 },
         ],
         "stomachBug",

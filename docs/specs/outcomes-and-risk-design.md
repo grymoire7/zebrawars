@@ -18,7 +18,7 @@ clinical corrections in `fodder.md` win over anything here.
 
 - **Odds per card** are fixed game rules (`PARAMS.life.cards.*.chance`: yard 45%, lake 45%, beach
   15%, indoor jobs 10%, sleepover 10%, band and both game nights 5%), rolled once per card from
-  `cardRoll(seed, week, card)`. Medication never changes them.
+  `activityRoll(seed, week, activity)`. Medication never changes them.
 - **Battle kind** (`battleKindOf`, `calendar.ts`): full if anything landed, a carried reservoir
   flared, or the doctor found one; otherwise a skirmish. There is always a fight (except a viral
   doctor visit with nothing landed, a "quiet" week).

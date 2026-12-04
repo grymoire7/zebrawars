@@ -1,48 +1,48 @@
-import { placeCard, placementProblems } from "./life/calendar";
-import { cardDef } from "./life/cards";
-import type { CardId, HandCardId, LifeState } from "./life/types";
+import { placeActivity, placementProblems } from "./life/calendar";
+import { activityDef } from "./life/activities";
+import type { ActivityId, OfferedActivityId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { plannedChoices } from "./score";
 
-/** One legal plan of a hand: the week it leaves, its planned Choices, its points and its cards. */
+/** One legal plan of the offered activities: the week it leaves, its planned Choices, its points and its activities. */
 export interface Plan {
   readonly life: LifeState;
   readonly choices: number;
   readonly points: number;
-  readonly cards: readonly string[];
+  readonly activities: readonly string[];
 }
 
 /**
- * Every legal plan of `hand` from `base` (each card used at most once, either version, any free
- * slot), scored by plannedChoices. Exhaustive, so keep it to one week's hand.
+ * Every legal plan of `offered` from `base` (each activity used at most once, either version, any free
+ * slot), scored by plannedChoices. Exhaustive, so keep it to one week's offered activities.
  */
 export function enumeratePlans(
   base: LifeState,
-  hand: readonly HandCardId[],
+  offered: readonly OfferedActivityId[],
 ): Plan[] {
   const out: Plan[] = [];
-  const versions = (card: CardId): CardId[] => {
-    const def = cardDef(card);
-    return def.smarter ? [card, def.smarter] : [card];
+  const versions = (activity: ActivityId): ActivityId[] => {
+    const def = activityDef(activity);
+    return def.smarter ? [activity, def.smarter] : [activity];
   };
-  const walk = (i: number, life: LifeState, cards: string[]) => {
-    if (i === hand.length) {
+  const walk = (i: number, life: LifeState, activities: string[]) => {
+    if (i === offered.length) {
       const p = plannedChoices(life);
       out.push({
         life,
         choices: p.total,
         points: p.living / PARAMS.score.perPoint,
-        cards,
+        activities,
       });
       return;
     }
-    walk(i + 1, life, cards);
-    for (const v of versions(hand[i])) {
+    walk(i + 1, life, activities);
+    for (const v of versions(offered[i])) {
       for (let day = 0; day < PARAMS.life.days; day++) {
         for (let slot = 0; slot < PARAMS.life.slotsPerDay; slot++) {
           if (placementProblems(life, day, slot, v).length > 0) continue;
-          walk(i + 1, placeCard(life, day, slot, v).state, [
-            ...cards,
+          walk(i + 1, placeActivity(life, day, slot, v).state, [
+            ...activities,
             `${v}@${day}.${slot}`,
           ]);
         }

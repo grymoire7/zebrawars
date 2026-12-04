@@ -1,16 +1,17 @@
 import type { HudMounts } from "./hud";
-import { cardAccent, cardBadge, cardTint } from "./cardStyle";
+import { activityAccent, activityBadge, activityTint } from "./activityStyle";
 import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
+import type { OfferedActivityId } from "../sim/life/types";
 import type { SkirmishPick, WeekEndText } from "../app/lifeWeek";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 
 // The calendar screen's side panel. Views are read-only: the app builds a LifePanelModel from the
 // life state and passes handlers back; the panel never touches sim state.
 
-export interface LifeCardModel {
-  readonly base: string;
+export interface LifeActivityModel {
+  readonly base: OfferedActivityId;
   readonly version: string;
   readonly label: string;
   readonly people: string;
@@ -39,7 +40,7 @@ export interface LifeSlotModel {
   readonly day: number;
   readonly slot: number;
   readonly name: string;
-  readonly card: {
+  readonly activity: {
     readonly version: string;
     readonly label: string;
     readonly points: number;
@@ -58,11 +59,11 @@ export interface LifeSlotModel {
 export function slotAriaLabel(s: LifeSlotModel, name: string): string {
   const blocked = s.target !== null && !s.target.ok;
   return (
-    `${name}: ${s.card ? s.card.label : s.blocked ? `taken by ${s.blocked}` : "rest"}` +
+    `${name}: ${s.activity ? s.activity.label : s.blocked ? `taken by ${s.blocked}` : "rest"}` +
     (s.pending ? ", chosen, now pick an activity" : "") +
     (s.played ? ", played" : "") +
     (blocked && s.target ? `, ${s.target.reason}` : "") +
-    (s.card && !s.played ? ", tap to remove" : "")
+    (s.activity && !s.played ? ", tap to remove" : "")
   );
 }
 
@@ -91,7 +92,7 @@ export interface LifePanelModel {
   /** How the planner works, behind the (?) beside "Your week". */
   readonly help: string;
   readonly restSelected: boolean;
-  readonly hand: readonly LifeCardModel[];
+  readonly offered: readonly LifeActivityModel[];
   readonly grid: readonly (readonly LifeSlotModel[])[];
   readonly beats: readonly {
     readonly day: string;
@@ -132,7 +133,7 @@ export interface LifePanelModel {
 }
 
 export interface LifePanelHandlers {
-  onPickCard(base: string): void;
+  onPickActivity(base: OfferedActivityId): void;
   onPickRest(): void;
   onSwap(base: string): void;
   onSlot(day: number, slot: number): void;
@@ -221,7 +222,7 @@ export function createLifePanel(
       "display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:var(--zw-text);",
   );
   eventBox.setAttribute("role", "status");
-  const handBox = el("div", "display:flex;flex-direction:column;gap:8px;");
+  const offeredBox = el("div", "display:flex;flex-direction:column;gap:8px;");
   const beatsBox = el("details", PANEL) as HTMLDetailsElement;
   beatsBox.open = true;
   const beatsBody = el(
@@ -307,7 +308,7 @@ export function createLifePanel(
     eventBox,
     feelBox,
     calBox,
-    handBox,
+    offeredBox,
     beatsBox,
     key,
   );
@@ -381,7 +382,7 @@ export function createLifePanel(
     // without any scrolling back and forth.
     const picked =
       m.restSelected ||
-      m.hand.some((c) => c.selected) ||
+      m.offered.some((c) => c.selected) ||
       m.grid.some((d) => d.some((s) => s.pending));
     const pinned = picked && !m.over && PHONE.matches;
     calBox.style.cssText =
@@ -465,17 +466,17 @@ export function createLifePanel(
           `slot-${s.day}-${s.slot}`,
         );
         const name = `Day ${s.day + 1} ${s.name.toLowerCase()}`;
-        if (s.card) {
-          b.style.background = `var(--zw-${cardTint(s.card.version)})`;
-          b.style.borderLeft = `6px solid var(--zw-${cardAccent(s.card.version)})`;
+        if (s.activity) {
+          b.style.background = `var(--zw-${activityTint(s.activity.version)})`;
+          b.style.borderLeft = `6px solid var(--zw-${activityAccent(s.activity.version)})`;
           b.append(
-            cardBadge(s.card.version, 24),
+            activityBadge(s.activity.version, 24),
             el(
               "span",
               "font-weight:600;min-width:0;max-width:100%;overflow-wrap:break-word;hyphens:manual;",
-              s.card.label,
+              s.activity.label,
             ),
-            el("span", "opacity:0.8;", `+${s.card.points} living pts`),
+            el("span", "opacity:0.8;", `+${s.activity.points} living pts`),
           );
         } else if (s.blocked) {
           b.append(el("span", "font-weight:600;", s.blocked));
@@ -500,25 +501,25 @@ export function createLifePanel(
     calBox.append(grid);
   }
 
-  function renderHand(m: LifePanelModel) {
-    handBox.replaceChildren();
-    for (const c of m.hand) {
+  function renderOffered(m: LifePanelModel) {
+    offeredBox.replaceChildren();
+    for (const c of m.offered) {
       const box = el(
         "div",
         PANEL +
           "padding:8px 10px;display:flex;flex-direction:column;gap:6px;" +
-          `background:var(--zw-${cardTint(c.version)});` +
+          `background:var(--zw-${activityTint(c.version)});` +
           (c.selected
             ? `border-color:${MINT};box-shadow:0 0 0 1px ${MINT};`
             : "") +
-          `border-left:6px solid var(--zw-${cardAccent(c.version)});` +
+          `border-left:6px solid var(--zw-${activityAccent(c.version)});` +
           (c.played ? "opacity:0.55;" : ""),
       );
       const pick = button(
         "",
-        () => h.onPickCard(c.base),
+        () => h.onPickActivity(c.base),
         "display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px 10px;border:0;background:transparent;width:100%;",
-        `card-${c.base}`,
+        `activity-${c.base}`,
       );
       pick.disabled = c.played;
       pick.setAttribute("aria-pressed", String(c.selected));
@@ -555,43 +556,46 @@ export function createLifePanel(
       pick.addEventListener("pointerleave", () => h.onPreview(null));
       pick.addEventListener("focus", () => h.onPreview(c.version));
       pick.addEventListener("blur", () => h.onPreview(null));
-      const cardTip = tip(
-        `card-${c.base}`,
+      const activityTip = tip(
+        `activity-${c.base}`,
         [c.people, c.blurb].filter(Boolean).join(" "),
         c.label,
       );
-      const cardRow = el("div", "display:flex;align-items:flex-start;gap:2px;");
+      const activityRow = el(
+        "div",
+        "display:flex;align-items:flex-start;gap:2px;",
+      );
       pick.style.flex = "1 1 auto";
       pick.style.width = "auto";
       pick.style.minWidth = "0";
-      const badge = cardBadge(c.version);
+      const badge = activityBadge(c.version);
       badge.style.marginTop = "8px";
-      cardRow.append(badge, pick, cardTip.button);
-      box.append(cardRow, cardTip.note);
+      activityRow.append(badge, pick, activityTip.button);
+      box.append(activityRow, activityTip.note);
       if (c.alt && !c.played) {
         const alt = button(
           "",
           () => h.onSwap(c.base),
           "text-align:left;padding:6px 10px;font-size:13px;min-height:44px;display:flex;align-items:center;gap:8px;" +
-            `background:var(--zw-${cardTint(c.alt.version)});border-left:6px solid var(--zw-${cardAccent(c.alt.version)});`,
+            `background:var(--zw-${activityTint(c.alt.version)});border-left:6px solid var(--zw-${activityAccent(c.alt.version)});`,
           `swap-${c.base}`,
         );
         const altText = el("span", "min-width:0;", c.alt.text);
         altText.append(el("span", "display:block;opacity:0.8;", c.alt.odds));
-        alt.append(cardBadge(c.alt.version, 24), altText);
+        alt.append(activityBadge(c.alt.version, 24), altText);
         alt.addEventListener("pointerenter", () =>
           h.onPreview(c.alt?.version ?? null),
         );
         alt.addEventListener("pointerleave", () => h.onPreview(null));
         box.append(alt);
       }
-      handBox.append(box);
+      offeredBox.append(box);
     }
     const rest = button(
       "",
       h.onPickRest,
       `text-align:left;padding:8px 12px;display:flex;flex-direction:row;gap:10px;align-items:center;` +
-        `background:var(--zw-card-rest-bg);border-left:6px solid var(--zw-card-rest);` +
+        `background:var(--zw-activity-rest-bg);border-left:6px solid var(--zw-activity-rest);` +
         (m.restSelected
           ? `border-color:${MINT};box-shadow:0 0 0 1px ${MINT};`
           : ""),
@@ -607,12 +611,12 @@ export function createLifePanel(
         "+1 energy, no exposure",
       ),
     );
-    rest.append(cardBadge("rest"), restText);
-    handBox.append(rest);
+    rest.append(activityBadge("rest"), restText);
+    offeredBox.append(rest);
   }
 
   function renderSummary(s: LifeSummaryModel) {
-    handBox.replaceChildren();
+    offeredBox.replaceChildren();
     const box = el(
       "div",
       PANEL +
@@ -647,7 +651,7 @@ export function createLifePanel(
         s.battle.line,
       ),
     );
-    handBox.append(box);
+    offeredBox.append(box);
   }
 
   return {
@@ -696,7 +700,7 @@ export function createLifePanel(
       } else bannerBox.replaceChildren();
       renderCalendar(m);
       if (m.over && m.summary) renderSummary(m.summary);
-      else renderHand(m);
+      else renderOffered(m);
       beatsBody.replaceChildren();
       if (m.beats.length === 0) {
         beatsBody.append(

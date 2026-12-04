@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
+import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
 import {
   oddsText,
@@ -20,8 +20,8 @@ const put = (
   l: LifeState,
   d: number,
   s: number,
-  c: Parameters<typeof placeCard>[3],
-) => placeCard(l, d, s, c).state;
+  c: Parameters<typeof placeActivity>[3],
+) => placeActivity(l, d, s, c).state;
 
 describe("oddsText", () => {
   it("states the chance in words", () => {
@@ -50,7 +50,7 @@ describe("weekOdds", () => {
   const roll = (chance: number, exposed = false) => ({
     day: 0,
     slot: 0,
-    card: "yard" as const,
+    activity: "yard" as const,
     kind: "aspergillus" as const,
     chance,
     roll: exposed ? 0 : 0.99,
@@ -74,7 +74,7 @@ describe("weekOdds", () => {
     expect(o.state).toBe("some");
   });
 
-  it("combines several cards as 1 - product of the misses", () => {
+  it("combines several activities as 1 - product of the misses", () => {
     let l = put(fresh(), 0, 0, "yard");
     l = put(l, 1, 0, "lake");
     expect(weekOdds(l).chance).toBeCloseTo(1 - 0.55 * 0.55, 10);
@@ -105,7 +105,7 @@ describe("weekOdds", () => {
     expect(day0(0.01).state).toBe("low");
   });
 
-  it("counts played rolls and pending cards together", () => {
+  it("counts played rolls and pending activities together", () => {
     let l = put(fresh(), 0, 0, "yard");
     l = put(l, 2, 0, "lake");
     const before = weekOdds(l).chance;
@@ -141,7 +141,7 @@ describe("weekOdds", () => {
   it("is never moved by the doctor visit", () => {
     const base = put(fresh(), 0, 0, "yard");
     const doc = put(
-      { ...base, hand: [...base.hand, "doctor"] },
+      { ...base, offered: [...base.offered, "doctor"] },
       1,
       0,
       "doctor",
@@ -170,7 +170,7 @@ describe("weekOdds", () => {
         {
           day: 0,
           slot: 0,
-          card: "yard" as const,
+          activity: "yard" as const,
           kind: "aspergillus" as const,
           size: 1,
         },
@@ -220,7 +220,7 @@ describe("weekOddsWith and exposureShift", () => {
     expect(s.after.chance).toBeCloseTo(0.1, 10);
     expect(s.after.chance).toBeLessThan(s.before.chance);
     expect(s.text).toBe("Exposure 45% to 10%.");
-    // Unplaced hand card: the swap is added on top of the plan.
+    // Unplaced offered activity: the swap is added on top of the plan.
     expect(exposureShift(fresh(), "beach").text).toBe("Exposure 0% to 15%.");
   });
 
@@ -238,7 +238,7 @@ describe("weekOddsWith and exposureShift", () => {
         {
           day: 0,
           slot: 0,
-          card: "yard",
+          activity: "yard",
           kind: "aspergillus",
           chance: 0.45,
           roll: 0.99,
@@ -354,7 +354,7 @@ describe("luckLine", () => {
         {
           day: 0,
           slot: 0,
-          card: "yard" as const,
+          activity: "yard" as const,
           kind: "aspergillus" as const,
           chance: 0.33,
           roll: 0.9,

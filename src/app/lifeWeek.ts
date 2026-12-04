@@ -1,8 +1,8 @@
-import { cardDef } from "../sim/life/cards";
+import { activityDef } from "../sim/life/activities";
 import { eventDef } from "../sim/life/events";
 import type {
   BattleReason,
-  CardId,
+  ActivityId,
   EventId,
   LifeEvent,
   LifeState,
@@ -22,7 +22,7 @@ export const RESERVOIR_ACTIVE_LINE =
 
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-const labelOf = (card: CardId) => cardDef(card).label;
+const labelOf = (activity: ActivityId) => activityDef(activity).label;
 
 /** The day's beats for the week in `life`: lifeBeats with the week's event, as the screen shows them. */
 export function dayBeatLines(
@@ -60,7 +60,7 @@ export function lifeBeats(
         );
         break;
       case "EnergyChanged":
-        // Only the day's start drop gets a line; a card's cost is shown elsewhere.
+        // Only the day's start drop gets a line; an activity's cost is shown elsewhere.
         {
           // Name the day: the step that ends with this drop is filed under the day before it.
           const started = events[i - 1];
@@ -79,14 +79,15 @@ export function lifeBeats(
       case "SlotBlocked":
         out.push(`${eventDef(e.event).title} took that time slot.`);
         break;
-      case "CardPlayed":
-        out.push(`${labelOf(e.card)}.`);
+      case "ActivityPlayed":
+        out.push(
+          e.activity === "rest"
+            ? "You took a breather and got some energy back."
+            : `${labelOf(e.activity)}.`,
+        );
         break;
       case "GoalPoints":
         out.push(`+${e.points} toward the goal (${e.total} of ${e.target}).`);
-        break;
-      case "Rested":
-        out.push("You took a breather and got some energy back.");
         break;
       case "ExposureRolled":
         out.push(
@@ -120,7 +121,7 @@ export function lifeBeats(
  * Whether "Play the week" stops after a day that produced these events. It stops where the player
  * has something to decide on the new morning: a symptom showed (book the doctor). It also stops
  * when the week ends. The sleepover's missed dose does not stop it: that choice was made when the
- * card was placed without the meds, and the day log reports it. The first day pressed is always played.
+ * activity was placed without the meds, and the day log reports it. The first day pressed is always played.
  */
 export function weekPlayStops(events: readonly LifeEvent[]): boolean {
   return events.some(
@@ -190,18 +191,18 @@ export interface WeekSummary {
 export function weekSummary(life: LifeState): WeekSummary {
   const groups = new Map<
     string,
-    { card: CardId; kinds: GermKindId[]; n: number }
+    { activity: ActivityId; kinds: GermKindId[]; n: number }
   >();
   for (const x of life.exposures) {
     const key = `${x.day}:${x.slot}`;
-    const g = groups.get(key) ?? { card: x.card, kinds: [], n: 0 };
+    const g = groups.get(key) ?? { activity: x.activity, kinds: [], n: 0 };
     g.n += 1;
     g.kinds.push(x.kind);
     groups.set(key, g);
   }
   return {
     exposed: [...groups.values()].map((g) => ({
-      text: `${labelOf(g.card)}: ${g.n} exposure${g.n > 1 ? "s" : ""} to ${germList(unique(g.kinds))}`,
+      text: `${labelOf(g.activity)}: ${g.n} exposure${g.n > 1 ? "s" : ""} to ${germList(unique(g.kinds))}`,
     })),
     dodged: life.rolls.filter((r) => !r.exposed).length,
     medLevel: life.medLevel,

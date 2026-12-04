@@ -4,7 +4,7 @@ import { battleFromLoadout } from "../battle/setup";
 import type { BattleGrade, BattleOutcome, BattleState } from "../types";
 import { bestPlacements, LIFE_BOTS, playWeek, type LifeBot } from "./bots";
 import { createLife } from "./calendar";
-import { cardDef, handFor } from "./cards";
+import { activityDef, offeredFor } from "./activities";
 import { battleDue, loadoutFromLife } from "./loadout";
 
 // Headless life-to-battle balance: each life strategy plays the same seeded weeks; any battle that
@@ -185,8 +185,9 @@ describe("week 2 strategies into battle", () => {
     2,
   );
   const life = createLife({ seed: 1, week: 2 });
-  const points = (cards: readonly { card: Parameters<typeof cardDef>[0] }[]) =>
-    cards.reduce((n, p) => n + cardDef(p.card).points, 0);
+  const points = (
+    cards: readonly { activity: Parameters<typeof activityDef>[0] }[],
+  ) => cards.reduce((n, p) => n + activityDef(p.activity).points, 0);
 
   it("prints the table", () => {
     // smarterSkipMeds plays its own all-smarter plan, so its row is a different plan, not only
@@ -198,7 +199,7 @@ describe("week 2 strategies into battle", () => {
     expect(rows.smarter.goal).toBeGreaterThanOrEqual(0.9);
   });
 
-  // A fresh week is luck-free (energy 5, points are paid by card), so each fixed plan meets the
+  // A fresh week is luck-free (energy 5, points are paid by activity), so each fixed plan meets the
   // goal always or never, and the all-risky plan has the most points of any plan. Its 55-85% goal
   // rate is a campaign number (late doctor, varying energy): see campaign.balance.test.ts.
   it("lets the all-risky plan reach the goal whenever the best plan does", () => {
@@ -216,24 +217,24 @@ describe("week 2 strategies into battle", () => {
     expect(rows.risky.score).toBeLessThan(rows.smarter.score);
   });
 
-  it("makes the trip the best-paying and riskiest card of the hand", () => {
-    const others = handFor(2)
+  it("makes the trip the best-paying and riskiest activity of the offer", () => {
+    const others = offeredFor(2)
       .filter((c) => c !== "trip")
-      .map(cardDef);
-    const trip = cardDef("trip");
+      .map(activityDef);
+    const trip = activityDef("trip");
     for (const c of others) {
       expect(trip.points, c.id).toBeGreaterThan(c.points);
       expect(trip.exposure.chance, c.id).toBeGreaterThan(c.exposure.chance);
     }
   });
 
-  it("places the trip and at least two more cards for the risky bot", () => {
+  it("places the trip and at least two more activities for the risky bot", () => {
     const placed = (seed: number) =>
       playWeek(LIFE_BOTS.risky, seed, 2)
         .plan.flat()
-        .filter((p) => p !== null);
+        .filter((p) => p.activity !== "rest");
     const ok = [1, 2, 3, 4, 5].some((seed) => {
-      const cards = placed(seed).map((p) => p.card);
+      const cards = placed(seed).map((p) => p.activity);
       return cards.includes("trip") && cards.length >= 3;
     });
     expect(ok).toBe(true);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { advanceDay, createLife, placeCard } from "../sim/life/calendar";
-import { cardDef } from "../sim/life/cards";
+import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
+import { activityDef } from "../sim/life/activities";
 import type { LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import { lifePanelModel, type LifePanelInput } from "./lifePanelModel";
@@ -10,8 +10,8 @@ const put = (
   l: LifeState,
   d: number,
   s: number,
-  c: Parameters<typeof placeCard>[3],
-) => placeCard(l, d, s, c).state;
+  c: Parameters<typeof placeActivity>[3],
+) => placeActivity(l, d, s, c).state;
 
 const fresh = () => createLife({ event: null, seed: 3 });
 
@@ -38,7 +38,7 @@ describe("lifePanelModel slot targets", () => {
   it("marks each unplayed slot with the placement check when an activity is picked", () => {
     let life = fresh();
     life = advanceDay(life).state;
-    const base = life.hand[0];
+    const base = life.offered[0];
     const m = lifePanelModel(
       input({ life, pending: { activity: base, slot: null } }),
     );
@@ -131,14 +131,14 @@ describe("lifePanelModel hint", () => {
 
   it("names the picked activity", () => {
     const life = fresh();
-    const base = life.hand[0];
+    const base = life.offered[0];
     const m = lifePanelModel(
       input({ life, pending: { activity: base, slot: null } }),
     );
     expect(m.hint).toMatch(
-      new RegExp(`^Now tap a time slot for ${cardDef(base).label}\\.`),
+      new RegExp(`^Now tap a time slot for ${activityDef(base).label}\\.`),
     );
-    expect(m.hand.find((h) => h.base === base)!.selected).toBe(true);
+    expect(m.offered.find((h) => h.base === base)!.selected).toBe(true);
   });
 
   it("asks for a slot when rest is picked", () => {

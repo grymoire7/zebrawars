@@ -2,7 +2,7 @@ import type { DifficultyId } from "./difficulty";
 import type { CampaignStep, CampaignSummary } from "./campaign";
 import type {
   BattleReason,
-  CardId,
+  ActivityId,
   Dose,
   DoctorTiming,
   EventId,
@@ -36,11 +36,11 @@ export type SessionEntry =
     })
   | (InCycle & { readonly type: "weekStarted"; readonly energy: number })
   | (InCycle & {
-      readonly type: "card";
-      readonly action: "placed" | "removed";
+      readonly type: "activity";
+      readonly action: "placed";
       readonly day: number;
       readonly slot: number;
-      readonly card: CardId;
+      readonly activity: ActivityId;
     })
   | (InCycle & {
       readonly type: "meds";
@@ -58,7 +58,7 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "friction";
       readonly day: number;
-      readonly card: CardId;
+      readonly activity: ActivityId;
     })
   | (InCycle & {
       readonly type: "symptom";
@@ -80,7 +80,7 @@ export type SessionEntry =
   | (InCycle & {
       readonly type: "exposure";
       readonly day: number;
-      readonly card: CardId;
+      readonly activity: ActivityId;
       readonly chance: number;
       readonly exposed: boolean;
       readonly kinds: readonly GermKindId[];
@@ -150,7 +150,7 @@ export interface SessionLog {
 const TYPES: readonly SessionEntryType[] = [
   "session",
   "weekStarted",
-  "card",
+  "activity",
   "meds",
   "event",
   "friction",
@@ -200,15 +200,15 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
     switch (e.type) {
       case "Life": {
         const v = e.event;
-        if (v.type === "CardPlaced" || v.type === "CardRemoved") {
+        if (v.type === "ActivityPlaced") {
           out.push({
             t,
             cycle,
-            type: "card",
-            action: v.type === "CardPlaced" ? "placed" : "removed",
+            type: "activity",
+            action: "placed",
             day: v.day,
             slot: v.slot,
-            card: v.card,
+            activity: v.activity,
           });
         } else if (v.type === "MedsTaken" || v.type === "MedsSkipped") {
           out.push({
@@ -225,7 +225,13 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
         } else if (v.type === "WeekEvent") {
           out.push({ t, cycle, type: "event", event: v.event });
         } else if (v.type === "FrictionEvent") {
-          out.push({ t, cycle, type: "friction", day: v.day, card: v.card });
+          out.push({
+            t,
+            cycle,
+            type: "friction",
+            day: v.day,
+            activity: v.activity,
+          });
         } else if (v.type === "SymptomAppeared") {
           out.push({
             t,
@@ -252,7 +258,7 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
             cycle,
             type: "exposure",
             day: v.day,
-            card: v.card,
+            activity: v.activity,
             chance: v.chance,
             exposed: v.exposed,
             kinds: v.kinds,

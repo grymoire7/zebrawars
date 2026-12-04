@@ -244,7 +244,7 @@ describe.each(Object.keys(RESERVOIRS))(
   "doctor timing with %s carried",
   (set) => {
     for (const cards of ["smarter", "riskyNoDoctor"]) {
-      it(`pays to go early with ${cards} cards`, () => {
+      it(`pays to go early with ${cards} activities`, () => {
         const [early, late, never] = (["early", "late", "never"] as const).map(
           (p) => doctorSurvey(cards, p, RESERVOIRS[set]),
         );

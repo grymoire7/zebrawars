@@ -35,7 +35,7 @@ import {
 import {
   advanceDay,
   createLife,
-  placeCard,
+  placeActivity,
   placementProblems,
   weekOver,
 } from "./life/calendar";
@@ -44,7 +44,7 @@ import {
   loadoutFromLife,
   type CarriedReservoir,
 } from "./life/loadout";
-import { handFor } from "./life/cards";
+import { offeredFor } from "./life/activities";
 import type { LifeEvent, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { wallOf } from "./germs";
@@ -90,7 +90,7 @@ describe("staph and the lake", () => {
   it("brings a strep and a staph when the lake lands", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const life = finish(
-        placeCard(createLife({ event: null, seed }), 1, 0, "lake").state,
+        placeActivity(createLife({ event: null, seed }), 1, 0, "lake").state,
       );
       if (life.exposures.length === 0) continue;
       expect(life.exposures.map((e) => e.kind)).toEqual(["strep", "staph"]);
@@ -103,11 +103,11 @@ describe("staph and the lake", () => {
 });
 
 describe("symptoms", () => {
-  it("shows a size-2 mold as a fever on day 0 and puts the doctor in hand", () => {
+  it("shows a size-2 mold as a fever on day 0 and offers the doctor", () => {
     const seed = seedWithoutVirus();
     const life = createLife({ event: null, seed, reservoirs: [MOLD2] });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
-    expect(life.hand).toContain("doctor");
+    expect(life.offered).toContain("doctor");
     expect(life.reservoirs[0]).toMatchObject({ symptomDay: 0, active: false });
     expect(validateLife(life)).toEqual([]);
   });
@@ -116,16 +116,16 @@ describe("symptoms", () => {
     const seed = seedWithoutVirus();
     const life = createLife({ event: null, seed, reservoirs: [STAPH1] });
     expect(life.symptoms).toEqual([]);
-    expect(life.hand).not.toContain("doctor");
+    expect(life.offered).not.toContain("doctor");
     expect(placementProblems(life, 0, 0, "doctor")).toContain(
-      "doctor is not in hand",
+      "doctor is not offered",
     );
     const r = advanceDay(life);
     expect(r.events).toContainEqual({
       type: "SymptomAppeared",
       symptom: { kind: "soreSpot", day: 1 },
     });
-    expect(r.state.hand).toContain("doctor");
+    expect(r.state.offered).toContain("doctor");
   });
 
   it("starts the week tired when the carried total is big enough", () => {
@@ -229,7 +229,7 @@ describe("the doctor", () => {
   });
 
   it("early: reveals, stops growth and turning active, and makes the battle due", () => {
-    const placed = placeCard(start, 0, 0, "doctor").state;
+    const placed = placeActivity(start, 0, 0, "doctor").state;
     const { state, events } = eventsOf(placed);
     expect(events).toContainEqual(
       expect.objectContaining({
@@ -249,7 +249,7 @@ describe("the doctor", () => {
   });
 
   it("late: still reveals, but the reservoir grew and it cost energy", () => {
-    const placed = placeCard(start, 2, 0, "doctor").state;
+    const placed = placeActivity(start, 2, 0, "doctor").state;
     const { state, events } = eventsOf(placed);
     const visit = events.find((e) => e.type === "DoctorVisited");
     expect(visit).toMatchObject({
@@ -266,7 +266,7 @@ describe("the doctor", () => {
     while (viralFeverDay(s, 1) !== 0) s++;
     const life = createLife({ event: null, seed: s, energy: 3 });
     expect(life.symptoms).toEqual([{ kind: "lowFever", day: 0 }]);
-    const r = advanceDay(placeCard(life, 0, 0, "doctor").state);
+    const r = advanceDay(placeActivity(life, 0, 0, "doctor").state);
     const visit = r.events.find((e) => e.type === "DoctorVisited");
     expect(visit).toMatchObject({ finding: "viral", revealed: 0 });
     // Never costlier than resting: the early visit plus the viral refund.
@@ -318,7 +318,7 @@ describe("campaign transitions", () => {
     let seed = 1;
     while (viralFeverDay(seed, 1) !== 0) seed++;
     let c = check(createCampaign({ seed }));
-    c = check(lifeAction(c, (l) => placeCard(l, 0, 0, "doctor")));
+    c = check(lifeAction(c, (l) => placeActivity(l, 0, 0, "doctor")));
     while (!weekOver(c.life)) c = check(lifeAction(c, advanceDay));
     const step = endWeek(c);
     c = check(step);
@@ -393,7 +393,7 @@ describe("campaign transitions", () => {
     expect(found).toBeGreaterThan(0);
   });
 
-  it("deals week 2 its own hand", () => {
+  it("deals week 2 its own offer", () => {
     for (let seed = 1; seed <= 400; seed++) {
       let c = createCampaign({ seed }).state;
       c = playLifeWeek(
@@ -408,7 +408,7 @@ describe("campaign transitions", () => {
       ).state;
       c = nextCycle(c).state;
       expect(c.life.week).toBe(2);
-      expect(c.life.hand).toEqual(handFor(2));
+      expect(c.life.offered).toEqual(offeredFor(2));
       return;
     }
     throw new Error("no campaign reached week 2 in 400 seeds");
@@ -610,7 +610,7 @@ describe("skirmishes", () => {
       // Flavor only: no symptom, no doctor, no reservoir.
       if (viralFeverDay(seed, 2) === null) {
         expect(next.life.symptoms).toEqual([]);
-        expect(next.life.hand).not.toContain("doctor");
+        expect(next.life.offered).not.toContain("doctor");
       }
       expect(next.life.reservoirs).toEqual([]);
       expect(carry.kept).toEqual([]);
@@ -682,7 +682,7 @@ describe("session log", () => {
     let t = 0;
     let step = createCampaign({ seed: 4 });
     log = logStep(log, step, t);
-    step = lifeAction(step.state, (l) => placeCard(l, 0, 1, "sleepover"));
+    step = lifeAction(step.state, (l) => placeActivity(l, 0, 1, "sleepover"));
     log = logStep(log, step, (t += 1200));
     while (!weekOver(step.state.life)) {
       step = lifeAction(step.state, advanceDay);
@@ -708,14 +708,14 @@ describe("session log", () => {
     return log;
   }
 
-  it("records card choices, doses and the week's result in order", () => {
+  it("records activity choices, doses and the week's result in order", () => {
     const log = session();
     const kinds = log.entries.map((e) => e.type);
     expect(kinds[0]).toBe("session");
     expect(log.entries).toContainEqual(
       expect.objectContaining({
-        type: "card",
-        card: "sleepover",
+        type: "activity",
+        activity: "sleepover",
       }),
     );
     expect(kinds.filter((k) => k === "meds")).toHaveLength(PARAMS.life.days);

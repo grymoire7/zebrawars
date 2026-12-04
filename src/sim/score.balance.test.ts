@@ -153,7 +153,7 @@ describe("score ranges", () => {
     expect(t("smarter") - t("skipMeds")).toBeGreaterThanOrEqual(150);
   });
 
-  it("meets the goal with any plan that plays cards, never when staying home", () => {
+  it("meets the goal with any plan that plays activities, never when staying home", () => {
     // Plans are luck-free, so a bot's goal rate is its plan's, not a dice outcome. Measured at goal
     // 13 (week 1 figures; across both weeks forgetful is about 50% and skipMeds 0% in week 2, so
     // forgetful and risky assert the week-1 rate goal1 below and the rest assert the both-weeks

@@ -156,7 +156,7 @@
   - function difficultyOf
   - type DifficultyId
   - const DIFFICULTIES: readonly DifficultyId[]
-- `src/sim/enumerate.ts` — function enumeratePlans: (base, hand) => Plan[], interface Plan
+- `src/sim/enumerate.ts` — function enumeratePlans: (base, offered) => Plan[], interface Plan
 - `src/sim/germNames.ts`
   - function germList: (kinds) => string
   - function shapeNoun: (shape, plural) => string
@@ -173,6 +173,14 @@
   - type Wall
   - type GermShape
   - _...2 more_
+- `src/sim/life/activities.ts`
+  - function exposureKind: (activity, i) => GermKindId
+  - function offeredFor: (week) => readonly OfferedActivityId[]
+  - function isActivityId: (id) => id is ActivityId
+  - function activityDef: (id) => ActivityDef
+  - function versionsOf: (base) => ActivityId[]
+  - function placementCost: (activity) => number
+  - _...5 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number
@@ -191,20 +199,12 @@
   - _...2 more_
 - `src/sim/life/calendar.ts`
   - function lifeRngSeed: (seed, week) => number
-  - function cardRoll: (seed, week, card) => number
+  - function activityRoll: (seed, week, activity) => number
   - function createLife: (opts) => LifeState
   - function weekStartEvents: (life) => LifeEvent[]
-  - function findPlaced: (life, card) => void
+  - function findPlaced: (life, activity) => void
   - function blockedBy: (life, day, slot) => EventId | null
-  - _...25 more_
-- `src/sim/life/cards.ts`
-  - function exposureKind: (card, i) => GermKindId
-  - function handFor: (week) => readonly HandCardId[]
-  - function isCardId: (id) => id is CardId
-  - function cardDef: (id) => CardDef
-  - function versionsOf: (base) => CardId[]
-  - function placementCost: (card) => number
-  - _...4 more_
+  - _...24 more_
 - `src/sim/life/events.ts`
   - function eventDef: (id) => EventDef
   - function eventFor: (seed, week) => EventId
@@ -224,9 +224,9 @@
   - function streakOf: (doses) => number
   - function preWeekDoses: (week) => Dose[]
 - `src/sim/life/preview.ts`
-  - function cardPreview: (_life, card) => CardPreview
+  - function activityPreview: (_life, activity) => ActivityPreview
   - function exposurePreview: (life) => WeekPreview
-  - interface CardPreview
+  - interface ActivityPreview
   - interface WeekPreview
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState
@@ -243,7 +243,7 @@
   - function tutorialALoadout: (seed) => Loadout
   - _...10 more_
 - `src/sim/score.ts`
-  - function cardChoices: (card) => void
+  - function activityChoices: (activity) => void
   - function weekChoices: (life) => ChoicesParts
   - function plannedChoices: (life) => ChoicesParts
   - function weekOutcomeScore: (result, carriedCount) => OutcomeScoreParts
@@ -303,17 +303,17 @@
   - function applyCssTokens: (root) => void
   - type PaletteName
   - const PALETTE
+- `src/ui/activityStyle.ts`
+  - function activityAccent: (id) => PaletteName
+  - function activityTint: (id) => PaletteName
+  - function activityBadge: (id, size) => HTMLElement
+  - type ActivityFamily
+  - const ACTIVITY_FAMILY: Readonly<Record<string, ActivityFamily>>
+  - const ACTIVITY_ICON: Readonly<Record<string, string>>
 - `src/ui/broughtStrip.ts`
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
   - interface BroughtStrip
-- `src/ui/cardStyle.ts`
-  - function cardAccent: (id) => PaletteName
-  - function cardTint: (id) => PaletteName
-  - function cardBadge: (id, size) => HTMLElement
-  - type CardFamily
-  - const CARD_FAMILY: Readonly<Record<string, CardFamily>>
-  - const CARD_ICON: Readonly<Record<string, string>>
 - `src/ui/coachStrip.ts` — function createCoachStrip: (root, onDismiss) => void, interface CoachStrip
 - `src/ui/debugPanel.ts`
   - function createDebugPanel: (root, opts) => DebugPanel
@@ -357,7 +357,7 @@
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel
-  - interface LifeCardModel
+  - interface LifeActivityModel
   - interface LifeSlotModel
   - interface LifeSummaryModel
   - interface LifePanelModel

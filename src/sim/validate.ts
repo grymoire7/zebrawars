@@ -186,9 +186,9 @@ export function validateLife(life: LifeState): string[] {
     if (!Number.isInteger(r.size) || r.size < 1 || r.size > PARAMS.maxGermSize)
       problems.push(`reservoir ${i} has invalid size ${r.size}`);
   });
-  if (life.hand.includes("doctor") !== life.symptoms.length > 0)
+  if (life.offered.includes("doctor") !== life.symptoms.length > 0)
     problems.push(
-      "the doctor is in hand without a symptom, or missing with one",
+      "the doctor is offered without a symptom, or missing with one",
     );
   const a = life.aftermath;
   if (

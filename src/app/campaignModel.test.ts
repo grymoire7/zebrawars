@@ -145,14 +145,14 @@ describe("broughtItems", () => {
         {
           day: 0,
           slot: 0,
-          card: "lake" as const,
+          activity: "lake" as const,
           kind: "strep" as const,
           size: 1,
         },
         {
           day: 0,
           slot: 0,
-          card: "lake" as const,
+          activity: "lake" as const,
           kind: "staph" as const,
           size: 1,
         },

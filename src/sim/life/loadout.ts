@@ -5,7 +5,7 @@ import { rngInt, type RngState } from "../rng";
 import type { Arrival, BattleKind, Coord } from "../types";
 import { missedDosesOf } from "./meds";
 import { battleDueReasons, battleKindOf, weekOver } from "./calendar";
-import { cardDef } from "./cards";
+import { activityDef } from "./activities";
 import type { BattleReason, LifeState } from "./types";
 
 // The only bridge from the life phase into a battle: plain JSON, read by battleFromLoadout
@@ -141,7 +141,7 @@ export function fullWaves(exposures: readonly Exposure[]): Arrival[] {
  * Builds the battle's loadout from the life phase as it stands (normally once the week is over):
  * the week-end med level, every germ the player was exposed to, the carried reservoirs, the doctor flag and
  * the energy left. Active reservoirs start visible. Each exposure takes the first tile of its
- * card's `at` list not yet taken, else the setup default. `load` is the doses missed in the med window. Once the week is over
+ * activity's `at` list not yet taken, else the setup default. `load` is the doses missed in the med window. Once the week is over
  * with a skirmish due, it is the skirmish's instead: its threats only, carried reservoirs left off
  * the board (they carry on as they are).
  */
@@ -162,7 +162,7 @@ export function loadoutFromLife(life: LifeState): Loadout {
   }
   const taken: Coord[] = [];
   const exposures = life.exposures.map((e): Exposure => {
-    const at = cardDef(e.card).exposure.at.find(
+    const at = activityDef(e.activity).exposure.at.find(
       (c) => !taken.some((t) => sameCoord(t, c)),
     );
     if (at) taken.push(at);
@@ -170,7 +170,7 @@ export function loadoutFromLife(life: LifeState): Loadout {
       ? { kind: e.kind, size: e.size, at }
       : { kind: e.kind, size: e.size };
   });
-  // Exposures without a tile fall back to setup's list; keep it from reusing a card tile.
+  // Exposures without a tile fall back to setup's list; keep it from reusing an activity tile.
   const fallback = PARAMS.setup.doors.filter(
     (c) => !taken.some((t) => sameCoord(t, c)),
   );

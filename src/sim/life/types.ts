@@ -5,8 +5,8 @@ import type { CarriedReservoir } from "./loadout";
 
 // Life-phase state is plain JSON, like the battle: no classes, Maps or functions.
 
-/** Every card version. The hand holds base cards; a smarter version replaces its base when placed. */
-export type CardId =
+/** Every activity version. The offered list holds base activities; a smarter version replaces its base when placed. */
+export type ActivityId =
   | "yard"
   | "yardIndoor"
   | "lake"
@@ -23,10 +23,11 @@ export type CardId =
   | "flytrapGarage"
   | "trip"
   | "tripPlan"
-  | "doctor";
+  | "doctor"
+  | "rest";
 
-/** The base cards a hand is dealt from (five a week, see handFor), plus the doctor once a symptom shows. */
-export type HandCardId =
+/** The base activities a week is dealt from (five a week, see offeredFor), plus the doctor once a symptom shows. */
+export type OfferedActivityId =
   | "yard"
   | "lake"
   | "band"
@@ -38,9 +39,9 @@ export type HandCardId =
   | "trip"
   | "doctor";
 
-/** A card on the calendar. */
+/** An activity on the calendar; a slot with nothing planned holds rest. */
 export interface Placement {
-  readonly card: CardId;
+  readonly activity: ActivityId;
 }
 
 /** One day's dose. Days before the week (pre-filled as taken) have week = this week - 1. */
@@ -56,12 +57,12 @@ export interface Dose {
   readonly cause: "tapped" | "default" | "skipped" | "friction" | "slipped";
 }
 
-/** One exposure roll, made for every card when its day ends (exposed or not). */
+/** One exposure roll, made for every activity when its day ends (exposed or not). */
 export interface ExposureRoll {
   readonly day: number;
   readonly slot: number;
-  readonly card: CardId;
-  /** The card's main kind (see CardDef.exposure.kinds for a mix). */
+  readonly activity: ActivityId;
+  /** The activity's main kind (see ActivityDef.exposure.kinds for a mix). */
   readonly kind: GermKindId;
   readonly chance: number;
   /** The uniform roll; the player was exposed if roll < chance. */
@@ -73,7 +74,7 @@ export interface ExposureRoll {
 export interface ExposedGerm {
   readonly day: number;
   readonly slot: number;
-  readonly card: CardId;
+  readonly activity: ActivityId;
   readonly kind: GermKindId;
   readonly size: number;
 }
@@ -131,9 +132,9 @@ export interface LifeState {
   readonly week: number;
   /** 0-based current day; equals PARAMS.life.days once the week is over. */
   readonly day: number;
-  readonly hand: readonly HandCardId[];
+  readonly offered: readonly OfferedActivityId[];
   /** [day][slot] (slot 0 = day, 1 = evening); null = rest. */
-  readonly plan: readonly (readonly (Placement | null)[])[];
+  readonly plan: readonly (readonly Placement[])[];
   /** Every dose, oldest first, including the pre-week days that seed the window. */
   readonly doses: readonly Dose[];
   /**
@@ -162,7 +163,7 @@ export interface LifeState {
   readonly event: EventId | null;
   readonly flags: {
     readonly frictionFired: boolean;
-    /** The doctor-visit card was played. */
+    /** The doctor-visit activity was played. */
     readonly doctorVisit: boolean;
   };
   /** Exposure rolls only: slotsPerDay draws at every day end, so placement never shifts them. */
@@ -179,27 +180,16 @@ export type LifeEvent =
       readonly event: EventId;
     }
   | {
-      readonly type: "CardPlaced";
+      readonly type: "ActivityPlaced";
       readonly day: number;
       readonly slot: number;
-      readonly card: CardId;
+      readonly activity: ActivityId;
     }
   | {
-      readonly type: "CardRemoved";
+      readonly type: "ActivityPlayed";
       readonly day: number;
       readonly slot: number;
-      readonly card: CardId;
-    }
-  | {
-      readonly type: "CardPlayed";
-      readonly day: number;
-      readonly slot: number;
-      readonly card: CardId;
-    }
-  | {
-      readonly type: "Rested";
-      readonly day: number;
-      readonly slot: number;
+      readonly activity: ActivityId;
     }
   | {
       readonly type: "MedsTaken";
@@ -217,7 +207,7 @@ export type LifeEvent =
       /** The sleepover's "meds are in the other bag": the next morning's dose is missed. */
       readonly type: "FrictionEvent";
       readonly day: number;
-      readonly card: CardId;
+      readonly activity: ActivityId;
     }
   | {
       readonly type: "MedLevelChanged";
@@ -237,7 +227,7 @@ export type LifeEvent =
       })
   | {
       readonly type: "GoalPoints";
-      readonly card: CardId;
+      readonly activity: ActivityId;
       readonly points: number;
       readonly total: number;
       readonly target: number;
