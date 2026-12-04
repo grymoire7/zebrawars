@@ -1,9 +1,9 @@
 import {
   blockedBy,
   findPlaced,
+  placeActivity,
   placementProblems,
   slipWithoutLateNight,
-  unplaceActivity,
 } from "../sim/life/calendar";
 import { activityDef } from "../sim/life/activities";
 import { eventDef } from "../sim/life/events";
@@ -76,7 +76,7 @@ export function energyAdvice(
   for (let d = life.day; d < L.days; d++) {
     for (let s = 0; s < L.slotsPerDay; s++) {
       if (d === day && s === slot) continue;
-      if (life.plan[d][s]) continue;
+      if (life.plan[d][s].activity !== "rest") continue;
       if (placementProblems(life, d, s, activity).length === 0)
         return `${lead} It fits in the ${dayName(d, s)}.`;
     }
@@ -86,7 +86,11 @@ export function energyAdvice(
   for (let d = life.day; d < L.days; d++) {
     for (let s = 0; s < L.slotsPerDay; s++) {
       const p = life.plan[d][s];
-      if (p && !activityDef(p.activity).doctor && !(d === day && s === slot))
+      if (
+        p.activity !== "rest" &&
+        !activityDef(p.activity).doctor &&
+        !(d === day && s === slot)
+      )
         placed.push({
           label: activityDef(p.activity).label,
           points: activityDef(p.activity).points,
@@ -96,7 +100,7 @@ export function energyAdvice(
     }
   }
   const without = (...xs: typeof placed) =>
-    xs.reduce((l, x) => unplaceActivity(l, x.day, x.slot).state, life);
+    xs.reduce((l, x) => placeActivity(l, x.day, x.slot, "rest").state, life);
   const fits = (l: LifeState) => !tooTight(l, day, slot, activity);
   const one = placed
     .filter((x) => fits(without(x)))
@@ -131,7 +135,7 @@ export function placementCheck(
   const at = findPlaced(life, activity);
   const base =
     at && (at.day !== day || at.slot !== slot) && at.day >= life.day
-      ? unplaceActivity(life, at.day, at.slot).state
+      ? placeActivity(life, at.day, at.slot, "rest").state
       : life;
   const reasons = placementProblems(base, day, slot, activity).map((r) =>
     r === "not enough energy"
@@ -148,7 +152,7 @@ export function earliestDoctorSlot(
   for (let day = life.day; day < L.days; day++) {
     for (let slot = 0; slot < L.slotsPerDay; slot++) {
       if (
-        !life.plan[day][slot] &&
+        life.plan[day][slot].activity === "rest" &&
         placementProblems(life, day, slot, "doctor").length === 0
       )
         return { day, slot };
@@ -159,7 +163,8 @@ export function earliestDoctorSlot(
 
 // ---- Pending pick: an activity and a time slot, chosen in either order. ----
 
-export type PickedActivity = string; // an activity's base id, or "rest"
+/** What the player has picked: an offered activity's base id, or "rest" (which clears a slot). */
+export type PickedActivity = string;
 
 export interface Pending {
   readonly activity: PickedActivity | null;

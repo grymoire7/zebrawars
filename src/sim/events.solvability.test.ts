@@ -64,7 +64,8 @@ describe("the event deck", () => {
             expect(weekOver(life), where).toBe(true);
             life.plan.forEach((day, d) =>
               day.forEach((p, s) => {
-                if (p) expect(blockedBy(life, d, s), where).toBeNull();
+                if (p.activity !== "rest")
+                  expect(blockedBy(life, d, s), where).toBeNull();
               }),
             );
           }

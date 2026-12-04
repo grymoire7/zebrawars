@@ -138,7 +138,7 @@ export function plannedChoices(life: LifeState): ChoicesParts {
   let dodged = now.dodged;
   for (let day = life.day; day < PARAMS.life.days; day++) {
     for (const p of life.plan[day]) {
-      if (!p) continue;
+      if (p.activity === "rest") continue;
       const c = activityChoices(p.activity);
       living += c.living;
       dodged += c.dodged;

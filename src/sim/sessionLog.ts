@@ -37,7 +37,7 @@ export type SessionEntry =
   | (InCycle & { readonly type: "weekStarted"; readonly energy: number })
   | (InCycle & {
       readonly type: "activity";
-      readonly action: "placed" | "removed";
+      readonly action: "placed";
       readonly day: number;
       readonly slot: number;
       readonly activity: ActivityId;
@@ -200,12 +200,12 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
     switch (e.type) {
       case "Life": {
         const v = e.event;
-        if (v.type === "ActivityPlaced" || v.type === "ActivityRemoved") {
+        if (v.type === "ActivityPlaced") {
           out.push({
             t,
             cycle,
             type: "activity",
-            action: v.type === "ActivityPlaced" ? "placed" : "removed",
+            action: "placed",
             day: v.day,
             slot: v.slot,
             activity: v.activity,

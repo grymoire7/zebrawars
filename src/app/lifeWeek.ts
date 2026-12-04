@@ -80,13 +80,14 @@ export function lifeBeats(
         out.push(`${eventDef(e.event).title} took that time slot.`);
         break;
       case "ActivityPlayed":
-        out.push(`${labelOf(e.activity)}.`);
+        out.push(
+          e.activity === "rest"
+            ? "You took a breather and got some energy back."
+            : `${labelOf(e.activity)}.`,
+        );
         break;
       case "GoalPoints":
         out.push(`+${e.points} toward the goal (${e.total} of ${e.target}).`);
-        break;
-      case "Rested":
-        out.push("You took a breather and got some energy back.");
         break;
       case "ExposureRolled":
         out.push(

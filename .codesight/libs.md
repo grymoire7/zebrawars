@@ -180,7 +180,7 @@
   - function activityDef: (id) => ActivityDef
   - function versionsOf: (base) => ActivityId[]
   - function placementCost: (card) => number
-  - _...4 more_
+  - _...5 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number
@@ -204,7 +204,7 @@
   - function weekStartEvents: (life) => LifeEvent[]
   - function findPlaced: (life, activity) => void
   - function blockedBy: (life, day, slot) => EventId | null
-  - _...25 more_
+  - _...24 more_
 - `src/sim/life/events.ts`
   - function eventDef: (id) => EventDef
   - function eventFor: (seed, week) => EventId

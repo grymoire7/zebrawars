@@ -443,6 +443,15 @@ export const PARAMS = {
         count: 0,
         at: [],
       },
+      /** Rest: brings nothing in; its energy is -restEnergy (see activityDef). */
+      rest: {
+        points: 0,
+        energy: 0,
+        chance: 0,
+        size: 1,
+        count: 0,
+        at: [],
+      },
     },
     battleSeedSalt: 0x5bd1e995,
   },

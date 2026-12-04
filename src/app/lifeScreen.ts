@@ -4,7 +4,6 @@ import {
   findPlaced,
   placeActivity,
   setDose,
-  unplaceActivity,
   weekOver,
 } from "../sim/life/calendar";
 import { activityDef, versionsOf } from "../sim/life/activities";
@@ -261,13 +260,12 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   function runEffect(effect: PickEffect | null) {
     if (!effect) return;
     if (effect.type === "remove") {
-      apply(() => unplaceActivity(life, effect.day, effect.slot));
+      apply(() => placeActivity(life, effect.day, effect.slot, "rest"));
       return;
     }
     if (effect.activity === "rest") {
-      // Rest on a waiting slot just clears it.
-      if (life.plan[effect.day][effect.slot])
-        apply(() => unplaceActivity(life, effect.day, effect.slot));
+      // Rest on a waiting slot just clears it (rest over rest changes nothing).
+      apply(() => placeActivity(life, effect.day, effect.slot, "rest"));
       return;
     }
     const base = effect.activity as OfferedActivityId;
@@ -285,7 +283,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       old.day >= life.day &&
       (old.day !== effect.day || old.slot !== effect.slot)
     ) {
-      apply(() => unplaceActivity(life, old.day, old.slot));
+      apply(() => placeActivity(life, old.day, old.slot, "rest"));
     }
     apply(() => placeActivity(life, effect.day, effect.slot, card));
   }
@@ -329,7 +327,9 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
         pending,
         day,
         slot,
-        occupant ? activityDef(occupant.activity).base : null,
+        occupant.activity === "rest"
+          ? null
+          : activityDef(occupant.activity).base,
       );
       pending = r.pending;
       message = "";

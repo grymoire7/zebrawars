@@ -120,7 +120,13 @@ describe("event deck", () => {
     expect(withEvent.s.rng).toEqual(without.s.rng);
     // The same slot is a rest without the event, and nothing at all with it.
     const rested = (events: LifeEvent[]) =>
-      events.some((e) => e.type === "Rested" && e.day === 2 && e.slot === 0);
+      events.some(
+        (e) =>
+          e.type === "ActivityPlayed" &&
+          e.activity === "rest" &&
+          e.day === 2 &&
+          e.slot === 0,
+      );
     expect(rested(without.events)).toBe(true);
     expect(rested(withEvent.events)).toBe(false);
   });

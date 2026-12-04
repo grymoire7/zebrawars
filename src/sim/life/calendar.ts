@@ -15,6 +15,7 @@ import {
   exposureKind,
   offeredFor,
   placementCost,
+  REST_PLACEMENT,
 } from "./activities";
 import type { CarriedReservoir } from "./loadout";
 import { eventDef, eventFor } from "./events";
@@ -115,7 +116,7 @@ export function createLife(opts: LifeOptions): LifeState {
     day: 0,
     offered: symptoms.length > 0 ? [...offered, DOCTOR_ACTIVITY] : offered,
     plan: Array.from({ length: L.days }, () =>
-      Array.from({ length: L.slotsPerDay }, () => null),
+      Array.from({ length: L.slotsPerDay }, () => REST_PLACEMENT),
     ),
     doses,
     planned: Array.from({ length: L.days }, () => null),
@@ -164,7 +165,7 @@ export function findPlaced(
   for (let day = 0; day < L.days; day++) {
     for (let slot = 0; slot < L.slotsPerDay; slot++) {
       const p = life.plan[day][slot];
-      if (p && activityDef(p.activity).base === base)
+      if (activityDef(p.activity).base === base)
         return { day, slot, placement: p };
     }
   }
@@ -212,9 +213,7 @@ export function energyPlan(
     out.push(
       plan[day].map((p, slot) => {
         if (blockedBy(life, day, slot)) return e;
-        e = p
-          ? Math.min(L.maxEnergy, e - slotCost(life, day, p))
-          : Math.min(L.maxEnergy, e + L.restEnergy);
+        e = Math.min(L.maxEnergy, e - slotCost(life, day, p));
         return e;
       }),
     );
@@ -226,7 +225,7 @@ function withPlacement(
   life: LifeState,
   day: number,
   slot: number,
-  placement: Placement | null,
+  placement: Placement,
 ): LifeState["plan"] {
   return life.plan.map((row, d) =>
     row.map((p, s) => (d === day && s === slot ? placement : p)),
@@ -262,6 +261,13 @@ export function placementProblems(
   if (s) return [s];
   const def = activityDef(activity);
   const problems: string[] = [];
+  if (def.base === "rest") {
+    const taken = blockedBy(life, day, slot);
+    if (taken) {
+      problems.push(`that time slot is taken by ${eventDef(taken).title}`);
+    }
+    return problems;
+  }
   if (!life.offered.includes(def.base))
     problems.push(`${def.base} is not offered`);
   const at = findPlaced(life, activity);
@@ -299,32 +305,18 @@ export function placeActivity(
 ): LifeStep {
   const problems = placementProblems(life, day, slot, activity);
   if (problems.length > 0) throw new Error(problems.join("; "));
-  const old = life.plan[day][slot];
-  const events: LifeEvent[] = [];
-  if (old)
-    events.push({ type: "ActivityRemoved", day, slot, activity: old.activity });
-  events.push({ type: "ActivityPlaced", day, slot, activity });
+  if (
+    life.plan[day][slot].activity === activity &&
+    activityDef(activity).rest
+  ) {
+    return { state: life, events: [] };
+  }
   return {
     state: {
       ...life,
       plan: withPlacement(life, day, slot, { activity }),
     },
-    events,
-  };
-}
-
-export function unplaceActivity(
-  life: LifeState,
-  day: number,
-  slot: number,
-): LifeStep {
-  const s = slotProblem(life, day, slot);
-  if (s) throw new Error(s);
-  const old = life.plan[day][slot];
-  if (!old) return { state: life, events: [] };
-  return {
-    state: { ...life, plan: withPlacement(life, day, slot, null) },
-    events: [{ type: "ActivityRemoved", day, slot, activity: old.activity }],
+    events: [{ type: "ActivityPlaced", day, slot, activity }],
   };
 }
 
@@ -428,8 +420,8 @@ function lateNightSlip(life: LifeState, day: number): number | null {
 /** The week's event's chance on `day`, or null: none, another day, or its rest slot is a rest. */
 function eventSlip(life: LifeState, day: number): number | null {
   const slip = life.event ? eventDef(life.event).slip : null;
-  if (!slip || slip.day !== day || !life.plan[day]?.[slip.restSlot])
-    return null;
+  const p = slip ? life.plan[day]?.[slip.restSlot] : undefined;
+  if (!slip || slip.day !== day || !p || p.activity === "rest") return null;
   return slip.chance;
 }
 
@@ -525,9 +517,9 @@ export function advanceDay(life: LifeState): LifeStep {
     const blocker = blockedBy(s, day, slot);
     if (blocker) {
       events.push({ type: "SlotBlocked", day, slot, event: blocker });
-    } else if (!p) {
+    } else if (activityDef(p.activity).rest) {
       energy = Math.min(L.maxEnergy, energy + L.restEnergy);
-      events.push({ type: "Rested", day, slot });
+      events.push({ type: "ActivityPlayed", day, slot, activity: p.activity });
     } else if (activityDef(p.activity).doctor) {
       const finding = reservoirs.length > 0 ? "reservoir" : "viral";
       const cost = doctorCost(s, day);

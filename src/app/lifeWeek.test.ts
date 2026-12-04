@@ -223,7 +223,7 @@ describe("the event's own wording in the day's beats", () => {
       lifeBeats(
         [
           { type: "DayStarted", day: 1 },
-          { type: "Rested", day: 1, slot: 0 },
+          { type: "ActivityPlayed", day: 1, slot: 0, activity: "rest" },
           { type: "EnergyChanged", from: 3, to: 2 },
         ],
         "stomachBug",

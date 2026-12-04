@@ -23,7 +23,7 @@ function contrast(a: PaletteName, b: PaletteName): number {
   return (hi! + 0.05) / (lo! + 0.05);
 }
 
-const ids = [...ACTIVITY_IDS, "rest"];
+const ids = ACTIVITY_IDS;
 
 describe("card styles", () => {
   for (const id of ids) {

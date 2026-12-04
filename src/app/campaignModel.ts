@@ -183,6 +183,7 @@ const ACTIVITY_ICON: Record<ActivityId, string> = {
   trip: "✈️",
   tripPlan: "✈️",
   doctor: "🩺",
+  rest: "💤",
 };
 
 /** How the week shaped this fight: one item per fact, in the order the player lived them. */

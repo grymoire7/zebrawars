@@ -23,7 +23,8 @@ export type ActivityId =
   | "flytrapGarage"
   | "trip"
   | "tripPlan"
-  | "doctor";
+  | "doctor"
+  | "rest";
 
 /** The base activities a week is dealt from (five a week, see offeredFor), plus the doctor once a symptom shows. */
 export type OfferedActivityId =
@@ -38,7 +39,7 @@ export type OfferedActivityId =
   | "trip"
   | "doctor";
 
-/** An activity on the calendar. */
+/** An activity on the calendar; a slot with nothing planned holds rest. */
 export interface Placement {
   readonly activity: ActivityId;
 }
@@ -133,7 +134,7 @@ export interface LifeState {
   readonly day: number;
   readonly offered: readonly OfferedActivityId[];
   /** [day][slot] (slot 0 = day, 1 = evening); null = rest. */
-  readonly plan: readonly (readonly (Placement | null)[])[];
+  readonly plan: readonly (readonly Placement[])[];
   /** Every dose, oldest first, including the pre-week days that seed the window. */
   readonly doses: readonly Dose[];
   /**
@@ -185,21 +186,10 @@ export type LifeEvent =
       readonly activity: ActivityId;
     }
   | {
-      readonly type: "ActivityRemoved";
-      readonly day: number;
-      readonly slot: number;
-      readonly activity: ActivityId;
-    }
-  | {
       readonly type: "ActivityPlayed";
       readonly day: number;
       readonly slot: number;
       readonly activity: ActivityId;
-    }
-  | {
-      readonly type: "Rested";
-      readonly day: number;
-      readonly slot: number;
     }
   | {
       readonly type: "MedsTaken";

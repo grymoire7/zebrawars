@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~22,900 tokens per conversation.**
-> **Last scanned:** 2026-12-04 01:30 — re-run after significant changes
+> **Last scanned:** 2026-12-04 01:36 — re-run after significant changes
 
 ---
 
@@ -190,7 +190,7 @@
   - function activityDef: (id) => ActivityDef
   - function versionsOf: (base) => ActivityId[]
   - function placementCost: (card) => number
-  - _...4 more_
+  - _...5 more_
 - `src/sim/life/body.ts`
   - function bodyRoll: (seed, week, day, i) => number
   - function symptomDayFor: (size) => number
@@ -214,7 +214,7 @@
   - function weekStartEvents: (life) => LifeEvent[]
   - function findPlaced: (life, activity) => void
   - function blockedBy: (life, day, slot) => EventId | null
-  - _...25 more_
+  - _...24 more_
 - `src/sim/life/events.ts`
   - function eventDef: (id) => EventDef
   - function eventFor: (seed, week) => EventId

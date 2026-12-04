@@ -2,7 +2,7 @@ import { PARAMS } from "../params";
 import { shapeNoun, germList, germName } from "../germNames";
 import type { GermKindId } from "../germs";
 import type { Coord } from "../types";
-import type { ActivityId, OfferedActivityId } from "./types";
+import type { ActivityId, OfferedActivityId, Placement } from "./types";
 
 /** Words and structure; every number lives in PARAMS.life.cards. */
 interface ActivityText {
@@ -11,7 +11,7 @@ interface ActivityText {
   readonly people: string;
   readonly blurb: string;
   /** The offered activity this is a version of. */
-  readonly base: OfferedActivityId;
+  readonly base: OfferedActivityId | "rest";
   /** The smarter version of a base activity. */
   readonly smarter?: ActivityId;
   /** What it brings: germ i is kinds[i % kinds.length]. Empty for the doctor. */
@@ -26,6 +26,8 @@ interface ActivityText {
   readonly lateNight?: boolean;
   /** The doctor visit: costs set by its timing (PARAMS.campaign.doctor), brings nothing in. */
   readonly doctor?: boolean;
+  /** Rest: gives back PARAMS.life.restEnergy, brings nothing in, and is not offered (always available). */
+  readonly rest?: boolean;
 }
 
 const TEXT: Record<ActivityId, ActivityText> = {
@@ -173,6 +175,14 @@ const TEXT: Record<ActivityId, ActivityText> = {
     kinds: [],
     doctor: true,
   },
+  rest: {
+    label: "Rest",
+    people: "Nothing planned, so you take it easy.",
+    blurb: "You get a little energy back.",
+    base: "rest",
+    kinds: [],
+    rest: true,
+  },
 };
 
 export interface ActivityDef extends ActivityText {
@@ -241,7 +251,7 @@ export function activityDef(id: ActivityId): ActivityDef {
       id,
       ...t,
       points: n.points,
-      energy: n.energy,
+      energy: t.rest ? -PARAMS.life.restEnergy : n.energy,
       exposure: {
         kind: t.kinds[0] ?? "strep",
         kinds: t.kinds,
@@ -263,6 +273,9 @@ export function versionsOf(base: OfferedActivityId): ActivityId[] {
 }
 
 export const DOCTOR_ACTIVITY = "doctor" satisfies OfferedActivityId;
+
+/** What every slot holds until the player plans something: the one frozen rest, compared by `.activity`. */
+export const REST_PLACEMENT: Placement = Object.freeze({ activity: "rest" });
 
 /** Energy a placement costs. The doctor's cost depends on its timing; see doctorCost in body.ts. */
 export function placementCost(card: ActivityId): number {

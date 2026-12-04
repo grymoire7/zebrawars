@@ -16,7 +16,6 @@ import {
   placementProblems,
   skipMeds,
   todayDose,
-  unplaceActivity,
   weekOver,
 } from "./life/calendar";
 import {
@@ -130,7 +129,11 @@ function bookDoctor(life: LifeState, policy: DoctorPolicy): LifeState {
     const slots: { day: number; slot: number; empty: boolean }[] = [];
     for (let day = from; day <= to; day++) {
       for (let slot = 0; slot < PARAMS.life.slotsPerDay; slot++)
-        slots.push({ day, slot, empty: !life.plan[day][slot] });
+        slots.push({
+          day,
+          slot,
+          empty: life.plan[day][slot].activity === "rest",
+        });
     }
     slots.sort((x, y) => Number(y.empty) - Number(x.empty));
     const ok = slots.find(
@@ -142,7 +145,7 @@ function bookDoctor(life: LifeState, policy: DoctorPolicy): LifeState {
       .map((activity) => findPlaced(life, activity))
       .find((at) => at && at.day >= life.day);
     if (!cheapest) return life;
-    life = unplaceActivity(life, cheapest.day, cheapest.slot).state;
+    life = placeActivity(life, cheapest.day, cheapest.slot, "rest").state;
   }
 }
 

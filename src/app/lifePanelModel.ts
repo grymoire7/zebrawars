@@ -97,6 +97,8 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
   const grid = Array.from({ length: L.days }, (_, day) =>
     Array.from({ length: L.slotsPerDay }, (_, slot): LifeSlotModel => {
       const p = life.plan[day][slot];
+      // The slot shows as unplanned when it holds rest.
+      const planned = p.activity === "rest" ? null : p;
       const base = sel && sel !== "rest" ? sel : null;
       const played = day < life.day;
       let target: LifeSlotModel["target"] = null;
@@ -108,11 +110,11 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
         day,
         slot,
         name: slotName(slot),
-        activity: p
+        activity: planned
           ? {
-              version: p.activity,
-              label: activityDef(p.activity).label,
-              points: activityDef(p.activity).points,
+              version: planned.activity,
+              label: activityDef(planned.activity).label,
+              points: activityDef(planned.activity).points,
             }
           : null,
         played,

@@ -109,7 +109,7 @@ export function exposurePreview(life: LifeState): WeekPreview {
   let planned = life.goal.points;
   for (let day = life.day; day < PARAMS.life.days; day++) {
     life.plan[day].forEach((p, slot) => {
-      if (!p) return;
+      if (p.activity === "rest") return;
       const preview = activityPreview(life, p.activity);
       pending.push({ day, slot, preview });
       none *= 1 - preview.chance;
