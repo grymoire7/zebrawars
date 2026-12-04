@@ -108,10 +108,9 @@ export function skirmishCard(
     replay: canReplay(outcome),
     next: extra?.nextLabel,
     stats:
-      `Energy carried forward: ${outcome.energy}.` +
-      (extra && !extra.lastWeek
-        ? ` You start next with ${extra.energyNext} energy.`
-        : ""),
+      extra && !extra.lastWeek
+        ? START_NEXT(extra.energyNext).trim()
+        : ENERGY_LEFT(outcome.energy),
   };
 }
 
@@ -147,6 +146,8 @@ export const TISSUE_UNHARMED = " (unharmed)";
 export const tissueLost = (lost: number): string => ` (${lost} lost)`;
 export const START_NEXT = (energy: number): string =>
   ` You start next with ${energy} energy.`;
+export const ENERGY_LEFT = (energy: number): string =>
+  `Energy left: ${energy}.`;
 
 /** What a full battle's card says and shows; pure so it needs no DOM. */
 export interface OutcomeCardView {
@@ -202,8 +203,10 @@ export function outcomeCardView(
       text:
         `Tissue ${tissue.health} of ${tissue.max}` +
         (tissue.lost > 0 ? tissueLost(tissue.lost) : TISSUE_UNHARMED) +
-        `. Energy carried forward: ${outcome.energy}. Turns played: ${outcome.turnsPlayed}.` +
-        (extra && !extra.lastWeek ? START_NEXT(extra.energyNext) : ""),
+        `. Turns played: ${outcome.turnsPlayed}.` +
+        (extra && !extra.lastWeek
+          ? START_NEXT(extra.energyNext)
+          : ` ${ENERGY_LEFT(outcome.energy)}`),
     },
   };
 }

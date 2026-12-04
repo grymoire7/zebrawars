@@ -1,6 +1,6 @@
 import { createInsetView } from "../render/insetView";
 import { battleFromLoadout } from "../sim/battle/setup";
-import { campaignSummary, carryPreview } from "../sim/campaign";
+import { campaignSummary, weekEndPreview } from "../sim/campaign";
 import { PARAMS } from "../sim/params";
 import { loadoutFromLife } from "../sim/life/loadout";
 import { createDebugPanel } from "../ui/debugPanel";
@@ -132,7 +132,7 @@ export function mountInterlude(
       ],
     };
   } else if (kind === "quiet") {
-    const carry = carryPreview(c);
+    const carry = weekEndPreview(c);
     const last = c.cycle >= c.cycles;
     model = {
       title: "Just a virus",

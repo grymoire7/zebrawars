@@ -237,7 +237,7 @@ export interface BattleOutcome {
     readonly max: number;
     readonly lost: number;
   };
-  /** Energy carried into the life phase. */
+  /** Energy handed to the life phase. */
   readonly energy: number;
   /** Turns resolved. */
   readonly turnsPlayed: number;

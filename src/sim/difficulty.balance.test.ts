@@ -13,7 +13,7 @@ import { PARAMS } from "./params";
 // 300 seeded campaigns with the thoughtful week (CAMPAIGN_BOTS.smarter: bestPlacements, early
 // doctor) and every battle by the thoughtful player; `engulfAll` replays the same full-fight
 // openings. The week plans are counted with enumeratePlans for every event and none, week 2 at
-// every energy a smart week 1 hands on (carryPreview's `next`, from the played campaigns). See the table
+// every energy a smart week 1 hands on (weekEndPreview's `next`, from the played campaigns). See the table
 // with `npx vitest run src/sim/difficulty.balance.test.ts --silent=false`.
 
 const SEEDS = 300;
@@ -26,7 +26,7 @@ const CLEARED = 0.72;
 const ENGULF = 0.27;
 
 interface Survey {
-  /** Week-2 starting energy (carryPreview's next) -> campaigns. */
+  /** Week-2 starting energy (weekEndPreview's next) -> campaigns. */
   week2Energy: Map<number, number>;
   /** Share of campaigns that meet the goal, by week. */
   goal: Record<(typeof WEEKS)[number], number>;

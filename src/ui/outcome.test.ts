@@ -3,6 +3,7 @@ import { skinSkirmish, skirmishFromBattle } from "../sim/skirmish";
 import {
   BACKUP_REASON,
   ENDED,
+  ENERGY_LEFT,
   GRADE,
   SKIRMISH_COPY,
   START_NEXT,
@@ -74,14 +75,14 @@ describe("skirmishCard", () => {
 
   it("reports energy only: no tissue, turns or free germs", () => {
     const stats = skirmishCard(skinSkirmish("notCleared", 5), extra).stats;
-    expect(stats).toMatch(/^Energy carried forward: \d+\./);
-    expect(stats).toContain("You start next with 8 energy.");
+    expect(stats).toBe(START_NEXT(8).trim());
     expect(stats).not.toMatch(/tissue|turns|germ|germ/i);
     const last = skirmishCard(skinSkirmish("notCleared", 5), {
       ...extra,
       lastWeek: true,
     }).stats;
-    expect(last).not.toContain("You start next");
+    expect(last).not.toContain(START_NEXT(extra.energyNext).trim());
+    expect(last).toBe(ENERGY_LEFT(1));
   });
 });
 

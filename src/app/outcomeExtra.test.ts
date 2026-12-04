@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   battleTurn,
-  carryPreview,
+  weekEndPreview,
   createCampaign,
   endWeek,
   resolveSkin,
@@ -40,7 +40,7 @@ describe("outcomeExtraFor", () => {
     ["a skin skirmish", skin(2, "notCleared")],
     ["a cleared skin skirmish", skin(2, "cleared")],
   ])("describes the week after %s", (_name, c) => {
-    const carry = carryPreview(c);
+    const carry = weekEndPreview(c);
     const extra = outcomeExtraFor(c);
     expect(c.mode).toBe("outcome");
     expect(extra).toMatchObject({
@@ -74,7 +74,7 @@ describe("outcomeExtraFor", () => {
     expect(outcomeExtraFor(lungNotCleared(2))).not.toHaveProperty("replay");
   });
 
-  it("throws before there is a result (carryPreview comes first)", () => {
+  it("throws before there is a result (weekEndPreview comes first)", () => {
     const c = createCampaign({ seed: 2 }).state;
     expect(c.result).toBeFalsy();
     expect(() => outcomeExtraFor(c)).toThrow("no outcome yet");

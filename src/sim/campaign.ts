@@ -448,7 +448,7 @@ export function carryReservoirs(found: readonly Contained[]): {
   };
 }
 
-export interface CarryPreview {
+export interface WeekEndPreview {
   readonly kept: readonly CarriedReservoir[];
   readonly dropped: readonly Contained[];
   readonly energy: {
@@ -463,7 +463,7 @@ export interface CarryPreview {
  * What the outcome hands to the next week: reservoirs and energy (outcome or done mode). `next` is
  * before tiredness or a lost skirmish's aftermath, which the new week takes at its start.
  */
-export function carryPreview(c: Campaign): CarryPreview {
+export function weekEndPreview(c: Campaign): WeekEndPreview {
   if (!c.result) throw new Error("no outcome yet");
   // A skirmish's board never holds a reservoir: the week's own carry on as they are.
   const found: readonly Contained[] =
@@ -493,7 +493,7 @@ const lostSkirmish = (r: CycleResult | null) =>
 /** From the outcome: record the week, then start the next one with the carry, or finish. */
 export function nextCycle(c: Campaign): CampaignStep {
   expectMode(c, "outcome");
-  const carry = carryPreview(c);
+  const carry = weekEndPreview(c);
   const life = c.life;
   const result = c.result as CycleResult;
   const record: CycleRecord = {

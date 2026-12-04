@@ -82,7 +82,7 @@ came from.
 ### Test and code hygiene
 
 - Task 1: the cap on recovery is not tested with a harder campaign at high energy.
-- Task 1: the recovery test checks only the preview (`nextCycle` reads `carryPreview`).
+- Task 1: the recovery test checks only the preview (`nextCycle` reads `weekEndPreview`).
 - Task 1: no clamp or comment for large `startEnergyLess` deltas.
 - Task 3: the default `listBest` path in `bestsText` is untested (needs a localStorage stub).
 - Task 3: no test of the 50-entry cap with mixed difficulties.

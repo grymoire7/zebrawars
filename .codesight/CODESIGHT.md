@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 74 lib files | 0 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~28,600 tokens. **Saves ~22,900 tokens per conversation.**
-> **Last scanned:** 2026-12-04 05:05 — re-run after significant changes
+> **Last scanned:** 2026-12-04 05:10 — re-run after significant changes
 
 ---
 
@@ -384,7 +384,7 @@
   - function createOutcomeOverlay: (root, handlers) => OutcomeOverlay
   - function tissueLost
   - function START_NEXT
-  - _...12 more_
+  - _...13 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip

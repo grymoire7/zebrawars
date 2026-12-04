@@ -219,7 +219,7 @@ export const PARAMS = {
      * a do-nothing battle loses all 20; careful play typically ends at 16-17.
      */
     backupTissueHealth: 10,
-    /** Energy carried into the life phase per grade (T13). */
+    /** Energy handed to the life phase per grade (T13). */
     energy: { cleared: 3, contained: 2, neededBackup: 1 },
   },
   /**

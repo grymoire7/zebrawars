@@ -238,7 +238,7 @@ export function broughtItems(c: Campaign): BroughtItem[] {
   for (const r of shown) {
     items.push({
       icon: "📍",
-      title: `Carried-over ${germName(r.kind)}`,
+      title: `${germName(r.kind)} from last week`,
       detail: r.active ? RESERVOIR_ACTIVE_DETAIL : "found by the doctor",
     });
   }

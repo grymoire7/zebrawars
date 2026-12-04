@@ -5,7 +5,7 @@ import { resolveTurn } from "./battle/resolve";
 import { battleFromLoadout } from "./battle/setup";
 import {
   battleTurn,
-  carryPreview,
+  weekEndPreview,
   campaignSummary,
   carryReservoirs,
   createCampaign,
@@ -568,7 +568,7 @@ describe("skirmishes", () => {
       cleared++;
       expect(c.result.outcome.energy).toBe(C.skirmish.energy.cleared);
       const left = c.life.energy;
-      expect(carryPreview(c).energy.next).toBe(
+      expect(weekEndPreview(c).energy.next).toBe(
         Math.min(
           PARAMS.life.maxEnergy,
           left + C.weekRecovery + C.skirmish.energy.cleared,
@@ -592,7 +592,7 @@ describe("skirmishes", () => {
       expect(C.skirmish.energy.notCleared).toBeLessThan(
         C.skirmish.energy.cleared,
       );
-      const carry = carryPreview(c);
+      const carry = weekEndPreview(c);
       const step = nextCycle(c);
       const next = check(step);
       const aftermath = next.life.aftermath;
@@ -637,7 +637,7 @@ describe("skirmishes", () => {
         (c.battle as BattleState).germs.every((p) => p.kind === "strep"),
       ).toBe(true);
       c = finishSkirmish(c, seed, seed % 2 === 0);
-      const kept = carryPreview(c).kept;
+      const kept = weekEndPreview(c).kept;
       expect(kept).toEqual(carryReservoirs(before.life.reservoirs).kept);
     }
     expect(checked).toBeGreaterThan(50);
@@ -776,12 +776,12 @@ describe("difficulty", () => {
     ).toBe(6);
   });
 
-  /** carryPreview after a home week 1 that cleared its skirmish. */
+  /** weekEndPreview after a home week 1 that cleared its skirmish. */
   const homeCarry = (difficulty: "standard" | "harder") => {
     let c = createCampaign({ seed: 1, difficulty }).state;
     c = playLifeWeek(c, { ...CAMPAIGN_BOTS.home(() => 0), doctor: "never" });
     c = finishSkirmish(endWeek(c).state, 1, true);
-    return carryPreview(c).energy;
+    return weekEndPreview(c).energy;
   };
 
   it("recovers what the harder params say between weeks", () => {
@@ -932,7 +932,7 @@ describe("skin skirmishes", () => {
       if (step.state.battleKind !== "skirmish") continue;
       checked++;
       const c = check(resolveSkin(startSkin(before).state, "cleared", 3));
-      expect(carryPreview(c).kept).toEqual(
+      expect(weekEndPreview(c).kept).toEqual(
         carryReservoirs(before.life.reservoirs).kept,
       );
       expect(c.life.reservoirs).toEqual(before.life.reservoirs);

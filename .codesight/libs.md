@@ -374,7 +374,7 @@
   - function createOutcomeOverlay: (root, handlers) => OutcomeOverlay
   - function tissueLost
   - function START_NEXT
-  - _...12 more_
+  - _...13 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip
