@@ -7,6 +7,8 @@ const PORT = 4180;
 export default defineConfig({
   testDir: "e2e",
   retries: 0,
+  // A cold runner with software WebGL is slower than a Mac; the battle screen took 6-7s here.
+  timeout: process.env.CI ? 60_000 : 30_000,
   // Every test loads its own page, so they run side by side: about 18s with 4 workers, 30s with 1.
   fullyParallel: true,
   workers: process.env.CI ? 2 : 4,
@@ -18,6 +20,9 @@ export default defineConfig({
   },
   use: {
     baseURL: `http://localhost:${PORT}/`,
+    // Kept in test-results/, which the deploy workflow uploads when a run fails.
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
   },
   projects: [
     {

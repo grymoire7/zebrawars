@@ -102,11 +102,13 @@ export const mainButton = (page: Page): Locator =>
   page.locator('[role="dialog"]:visible').last().getByRole("button").first();
 
 /**
- * Waits until the screen has stopped moving: a button is visible and every finite CSS animation
- * and transition has finished. Sampling pixels before this flakes.
+ * Waits until the screen has stopped moving: its main control (the first button of the topmost
+ * dialog) is visible and every finite CSS animation and transition has finished. Waiting on any
+ * button could return before the card mounts and miss its entry animation. Sampling pixels before
+ * this flakes.
  */
 export async function expectSettled(page: Page): Promise<void> {
-  await expect(page.locator("button:visible").first()).toBeVisible();
+  await expect(mainButton(page)).toBeVisible();
   await page.evaluate(async () => {
     await Promise.all(
       document

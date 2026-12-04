@@ -52,6 +52,14 @@ jobs:
       - name: Browser smoke tests
         run: mise exec -- npm run test:e2e
 
+      - name: Keep the browser traces of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
       - name: Deploy dist/ to DreamHost via SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6
         with:

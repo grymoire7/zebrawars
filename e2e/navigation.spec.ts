@@ -48,13 +48,20 @@ test("Escape on the title and the arc picker does nothing", async ({
   page,
 }) => {
   const problems = watchErrors(page);
+  /** Escape, then a pause: a delayed reaction (a timer, a transition) would show by then. */
+  const pressEscape = async () => {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+  };
   await page.goto("./");
   await expectSettled(page);
-  await page.keyboard.press("Escape");
+  await pressEscape();
+  await expect(dialog(page)).toHaveCount(1);
   await expect(dialog(page)).toContainText(TITLE);
   await mainButton(page).click();
   await expect(dialog(page)).toContainText(VARIANTS[0].label);
-  await page.keyboard.press("Escape");
+  await pressEscape();
+  await expect(dialog(page)).toHaveCount(1);
   await expect(dialog(page)).toContainText(VARIANTS[0].label);
   await expectClean(page, problems);
 });
