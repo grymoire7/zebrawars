@@ -10,10 +10,10 @@
 - `src/sim/rng.ts` — imported by **24** files
 - `src/sim/life/calendar.ts` — imported by **22** files
 - `src/sim/board.ts` — imported by **21** files
+- `src/app/arcs.ts` — imported by **20** files
 - `src/sim/battle/setup.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
 - `src/sim/life/activities.ts` — imported by **20** files
-- `src/app/arcs.ts` — imported by **19** files
 - `src/app/run.ts` — imported by **19** files
 - `src/sim/campaign.ts` — imported by **19** files
 - `src/sim/germNames.ts` — imported by **19** files
@@ -33,5 +33,5 @@
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +19 more
 - `src/sim/life/calendar.ts` ← `src/app/battleScreen.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePanelModel.ts` +17 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.test.ts` +16 more
+- `src/app/arcs.ts` ← `e2e/navigation.spec.ts`, `src/app/arcModel.test.ts`, `src/app/battleScreen.ts`, `src/app/gameMenuModel.ts`, `src/app/interludeScreen.ts` +15 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +15 more
-- `src/theme/palette.ts` ← `src/app/boot.ts`, `src/app/lifeOdds.ts`, `src/app/main.ts`, `src/render/boardView.ts`, `src/render/germView.ts` +15 more

@@ -336,6 +336,7 @@
   - interface GameMenuOptions
   - interface FacilitatorMenu
   - interface GameMenu
+  - const KEEP
 - `src/ui/help.ts`
   - function createHelp: (root, opts) => Help
   - interface Help

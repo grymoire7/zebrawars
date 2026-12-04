@@ -54,7 +54,7 @@ export interface GameMenu {
   dispose(): void;
 }
 
-const KEEP = "Keep playing";
+export const KEEP = "Keep playing";
 
 const WIDE = "(min-width: 900px)";
 
