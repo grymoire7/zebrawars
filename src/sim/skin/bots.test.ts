@@ -48,6 +48,18 @@ describe("determinism", () => {
   });
 });
 
+describe("ties", () => {
+  it("are broken at random, not by tile position", () => {
+    // Two full tiles of mine, no foes: claim may take either.
+    const state = stateFrom(["..3..", ".....", ".....", ".....", "....2"]);
+    const tiles = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      tiles.add(chooseMove(state, "claim", rngFromSeed(seed)).tile);
+    }
+    expect([...tiles].sort((a, b) => a - b)).toEqual([2, 24]);
+  });
+});
+
 describe("random", () => {
   it("is not constant", () => {
     const state = stateFrom([".....", ".....", ".....", ".....", "....."]);
@@ -88,8 +100,12 @@ describe("press", () => {
   it("prefers a full tile beside a full foe over another full tile", () => {
     // 2 is full (3 dots) with no foe; 24 is full (2 dots) beside full foe 23.
     const state = stateFrom(["..3..", ".....", ".....", ".....", "...c2"]);
-    expect(chooseMove(state, "claim", rngFromSeed(1)).tile).toBe(2);
-    expect(chooseMove(state, "press", rngFromSeed(1)).tile).toBe(24);
+    for (let seed = 1; seed <= 20; seed++) {
+      expect([2, 24]).toContain(
+        chooseMove(state, "claim", rngFromSeed(seed)).tile,
+      );
+      expect(chooseMove(state, "press", rngFromSeed(seed)).tile).toBe(24);
+    }
   });
 
   it("prefers a full tile beside any foe over a full tile with none", () => {

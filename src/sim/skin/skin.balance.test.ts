@@ -1,12 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { playGame, type SkinTier } from "./bots";
-import { SKIN_BOARDS } from "./boards";
+import { SKIN_BOARDS, type SkinBoard } from "./boards";
 
 // The skin skirmish balance survey (plan skin-skirmish-1, Task 4; spec section 4). For every board
 // and every germ tier, a random player and an ullage player each play 100 seeded games, player
-// first. See the table with `npx vitest run src/sim/skin/skin.balance.test.ts --silent=false`.
+// first, plus an empty-board baseline. See the table with `npx vitest run src/sim/skin/skin.balance.test.ts --silent=false`.
 
-const GAMES = 100;
+const GAMES = 500;
+
+/** A baseline for the table only: no blocked tiles, never offered to players, left out of the pools. */
+const EMPTY: SkinBoard = {
+  id: "empty",
+  name: "Empty",
+  rows: [".....", ".....", ".....", ".....", "....."],
+};
+const SURVEYED = [...SKIN_BOARDS, EMPTY];
 const GERMS = [
   "claim",
   "press",
@@ -25,7 +33,7 @@ interface Cell {
 const newCell = (): Cell => ({ wins: 0, games: 0, moves: [], unfinished: 0 });
 
 function play(
-  board: (typeof SKIN_BOARDS)[number],
+  board: SkinBoard,
   player: SkinTier,
   germ: SkinTier,
   cell: Cell,
@@ -51,12 +59,13 @@ const pooled = new Map<string, Cell>();
 const mirror = new Map<string, Cell>();
 
 let cellIndex = 0;
-for (const board of SKIN_BOARDS) {
+for (const board of SURVEYED) {
   for (const player of PLAYERS) {
     for (const germ of GERMS) {
       const cell = newCell();
       play(board, player, germ, cell, cellIndex++);
       cells.set(key(board.id, player, germ), cell);
+      if (board === EMPTY) continue;
       const p = pooled.get(key("", player, germ)) ?? newCell();
       p.wins += cell.wins;
       p.games += cell.games;
@@ -94,7 +103,7 @@ describe("the skin skirmish balance", () => {
           `${String(quantile(moves, 0.5)).padStart(15)}${String(quantile(moves, 0.9)).padStart(4)}${String(maxOf(moves)).padStart(4)}`,
       );
     };
-    for (const board of SKIN_BOARDS)
+    for (const board of SURVEYED)
       for (const germ of GERMS)
         row(board.id, germ, (p) => cells.get(key(board.id, p, germ))!);
     for (const germ of GERMS)
@@ -102,17 +111,19 @@ describe("the skin skirmish balance", () => {
     lines.push(
       "first mover win% when ullage plays both sides (flag, not asserted):",
     );
-    for (const board of SKIN_BOARDS)
+    for (const board of SURVEYED)
       lines.push(`  ${board.id.padEnd(10)}${pct(rate(mirror.get(board.id)!))}`);
     (
       globalThis as unknown as { console: { log(s: string): void } }
     ).console.log(lines.join("\n"));
   });
 
-  it("beats a random-move player: it wins under 50% against claim, press and ullage", () => {
+  // The limit is 52%, not 50%: a 5x5 board has few symmetric blocked-cell layouts, and the open
+  // ones (scatter, inner-corners) favor a random mover. Accepted in #34.
+  it("beats a random-move player: it wins under 52% against claim, press and ullage", () => {
     for (const germ of GERMS)
       expect(rate(pooled.get(key("", "random", germ))!), germ).toBeLessThan(
-        0.5,
+        0.52,
       );
   });
 

@@ -40,6 +40,36 @@ export const SKIN_BOARDS: readonly SkinBoard[] = [
     name: "Inner corners",
     rows: [".....", ".*.*.", ".....", ".*.*.", "....."],
   },
+  {
+    id: "slant-left",
+    name: "Slant left",
+    rows: [".*...", "....*", ".....", "*....", "...*."],
+  },
+  {
+    id: "slant-right",
+    name: "Slant right",
+    rows: ["...*.", "*....", ".....", "....*", ".*..."],
+  },
+  {
+    id: "wonky-one",
+    name: "Wonky one",
+    rows: ["...*.", ".*...", ".....", "...*.", ".*..."],
+  },
+  {
+    id: "wonky-two",
+    name: "Wonky two",
+    rows: [".....", "*..*.", ".....", ".*..*", "....."],
+  },
+  {
+    id: "wonky-three",
+    name: "Wonky three",
+    rows: [".*...", "...*.", ".....", ".*...", "...*."],
+  },
+  {
+    id: "wonky-four",
+    name: "Wonky four",
+    rows: [".....", ".*..*", ".....", "*..*.", "....."],
+  },
 ];
 
 /** Blocked tile indexes (row * 5 + col), ascending. */

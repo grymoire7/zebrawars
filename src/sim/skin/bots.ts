@@ -41,14 +41,24 @@ function randomAmong(tiles: readonly number[], rng: RngState): BotPick {
   return { tile: tiles[r.value], rng: r.rng };
 }
 
-/** First match in row-major order, or null. */
-function firstOf(tiles: readonly number[]): number | null {
-  return tiles.length > 0 ? tiles[0] : null;
+/**
+ * A random tile among the matches, or null. Ties are broken at random, never by position, so a
+ * rotated or reflected board plays the same as the original.
+ */
+function anyOf(tiles: readonly number[], rng: RngState): BotPick | null {
+  return tiles.length > 0 ? randomAmong(tiles, rng) : null;
 }
 
-/** Claim's (1): the first full tile of mine. */
-function fullTile(state: SkinState, mine: readonly number[]): number | null {
-  return firstOf(mine.filter((t) => isFull(state, t)));
+/** Claim's (1): a full tile of mine. */
+function fullTile(
+  state: SkinState,
+  mine: readonly number[],
+  rng: RngState,
+): BotPick | null {
+  return anyOf(
+    mine.filter((t) => isFull(state, t)),
+    rng,
+  );
 }
 
 /** Claim's (2) and (3): a small empty tile, else any legal tile. */
@@ -68,14 +78,18 @@ function pressTile(
   state: SkinState,
   side: SkinSide,
   mine: readonly number[],
-): number | null {
+  rng: RngState,
+): BotPick | null {
   const fullMine = mine.filter((t) => isFull(state, t));
   const besideFullFoe = fullMine.filter((t) =>
     foeNeighbors(state, t, side).some((n) => isFull(state, n)),
   );
   return (
-    firstOf(besideFullFoe) ??
-    firstOf(fullMine.filter((t) => foeNeighbors(state, t, side).length > 0))
+    anyOf(besideFullFoe, rng) ??
+    anyOf(
+      fullMine.filter((t) => foeNeighbors(state, t, side).length > 0),
+      rng,
+    )
   );
 }
 
@@ -84,13 +98,15 @@ function advantageTile(
   state: SkinState,
   side: SkinSide,
   mine: readonly number[],
-): number | null {
-  return firstOf(
+  rng: RngState,
+): BotPick | null {
+  return anyOf(
     mine.filter((t) => {
       const foes = foeNeighbors(state, t, side);
       const own = ullageOf(state, t);
       return foes.length > 0 && foes.every((n) => own <= ullageOf(state, n));
     }),
+    rng,
   );
 }
 
@@ -106,19 +122,15 @@ export function chooseMove(
 
   const mine = legal.filter((t) => state.tiles[t].owner === side);
   if (tier === "claim") {
-    const full = fullTile(state, mine);
-    return full !== null ? { tile: full, rng } : claimEmpty(state, side, rng);
+    return fullTile(state, mine, rng) ?? claimEmpty(state, side, rng);
   }
 
-  const press = pressTile(state, side, mine);
-  if (press !== null) return { tile: press, rng };
-  const full = fullTile(state, mine);
-  if (full !== null) return { tile: full, rng };
-  if (tier === "ullage") {
-    const adv = advantageTile(state, side, mine);
-    if (adv !== null) return { tile: adv, rng };
-  }
-  return claimEmpty(state, side, rng);
+  return (
+    pressTile(state, side, mine, rng) ??
+    fullTile(state, mine, rng) ??
+    (tier === "ullage" ? advantageTile(state, side, mine, rng) : null) ??
+    claimEmpty(state, side, rng)
+  );
 }
 
 export function playGame(
