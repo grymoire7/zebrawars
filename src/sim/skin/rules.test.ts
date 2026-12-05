@@ -301,15 +301,22 @@ describe("skin rules: whole games", () => {
   });
 
   it("every seeded random game ends with a winner in bounded moves", () => {
+    // About 1.3 million tile checks run here. A vitest `expect` per check took 2.3s locally and
+    // over 30s on a CI runner, so each check is a plain comparison that records what broke, and
+    // one `expect` per board asserts that nothing did.
     for (const b of SKIN_BOARDS) {
+      const problems: string[] = [];
       const fresh = newGame(b);
       const open = legalMoves(fresh);
       const sumCap = open.reduce((n, i) => n + capacityOf(fresh, i), 0);
       for (let seed = 1; seed <= 200; seed++) {
+        const at = (move: number, what: string) =>
+          problems.push(`${b.id} seed ${seed} move ${move}: ${what}`);
         let state = fresh;
         let rng = rngFromSeed(seed);
         while (state.winner === null) {
-          expect(legalMoves(state).length).toBeGreaterThan(0);
+          const move = state.moves + 1;
+          if (legalMoves(state).length === 0) at(move, "no legal move");
           const mover = state.toMove;
           const pick = chooseRandom(state, rng);
           rng = pick.rng;
@@ -319,33 +326,43 @@ describe("skin rules: whole games", () => {
             const before = k === 0 ? state.tiles : step.waves[k - 1].tiles;
             for (const i of w.exploded) {
               if (k === 0 && i === step.placed) continue;
-              expect(before[i].owner).toBe(mover);
+              if (before[i].owner !== mover) {
+                at(move, `tile ${i} exploded but was not the mover's`);
+              }
             }
-            for (const i of w.exploded) expect(w.tiles[i].owner).toBe(mover);
+            for (const i of w.exploded) {
+              if (w.tiles[i].owner !== mover) {
+                at(move, `tile ${i} is not the mover's after exploding`);
+              }
+            }
           });
           for (const i of state.blocked) {
-            expect(step.state.tiles[i]).toEqual({ owner: null, dots: 0 });
+            const t = step.state.tiles[i];
+            if (t.owner !== null || t.dots !== 0) {
+              at(move, `blocked tile ${i} changed`);
+            }
           }
           state = step.state;
           if (state.winner === null) {
             // After a non-winning move the board has settled: no tile is over capacity.
             for (let i = 0; i < state.tiles.length; i++) {
               if (state.blocked.includes(i)) continue;
-              expect(state.tiles[i].dots).toBeLessThanOrEqual(
-                capacityOf(state, i),
-              );
+              if (state.tiles[i].dots > capacityOf(state, i)) {
+                at(move, `tile ${i} is over capacity after the move`);
+              }
             }
           }
-          expect(state.moves).toBeLessThanOrEqual(sumCap + 1);
+          if (state.moves > sumCap + 1) at(move, "too many moves");
         }
-        expect(
-          state.tiles.every(
-            (t, i) =>
-              b.rows[Math.floor(i / 5)][i % 5] === "*" ||
-              t.owner === state.winner,
-          ),
-        ).toBe(true);
+        const everyTileWon = state.tiles.every(
+          (t, i) =>
+            b.rows[Math.floor(i / 5)][i % 5] === "*" ||
+            t.owner === state.winner,
+        );
+        if (!everyTileWon)
+          at(state.moves, "the winner does not own every open tile");
       }
+      expect(problems).toEqual([]);
     }
   });
 });
