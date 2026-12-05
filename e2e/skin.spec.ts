@@ -14,8 +14,7 @@ async function startSkin(page: Page) {
   await expect(tileNote(page)).toHaveText("");
 }
 
-// Fails until #35 is fixed: the Start button keeps focus, so Enter and Space click it.
-test.fixme("Tab highlights a playable tile and Enter and Space each place a dot", async ({
+test("Tab highlights a playable tile and Enter and Space each place a dot", async ({
   page,
 }) => {
   const problems = watchErrors(page);

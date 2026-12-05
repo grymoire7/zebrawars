@@ -334,6 +334,10 @@ export function mountSkin(
         primary: true,
         onClick: () => {
           intro.hide();
+          // The hidden Start button would keep focus, and the keydown handler leaves Enter and
+          // Space to a focused button, so they would click it instead of placing a dot.
+          if (document.activeElement instanceof HTMLElement)
+            document.activeElement.blur();
           started = true;
         },
       },
