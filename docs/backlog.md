@@ -208,3 +208,10 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   intro and legend. Not seen: the skin help dialog (it needs a campaign skin week), Part B's
   before-and-now table with real Part A rows (Part A has to be played first), and the cards for an
   all-clear and a contained grade.
+
+### About
+
+We should have an "About" item in the menu that shows a popup and includes
+the release version number. This way we can have issues reported against
+a particular version.
+
