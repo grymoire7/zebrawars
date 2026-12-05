@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 75 lib files | 1 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~29,000 tokens. **Saves ~23,300 tokens per conversation.**
-> **Last scanned:** 2026-12-05 06:19 — re-run after significant changes
+> **Last scanned:** 2026-12-05 06:29 — re-run after significant changes
 
 ---
 
@@ -390,10 +390,10 @@
   - function skirmishCard: (outcome, extra?) => void
   - function outcomeHeading: (grade, reason) => void
   - function outcomeCardView: (outcome, status, card) => OutcomeCardView
-  - function createOutcomeOverlay: (root, handlers) => OutcomeOverlay
+  - function onEscape: (target, fn) => void
+  - function createOutcomeOverlay: (root, handlers, signal?) => OutcomeOverlay
   - function tissueLost
-  - function START_NEXT
-  - _...13 more_
+  - _...14 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip

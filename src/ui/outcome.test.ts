@@ -10,6 +10,7 @@ import {
   TISSUE_UNHARMED,
   outcomeCardView,
   outcomeHeading,
+  onEscape,
   skirmishCard,
   tissueLost,
 } from "./outcome";
@@ -219,5 +220,28 @@ describe("outcomeCardView", () => {
     );
     expect(whole.stats.text).toContain(TISSUE_UNHARMED);
     expect(whole.stats.text).not.toContain(tissueLost(0));
+  });
+});
+
+describe("onEscape", () => {
+  const key = (k: string) => Object.assign(new Event("keydown"), { key: k });
+
+  it("calls back on Escape only", () => {
+    const target = new EventTarget();
+    let n = 0;
+    onEscape(target, () => n++);
+    target.dispatchEvent(key("a"));
+    target.dispatchEvent(key("Escape"));
+    expect(n).toBe(1);
+  });
+
+  it("stops listening once the signal aborts", () => {
+    const target = new EventTarget();
+    const ac = new AbortController();
+    let n = 0;
+    onEscape(target, () => n++, ac.signal);
+    ac.abort();
+    target.dispatchEvent(key("Escape"));
+    expect(n).toBe(0);
   });
 });

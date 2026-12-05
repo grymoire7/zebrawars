@@ -401,25 +401,29 @@ export function mountBattle(
     }
     resolveTurn();
   }
-  const outcomeOverlay = createOutcomeOverlay(ui, {
-    onNext: () => {
-      if (!run) {
-        arcEnd?.onDone();
-        return;
-      }
-      shell.nextWeek();
+  const outcomeOverlay = createOutcomeOverlay(
+    ui,
+    {
+      onNext: () => {
+        if (!run) {
+          arcEnd?.onDone();
+          return;
+        }
+        shell.nextWeek();
+      },
+      onPlayAgain: () => controller.reset(),
+      onNewSeed: () => {
+        validSeed = Math.floor(Math.random() * 1_000_000);
+        const url = new URL(window.location.href);
+        url.searchParams.set("seed", String(validSeed));
+        window.history.replaceState(null, "", url);
+        debug?.setSeed(validSeed);
+        controller.reset();
+      },
+      onReplay: () => controller.replay(),
     },
-    onPlayAgain: () => controller.reset(),
-    onNewSeed: () => {
-      validSeed = Math.floor(Math.random() * 1_000_000);
-      const url = new URL(window.location.href);
-      url.searchParams.set("seed", String(validSeed));
-      window.history.replaceState(null, "", url);
-      debug?.setSeed(validSeed);
-      controller.reset();
-    },
-    onReplay: () => controller.replay(),
-  });
+    shell.signal,
+  );
   // Part A's story card, over the final board; it takes the place of the outcome card.
   const storyMenu = arcEnd?.part === "a" ? createMenu(ui) : null;
   let outcomeShown = false;

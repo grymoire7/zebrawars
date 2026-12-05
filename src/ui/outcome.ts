@@ -217,9 +217,26 @@ const WHERE = {
   hidden: "a hidden germ, not yet found",
 } as const;
 
+/** Calls `fn` on Escape; the listener goes away when `signal` aborts. */
+export function onEscape(
+  target: EventTarget,
+  fn: () => void,
+  signal?: AbortSignal,
+): void {
+  target.addEventListener(
+    "keydown",
+    (e) => {
+      if ((e as KeyboardEvent).key === "Escape") fn();
+    },
+    { signal },
+  );
+}
+
+/** `signal` removes the Escape listener when the screen is disposed. */
 export function createOutcomeOverlay(
   root: HTMLElement,
   handlers: OutcomeHandlers,
+  signal?: AbortSignal,
 ): OutcomeOverlay {
   const backdrop = document.createElement("div");
   backdrop.style.cssText =
@@ -309,10 +326,13 @@ export function createOutcomeOverlay(
     if (e.target === backdrop && open) setCollapsed(true);
   });
 
-  const keys = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && open) setCollapsed(true);
-  };
-  window.addEventListener("keydown", keys);
+  onEscape(
+    window,
+    () => {
+      if (open) setCollapsed(true);
+    },
+    signal,
+  );
 
   const meaning = (extra: OutcomeExtra) => {
     const box = document.createElement("div");

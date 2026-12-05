@@ -192,12 +192,16 @@ export function mountSkin(
   const campaignEnd = run
     ? {
         run,
-        overlay: createOutcomeOverlay(ui, {
-          onNext: () => shell.nextWeek(),
-          onPlayAgain: () => {},
-          onNewSeed: () => {},
-          onReplay: () => {},
-        }),
+        overlay: createOutcomeOverlay(
+          ui,
+          {
+            onNext: () => shell.nextWeek(),
+            onPlayAgain: () => {},
+            onNewSeed: () => {},
+            onReplay: () => {},
+          },
+          shell.signal,
+        ),
       }
     : null;
 

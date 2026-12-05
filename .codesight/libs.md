@@ -380,10 +380,10 @@
   - function skirmishCard: (outcome, extra?) => void
   - function outcomeHeading: (grade, reason) => void
   - function outcomeCardView: (outcome, status, card) => OutcomeCardView
-  - function createOutcomeOverlay: (root, handlers) => OutcomeOverlay
+  - function onEscape: (target, fn) => void
+  - function createOutcomeOverlay: (root, handlers, signal?) => OutcomeOverlay
   - function tissueLost
-  - function START_NEXT
-  - _...13 more_
+  - _...14 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip
