@@ -7,6 +7,13 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-04
+
+### Fixed
+
+- Version 0.6.0 was tagged but never shipped: its release checks timed out on the build server.
+  This version carries the same changes, and the slow check now runs in a tenth of the time.
+
 ## [0.6.0] - 2026-12-04
 
 ### Added
