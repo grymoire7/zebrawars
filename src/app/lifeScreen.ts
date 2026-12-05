@@ -40,6 +40,7 @@ import {
   clearPending,
   earliestDoctorSlot,
   NO_PENDING,
+  pickedActivityVersion,
   placementCheck,
   selectActivity,
   tapActivity,
@@ -203,14 +204,6 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
       inset.setPreview(null);
     }
     canvas.setAttribute("aria-label", label);
-  };
-
-  // The picked activity to preview in the Exposure cell: an activity with no slot yet (not rest, not the doctor).
-  const pickActivity = (): ActivityId | null => {
-    const sel = selOf();
-    if (!sel || sel === "rest" || pending.slot) return null;
-    const v = versionOf(sel);
-    return activityDef(v).doctor ? null : v;
   };
 
   const model = (): LifePanelModel =>
@@ -411,7 +404,13 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     run.campaign().history.reduce((n, h) => n + h.score.total, 0);
 
   function draw() {
-    strip.update(lifeStatusModel(life, earlierScore(), pickActivity()));
+    strip.update(
+      lifeStatusModel(
+        life,
+        earlierScore(),
+        pickedActivityVersion(life, pending, chosen),
+      ),
+    );
     panel.update(model());
     showInset();
   }

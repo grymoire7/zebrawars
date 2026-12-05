@@ -194,6 +194,27 @@ export interface PickResult {
 
 export const NO_PENDING: Pending = { activity: null, slot: null };
 
+/**
+ * The version of the picked activity that the Exposure preview and the status strip should show.
+ *
+ * Takes the life state, the current pick (`pending`), and `chosen`, the version the player chose for each
+ * offered activity not yet placed. The version is the placed one if the activity is already on the calendar,
+ * else the chosen one, else the activity's base id.
+ *
+ * Returns null when there is nothing to preview: no activity picked, rest picked, a slot already waiting
+ * (the pick is being placed, not browsed), or the doctor visit, which brings nothing in.
+ */
+export function pickedActivityVersion(
+  life: LifeState,
+  pending: Pending,
+  chosen: ReadonlyMap<OfferedActivityId, ActivityId>,
+): ActivityId | null {
+  const sel = pending.activity;
+  if (!sel || sel === "rest" || pending.slot) return null;
+  const v = findPlaced(life, sel)?.placement.activity ?? chosen.get(sel) ?? sel;
+  return activityDef(v).doctor ? null : v;
+}
+
 /** Tapping an activity: places it in a waiting slot, else selects it (tap again to unselect). */
 export function tapActivity(p: Pending, activity: PickedActivity): PickResult {
   if (p.slot) {

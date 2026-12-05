@@ -26,6 +26,7 @@ import { exposureShift, luckLine, oddsText, weekOdds } from "./lifeOdds";
 import {
   blockedTitle,
   earlyHomeCardLine,
+  pickedActivityVersion,
   placementCheck,
   slotName,
   type Pending,
@@ -79,15 +80,8 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     placed(base)?.placement.activity ?? chosen.get(base) ?? base;
   const here = (day: number, slot: number) =>
     `Day ${day + 1} ${slotName(slot).toLowerCase()}`;
-  // The picked activity to preview in the Exposure cell: an activity with no slot yet (not rest, and not the doctor visit, which brings nothing in to preview).
-  const pickActivity = (): ActivityId | null => {
-    const sel = selOf();
-    if (!sel || sel === "rest" || pending.slot) return null;
-    const v = versionOf(sel);
-    return activityDef(v).doctor ? null : v;
-  };
   const pickShift = (): string => {
-    const v = pickActivity();
+    const v = pickedActivityVersion(life, pending, chosen);
     return v ? ` ${exposureShift(life, v).text}` : "";
   };
   const canBookBanner = () =>

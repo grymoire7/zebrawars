@@ -12,6 +12,7 @@ import {
   energyAdvice,
   friendlyProblem,
   NO_PENDING,
+  pickedActivityVersion,
   placementCheck,
   selectActivity,
   tapActivity,
@@ -300,5 +301,36 @@ describe("the event on the life screen", () => {
     expect(blockedTitle(dinner, 0, 0)).toBeNull();
     expect(blockedTitle(dinner, 1, 1)).toBeNull();
     expect(blockedTitle(createLife({ event: null, seed: 1 }), 0, 1)).toBeNull();
+  });
+});
+
+describe("pickedActivityVersion", () => {
+  const life = createLife({ event: null, seed: 1 });
+  const none = new Map<never, never>();
+
+  it("is the chosen version of an activity picked with no slot yet", () => {
+    expect(
+      pickedActivityVersion(life, { activity: "yard", slot: null }, none),
+    ).toBe("yard");
+  });
+
+  it("is null with nothing picked, for rest, and once a slot is waiting", () => {
+    expect(pickedActivityVersion(life, NO_PENDING, none)).toBeNull();
+    expect(
+      pickedActivityVersion(life, { activity: "rest", slot: null }, none),
+    ).toBeNull();
+    expect(
+      pickedActivityVersion(
+        life,
+        { activity: "yard", slot: { day: 0, slot: 0 } },
+        none,
+      ),
+    ).toBeNull();
+  });
+
+  it("is null for the doctor visit, which brings nothing in to preview", () => {
+    expect(
+      pickedActivityVersion(life, { activity: "doctor", slot: null }, none),
+    ).toBeNull();
   });
 });
