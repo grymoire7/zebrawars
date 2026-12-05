@@ -224,7 +224,8 @@ describe("outcomeCardView", () => {
 });
 
 describe("onEscape", () => {
-  const key = (k: string) => Object.assign(new Event("keydown"), { key: k });
+  const key = (k: string) =>
+    Object.assign(new Event("keydown", { cancelable: true }), { key: k });
 
   it("calls back on Escape only", () => {
     const target = new EventTarget();
@@ -233,6 +234,16 @@ describe("onEscape", () => {
     target.dispatchEvent(key("a"));
     target.dispatchEvent(key("Escape"));
     expect(n).toBe(1);
+  });
+
+  it("ignores an Escape another layer already handled", () => {
+    const target = new EventTarget();
+    let n = 0;
+    onEscape(target, () => n++);
+    const e = key("Escape");
+    e.preventDefault();
+    target.dispatchEvent(e);
+    expect(n).toBe(0);
   });
 
   it("stops listening once the signal aborts", () => {

@@ -217,7 +217,7 @@ const WHERE = {
   hidden: "a hidden germ, not yet found",
 } as const;
 
-/** Calls `fn` on Escape; the listener goes away when `signal` aborts. */
+/** Calls `fn` on an unhandled Escape (not `defaultPrevented`); the listener goes away when `signal` aborts. */
 export function onEscape(
   target: EventTarget,
   fn: () => void,
@@ -226,7 +226,7 @@ export function onEscape(
   target.addEventListener(
     "keydown",
     (e) => {
-      if ((e as KeyboardEvent).key === "Escape") fn();
+      if ((e as KeyboardEvent).key === "Escape" && !e.defaultPrevented) fn();
     },
     { signal },
   );
