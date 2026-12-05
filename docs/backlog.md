@@ -208,3 +208,5 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   intro and legend. Not seen: the skin help dialog (it needs a campaign skin week), Part B's
   before-and-now table with real Part A rows (Part A has to be played first), and the cards for an
   all-clear and a contained grade.
+- The outcome card's Escape handler ignores `e.defaultPrevented`, so Escape that closes Help or a
+  text field also collapses an open outcome card behind it. Found reviewing #33.
