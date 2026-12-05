@@ -2,7 +2,7 @@
 
 Known follow-ups that no plan owns yet. When one is picked up, move it into a plan and delete it
 here. When a review defers a minor, either fix it in the same change or add it here, with where it
-came from.
+came from. A confirmed bug is not a backlog item: file it as a GitHub issue labelled `bug`.
 
 ## Event deck (from plans 2 and 2b)
 
@@ -22,17 +22,6 @@ came from.
 - **The "N+" badge at the dot cap.** A player tile past 8 dots would read "9+" next to 8 drawn
   cells (the badge is the true count; the drawing stops at 8). No seeded game passed 6, so it has
   not shown up. Revisit if a real game does.
-- **The skin screen's keyboard handling has no test.** Tab, Enter, Space and Escape live in the
-  screen (not unit-testable without a DOM); the pure parts (`cycleTile`, `tileAt`) are tested.
-
-### Needs a real device or a DOM test setup
-
-- Look at the narrow phone layout (about 360px) with an event on: banner, blocked cell, calendar.
-- See the stomach bug's day-2 energy line and the energy readout on screen.
-- Click the blocked family-dinner cell and confirm it does nothing and reads "taken by".
-- The event banner's show and hide and the blocked cell's look are drawn but untested; the browser
-  smoke tier loads the life screen but does not trigger an event. Add a test with an event URL
-  (`?event=`) if the banner needs one, or a DOM environment (happy-dom) for unit-level checks.
 
 ### Waiting on a feature
 
@@ -97,18 +86,9 @@ came from.
 
 Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
-- A random player's pooled win rate against the easiest tier (claim) is 48%, close to the 50%
-  line. On `scatter` a random-move player beats every tier (64% vs claim, 54% vs press, 65% vs
-  ullage), and on `inner-corners` random play beats claim (69%) and press (51%). On those two
-  boards the board, through first-mover advantage, decides the result more than the tier does.
-  Flag for Tracy's curation: drop, rework or accept `scatter` and `inner-corners`.
-- The first mover wins ullage against ullage 74% on `scatter` and 75% on `inner-corners`; `plus`
-  leans the other way (38%). Curation: these boards may be too lopsided.
 - Length: a game takes a median of about 44 moves in total (about 22 turns each), max 52, far
   longer than the lung skirmish's ~3 turns. Spec open question 4; a cap is the remedy if testers
   agree.
-- **Six boards ship, against the spec's target of 12 to 16.** Tracy supplies more. The Infection!
-  file has no more distinct 5x5 boards: Sparkle is `columns`, The Cross is `plus`.
 - **All player-facing text on the skin screen is a draft** (title, intro, legend, "Spreading...",
   end lines). The intro uses "Cutibacterium acnes" in plain text; no organism name is italicised
   anywhere in the app. A long chain takes several seconds at 250 ms a wave.
@@ -131,8 +111,6 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   branches on `arcEnd` and `arcCard`. The skirmish card now has its own entry (`showSkirmish`);
   narrowing `show` is the review's candidate 6.
 - **The skin game's help card text (`SKIN_HELP`) is a draft**, written by an implementer, not Tracy.
-- **The outcome overlay's `window` keydown listener is never removed** (the lung battle has the
-  same leak; harmless, it only touches detached nodes). An abort signal or `dispose()` would close it.
 - **Not checked by eye:** Escape on the skin intro card (opens the menu over it, like other screens)
   and Continue after a finished skin game (it advances like Next).
 - **Only a lost skin game and the week-end card were checked by eye in the campaign**; a win
@@ -150,26 +128,17 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
 - `rules.ts`: no test for the 1000-wave safety cap throw. `neighborsOf` does not range-guard its
   tile argument (`playMove` validates first).
-- `src/ui/menu.ts`: no test for the `firstButton` focus change (no DOM test environment). The
+- `src/ui/menu.ts`: no test for the `firstButton` focus change (a browser test on a question card
+  such as the replace-confirm one, or a DOM environment). The
   unused `MenuModel.body` and `MenuModel.tight` options and `.zs-tight` were removed.
 - `src/app/skinScreen.ts`: the legend colour `#173e57` is a literal copy of the
   `#dock [role="status"]` rule in `index.html`; a shared token would stop them drifting.
-- After Start the focus lands on the body and nothing is announced; a screen-reader cue is a
-  possible improvement.
 - The `screenKindFor` "skin" case test is weak; the exhaustive switch already forces the case.
 - `stepFrames` in `src/app/skinModel.ts` rebuilds the placed tile, repeating the placement in
   `src/sim/skin/rules.ts`; consider having `SkinStep` carry an `afterPlace` snapshot so the two
   cannot drift.
-- Reduced motion (`calm()` in `src/app/skinScreen.ts`) skips the pop animation but keeps the
-  250 ms per wave, so a long chain still takes several seconds; shorten `WAVE_MS` under `calm()`.
 - Balance test: the ullage/ullage mirror run duplicates the (ullage, ullage) cell, and the moves
   columns pool random-player and ullage-player games.
-
-- **The interlude cards (the two-week summary, the quiet week, the epilogue) are a wall of text.**
-  Their buttons sit below the fold, and it is not obvious that the card scrolls, so players try Escape
-  to dismiss what looks like a message with no options. Escape now does nothing on these cards (it
-  used to open the menu over them, which was surprising). Redesign them so the actions are visible
-  without scrolling and the summary reads at a glance.
 
 ### Play screens (drift left after the screen shell)
 
@@ -181,11 +150,11 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 - **The play screens are only partly tested.** The shell's own logic is unit-tested, and the browser
   smoke tier (`mise run test:e2e`, `e2e/`) now boots every start URL at desktop and 360px sizes and
   walks Escape, Back and leaving a play screen on the Arc 1 fight and the Arc 2 week. Still by eye:
-  the interlude cards (the two-week summary, the quiet week, the epilogue), the week-over panel,
+  the interlude cards (the two-week summary, the quiet week, the epilogue; see #26), the week-over panel,
   and anything that needs a campaign played through (a UI bot would duplicate the sim's balance
   bots). Still open: a DOM test environment (happy-dom or jsdom, set per file with
   `// @vitest-environment`) for unit-level focus and keyboard checks, for example `menu.ts`
-  `firstButton` and the skin screen's Tab, Enter and Space. The standalone `?mode=` debug screens
+  `firstButton` and the skin screen's keys (the browser test for those is #31). The standalone `?mode=` debug screens
   have no game menu, so their Escape and Back are not covered.
 
 ### Skin week (after the sim took it over)
@@ -201,8 +170,6 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
 
 ### Life model (after the split)
 
-- `pickActivity` exists in both `src/app/lifeScreen.ts` (for the status strip) and
-  `src/app/lifePanelModel.ts` (for the hint and the Exposure preview). Share one helper.
 - `lifePanelModel` has no test for `endLabel` being empty on a standalone week with no battle due (it
   needs a viral-doctor week), nor for `nudge` and `banner.canBook`, which depend on `canBookBanner`.
 - Seen by eye after the split: picking an activity (hint, slot targets), placing it, the week-over
@@ -212,25 +179,19 @@ Balance (measured in `skin.balance.test.ts`, 100 games per cell, not asserted):
   `lifeOdds.ts`, `lifePlan.ts`, `lifeWeek.ts` and `lifeStatus.ts`. They are historical, so they were
   left as written.
 
-
 ### Routing and the history guard (after they left `main.ts`)
 
 - `mount` in `src/app/main.ts` is now only an executor of `planRoute`'s plan, but the executor
   itself (dispose, build the scene root, set the address, hold or clear the run, call the right
-  `mountX`) has no test; it is checked by eye. A DOM test environment (see the play-screens item
-  above) would cover it. The startup code (`parseStart`, `parseMode` into the first `go`) is the
-  same: untested wiring.
-- Browser Back twice from a campaign week: the first Back opens the menu, the second tried to
-  leave the page (the "Leave site?" warning for the held summer) instead of closing the menu. It
-  behaves the same on `main` before this work, so it predates it. The likely cause is Chrome
-  skipping history entries pushed without a click, which the guard's re-push after each Back is;
-  not confirmed. Worth a look in a real browser, and on the Android back gesture.
+  `mountX`) has no unit test. The browser tier covers its outcome: every start URL boots, leaving a
+  play screen clears the panel and dock, and Back and Escape behave (`e2e/`). What it does not
+  check is the executor's detail: holding or clearing the run, and the address it sets. The startup
+  code (`parseStart`, `parseMode` into the first `go`) is covered the same way, by the start URLs.
 - No shipped arc is a single-fight arc, so `planRoute`'s single-fight path is tested only with a
   stand-in `arcById`, and `main.ts`'s `arcFight` case without a `part` has never run for real.
 - By eye, not yet seen after the routing change: Arc 1 part B and the arc-complete screen, the quiet
-  week and summary cards, the epilogue, a reload of each `?mode=` debug URL, and Back from the
-  title, a fight and the skin game.
-
+  week and summary cards, the epilogue, a reload of each `?mode=` debug URL, and Back from a fight
+  and the skin game. (Back from the title is now covered by the browser tier.)
 
 ### Outcome card and skin rules (after the narrowing)
 
