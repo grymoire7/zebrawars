@@ -24,10 +24,10 @@ Then grill me:
 - Stay inside this cluster. If a term from another cluster comes up, note it and park it under "Parked for later" in your final summary.
 - As each term is resolved, update GLOSSARY.md immediately, in the existing format. Keep definitions to one or two sentences, with no implementation details and no general programming terms.
 - Player-facing text says "disease" and never "character". "Character" stays only as an internal term, so record that as a glossary decision.
-- Don't change code or specs. Log any rename the code needs in docs/backlog.md under a "Glossary alignment" heading, with the file locations. Don't fix it now.
+- Don't change code or specs. File any rename the code needs as a GitHub issue titled "Glossary: <old> to <new>", with the file locations. Don't fix it now.
 - Offer an ADR only if a decision is hard to reverse, surprising without context, and a real trade-off. Expect few or none.
 
-When we're done, summarize: terms added or changed, conflicts resolved, renames logged in the backlog, and terms parked for later clusters. Don't commit unless I ask. When I do ask, use a conventional commit such as `docs: glossary for [cluster]`.
+When we're done, summarize: terms added or changed, conflicts resolved, renames filed as issues, and terms parked for later clusters. Don't commit unless I ask. When I do ask, use a conventional commit such as `docs: glossary for [cluster]`.
 
 ---
 
