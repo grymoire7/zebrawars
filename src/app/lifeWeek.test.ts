@@ -68,7 +68,6 @@ describe("lifeBeats for the life event", () => {
 describe("weekEndText", () => {
   it("makes a skirmish week warm and not quiet", () => {
     const t = weekEndText("skirmish", [], "100%");
-    expect(t.due).toBe(true);
     expect(t.button).toBe(START_SKIRMISH_LABEL);
     expect(t.line).toContain("always on patrol");
     expect(t.line).not.toMatch(/quiet|no exposure|doctor/i);
@@ -83,9 +82,8 @@ describe("weekEndText", () => {
     expect(t.line).toMatch(/lungs/i);
     expect(t.line).toMatch(/skin/i);
   });
-  it("has no choices for a full battle or no battle", () => {
+  it("has no choices for a full battle", () => {
     expect(weekEndText("full", ["exposure"], "80%").choices).toEqual([]);
-    expect(weekEndText(null, [], "80%").choices).toEqual([]);
   });
   it("keeps the full battle lines by reason", () => {
     const t = weekEndText("full", ["exposure"], "80%");
@@ -95,12 +93,6 @@ describe("weekEndText", () => {
       RESERVOIR_ACTIVE_LINE,
     );
     expect(weekEndText("full", ["doctor"], "80%").line).toContain("doctor");
-  });
-  it("is a friendly virus beat with Continue when there is no battle", () => {
-    const t = weekEndText(null, [], "90%");
-    expect(t.due).toBe(false);
-    expect(t.button).toBe("Continue");
-    expect(t.line).toContain("virus");
   });
 });
 
@@ -127,7 +119,7 @@ describe("weekPlayStops", () => {
     return { life, days };
   };
 
-  it("plays a quiet week to the end in one go", () => {
+  it("plays an uneventful week to the end in one go", () => {
     const { life, days } = playWeek(createLife({ event: null, seed: 1 }));
     if (life.symptoms.length === 0) expect(days).toEqual([0, 1, 2]);
     expect(life.day).toBeGreaterThanOrEqual(1);
@@ -178,10 +170,7 @@ describe("stopBanner", () => {
 
   it("is null when nothing but the end of the week stopped it", () => {
     expect(
-      stopBanner(
-        [{ type: "WeekEnded", battleDue: false, battleKind: null }],
-        true,
-      ),
+      stopBanner([{ type: "WeekEnded", battleKind: "skirmish" }], true),
     ).toBeNull();
     expect(stopBanner([], true)).toBeNull();
   });

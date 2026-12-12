@@ -48,7 +48,12 @@ const record = (
     score,
     goalMet: false,
     exposure: 0.35,
-    result: { kind: "quiet" },
+    result: {
+      kind: "skirmish",
+      game: "lung",
+      reasons: [],
+      outcome: { grade: "cleared" },
+    },
     ...over,
   }) as unknown as CycleRecord;
 const battle = (
@@ -218,7 +223,7 @@ describe("scoreCard", () => {
     expect(card.weeks).toHaveLength(2);
     expect(card.weeks[0]).toEqual({
       head: "Week 1: 315",
-      odds: "Odds 35%, you were not exposed. Just a virus, no fight.",
+      odds: "Odds 35%, you were not exposed. All quiet.",
       choices: `${CHOICES_SCORE_LABEL} 215: living 120, odds pushed 65, routine kept 30, ${DOCTOR_VISITED_LABEL} 0`,
       outcomeScore: `${OUTCOME_SCORE_LABEL} 100: tissue 40, fight 40, clear 20`,
     });
@@ -274,10 +279,7 @@ describe("summerOddsRow", () => {
       "Odds 35%, you were not exposed. Still stirring.",
     );
   });
-  it("names a virus-only week and never blames", () => {
-    expect(row(0.35, { kind: "quiet" })).toBe(
-      "Odds 35%, you were not exposed. Just a virus, no fight.",
-    );
+  it("never blames", () => {
     const all = [
       goalsHeadline(0, 2),
       goalsHeadline(1, 2),

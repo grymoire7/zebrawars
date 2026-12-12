@@ -713,7 +713,6 @@ describe("loadoutFromLife and battleDue", () => {
   it("skirmishes when nothing lands and no reservoir is carried", () => {
     const home = finish(createLife({ event: null, seed: 1 }));
     expect(battleDue(home)).toEqual({
-      due: true,
       battleKind: "skirmish",
       reasons: [],
     });
@@ -732,7 +731,6 @@ describe("loadoutFromLife and battleDue", () => {
   it("reads as a skirmish before the dice are rolled, with the full loadout mid-week", () => {
     const life = createLife({ event: null, seed: 1 });
     expect(battleDue(life)).toMatchObject({
-      due: true,
       battleKind: "skirmish",
     });
     expect(loadoutFromLife(life)).toMatchObject({
@@ -750,7 +748,6 @@ describe("loadoutFromLife and battleDue", () => {
       const life = finish(createLife({ event: null, seed, reservoirs }));
       const active = life.reservoirs[0].active;
       expect(battleDue(life)).toEqual({
-        due: true,
         battleKind: active ? "full" : "skirmish",
         reasons: active ? ["reservoir"] : [],
       });

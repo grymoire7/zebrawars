@@ -203,15 +203,6 @@ describe("Choices", () => {
 });
 
 describe("Outcome", () => {
-  it("scores a quiet week 100 with nothing carried", () => {
-    expect(weekOutcomeScore({ kind: "quiet" }, 0)).toEqual({
-      tissue: 40,
-      fight: 40,
-      clear: 20,
-      total: 100,
-    });
-  });
-
   it("scores full battles by grade and tissue kept", () => {
     expect(weekOutcomeScore(battle("cleared", 20), 0).total).toBe(100);
     expect(weekOutcomeScore(battle("contained", 15), 0)).toMatchObject({
@@ -248,7 +239,7 @@ describe("week and campaign totals", () => {
   it("adds Choices and Outcome", () => {
     const w = weekScore(
       week({ goal: { points: 5, target: 12 } }),
-      { kind: "quiet" },
+      skirmish("cleared", 20),
       0,
     );
     expect(w.total).toBe(w.choices.total + w.outcomeScore.total);
@@ -263,7 +254,7 @@ describe("week and campaign totals", () => {
     );
     const b = weekScore(
       week({ goal: { points: 4, target: 12 } }),
-      { kind: "quiet" },
+      skirmish("cleared", 20),
       1,
     );
     const t = campaignScore([a, b]);

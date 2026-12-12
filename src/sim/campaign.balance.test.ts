@@ -13,15 +13,14 @@ import { validateCampaign } from "./validate";
 // Whole-campaign balance: each strategy plays the same seeded two-week campaigns, every battle by
 // the thoughtful player. See the table with
 // `npx vitest run src/sim/campaign.balance.test.ts --silent=false`. Every week battles: a full
-// battle, or a skirmish when no exposure ("skirm" cleared, "notCleared" not), except a viral doctor
-// week ("quiet"). Per week a quiet week or cleared skirmish scores 3, a notCleared skirmish 1, a full
+// battle, or a skirmish when no exposure ("skirm" cleared, "notCleared" not). Per week a cleared
+// skirmish scores 3, a notCleared skirmish 1, a full
 // battle cleared 2, contained 1, backup 0; "score" is the campaign total plus GOAL_SCORE per goal
 // met, minus 1 per reservoir still carried at the end. "res2" is the share of campaigns that
 // start week 2 with a reservoir. The thresholds are the design targets.
 
 const SEEDS = 400;
 const WEEK_SCORE = {
-  quiet: 3,
   skirmish: 3,
   notCleared: 1,
   cleared: 2,
@@ -32,7 +31,6 @@ const GOAL_SCORE = 1;
 
 /** A finished week's WEEK_SCORE key. */
 function weekResult(h: CycleRecord): keyof typeof WEEK_SCORE {
-  if (h.result.kind === "quiet") return "quiet";
   if (h.result.kind === "skirmish")
     return h.result.outcome.grade === "cleared" ? "skirmish" : "notCleared";
   return h.result.outcome.grade;
@@ -41,7 +39,6 @@ function weekResult(h: CycleRecord): keyof typeof WEEK_SCORE {
 interface Row {
   points: number;
   goals: number;
-  quiet: number;
   skirm: number;
   notCleared: number;
   cleared: number;
@@ -62,7 +59,6 @@ function survey(name: string): Row {
   const r: Row = {
     points: 0,
     goals: 0,
-    quiet: 0,
     skirm: 0,
     notCleared: 0,
     cleared: 0,
@@ -84,7 +80,6 @@ function survey(name: string): Row {
     const weeks = c.history.length;
     r.points += s.points / SEEDS;
     r.goals += s.goalsMet / weeks / SEEDS;
-    r.quiet += s.quietWeeks / weeks / SEEDS;
     r.skirm += s.skirmishes.cleared / weeks / SEEDS;
     r.notCleared += s.skirmishes.notCleared / weeks / SEEDS;
     r.cleared += s.grades.cleared / weeks / SEEDS;
@@ -118,13 +113,12 @@ describe("campaign strategies", () => {
 
   it("prints the table", () => {
     const lines = [
-      "strategy           pts  goal quiet skirm notCl clear  cont  back tissue  res2  left  doc early score w/res",
+      "strategy           pts  goal skirm notCl clear  cont  back tissue  res2  left  doc early score w/res",
       ...Object.entries(rows).map(
         ([n, r]) =>
           n.padEnd(16) +
           num(r.points, 1) +
           pct(r.goals) +
-          pct(r.quiet) +
           pct(r.skirm) +
           pct(r.notCleared) +
           pct(r.cleared) +
@@ -149,7 +143,6 @@ describe("campaign strategies", () => {
   it("keeps staying home pointless, and it still skirmishes", () => {
     expect(rows.home.points).toBe(0);
     expect(rows.home.skirm + rows.home.notCleared).toBeGreaterThan(0.6);
-    expect(rows.home.quiet).toBeLessThan(0.4);
     expect(rows.home.left).toBe(0);
   });
 
@@ -286,10 +279,7 @@ describe("battle length", () => {
     let maxTurns = 0;
     for (let seed = 1; seed <= LENGTH_SEEDS; seed++) {
       for (const h of playCampaign(BOTS[name], seed).history) {
-        if (
-          h.result.kind === "quiet" ||
-          h.result.kind !== (kind === "full" ? "battle" : "skirmish")
-        )
+        if (h.result.kind !== (kind === "full" ? "battle" : "skirmish"))
           continue;
         const o = h.result.outcome;
         n++;

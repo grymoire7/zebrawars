@@ -201,19 +201,15 @@ export function loadoutFromLife(life: LifeState): Loadout {
 }
 
 export interface BattleDue {
-  /** Always, except a viral doctor visit in a week where no exposure (see battleKindOf). */
-  readonly due: boolean;
-  /** Full with any reason, else a skirmish; null when not due. Mid-week, as it stands so far. */
-  readonly battleKind: BattleKind | null;
+  /** Full with any reason, else a skirmish. Mid-week, as it stands so far. */
+  readonly battleKind: BattleKind;
   /** Why it is a full battle; empty for a skirmish. */
   readonly reasons: readonly BattleReason[];
 }
 
 export function battleDue(life: LifeState): BattleDue {
-  const battleKind = battleKindOf(life);
   return {
-    due: battleKind !== null,
-    battleKind,
+    battleKind: battleKindOf(life),
     reasons: battleDueReasons(life),
   };
 }

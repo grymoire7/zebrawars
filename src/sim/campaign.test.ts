@@ -178,7 +178,7 @@ describe("growth and turning active", () => {
     );
   });
 
-  it("turns active about as often as the odds say, and a quiet week keeps it hidden", () => {
+  it("turns active about as often as the odds say, and a week without it keeps it hidden", () => {
     // A size-2 mold: size 2 on days 0 and 1, then 3 after growing at the end of day 1.
     const expected =
       1 -
@@ -490,7 +490,6 @@ describe("skirmishes", () => {
           CAMPAIGN_BOTS[bot](() => 0.5),
         );
         const due = battleDue(c.life);
-        expect(due.due).toBe(true);
         expect(due.battleKind).toBe(
           due.reasons.length > 0 ? "full" : "skirmish",
         );

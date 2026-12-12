@@ -21,7 +21,6 @@ export function screenKindFor(
       return "life";
     case "battle":
       return "battle";
-    case "quiet":
     case "summary":
     case "epilogue":
       return "interlude";

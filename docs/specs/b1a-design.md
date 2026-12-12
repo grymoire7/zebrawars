@@ -57,8 +57,8 @@ the player can check the number against the card face.
 
 | Part | UI label | Formula | Range |
 | --- | --- | --- | --- |
-| tissue | Tissue kept | `perTissue * outcome.tissue.health`; a quiet week counts as full (40) | 0..40 |
-| fight | The fight | full battle by grade (`fight`), skirmish cleared or loose (`skirmish`), quiet week `quiet` | 10..40 |
+| tissue | Tissue kept | `perTissue * outcome.tissue.health` | 0..40 |
+| fight | The fight | full battle by grade (`fight`), skirmish cleared or loose (`skirmish`) | 10..40 |
 | clear | Nothing carried | `carryClear - perCarried * record.carried.length` (carried is at most 2 after the cap) | 0..20 |
 
 Per-week maximum: Choices 235, Outcome 100. Two-cycle campaign maximum: **670** (Choices 470,

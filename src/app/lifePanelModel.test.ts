@@ -117,8 +117,7 @@ describe("lifePanelModel summary", () => {
     expect(s.goalText).toBe(
       `${life.goal.points} of ${life.goal.target} living points.`,
     );
-    expect(typeof s.battle.line).toBe("string");
-    expect(s.battle.line.length).toBeGreaterThan(0);
+    expect(s.battleLine.length).toBeGreaterThan(0);
   });
 });
 

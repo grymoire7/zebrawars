@@ -258,9 +258,7 @@ export type LifeEvent =
     }
   | {
       readonly type: "WeekEnded";
-      /** Always true, except a viral doctor visit in a week where no exposure. */
-      readonly battleDue: boolean;
-      readonly battleKind: BattleKind | null;
+      readonly battleKind: BattleKind;
     };
 
 export type BattleReason = "exposure" | "reservoir" | "doctor";

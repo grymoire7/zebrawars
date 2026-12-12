@@ -464,7 +464,7 @@ export const PARAMS = {
    *   is cut to `maxSize`: a reservoir is a smouldering remnant, not a full infection. Free
    *   germs never carry: "needed backup" means help arrived and dealt with them.
    * - energy: next week starts with what was left + `weekRecovery` + the outcome's energy
-   *   (PARAMS.outcome.energy, skirmish.energy, or `quietWeekEnergy` with no battle), capped at
+   *   (PARAMS.outcome.energy or skirmish.energy), capped at
    *   life.maxEnergy.
    * - skirmish: the body is always on patrol. A week with no exposure, no reservoir turning active and no doctor
    *   finding still ends in a short battle: `threats.min`..`threats.max` leaky `threats.kind` of
@@ -474,9 +474,6 @@ export const PARAMS = {
    *   `energy.cleared` (below a full clear's 3); loose germs at the end pay `energy.notCleared` and
    *   the next week opens with a flavor aftermath (worn out, or a spot flaring up) that takes
    *   `aftermathEnergy` energy. The aftermath is not a symptom: it never brings the doctor.
-   * - quietWeekEnergy: the one week with no battle left, a doctor visit that found only a virus
-   *   (and no exposure). The visit already was the week's beat, so it gets no skirmish; it
-   *   pays the same as a cleared skirmish, so checking a fever never costs the week's reward.
    * - symptoms: each carried reservoir surfaces on the morning of day `earlyDay` if its size is at
    *   least `earlySize`, else on day `lateDay`, as a low fever (mold) or a sore spot (bacteria).
    *   Carrying a total size of `tiredTotal`+ also starts the week tired: `tiredEnergy` less energy.
@@ -503,7 +500,6 @@ export const PARAMS = {
     cycles: 2,
     carry: { maxReservoirs: 2, maxSize: 2 },
     weekRecovery: 4,
-    quietWeekEnergy: 2,
     skirmish: {
       maxTurns: 4,
       threats: { min: 2, max: 3, kind: "strep", size: 1 },
@@ -549,8 +545,8 @@ export const PARAMS = {
    * the card faces, rounded per activity), `perDose` per dose the plan keeps safe ("Routine kept": a day
    * counts one minus its slip chance), `goal` for meeting the life-points goal, and `doctorVisited` for seeing the doctor when
    * a symptom showed (a viral visit pays the same, so checking a fever is never wasted). Outcome
-   * (luck plays a part): `perTissue` per tissue health kept (a quiet week counts as full), the
-   * fight by result (`fight` by grade for a full battle, `skirmish` cleared or notCleared, `quiet`),
+   * (luck plays a part): `perTissue` per tissue health kept, the
+   * fight by result (`fight` by grade for a full battle, `skirmish` cleared or notCleared),
    * and `carryClear` minus `perCarried` per reservoir carried on. Bump `version` whenever a
    * weight or tuning that moves the measured ranges changes, so best scores stay comparable.
    */
@@ -564,7 +560,6 @@ export const PARAMS = {
     perTissue: 2,
     fight: { cleared: 40, contained: 20, neededBackup: 10 },
     skirmish: { cleared: 40, notCleared: 20 },
-    quiet: 40,
     carryClear: 20,
     perCarried: 10,
   },

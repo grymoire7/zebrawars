@@ -48,7 +48,6 @@ export type ScreenRequest =
   | { readonly mode: "battle"; battle?: BattleState; run?: Run }
   | { readonly mode: "life"; run?: Run }
   | { readonly mode: "campaign"; seed?: number; variant?: VariantId }
-  | { readonly mode: "quiet"; run: Run }
   | { readonly mode: "summary"; run: Run }
   | { readonly mode: "epilogue"; run: Run }
   | { readonly mode: "title" }

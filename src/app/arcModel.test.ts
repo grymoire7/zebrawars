@@ -334,9 +334,6 @@ describe("held summer", () => {
     const c = camp();
     expect(resumeTarget(c)).toBe("life");
     expect(resumeTarget({ ...c, mode: "battle" })).toBe("battle");
-    expect(
-      resumeTarget({ ...c, mode: "outcome", result: { kind: "quiet" } }),
-    ).toBe("quiet");
     expect(resumeTarget({ ...c, mode: "outcome", result: null })).toBe(
       "battle",
     );

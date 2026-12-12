@@ -365,11 +365,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
         return;
       }
       run.endWeek();
-      env.go(
-        run.campaign().mode === "battle"
-          ? { mode: "battle", run }
-          : { mode: "quiet", run },
-      );
+      env.go({ mode: "battle", run });
     },
     onAgain: () => env.go({ mode: "life" }),
     onPreview: (version) => {

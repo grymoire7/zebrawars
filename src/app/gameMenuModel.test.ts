@@ -69,7 +69,7 @@ describe("menuItems", () => {
       menuItems({ arc: "tutorial", screen: "battle", fightOver: false }),
     ).toEqual(["help", "restartFight", "chooseArc", "changeDisease"]);
   });
-  it("offers no start-over on the quiet week or the summary", () => {
+  it("offers no start-over on the summary or the epilogue", () => {
     expect(
       menuItems({ arc: "summer", screen: "interlude", fightOver: false }),
     ).toEqual(["help", "chooseArc", "changeDisease"]);

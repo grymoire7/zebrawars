@@ -167,18 +167,11 @@ export function weekOutcomeScore(
   result: CycleResult,
   carriedCount: number,
 ): OutcomeScoreParts {
-  let tissue: number;
-  let fight: number;
-  if (result.kind === "quiet") {
-    tissue = S.perTissue * PARAMS.maxTissueHealth;
-    fight = S.quiet;
-  } else {
-    tissue = S.perTissue * Math.max(0, result.outcome.tissue.health);
-    fight =
-      result.kind === "skirmish"
-        ? S.skirmish[result.outcome.grade]
-        : S.fight[result.outcome.grade];
-  }
+  const tissue = S.perTissue * Math.max(0, result.outcome.tissue.health);
+  const fight =
+    result.kind === "skirmish"
+      ? S.skirmish[result.outcome.grade]
+      : S.fight[result.outcome.grade];
   const clear = Math.max(0, S.carryClear - S.perCarried * carriedCount);
   return { tissue, fight, clear, total: tissue + fight + clear };
 }

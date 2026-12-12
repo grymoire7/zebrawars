@@ -74,7 +74,7 @@ function scoreView(s: ScoreCardModel): HTMLElement[] {
   return [headline, ...weeks, total, ...best, framing];
 }
 
-/** A calm card over the body view: the quiet-week beat and the campaign summary. */
+/** A calm card over the body view: the campaign summary and the epilogue. */
 export function createInterlude(root: HTMLElement): Interlude {
   const backdrop = document.createElement("div");
   backdrop.style.cssText =

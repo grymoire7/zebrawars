@@ -164,12 +164,11 @@ export function pickerChoices(
 /** Which screen picks a held summer up: the campaign's own mode decides. */
 export function resumeTarget(
   c: Campaign,
-): "life" | "battle" | "skin" | "quiet" | "summary" | "nextWeek" {
+): "life" | "battle" | "skin" | "summary" | "nextWeek" {
   if (c.mode === "life") return "life";
   if (c.mode === "skin") return "skin";
   if (c.mode === "battle") return "battle";
   if (c.mode === "done") return "summary";
-  if (c.result?.kind === "quiet") return "quiet";
   // A finished skirmish with no battle to show: Continue moves on, as Next on its card does.
   if (c.result?.kind === "skirmish" && !hasBattleToShow(c.result.outcome))
     return "nextWeek";

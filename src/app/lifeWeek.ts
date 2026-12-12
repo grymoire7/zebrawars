@@ -220,11 +220,10 @@ export function weekSummary(life: LifeState): WeekSummary {
 export type SkirmishPick = "lung" | "skin";
 
 export interface WeekEndText {
-  readonly due: boolean;
   readonly line: string;
   /** The button that leaves the week screen. */
   readonly button: string;
-  /** Where to fight a skirmish; empty for a full battle and for no battle. */
+  /** Where to fight a skirmish; empty for a full battle. */
   readonly choices: readonly {
     readonly id: SkirmishPick;
     readonly label: string;
@@ -232,25 +231,16 @@ export interface WeekEndText {
 }
 
 /**
- * The closing line and button for a finished week. Only a viral doctor result has no battle; a
- * skirmish is the body's everyday patrol, never a quiet week.
+ * The closing line and button for a finished week. Every week ends in a fight: a skirmish is the
+ * body's everyday patrol, even after a doctor visit that found only a virus.
  */
 export function weekEndText(
-  kind: BattleKind | null,
+  kind: BattleKind,
   reasons: readonly BattleReason[],
   medPct: string,
 ): WeekEndText {
-  if (kind === null) {
-    return {
-      due: false,
-      line: "It was just a virus. You were not exposed to anything else.",
-      button: "Continue",
-      choices: [],
-    };
-  }
   if (kind === "skirmish") {
     return {
-      due: true,
       line: "You were not seriously exposed this week, but your body is always on patrol. A small skirmish is starting. Where will you look for it, in the lungs or on the skin?",
       button: START_SKIRMISH_LABEL,
       choices: [
@@ -264,7 +254,7 @@ export function weekEndText(
     : reasons.includes("reservoir")
       ? RESERVOIR_ACTIVE_LINE
       : "The doctor found something, and now it is out in the open. A battle is next, with strong backup on your side.";
-  return { due: true, line, button: "Start the battle", choices: [] };
+  return { line, button: "Start the battle", choices: [] };
 }
 
 /** The energy as a signed amount: a cost has a minus, a refund a plus. */

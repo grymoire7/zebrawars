@@ -84,11 +84,9 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
     const v = pickedActivityVersion(life, pending, chosen);
     return v ? ` ${exposureShift(life, v).text}` : "";
   };
+  // A doctor visit only comes from a placement, which stays in the plan, so an unplaced doctor is an unseen one.
   const canBookBanner = () =>
-    banner?.kind === "symptom" &&
-    life.offered.includes("doctor") &&
-    !life.doctor &&
-    !placed("doctor");
+    banner !== null && life.offered.includes("doctor") && !placed("doctor");
 
   const sel = selOf();
   const over = weekOver(life);
@@ -218,7 +216,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
             active: due.reasons.includes("reservoir"),
             doctorFound: due.reasons.includes("doctor"),
           }),
-          battle: { due: end.due, line: end.line },
+          battleLine: end.line,
         }
       : null,
     playLabel: life.day === 0 ? "Play the week" : "Play the rest of the week",
@@ -247,7 +245,7 @@ export function lifePanelModel(input: LifePanelInput): LifePanelModel {
       !standalone && end.choices.length > 0
         ? { choices: end.choices, pick: skirmishPick }
         : null,
-    endLabel: due.due ? end.button : standalone ? "" : end.button,
+    endLabel: end.button,
     aftermath:
       life.aftermath && life.day === 0
         ? {

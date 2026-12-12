@@ -46,7 +46,7 @@ export const MENU_LABELS: Record<MenuItem, string> = {
  */
 export function menuItems(c: {
   readonly arc: ArcId;
-  /** `interlude`: the quiet week and the summary, which have their own buttons. */
+  /** `interlude`: the summary and the epilogue, which have their own buttons. */
   readonly screen: "life" | "battle" | "interlude";
   /** The fight has ended (its outcome card is up). */
   readonly fightOver: boolean;

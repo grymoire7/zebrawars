@@ -56,9 +56,7 @@ const C = PARAMS.campaign;
 
 export type CampaignMode = "life" | "skin" | "battle" | "outcome" | "done";
 
-/** "quiet": the only week with no battle, a viral doctor visit with no exposure. */
 export type CycleResult =
-  | { readonly kind: "quiet" }
   | {
       readonly kind: "battle";
       readonly battleKind: "full";
@@ -146,12 +144,6 @@ export type CampaignEvent =
       /** Empty for a skirmish. */
       readonly reasons: readonly BattleReason[];
       readonly hiddenGerms: number;
-    }
-  | {
-      /** The doctor found only a virus and no exposure: the one week with no battle. */
-      readonly type: "QuietWeek";
-      readonly cycle: number;
-      readonly reason: "viral";
     }
   | {
       readonly type: "BattleEnded";
@@ -253,20 +245,11 @@ export function lifeAction(
   return { state: { ...c, life: r.state }, events: lifeEvents(r.events) };
 }
 
-/**
- * Once the week is over: the full battle or the skirmish, or straight to a quiet outcome after a
- * viral doctor visit with no exposure.
- */
+/** Once the week is over: the full battle or the skirmish. */
 export function endWeek(c: Campaign): CampaignStep {
   expectMode(c, "life");
   if (!weekOver(c.life)) throw new Error("the week is not over");
   const due = battleDue(c.life);
-  if (!due.due) {
-    return {
-      state: { ...c, mode: "outcome", result: { kind: "quiet" } },
-      events: [{ type: "QuietWeek", cycle: c.cycle, reason: "viral" }],
-    };
-  }
   const base = loadoutFromLife(c.life);
   const fullTurnsLess = PARAMS.difficulty[difficultyOf(c)].fullTurnsLess;
   const loadout: Loadout = {
@@ -470,8 +453,7 @@ export function weekEndPreview(c: Campaign): WeekEndPreview {
     c.result.kind === "battle"
       ? c.result.outcome.reservoirs
       : c.life.reservoirs;
-  const outcome =
-    c.result.kind === "quiet" ? C.quietWeekEnergy : c.result.outcome.energy;
+  const outcome = c.result.outcome.energy;
   const left = c.life.energy;
   const recovery =
     C.weekRecovery - PARAMS.difficulty[difficultyOf(c)].weekRecoveryLess;
@@ -557,8 +539,6 @@ export function nextCycle(c: Campaign): CampaignStep {
 
 export interface CampaignSummary {
   readonly weeks: number;
-  /** Weeks with no battle (a viral doctor visit, no exposure). */
-  readonly quietWeeks: number;
   /** Full battles by grade. */
   readonly grades: Readonly<Record<BattleGrade, number>>;
   readonly skirmishes: {
@@ -586,7 +566,6 @@ export function campaignSummary(c: Campaign): CampaignSummary {
   const skirmishes = { cleared: 0, notCleared: 0 };
   let tissueLost = 0;
   for (const h of c.history) {
-    if (h.result.kind === "quiet") continue;
     if (h.result.kind === "skirmish") skirmishes[h.result.outcome.grade]++;
     else grades[h.result.outcome.grade]++;
     tissueLost += h.result.outcome.tissue.lost;
@@ -594,7 +573,6 @@ export function campaignSummary(c: Campaign): CampaignSummary {
   const visits = c.history.filter((h) => h.doctor);
   return {
     weeks: c.history.length,
-    quietWeeks: c.history.filter((h) => h.result.kind === "quiet").length,
     grades,
     skirmishes,
     tissueLost,

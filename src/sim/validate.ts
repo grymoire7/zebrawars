@@ -248,7 +248,6 @@ export function validateCampaign(c: Campaign): string[] {
     problems.push("battleKind and battle disagree");
   if (
     c.result &&
-    c.result.kind !== "quiet" &&
     (c.result.kind === "battle" ? "full" : "skirmish") !== c.battleKind
   )
     problems.push("result and battleKind disagree");
@@ -276,11 +275,7 @@ export function validateCampaign(c: Campaign): string[] {
     case "outcome":
     case "done":
       if (!c.result) problems.push(`${c.mode} mode without a result`);
-      else if (
-        skin
-          ? c.battle !== null
-          : (c.result.kind !== "quiet") !== (c.battle !== null)
-      )
+      else if (skin ? c.battle !== null : c.battle === null)
         problems.push("result and battle disagree");
       if (c.mode === "done" && c.cycle !== c.cycles)
         problems.push("done before the last week");

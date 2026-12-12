@@ -1,6 +1,6 @@
 import { createInsetView } from "../render/insetView";
 import { battleFromLoadout } from "../sim/battle/setup";
-import { campaignSummary, weekEndPreview } from "../sim/campaign";
+import { campaignSummary } from "../sim/campaign";
 import { PARAMS } from "../sim/params";
 import { loadoutFromLife } from "../sim/life/loadout";
 import { createDebugPanel } from "../ui/debugPanel";
@@ -45,11 +45,11 @@ function recordOnce(
   return rec;
 }
 
-/** The beats between weeks that have no board: a viral week, and the campaign summary. */
+/** The beats between weeks that have no board: the campaign summary and the epilogue. */
 export function mountInterlude(
   env: ScreenEnv,
   run: Run,
-  kind: "quiet" | "summary" | "epilogue",
+  kind: "summary" | "epilogue",
 ): Screen {
   const { root, panels, ui } = env;
   document.getElementById("app")?.classList.add("life");
@@ -69,7 +69,7 @@ export function mountInterlude(
         variant: run.variant,
         week: { cycle: c.cycle, cycles: c.cycles },
       }),
-      leaveNote: kind !== "quiet" ? FINISHED_NOTE : undefined,
+      leaveNote: FINISHED_NOTE,
       arc: run.arc,
       items: () =>
         menuItems({ arc: run.arc, screen: "interlude", fightOver: false }),
@@ -131,24 +131,6 @@ export function mountInterlude(
         },
       ],
     };
-  } else if (kind === "quiet") {
-    const carry = weekEndPreview(c);
-    const last = c.cycle >= c.cycles;
-    model = {
-      title: "Just a virus",
-      lead: "The doctor says it was only a virus, and you were not exposed to anything else. No fight this week. Rest up.",
-      notes: [
-        `You get a breather: energy goes from ${carry.energy.left} to ${carry.energy.next} for ${last ? "the days after" : "next week"}.`,
-      ],
-      groups: [],
-      buttons: [
-        {
-          label: last ? "See your summary" : `Start week ${c.life.week + 1}`,
-          primary: true,
-          onClick: () => shell.nextWeek(),
-        },
-      ],
-    };
   } else {
     const sum = campaignSummary(c);
     const g = sum.grades;
@@ -162,8 +144,7 @@ export function mountInterlude(
       score: scoreCard(c.history, c.cycles, s, rec),
       lead:
         `${sum.points} living points across ${sum.weeks} weeks. ` +
-        `${battles} ${battles === 1 ? "battle" : "battles"}, ${skirmishes} ${skirmishes === 1 ? "skirmish" : "skirmishes"}` +
-        (sum.quietWeeks > 0 ? `, ${sum.quietWeeks} virus-only.` : "."),
+        `${battles} ${battles === 1 ? "battle" : "battles"}, ${skirmishes} ${skirmishes === 1 ? "skirmish" : "skirmishes"}.`,
       notes: [
         `Battles: ${g.cleared} all clear, ${g.contained} contained, ${g.neededBackup} needed backup. ` +
           `Skirmishes: ${sk.cleared} cleared, ${sk.notCleared} left something stirring. ` +

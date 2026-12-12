@@ -50,12 +50,10 @@ export function summerEnding(
 export function summerOddsRow(h: CycleRecord): string {
   const { value } = oddsLabel(h.exposure);
   const { result } = h;
-  const exposed =
-    result.kind !== "quiet" && result.reasons.includes("exposure");
+  const exposed = result.reasons.includes("exposure");
   const happened = exposed ? "you were exposed" : "you were not exposed";
   let word: string;
-  if (result.kind === "quiet") word = "Just a virus, no fight";
-  else if (result.kind === "skirmish")
+  if (result.kind === "skirmish")
     word = result.outcome.grade === "cleared" ? "All quiet" : "Still stirring";
   else word = capital(FIGHT_WORD[result.outcome.grade]);
   return `Odds ${value}, ${happened}. ${word}.`;
@@ -102,21 +100,17 @@ export function thisWeekRows(
       ? "you were exposed"
       : "you were exposed anyway"
     : "you were not exposed";
-  let fight: string;
-  if (result.kind === "quiet") fight = "just a virus, no fight";
-  else {
-    const { tissue } = result.outcome;
-    const word =
-      result.kind === "skirmish"
-        ? result.outcome.grade === "cleared"
-          ? "all quiet"
-          : "still stirring"
-        : FIGHT_WORD[result.outcome.grade];
-    fight =
-      result.kind === "skirmish" && !showsTissue(result.outcome)
-        ? word
-        : `${word}, tissue ${tissue.health} of ${tissue.max}`;
-  }
+  const { tissue } = result.outcome;
+  const word =
+    result.kind === "skirmish"
+      ? result.outcome.grade === "cleared"
+        ? "all quiet"
+        : "still stirring"
+      : FIGHT_WORD[result.outcome.grade];
+  const fight =
+    result.kind === "skirmish" && !showsTissue(result.outcome)
+      ? word
+      : `${word}, tissue ${tissue.health} of ${tissue.max}`;
   return [
     {
       label: "Lived",

@@ -56,7 +56,6 @@ function survey(name: string): Record<BattleKind, Acc> {
       a.allCleared += all.grade === "cleared" ? 1 : 0;
     });
     for (const h of c.history) {
-      if (h.result.kind === "quiet") continue;
       const o = h.result.outcome;
       const a = out[h.result.kind === "skirmish" ? "skirmish" : "full"];
       a.n++;

@@ -25,7 +25,7 @@ function weekActivityLines(
   const { result, life } = c;
   if (!result) return {};
   const odds = weekOdds(life);
-  const reasons = result.kind === "quiet" ? [] : result.reasons;
+  const { reasons } = result;
   const exposed = reasons.includes("exposure");
   return {
     luck: luckLine(odds, exposed, {

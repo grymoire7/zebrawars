@@ -336,11 +336,9 @@ const GRADE_TEXT = {
 /** One row of the end-of-campaign summary. */
 export function weekLine(h: CycleRecord): WeekLine {
   const result =
-    h.result.kind === "quiet"
-      ? "just a virus, no fight"
-      : h.result.kind === "skirmish"
-        ? SKIRMISH_TEXT[h.result.outcome.grade]
-        : GRADE_TEXT[h.result.outcome.grade];
+    h.result.kind === "skirmish"
+      ? SKIRMISH_TEXT[h.result.outcome.grade]
+      : GRADE_TEXT[h.result.outcome.grade];
   const doctor = h.doctor
     ? h.doctor.finding === "reservoir"
       ? `doctor visit (${h.doctor.timing}): found something`

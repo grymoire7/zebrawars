@@ -116,9 +116,9 @@ export type SessionEntry =
     })
   | (InCycle & {
       readonly type: "outcome";
-      readonly battleKind: BattleKind | null;
+      readonly battleKind: BattleKind;
       readonly game?: SkirmishGame;
-      readonly result: BattleGrade | "notCleared" | "quiet";
+      readonly result: BattleGrade | "notCleared";
       readonly tissueLost: number;
       readonly reservoirs: number;
     })
@@ -278,17 +278,6 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
           ...(e.game ? { game: e.game } : {}),
           reasons: e.reasons,
           hiddenGerms: e.hiddenGerms,
-        });
-        break;
-      case "QuietWeek":
-        out.push({
-          t,
-          cycle,
-          type: "outcome",
-          battleKind: null,
-          result: "quiet",
-          tissueLost: 0,
-          reservoirs: 0,
         });
         break;
       case "BattleEnded":

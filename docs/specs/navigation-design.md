@@ -140,7 +140,7 @@ Per screen:
 | Life (Arc 2) | Start this summer over |
 | Battle (Arc 2) | Start this fight over, Start this summer over |
 | Battle (Arc 1) | Start this fight over |
-| Quiet week, summary | none extra (the summary has its own buttons) |
+| Summary, epilogue | none extra (they have their own buttons) |
 | Battle outcome overlay | menu reachable; Start this fight over is hidden once the fight is over |
 | Title, picker, arc-complete | no Menu button: these screens are the menu |
 

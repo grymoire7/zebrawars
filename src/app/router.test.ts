@@ -424,7 +424,7 @@ describe("planRoute: runs in progress", () => {
     });
     expect(p.held).toEqual({ kind: "clear" });
   });
-  for (const mode of ["quiet", "summary", "epilogue"] as const) {
+  for (const mode of ["summary", "epilogue"] as const) {
     it(`${mode} mounts the interlude and drops mode`, () => {
       const p = mountPlan({ mode, run }, `${JUNK}&mode=life`);
       expect(p.screen).toEqual({ kind: "interlude", run, mode });
@@ -498,16 +498,6 @@ describe("planRoute: continue", () => {
     });
     expect(p.continueUi).toEqual({ run, target: "skin" });
     expect(p.gaze).toBe("board");
-  });
-  it("a quiet week resumes in the quiet interlude", () => {
-    const { run, d } = held({
-      mode: "outcome",
-      result: { kind: "quiet" } as never,
-    });
-    const p = mountPlan({ mode: "continue" }, JUNK, d);
-    expect(p.screen).toEqual({ kind: "interlude", run, mode: "quiet" });
-    expect(p.continueUi).toEqual({ run, target: "quiet" });
-    expect(p.held).toEqual({ kind: "keep" });
   });
   it("a finished summer resumes in the summary, which clears its run", () => {
     const { run, d } = held({ mode: "done" });

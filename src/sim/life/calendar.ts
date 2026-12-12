@@ -639,12 +639,7 @@ export function advanceDay(life: LifeState): LifeStep {
   };
 
   if (weekOver(s)) {
-    const battleKind = battleKindOf(s);
-    events.push({
-      type: "WeekEnded",
-      battleDue: battleKind !== null,
-      battleKind,
-    });
+    events.push({ type: "WeekEnded", battleKind: battleKindOf(s) });
     return { state: s, events };
   }
   events.push({ type: "DayStarted", day: s.day });
@@ -712,10 +707,9 @@ export function battleDueReasons(life: LifeState): BattleReason[] {
 
 /**
  * The week's battle as it stands: full with any reason, otherwise a skirmish (the body is always
- * on patrol, even after a doctor visit that found only a virus). Never null today; the type keeps
- * room for a week with no fight.
+ * on patrol, even after a doctor visit that found only a virus).
  */
-export function battleKindOf(life: LifeState): BattleKind | null {
+export function battleKindOf(life: LifeState): BattleKind {
   return battleDueReasons(life).length > 0 ? "full" : "skirmish";
 }
 

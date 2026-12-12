@@ -77,7 +77,8 @@ export interface LifeSummaryModel {
   readonly metGoal: boolean;
   /** The luck line: the week's odds beside what happened. */
   readonly luck: string;
-  readonly battle: { readonly due: boolean; readonly line: string };
+  /** What fight the week ends in. */
+  readonly battleLine: string;
   /** How the body went this week: symptoms and the doctor visit. */
   readonly notes: readonly string[];
 }
@@ -630,8 +631,8 @@ export function createLifePanel(
     box.append(
       el(
         "div",
-        `font-weight:600;padding-top:4px;color:${s.battle.due ? "var(--zw-text)" : MINT};`,
-        s.battle.line,
+        "font-weight:600;padding-top:4px;color:var(--zw-text);",
+        s.battleLine,
       ),
     );
     offeredBox.append(box);

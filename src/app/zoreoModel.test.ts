@@ -23,8 +23,8 @@ describe("screenKindFor", () => {
     expect(screenKindFor({ mode: "battle" }, playOf)).toBe("battle");
     expect(screenKindFor({ mode: "battle", run }, playOf)).toBe("battle");
   });
-  it("treats quiet, summary and epilogue as interlude", () => {
-    for (const mode of ["quiet", "summary", "epilogue"] as const)
+  it("treats summary and epilogue as interlude", () => {
+    for (const mode of ["summary", "epilogue"] as const)
       expect(screenKindFor({ mode, run }, playOf)).toBe("interlude");
   });
   it("treats title, arcs, arcComplete and arcIntro as menu", () => {

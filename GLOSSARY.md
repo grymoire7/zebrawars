@@ -5,7 +5,7 @@ A game that teaches how an immune system fights a disease over a run of weeks. T
 ## Language
 
 **Week**:
-One cycle of the campaign: a life phase, then a battle or a quiet week, then an outcome.
+One cycle of the campaign: a life phase, then a battle (full or a skirmish), then an outcome.
 _Avoid_: turn (a turn is one move inside a battle), round
 
 **Full battle**:
@@ -49,9 +49,6 @@ _Avoid_: week summary (no such screen)
 **Aftermath**:
 What the week after a skirmish that left loose germs opens with: the player feels worn out or a spot flares up, and loses 1 energy that week. It is not a symptom and hides no germs.
 _Avoid_: symptom (it never brings the doctor), flare-up (one of its two forms, not its name)
-
-**Quiet week**:
-The one week with no battle, when a viral doctor visit finds no exposure.
 
 **Reservoir**:
 A hidden germ carried from a battle into the following weeks. It stays quiet until the doctor finds it or it turns active; a skirmish never creates or touches one.

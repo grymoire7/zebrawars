@@ -14,7 +14,7 @@ import { gazeFor, screenKindFor, type Gaze } from "./zoreoModel";
 
 type Req<M extends ScreenRequest["mode"]> = Extract<ScreenRequest, { mode: M }>;
 export type MenuRequest = Req<"title" | "arcs" | "arcComplete" | "arcIntro">;
-export type InterludeMode = "quiet" | "summary" | "epilogue";
+export type InterludeMode = "summary" | "epilogue";
 
 /** The one screen to build, with the facts its builder needs. */
 export type RouteScreen =
@@ -267,7 +267,6 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
         { kind: "interlude", run: req.run, mode: req.mode },
         { held: { kind: "clearRun", run: req.run } },
       );
-    case "quiet":
     case "epilogue":
       setMode(null);
       return done({ kind: "interlude", run: req.run, mode: req.mode });
