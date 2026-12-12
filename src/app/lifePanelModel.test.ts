@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
 import { activityDef } from "../sim/life/activities";
+import { viralFeverDay } from "../sim/life/body";
 import type { LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
 import { lifePanelModel, type LifePanelInput } from "./lifePanelModel";
+import { DOCTOR_NUDGE } from "./campaignModel";
 import { placementCheck, NO_PENDING } from "./lifePlan";
+import { START_SKIRMISH_LABEL, type StopBanner } from "./lifeWeek";
 
 const put = (
   l: LifeState,
@@ -28,10 +31,29 @@ const input = (over: Partial<LifePanelInput> = {}): LifePanelInput => ({
   ...over,
 });
 
-const played = (): LifeState => {
-  let l = fresh();
-  for (let i = 0; i < PARAMS.life.days; i++) l = advanceDay(l).state;
+const finish = (l: LifeState): LifeState => {
+  while (l.day < PARAMS.life.days) l = advanceDay(l).state;
   return l;
+};
+
+const played = (): LifeState => finish(fresh());
+
+/** A week whose viral fever shows on day 0, so the doctor visit is on offer from the start. */
+const feverWeek = (): LifeState => {
+  let seed = 1;
+  while (viralFeverDay(seed, 1) !== 0) seed++;
+  return createLife({ event: null, seed, week: 1, energy: 3 });
+};
+
+/** The same week with the doctor seen on day 0 (a viral finding). */
+const seenDoctor = (): LifeState =>
+  advanceDay(placeActivity(feverWeek(), 0, 0, "doctor").state).state;
+
+const symptomBanner: StopBanner = {
+  kind: "symptom",
+  day: 1,
+  symptoms: ["a low fever"],
+  text: "A low fever showed up on Day 1.",
 };
 
 describe("lifePanelModel slot targets", () => {
@@ -194,6 +216,94 @@ describe("lifePanelModel labels", () => {
   it("names the battle button standalone when a battle is due", () => {
     // Every week ends in at least a skirmish, so a battle is due and the button is named.
     const m = lifePanelModel(input({ standalone: true }));
-    expect(m.endLabel).toBe("Start the skirmish");
+    expect(m.endLabel).toBe(START_SKIRMISH_LABEL);
+  });
+
+  it("still names the button standalone after a viral doctor visit", () => {
+    // A viral visit once skipped the battle and left the button empty; since 31a647c it still brings a skirmish.
+    const life = finish(seenDoctor());
+    expect(life.doctor?.finding).toBe("viral");
+    const m = lifePanelModel(input({ life, standalone: true }));
+    expect(m.endLabel).toBe(START_SKIRMISH_LABEL);
+  });
+});
+
+describe("lifePanelModel doctor nudge", () => {
+  it("nudges toward the doctor when the visit is on offer and no banner offers it", () => {
+    const life = feverWeek();
+    expect(life.offered).toContain("doctor");
+    expect(lifePanelModel(input({ life })).feel.nudge).toBe(DOCTOR_NUDGE);
+  });
+
+  it("stays quiet when the doctor is not on offer", () => {
+    const life = fresh();
+    expect(life.offered).not.toContain("doctor");
+    expect(lifePanelModel(input({ life })).feel.nudge).toBeNull();
+  });
+
+  it("stays quiet once the doctor has been seen", () => {
+    expect(lifePanelModel(input({ life: seenDoctor() })).feel.nudge).toBeNull();
+  });
+
+  it("stays quiet when the week is over", () => {
+    const life = finish(feverWeek());
+    expect(life.offered).toContain("doctor");
+    expect(life.doctor).toBeNull();
+    expect(lifePanelModel(input({ life })).feel.nudge).toBeNull();
+  });
+
+  it("gives way to a symptom banner that can book the visit", () => {
+    const m = lifePanelModel(
+      input({ life: feverWeek(), banner: symptomBanner }),
+    );
+    expect(m.banner?.canBook).toBe(true);
+    expect(m.feel.nudge).toBeNull();
+  });
+});
+
+describe("lifePanelModel banner", () => {
+  it("is null without a banner", () => {
+    expect(lifePanelModel(input({ life: feverWeek() })).banner).toBeNull();
+  });
+
+  it("carries the text and the book note, and can book the doctor", () => {
+    const m = lifePanelModel(
+      input({
+        life: feverWeek(),
+        banner: symptomBanner,
+        bookNote: "a note",
+      }),
+    );
+    expect(m.banner).toEqual({
+      text: symptomBanner.text,
+      canBook: true,
+      note: "a note",
+    });
+  });
+
+  it("cannot book when the doctor is not on offer", () => {
+    const m = lifePanelModel(input({ banner: symptomBanner }));
+    expect(m.banner?.canBook).toBe(false);
+  });
+
+  it("cannot book once the doctor is planned, and the nudge comes back", () => {
+    const life = placeActivity(feverWeek(), 1, 0, "doctor").state;
+    const m = lifePanelModel(input({ life, banner: symptomBanner }));
+    expect(m.banner?.canBook).toBe(false);
+    expect(m.feel.nudge).toBe(DOCTOR_NUDGE);
+  });
+
+  it("cannot book once the doctor has been seen", () => {
+    const m = lifePanelModel(
+      input({ life: seenDoctor(), banner: symptomBanner }),
+    );
+    expect(m.banner?.canBook).toBe(false);
+  });
+
+  it("is null when the week is over", () => {
+    const life = finish(feverWeek());
+    expect(
+      lifePanelModel(input({ life, banner: symptomBanner })).banner,
+    ).toBeNull();
   });
 });

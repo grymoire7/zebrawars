@@ -20,6 +20,8 @@ import type { GermKindId } from "../sim/germs";
 export const RESERVOIR_ACTIVE_LINE =
   "Something left over has turned active. A battle is next.";
 
+export const START_SKIRMISH_LABEL = "Start the skirmish";
+
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 const labelOf = (activity: ActivityId) => activityDef(activity).label;
@@ -250,7 +252,7 @@ export function weekEndText(
     return {
       due: true,
       line: "You were not seriously exposed this week, but your body is always on patrol. A small skirmish is starting. Where will you look for it, in the lungs or on the skin?",
-      button: "Start the skirmish",
+      button: START_SKIRMISH_LABEL,
       choices: [
         { id: "lung", label: "Lungs" },
         { id: "skin", label: "Skin" },
