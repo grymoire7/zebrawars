@@ -38,7 +38,7 @@ import type {
 const L = PARAMS.life;
 const C = PARAMS.campaign;
 const EVENING = L.slotsPerDay - 1;
-/** bodyRoll indices for the late-night slip and the meds left behind; reservoirs use small indices. */
+/** bodyRoll indices for the meds slipping (a late night or the week's event) and the meds left behind; reservoirs use small indices. */
 const SLIP_ROLL = 100;
 const FORGET_ROLL = 101;
 
@@ -479,7 +479,8 @@ export function forgetRoll(seed: number, week: number, day: number): number {
 /**
  * Ends the current day: an undecided dose is taken (the default), each slot plays in order
  * (points and energy for an activity, a refund for a rest, the visit for the doctor), then one roll per
- * slot decides each activity's exposure. Then the body: an untreated reservoir at the end of its early
+ * slot decides each activity's exposure. If a late night or the week's event puts the day's meds at risk, one roll
+ * decides whether they slip. Then the body: an untreated reservoir at the end of its early
  * window grows, and each not yet active one rolls whether it turns active (both stop once the doctor is seen). The
  * next day then starts: its symptoms show (the first puts the doctor on offer), and after a
  * sleepover the night before the meds may be left behind (a fixed roll against

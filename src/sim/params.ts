@@ -572,7 +572,8 @@ export const PARAMS = {
    * Difficulty (difficulty.ts): what each level takes off the standard numbers. Standard takes
    * nothing. `startEnergyLess` comes off the first week's energy (PARAMS.life.startEnergy),
    * `weekRecoveryLess` off PARAMS.campaign.weekRecovery, `fullTurnsLess` off the full fight's
-   * turns (a skirmish keeps its own).
+   * turns (a skirmish keeps its own). Nothing clamps startEnergy - startEnergyLess; a test in
+   * difficulty.test.ts keeps it at 1 or more.
    * - harder's weekRecoveryLess is 0: measured at 1 (Task 2, 300 smart campaigns), week-2 energy
    *   spread over 4, 5 and 6, which left 46% of week 2s identical to standard and 3.7% (energy 4)
    *   with no winning plan under three events. The lever could return with a floor on the

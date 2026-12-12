@@ -25,6 +25,14 @@ describe("difficulty", () => {
     for (const d of deltas) expect(d).toBeGreaterThanOrEqual(0);
   });
 
+  // createCampaign subtracts startEnergyLess without a floor, so a large one must fail here first.
+  it("leaves every difficulty at least 1 starting energy", () => {
+    for (const d of Object.values(PARAMS.difficulty))
+      expect(
+        PARAMS.life.startEnergy - d.startEnergyLess,
+      ).toBeGreaterThanOrEqual(1);
+  });
+
   it("reads an absent difficulty as standard", () => {
     expect(difficultyOf({})).toBe("standard");
     expect(difficultyOf({ difficulty: "harder" })).toBe("harder");

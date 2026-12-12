@@ -81,7 +81,7 @@ export function mountSkin(
   status.setAttribute("role", "status");
   const legend = el(
     "p",
-    "margin:0;font-size:14px;text-align:center;color:#173e57;",
+    "margin:0;font-size:14px;text-align:center;color:var(--zw-dock-ink);",
     skinLegend(acnesShort()),
   );
   // Names the highlighted tile for a screen reader; the board itself is a picture.

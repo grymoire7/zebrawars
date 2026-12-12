@@ -487,7 +487,6 @@ describe("the difficulty through the screens", () => {
     expect(heldLine(hard, "xl")).toBe(
       `Week 1 of 2, day 1 · CGD, X-linked · ${HARDER_LINE}`,
     );
-    expect(HARDER_LINE).toBe("Harder summer");
   });
   it("records a harder run under the harder id and a standard one unchanged", () => {
     const std = { arc: "summer", variant: "xl", seed: 4 } as const;

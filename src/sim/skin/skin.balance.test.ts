@@ -3,8 +3,8 @@ import { playGame, type SkinTier } from "./bots";
 import { SKIN_BOARDS, type SkinBoard } from "./boards";
 
 // The skin skirmish balance survey (plan skin-skirmish-1, Task 4; spec section 4). For every board
-// and every germ tier, a random player and an ullage player each play 100 seeded games, player
-// first, plus an empty-board baseline. See the table with `npx vitest run src/sim/skin/skin.balance.test.ts --silent=false`.
+// and every germ tier, a random player and an ullage player each play GAMES seeded games, player
+// first, plus an empty-board baseline. The ullage-vs-ullage cell doubles as the first-mover check. See the table with `npx vitest run src/sim/skin/skin.balance.test.ts --silent=false`.
 
 const GAMES = 500;
 
@@ -56,7 +56,6 @@ const key = (board: string, player: string, germ: string) =>
   `${board}|${player}|${germ}`;
 const cells = new Map<string, Cell>();
 const pooled = new Map<string, Cell>();
-const mirror = new Map<string, Cell>();
 
 let cellIndex = 0;
 for (const board of SURVEYED) {
@@ -74,9 +73,6 @@ for (const board of SURVEYED) {
       pooled.set(key("", player, germ), p);
     }
   }
-  const m = newCell();
-  play(board, "ullage", "ullage", m, cellIndex++);
-  mirror.set(board.id, m);
 }
 
 const rate = (c: Cell) => c.wins / c.games;
@@ -92,12 +88,12 @@ describe("the skin skirmish balance", () => {
   it("prints the table", () => {
     const lines: string[] = [
       `${GAMES} seeded games per cell, player first. win% = the player's win rate.`,
-      "board          germ    random win%  ullage win%  moves median p90 max",
+      "board          germ    random win%  ullage win%  moves median p90 max (ullage player's games)",
     ];
     const row = (label: string, germ: string, get: (p: string) => Cell) => {
       const r = get("random");
       const u = get("ullage");
-      const moves = [...r.moves, ...u.moves];
+      const moves = u.moves;
       lines.push(
         `${label.padEnd(15)}${germ.padEnd(8)}${pct(rate(r)).padStart(11)}${pct(rate(u)).padStart(13)}` +
           `${String(quantile(moves, 0.5)).padStart(15)}${String(quantile(moves, 0.9)).padStart(4)}${String(maxOf(moves)).padStart(4)}`,
@@ -112,7 +108,9 @@ describe("the skin skirmish balance", () => {
       "first mover win% when ullage plays both sides (flag, not asserted):",
     );
     for (const board of SURVEYED)
-      lines.push(`  ${board.id.padEnd(10)}${pct(rate(mirror.get(board.id)!))}`);
+      lines.push(
+        `  ${board.id.padEnd(10)}${pct(rate(cells.get(key(board.id, "ullage", "ullage"))!))}`,
+      );
     (
       globalThis as unknown as { console: { log(s: string): void } }
     ).console.log(lines.join("\n"));
@@ -132,7 +130,7 @@ describe("the skin skirmish balance", () => {
   });
 
   it("ends every game with a winner within 500 moves", () => {
-    const all = [...cells.values(), ...mirror.values()];
+    const all = [...cells.values()];
     expect(all.reduce((n, c) => n + c.unfinished, 0)).toBe(0);
     expect(maxOf(all.flatMap((c) => c.moves))).toBeLessThanOrEqual(500);
   });
