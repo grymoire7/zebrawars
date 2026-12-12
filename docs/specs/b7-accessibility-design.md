@@ -410,7 +410,7 @@ new colour alone), in the file named:
 | life | open slot vs blocked slot (dashed + reason) vs chosen slot ("Chosen") | `lifePanel.ts` |
 | life | dose cells taken / missed / at risk (✓ ✗ !, dashed) | `lifePanel.ts` |
 | life | inset exposure dots and the doctor's dashed ring | `insetView.ts` |
-| menus | the greyed Wilson's entry | `menu.ts` |
+| menus | the greyed coming-later entry (SCID) | `menu.ts` |
 
 Most of these were designed to pass (section 1.4). The one I expect to need a fix is
 cursor/hover/selected (now addressed by the thick cursor frame in 3.5).

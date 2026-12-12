@@ -14,6 +14,8 @@ import {
   isDebugStart,
   parseStart,
   pickerChoices,
+  diseaseChoices,
+  NEXT_GAME,
   variantChoices,
   VARIANT_ACK,
   parseEvent,
@@ -55,6 +57,12 @@ describe("variants", () => {
     ]);
     expect(variantChoices()[1]!.to).toEqual({ mode: "arcs", variant: "ar" });
     expect(VARIANTS).toHaveLength(2);
+  });
+  it("ends the disease picker with a greyed SCID entry that cannot be picked", () => {
+    const all = diseaseChoices();
+    expect(all.slice(0, -1)).toEqual(variantChoices());
+    expect(all.at(-1)).toBe(NEXT_GAME);
+    expect(NEXT_GAME.to).toBeUndefined();
   });
   it("acknowledges the tailoring with one line, the same for every variant", () => {
     expect(VARIANT_ACK).toBe(

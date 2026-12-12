@@ -16,13 +16,12 @@ import {
   TITLE,
   VARIANT_ACK,
   VARIANT_HEADING,
-  WILSON,
   arcCompleteTitle,
   completeButtons,
   continueChoice,
   needsReplaceConfirm,
   pickerChoices,
-  variantChoices,
+  diseaseChoices,
 } from "./arcModel";
 import { introCardFor, partAfterIntro } from "./tutorialModel";
 import type { Run } from "./run";
@@ -75,12 +74,11 @@ function modelFor(
               ]
             : []),
           ...(exportItem ? [exportItem] : []),
-          ...variantChoices().map((c) => ({
-            label: c.label,
-            sub: c.sub,
-            onClick: () => c.to && go(c.to),
+          ...diseaseChoices().map(({ label, sub, to }) => ({
+            label,
+            sub,
+            ...(to && { onClick: () => go(to) }),
           })),
-          { label: WILSON.label, sub: WILSON.note },
         ],
       };
     }

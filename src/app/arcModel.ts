@@ -27,10 +27,6 @@ export const TAGLINE = "Live your life, manage your disease, win the day.";
 export const VARIANT_HEADING = "Choose your disease";
 /** Free of variant names and comparisons on purpose, so one line fits every variant (spec 6.1). */
 export const VARIANT_ACK = "Game settings have been adjusted for this variant.";
-export const WILSON = {
-  label: "Wilson's disease",
-  note: "A separate game, coming later",
-};
 
 export interface MenuChoice {
   readonly label: string;
@@ -41,6 +37,13 @@ export interface MenuChoice {
   readonly lines: readonly string[];
 }
 
+/** The next game, shown greyed on the disease picker until it exists: no `to`, so it cannot be picked. */
+export const NEXT_GAME: MenuChoice = {
+  label: "SCID",
+  sub: "Another immune disease, coming later",
+  lines: [],
+};
+
 export const variantChoices = (): MenuChoice[] =>
   VARIANTS.map((v) => ({
     label: v.label,
@@ -48,6 +51,12 @@ export const variantChoices = (): MenuChoice[] =>
     to: { mode: "arcs", variant: v.id },
     lines: [],
   }));
+
+/** The title's disease picker: every variant, then the greyed entry that cannot be picked yet. */
+export const diseaseChoices = (): MenuChoice[] => [
+  ...variantChoices(),
+  NEXT_GAME,
+];
 
 /** The saved bests for one arc and variant, best first, as short lines. */
 export function bestsText(

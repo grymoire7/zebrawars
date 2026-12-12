@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The title screen's disease picker now shows SCID, another immune disease, as the greyed
+  "coming later" entry in place of Wilson's disease.
+
 ## [0.6.1] - 2026-12-04
 
 ### Fixed
