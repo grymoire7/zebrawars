@@ -34,6 +34,22 @@ build. The pieces are also tasks: `typecheck`, `lint`, `format:check`, `test`,
 Run `mise run format` only when the whole tree is yours. Otherwise run Prettier
 on the files you edited. Commits use the conventional commit format.
 
+## Styling
+
+Styles live in `src/theme/styles.css`, linked from `index.html`, in sections
+by area. Colours come from the `--zw-*` custom properties, which
+`src/theme/palette.ts` sets at runtime.
+
+- Style new UI with classes in `styles.css`, not inline `style.cssText`.
+  Media queries, `:hover`, `:focus-visible` and the like only work in CSS, and
+  an inline value can only be overridden with `!important`.
+- Keep inline styles for values computed at runtime (positions, measured
+  sizes, a colour picked from state). Prefer a class plus a custom property,
+  for example `el.style.setProperty("--w", ...)`.
+- Rule order matters: when two selectors have the same specificity, the later
+  one wins. Before moving a rule, check what it overrides.
+- Older UI still uses inline styles; they are moving to classes file by file.
+
 ## Deploy
 
 The site a remote reviewer plays is on DreamHost. Production only changes when
