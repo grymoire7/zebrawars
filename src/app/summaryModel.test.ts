@@ -58,7 +58,7 @@ const record = (
   }) as unknown as CycleRecord;
 const battle = (
   battleKind: "full" | "skirmish",
-  grade: "cleared" | "contained" | "neededBackup",
+  grade: "cleared" | "contained" | "neededBackup" | "notCleared",
   exposed: boolean,
 ) =>
   ({
@@ -275,7 +275,7 @@ describe("summerOddsRow", () => {
     expect(row(0.02, battle("skirmish", "cleared", false))).toBe(
       "Odds under 5%, you were not exposed. All quiet.",
     );
-    expect(row(0.35, battle("skirmish", "contained", false))).toBe(
+    expect(row(0.35, battle("skirmish", "notCleared", false))).toBe(
       "Odds 35%, you were not exposed. Still stirring.",
     );
   });
@@ -284,7 +284,7 @@ describe("summerOddsRow", () => {
       goalsHeadline(0, 2),
       goalsHeadline(1, 2),
       row(0.7, battle("full", "neededBackup", true)),
-      row(0.35, battle("skirmish", "contained", false)),
+      row(0.35, battle("skirmish", "notCleared", false)),
     ].join(" ");
     expect(all).not.toMatch(/lost|failed|defeat|fault/i);
   });

@@ -52,11 +52,7 @@ export function summerOddsRow(h: CycleRecord): string {
   const { result } = h;
   const exposed = result.reasons.includes("exposure");
   const happened = exposed ? "you were exposed" : "you were not exposed";
-  let word: string;
-  if (result.kind === "skirmish")
-    word = result.outcome.grade === "cleared" ? "All quiet" : "Still stirring";
-  else word = capital(FIGHT_WORD[result.outcome.grade]);
-  return `Odds ${value}, ${happened}. ${word}.`;
+  return `Odds ${value}, ${happened}. ${capital(fightWord(result))}.`;
 }
 
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
@@ -83,6 +79,17 @@ const FIGHT_WORD = {
   neededBackup: "backup arrived",
 } as const;
 
+const SKIRMISH_WORD = {
+  cleared: "all quiet",
+  notCleared: "still stirring",
+} as const;
+
+/** How the week's fight went, in a word or two (lower case). */
+const fightWord = (result: CycleResult): string =>
+  result.kind === "skirmish"
+    ? SKIRMISH_WORD[result.outcome.grade]
+    : FIGHT_WORD[result.outcome.grade];
+
 /**
  * The "This week" block (outcomes design 4.2): how you lived, the odds and what happened, the
  * fight, and the score as Choices plus Outcome. Display only; the numbers come from `weekScore`.
@@ -101,12 +108,7 @@ export function thisWeekRows(
       : "you were exposed anyway"
     : "you were not exposed";
   const { tissue } = result.outcome;
-  const word =
-    result.kind === "skirmish"
-      ? result.outcome.grade === "cleared"
-        ? "all quiet"
-        : "still stirring"
-      : FIGHT_WORD[result.outcome.grade];
+  const word = fightWord(result);
   const fight =
     result.kind === "skirmish" && !showsTissue(result.outcome)
       ? word
