@@ -20,7 +20,7 @@ let copies = 0;
 
 /**
  * Adds the corner head to `board` (a positioned element). Placement and the turn are CSS, keyed on
- * `data-gaze`, because they depend on the layout (see the `#zoreo-corner` rules in index.html).
+ * `data-gaze`, because they depend on the layout (see the `#zoreo-corner` rules in src/theme/styles.css).
  */
 export function createZoreoCorner(board: HTMLElement): ZoreoCorner {
   const el = document.createElement("div");

@@ -20,7 +20,7 @@ export const PALETTE = {
   primary: "#9FD8F0",
   "primary-lip": "#3F8DB3",
   "primary-ink": "#15171C",
-  // The shared button (.zw-btn in index.html): pale face, dark-teal lip; "go" is the deep-blue main action.
+  // The shared button (.zw-btn in src/theme/styles.css): pale face, dark-teal lip; "go" is the deep-blue main action.
   "btn-face": "#CDEBFA",
   "btn-face-low": "#92CBEA",
   "btn-ink": "#1F5575",

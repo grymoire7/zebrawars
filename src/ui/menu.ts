@@ -39,7 +39,7 @@ export function createMenu(root: HTMLElement): Menu {
   const CARD_BASE =
     "width:min(100%,480px);margin:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;line-height:1.4;outline:none;";
   const card = el("div", CARD_BASE);
-  // The bright title scene behind the card, and the styling that goes with it (see `zs-` in index.html).
+  // The bright title scene behind the card, and the styling that goes with it (see `zs-` in src/theme/styles.css).
   let scene: TitleScene | null = null;
   let sceneOn = false;
   card.setAttribute("role", "dialog");

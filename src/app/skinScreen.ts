@@ -67,7 +67,7 @@ export function mountSkin(
   const view = createBoardView(scene, { board });
   const pieces = createSkinPieceView(scene, view.tilePosition);
 
-  // The phase's controls sit in the battle bar under the board; index.html styles them.
+  // The phase's controls sit in the battle bar under the board; src/theme/styles.css styles them.
   const el = (tag: string, className: string, text = "") => {
     const e = document.createElement(tag);
     e.className = className;

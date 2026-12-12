@@ -15,7 +15,7 @@ export interface TitleScene {
 
 /**
  * One piece as inline markup: its ids get a prefix of their own (the pieces all start from `zs-`
- * and several repeat the same gradients), and the root gets the class the CSS in index.html styles.
+ * and several repeat the same gradients), and the root gets the class the CSS in src/theme/styles.css styles.
  */
 function piece(svg: string, tag: string, cls: string): string {
   const unique = uniquifyIds(svg, tag, "zs-");
@@ -50,7 +50,7 @@ export function wordmarkMarkup(): string {
 }
 
 // The opening beat (Zoreo pops up, the volley fires and freezes) plays once per page load; its
-// keyframes are `.zs-play` in index.html and total about this long.
+// keyframes are `.zs-play` in src/theme/styles.css and total about this long.
 const OPENING_MS = 1700;
 const BLINK_MS = 180;
 let opened = false;
