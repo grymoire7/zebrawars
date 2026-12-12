@@ -142,8 +142,12 @@ export const BACKUP_REASON = {
   freeGerms: "Some germs were still loose when the battle ended.",
 } as const;
 
+export const TISSUE_LEFT = (health: number, max: number): string =>
+  `Tissue ${health} of ${max}`;
 export const TISSUE_UNHARMED = " (unharmed)";
 export const tissueLost = (lost: number): string => ` (${lost} lost)`;
+export const TURNS_PLAYED = (turns: number): string =>
+  `. Turns played: ${turns}.`;
 export const START_NEXT = (energy: number): string =>
   ` You start next with ${energy} energy.`;
 export const ENERGY_LEFT = (energy: number): string =>
@@ -201,9 +205,9 @@ export function outcomeCardView(
     stats: {
       visible: !arcCard,
       text:
-        `Tissue ${tissue.health} of ${tissue.max}` +
+        TISSUE_LEFT(tissue.health, tissue.max) +
         (tissue.lost > 0 ? tissueLost(tissue.lost) : TISSUE_UNHARMED) +
-        `. Turns played: ${outcome.turnsPlayed}.` +
+        TURNS_PLAYED(outcome.turnsPlayed) +
         (extra && !extra.lastWeek
           ? START_NEXT(extra.energyNext)
           : ` ${ENERGY_LEFT(outcome.energy)}`),
@@ -211,11 +215,42 @@ export function outcomeCardView(
   };
 }
 
-const WHERE = {
-  swarm: "still carried by a swarm",
-  granuloma: "walled off in a granuloma",
-  hidden: "a hidden germ, not yet found",
+/** The overlay's button labels; Next takes its label from the card. */
+export const OUTCOME_BUTTONS = {
+  again: "Play again (same seed)",
+  fresh: "New seed",
+  replay: "Replay last turn",
+  peek: "Look at the board",
+  next: "Next",
+  showResults: "Show results",
 } as const;
+
+/** The "Carrying forward" rows: one per reservoir, naming where it is held. */
+export const CARRY = {
+  head: "Carrying forward",
+  none: "Carrying forward: nothing.",
+  where: {
+    swarm: "still carried by a swarm",
+    granuloma: "walled off in a granuloma",
+    hidden: "a hidden germ, not yet found",
+  },
+} as const;
+
+/** The "what that means" box under a campaign week's carry rows. */
+export const MEANING = {
+  clearNext: "Nothing is left over, so next week starts clear.",
+  clearLast: "Nothing is left over to carry forward.",
+  rideAlong: (kept: number, lastWeek: boolean): string =>
+    `${kept} will ride along into ${lastWeek ? "the days after" : "next week"}, hidden again.`,
+  symptoms:
+    "What that means: they may show up as symptoms, like a low fever, a sore spot, or feeling tired. If you notice one, the doctor can take a look.",
+  settle: (dropped: number): string => `${dropped} more settle on their own.`,
+} as const;
+
+/** Part B's before and now table's column heads. */
+export const COMPARE_HEAD = { before: "Before", now: "Now" } as const;
+
+export const WEEK_HEAD = "This week";
 
 /** Calls `fn` on an unhandled Escape (not `defaultPrevented`); the listener goes away when `signal` aborts. */
 export function onEscape(
@@ -269,7 +304,7 @@ export function createOutcomeOverlay(
   luck.style.cssText = "margin:0;line-height:1.4;";
   const weekHead = document.createElement("div");
   weekHead.style.cssText = "font-weight:700;";
-  weekHead.textContent = "This week";
+  weekHead.textContent = WEEK_HEAD;
   const week = document.createElement("div");
   week.style.cssText =
     "padding:8px 10px;border-radius:6px;background:var(--zw-control);line-height:1.4;font-size:14px;" +
@@ -288,11 +323,11 @@ export function createOutcomeOverlay(
     b.addEventListener("click", onClick);
     return b;
   };
-  const again = button("Play again (same seed)", handlers.onPlayAgain, true);
-  const fresh = button("New seed", handlers.onNewSeed);
-  const replay = button("Replay last turn", handlers.onReplay);
-  const peek = button("Look at the board", () => setCollapsed(true));
-  const next = button("Next", () => handlers.onNext?.(), true);
+  const again = button(OUTCOME_BUTTONS.again, handlers.onPlayAgain, true);
+  const fresh = button(OUTCOME_BUTTONS.fresh, handlers.onNewSeed);
+  const replay = button(OUTCOME_BUTTONS.replay, handlers.onReplay);
+  const peek = button(OUTCOME_BUTTONS.peek, () => setCollapsed(true));
+  const next = button(OUTCOME_BUTTONS.next, () => handlers.onNext?.(), true);
   buttons.append(next, again, fresh, replay, peek);
   card.append(
     title,
@@ -308,10 +343,20 @@ export function createOutcomeOverlay(
   backdrop.append(card);
 
   // A small tab to bring the card back after looking at the final board.
-  const tab = button("Show results", () => setCollapsed(false), true);
+  const tab = button(
+    OUTCOME_BUTTONS.showResults,
+    () => setCollapsed(false),
+    true,
+  );
   tab.style.cssText +=
     "position:absolute;left:50%;top:8px;transform:translateX(-50%);display:none;pointer-events:auto;";
   root.append(backdrop, tab);
+
+  /** Fills a section, hiding it when empty: an empty child would still take a gap in the card's column. */
+  const section = (el: HTMLElement, children: Node[] = []) => {
+    el.replaceChildren(...children);
+    el.style.display = children.length > 0 ? "" : "none";
+  };
 
   let open = false;
   function setCollapsed(collapsed: boolean) {
@@ -339,17 +384,14 @@ export function createOutcomeOverlay(
     box.style.cssText =
       "margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--zw-control);line-height:1.4;font-size:14px;";
     if (extra.kept === 0) {
-      box.textContent = extra.lastWeek
-        ? "Nothing is left over to carry forward."
-        : "Nothing is left over, so next week starts clear.";
+      box.textContent = extra.lastWeek ? MEANING.clearLast : MEANING.clearNext;
       return box;
     }
     const lines = [
-      `${extra.kept} will ride along into ${extra.lastWeek ? "the days after" : "next week"}, hidden again.`,
-      "What that means: they may show up as symptoms, like a low fever, a sore spot, or feeling tired. If you notice one, the doctor can take a look.",
+      MEANING.rideAlong(extra.kept, extra.lastWeek),
+      MEANING.symptoms,
     ];
-    if (extra.dropped > 0)
-      lines.push(`${extra.dropped} more settle on their own.`);
+    if (extra.dropped > 0) lines.push(MEANING.settle(extra.dropped));
     box.replaceChildren(
       ...lines.map((t) => {
         const p = document.createElement("div");
@@ -364,15 +406,15 @@ export function createOutcomeOverlay(
     const head = document.createElement("div");
     head.style.cssText = "font-weight:600;margin-bottom:4px;";
     if (outcome.reservoirs.length === 0) {
-      head.textContent = "Carrying forward: nothing.";
+      head.textContent = CARRY.none;
       return [head];
     }
-    head.textContent = "Carrying forward";
+    head.textContent = CARRY.head;
     const list = document.createElement("ul");
     list.style.cssText = "margin:0;padding-left:20px;line-height:1.4;";
     for (const r of outcome.reservoirs) {
       const li = document.createElement("li");
-      li.textContent = `${germName(r.kind)}, size ${r.size}: ${WHERE[r.source]}`;
+      li.textContent = `${germName(r.kind)}, size ${r.size}: ${CARRY.where[r.source]}`;
       const sub = document.createElement("div");
       sub.style.cssText = "font-size:12px;opacity:0.65;";
       sub.textContent = germSub(r.kind);
@@ -404,8 +446,8 @@ export function createOutcomeOverlay(
     const head = document.createElement("tr");
     head.append(
       cell("th", "", "600"),
-      cell("th", "Before", "600"),
-      cell("th", "Now", "600"),
+      cell("th", COMPARE_HEAD.before, "600"),
+      cell("th", COMPARE_HEAD.now, "600"),
     );
     t.append(
       head,
@@ -459,21 +501,19 @@ export function createOutcomeOverlay(
       const arcCard = card.kind === "arc" ? card.card : undefined;
       title.textContent = v.title;
       summary.textContent = v.summary;
-      compare.replaceChildren(
-        ...(v.showCompare && arcCard ? table(arcCard) : []),
-      );
-      reasons.replaceChildren(
-        ...v.reasons.map((t) => {
+      section(compare, v.showCompare && arcCard ? table(arcCard) : []);
+      section(
+        reasons,
+        v.reasons.map((t) => {
           const li = document.createElement("li");
           li.textContent = t;
           return li;
         }),
       );
-      reasons.style.display = v.reasons.length > 0 ? "" : "none";
-      carry.replaceChildren(
+      section(carry, [
         ...(v.showCarryRows ? rows(outcome) : []),
         ...(v.showMeaning && extra ? [meaning(extra)] : []),
-      );
+      ]);
       next.style.display = v.next !== undefined ? "" : "none";
       again.style.display = v.again ? "" : "none";
       fresh.style.display = v.fresh ? "" : "none";
@@ -487,10 +527,9 @@ export function createOutcomeOverlay(
       const c = skirmishCard(outcome, extra);
       title.textContent = c.title;
       summary.textContent = c.summary;
-      compare.replaceChildren();
-      reasons.replaceChildren();
-      reasons.style.display = "none";
-      carry.replaceChildren();
+      section(compare);
+      section(reasons);
+      section(carry);
       next.style.display = extra ? "" : "none";
       again.style.display = extra ? "none" : "";
       fresh.style.display = extra ? "none" : "";

@@ -378,8 +378,8 @@
   - function outcomeCardView: (outcome, status, card) => OutcomeCardView
   - function onEscape: (target, fn) => void
   - function createOutcomeOverlay: (root, handlers, signal?) => OutcomeOverlay
-  - function tissueLost
-  - _...14 more_
+  - function TISSUE_LEFT
+  - _...21 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip
