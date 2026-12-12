@@ -67,37 +67,24 @@ export function mountSkin(
   const view = createBoardView(scene, { board });
   const pieces = createSkinPieceView(scene, view.tilePosition);
 
-  // The phase's controls sit in the battle bar under the board.
-  const el = (tag: string, css: string, text = "") => {
+  // The phase's controls sit in the battle bar under the board; index.html styles them.
+  const el = (tag: string, className: string, text = "") => {
     const e = document.createElement(tag);
-    e.style.cssText = css;
+    e.className = className;
     e.textContent = text;
     return e;
   };
-  const status = el(
-    "p",
-    "margin:0;font:700 18px system-ui,sans-serif;text-align:center;min-height:1.4em;",
-  );
+  const status = el("p", "zw-skin-status");
   status.setAttribute("role", "status");
-  const legend = el(
-    "p",
-    "margin:0;font-size:14px;text-align:center;color:var(--zw-dock-ink);",
-    skinLegend(acnesShort()),
-  );
+  const legend = el("p", "zw-skin-legend", skinLegend(acnesShort()));
   // Names the highlighted tile for a screen reader; the board itself is a picture.
-  const tileNote = el("p", "", "");
-  tileNote.className = "zs-sr";
+  const tileNote = el("p", "zs-sr");
   tileNote.setAttribute("aria-live", "polite");
-  const row = el(
-    "div",
-    // Reserve the buttons' height from the start, so the board does not resize when the game ends.
-    "display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:44px;",
-  );
+  const row = el("div", "zw-skin-row");
   const button = (label: string, onClick: () => void, primary = false) => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = primary ? "zw-btn zw-btn--go" : "zw-btn";
-    b.style.cssText = "min-height:44px;min-width:120px;padding:0 14px;";
     b.textContent = label;
     b.addEventListener("click", onClick);
     return b;

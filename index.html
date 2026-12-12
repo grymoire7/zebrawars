@@ -158,6 +158,36 @@
       #dock:empty {
         display: none;
       }
+      /* Skin skirmish bar: the turn line, the legend, then the end buttons. */
+      /* The p outranks #dock [role="status"] (weight 600) wherever this rule sits. */
+      #dock p.zw-skin-status {
+        margin: 0;
+        color: var(--zw-dock-ink);
+        font:
+          700 18px system-ui,
+          sans-serif;
+        text-align: center;
+        min-height: 1.4em;
+      }
+      #dock .zw-skin-legend {
+        margin: 0;
+        font-size: 14px;
+        text-align: center;
+        color: var(--zw-dock-ink);
+      }
+      /* Reserves the buttons' height from the start, so the board does not resize when the game ends. */
+      #dock .zw-skin-row {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        flex-wrap: wrap;
+        min-height: 44px;
+      }
+      #dock .zw-skin-row .zw-btn {
+        min-height: 44px;
+        min-width: 120px;
+        padding: 0 14px;
+      }
       #dock .zw-dockrow {
         min-height: 52px;
       }
