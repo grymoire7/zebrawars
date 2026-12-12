@@ -150,9 +150,8 @@ export interface HudMounts {
   readonly dock: HTMLElement;
 }
 
-const PANEL =
-  "background:var(--zw-raised);border:1px solid var(--zw-line);border-radius:6px;";
-const DARK = "var(--zw-heat-ink)";
+/** The raised box every side-panel section sits in (styles.css, "Battle side panel"). */
+const PANEL = "zw-hud-panel";
 
 /** Battle charge copy: the label on the queued-charge row and its clear button. */
 export const CHARGE_ROW_LABEL = "Charge";
@@ -167,10 +166,12 @@ export const GERM_COLOR_WORD: Record<GermKindId, string> = {
   burkholderia: "Rose",
 };
 
-const STATUS_COLOR: Record<string, string> = {
-  "no order": "var(--zw-text-muted)",
-  busy: "var(--zw-text-muted)",
-};
+/** Order labels whose chip has a muted rim instead of the order colour. */
+const IDLE_LABELS: ReadonlySet<string> = new Set(["no order", "busy"]);
+
+/** The colour token for each glyph in the key ("zw-key-glyph--<ink>" in styles.css). */
+type GlyphInk =
+  "spread" | "spore" | "grow" | "warn" | "stall" | "incoming" | "white" | "med";
 
 /** Arc 1 teaches less: no wall off button, and the Key and "What happened" start collapsed. */
 export interface HudOptions {
@@ -183,98 +184,60 @@ export function createHud(
   options: HudOptions = {},
 ): Hud {
   const { scroll, dock } = mounts;
-  const el = (tag: string, css = "", text = "") => {
+  // Styles are classes in src/theme/styles.css ("Battle bar" and "Battle side panel").
+  const el = (tag: string, className = "", text = "") => {
     const e = document.createElement(tag);
-    if (css) e.style.cssText = css;
+    if (className) e.className = className;
     if (text) e.textContent = text;
     return e;
   };
-  const button = (text: string, onClick: () => void, css = "") => {
+  const button = (text: string, onClick: () => void, className = "") => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "zw-btn";
+    b.className = `zw-btn zw-hud-btn ${className}`.trim();
     b.textContent = text;
-    b.style.cssText = "min-height:44px;min-width:44px;padding:0 14px;" + css;
     b.addEventListener("click", onClick);
     return b;
   };
-  const line = (text: string, css = "") => el("div", css, text);
+  const line = (text: string, className = "") => el("div", className, text);
   const tip = createInfoTips();
-  const ROW =
-    "display:flex;align-items:center;justify-content:space-between;gap:6px;";
 
   // Turn summary, with the How to play button (tissue lives in the status strip).
-  const stats = el(
-    "div",
-    PANEL +
-      "position:relative;overflow:hidden;padding:4px 4px 4px 10px;min-height:44px;" +
-      "box-sizing:border-box;display:flex;gap:8px;align-items:center;font-size:15px;",
-  );
-  const turn = el("span", "font-weight:600;");
-  const next = el("span", "font-size:14px;color:var(--zw-text-muted);");
-  const turnBox = el("div", "flex:1 1 auto;min-width:0;line-height:1.25;");
+  const stats = el("div", `${PANEL} zw-hud-stats`);
+  const turn = el("span", "zw-hud-turn");
+  const next = el("span", "zw-hud-next");
+  const turnBox = el("div", "zw-hud-turnbox");
   turnBox.append(turn, " ", next);
-  const help = button(
-    "?",
-    handlers.onHelp,
-    "margin-left:auto;font-weight:700;",
-  );
+  const help = button("?", handlers.onHelp, "zw-hud-help");
   help.setAttribute("aria-label", "How to play");
   help.title = "How to play";
-  const progress = el(
-    "div",
-    "position:absolute;left:0;bottom:0;height:3px;background:var(--zw-focus);width:0;",
-  );
+  const progress = el("div", "zw-hud-progress");
   stats.append(turnBox, help, progress);
 
   // Orders: a mirror of the board for screen readers and keyboard users; closed by default.
   const ordersBox = el("details", PANEL) as HTMLDetailsElement;
-  const ordersHead = el(
-    "summary",
-    "min-height:44px;display:flex;align-items:center;padding:0 10px;cursor:pointer;font-weight:600;",
-  );
-  const ordersList = el(
-    "div",
-    "display:flex;flex-direction:column;gap:6px;padding:0 10px 10px;",
-  );
+  const ordersHead = el("summary", "zw-hud-summary");
+  const ordersList = el("div", "zw-hud-orders");
   ordersBox.append(ordersHead, ordersList);
 
-  const problems = el(
-    "div",
-    PANEL +
-      "padding:6px 10px;font-size:13px;border-color:var(--zw-warn-line);color:var(--zw-warn);",
-  );
+  const problems = el("div", `${PANEL} zw-hud-problems`);
   problems.setAttribute("role", "alert");
 
-  const infoBox = el("div", PANEL + "padding:8px 10px;font-size:13px;");
-  const preview = el("div", "display:flex;flex-direction:column;gap:8px;");
+  const infoBox = el("div", `${PANEL} zw-hud-card`);
+  const preview = el("div", "zw-hud-preview");
 
   // Key: heat patterns (only those on the board) and the telegraph marks.
   const key = el("details", PANEL) as HTMLDetailsElement;
   key.open =
     !options.tutorial && window.matchMedia("(min-width: 900px)").matches;
-  const keySummary = el(
-    "summary",
-    "min-height:44px;display:flex;align-items:center;padding:0 10px;cursor:pointer;font-weight:600;",
-    "Key",
-  );
-  const keyBody = el(
-    "div",
-    "padding:0 10px 10px;display:flex;flex-direction:column;gap:6px;font-size:13px;",
-  );
+  const keySummary = el("summary", "zw-hud-summary", "Key");
+  const keyBody = el("div", "zw-key-body");
   key.append(keySummary, keyBody);
 
   const logBox = el("details", PANEL) as HTMLDetailsElement;
   logBox.open = !options.tutorial;
-  const logSummary = el(
-    "summary",
-    "min-height:44px;display:flex;align-items:center;padding:0 10px;cursor:pointer;font-weight:600;",
-    "What happened",
-  );
-  const log = el(
-    "div",
-    "padding:0 10px 10px;font:12px monospace;max-height:140px;overflow-y:auto;",
-  );
+  const logSummary = el("summary", "zw-hud-summary", "What happened");
+  const log = el("div", "zw-hud-log");
   log.setAttribute("aria-live", "polite");
   log.tabIndex = 0;
   log.setAttribute("aria-label", "What happened last turn");
@@ -283,103 +246,68 @@ export function createHud(
   scroll.append(stats, ordersBox, problems, infoBox, preview, key, logBox);
 
   // Pinned controls.
-  const prompt = el(
-    "div",
-    "min-height:18px;font-size:13px;line-height:18px;margin-bottom:4px;" +
-      "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;",
-  );
+  const prompt = el("div", "zw-hud-prompt");
   prompt.setAttribute("role", "status");
   prompt.setAttribute("aria-live", "polite");
-  const chipRow = el("div", "display:contents;");
+  const chipRow = el("div", "zw-hud-chips");
   /** Charge kinds this fight has offered; a spent one stays in its slot, disabled. */
   const seen = new Map<string, string>();
-  const endTurn = button(
-    "",
-    handlers.onEndTurn,
-    "min-height:52px;flex:3 1 0;min-width:0;",
-  );
-  endTurn.className = "zw-btn zw-btn--go zw-endturn";
-  endTurn.style.fontWeight = "700";
-  endTurn.style.display = "flex";
-  endTurn.style.flexDirection = "column";
-  endTurn.style.alignItems = "center";
-  endTurn.style.justifyContent = "center";
-  endTurn.style.lineHeight = "1.2";
-  const endLabel = el("span", "font-size:16px;", "Play Turn");
-  const endHint = el("span", "font-size:12px;font-weight:400;opacity:0.7;");
+  const endTurn = button("", handlers.onEndTurn, "zw-btn--go zw-endturn");
+  const endLabel = el("span", "zw-endturn-label", "Play Turn");
+  const endHint = el("span", "zw-endturn-hint");
   endTurn.append(endLabel, endHint);
-  const row = el("div", "display:flex;gap:6px;");
-  row.className = "zw-dockrow";
+  const row = el("div", "zw-dockrow");
   const wallOff = button(
     "Wall off (W)",
     handlers.onWallOff,
-    "flex:1 1 0;min-width:0;",
+    "zw-b-wall zw-dock-flex1 zw-dock-shrink",
   );
-  const x1 = button("1x", () => handlers.onSpeed(1), "flex:1 1 0;");
-  const x2 = button("2x", () => handlers.onSpeed(2), "flex:1 1 0;");
-  wallOff.classList.add("zw-b-wall");
-  const skip = button("Skip", handlers.onSkip, "flex:3 1 0;");
+  const speedButton = (speed: 1 | 2) =>
+    button(
+      `${speed}x`,
+      () => handlers.onSpeed(speed),
+      "zw-dock-flex1 zw-dock-speed",
+    );
+  const x1 = speedButton(1);
+  const x2 = speedButton(2);
+  const skip = button("Skip", handlers.onSkip, "zw-dock-flex3");
   skip.title = "Skip to the end of the turn (Enter or Space)";
   const replay = button(
     "Replay last turn",
     handlers.onReplay,
-    "flex:1 1 0;min-width:0;",
+    "zw-dock-flex1 zw-dock-shrink",
   );
   const onReset = handlers.onReset;
-  const reset = onReset ? button("Reset", onReset, "flex:1 1 0;") : null;
+  const reset = onReset ? button("Reset", onReset, "zw-dock-flex1") : null;
   // Skip sits on the far left, away from Play Turn, so a double tap on Play Turn cannot skip the animation.
   row.append(skip, chipRow, replay, x1, x2, endTurn);
   if (!options.tutorial) row.insertBefore(wallOff, endTurn);
   if (reset) row.append(reset);
   dock.append(prompt, row);
 
-  const swatch = (css: string) => {
-    const sw = el(
-      "span",
-      `display:inline-block;width:16px;height:16px;border-radius:2px;flex:none;background-color:var(--zw-tissue-damaged);${css}`,
-    );
+  /** A heat swatch: level 1 to 3 picks its pattern (zw-key-heat-N). */
+  const swatch = (level: number) => {
+    const sw = el("span", `zw-key-swatch zw-key-heat-${level}`);
     sw.setAttribute("aria-hidden", "true");
     return sw;
   };
-  const glyph = (text: string, color: string) => {
-    const g = el(
-      "span",
-      `display:inline-block;min-width:16px;text-align:center;font-weight:700;color:${color};flex:none;`,
-      text,
-    );
+  const glyph = (text: string, ink: GlyphInk) => {
+    const g = el("span", `zw-key-glyph zw-key-glyph--${ink}`, text);
     g.setAttribute("aria-hidden", "true");
     return g;
   };
   const keyRow = (mark: HTMLElement, text: string) => {
-    const r = el(
-      "div",
-      "display:flex;gap:8px;align-items:center;line-height:1.3;",
-    );
+    const r = el("div", "zw-key-row");
     r.append(mark, text);
     return r;
   };
-  const HEAT: Record<number, [string, string]> = {
-    1: [
-      `background-image:radial-gradient(${DARK} 28%,transparent 32%);background-size:8px 8px;`,
-      "Warm: costs a little tissue",
-    ],
-    2: [
-      `background-image:repeating-linear-gradient(45deg,${DARK} 0 2px,transparent 2px 5px);`,
-      "Inflamed: swarms here move 1 less",
-    ],
-    3: [
-      `background-image:repeating-linear-gradient(45deg,${DARK} 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,${DARK} 0 2px,transparent 2px 5px);`,
-      "Very inflamed: swarms here move 1 less",
-    ],
+  const HEAT_TEXT: Record<number, string> = {
+    1: "Warm: costs a little tissue",
+    2: "Inflamed: swarms here move 1 less",
+    3: "Very inflamed: swarms here move 1 less",
   };
   const chipSwatch = () => {
-    const c = el(
-      "span",
-      `display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;flex:none;` +
-        `background:radial-gradient(circle,var(--zw-heat) 0%,rgba(255,110,20,0.5) 60%,transparent 100%);` +
-        `color:var(--zw-kill);font-size:10px;`,
-      "▲",
-    );
+    const c = el("span", "zw-key-flame", "▲");
     c.setAttribute("aria-hidden", "true");
     return c;
   };
@@ -388,7 +316,7 @@ export function createHud(
     "Engulfing kills a round germ with no shell. A pale ring is a shell: engulfing it loads your swarm instead. A charge kills what it hits outright, no dice. A stronger green glow holds more germs back. A swarm that starts on an inflamed tile moves 1 less.",
     "the key",
   );
-  const keyTipRow = el("div", ROW + "font-size:12px;opacity:0.85;");
+  const keyTipRow = el("div", "zw-key-tiprow");
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
@@ -396,26 +324,20 @@ export function createHud(
     if (sig === keyText) return;
     keyText = sig;
     const heat = [
-      ...k.heatLevels.map((l) => keyRow(swatch(HEAT[l]![0]), HEAT[l]![1])),
+      ...k.heatLevels.map((l) => keyRow(swatch(l), HEAT_TEXT[l]!)),
       ...(k.forecast
         ? [keyRow(chipSwatch(), "Corner flame: heats up next turn")]
         : []),
     ];
     const germRows = k.kinds.map((id) => {
       const def = GERM_KINDS[id];
-      const body =
-        def.shape === "mold"
-          ? `background:var(--zw-${id});clip-path:polygon(50% 0,62% 30%,100% 50%,62% 70%,50% 100%,38% 70%,0 50%,38% 30%);`
-          : `background:var(--zw-${id});border-radius:50%;`;
       const rod = (def as GermKindDef).look === "rod";
       const sealed = def.wall === "sealed";
-      const mark = el(
-        "span",
-        `display:inline-block;width:${rod ? 26 : 16}px;height:16px;flex:none;box-sizing:border-box;${body}` +
-          (sealed
-            ? "outline:2px solid var(--zw-sealed-rim);outline-offset:1px;"
-            : ""),
-      );
+      const mark = el("span", "zw-key-germ");
+      mark.classList.toggle("zw-key-germ--spiky", def.shape === "mold");
+      mark.classList.toggle("zw-key-germ--rod", rod);
+      mark.classList.toggle("zw-key-germ--sealed", sealed);
+      mark.style.setProperty("--germ", `var(--zw-${id})`);
       mark.setAttribute("aria-hidden", "true");
       return keyRow(
         mark,
@@ -428,17 +350,17 @@ export function createHud(
       keyTipRow,
       keyTip.note,
       ...(germRows.length > 0
-        ? [line("Germs", "font-weight:600;"), ...germRows]
+        ? [line("Germs", "zw-hud-strong"), ...germRows]
         : []),
-      line("What germs will do next turn", "font-weight:600;margin-top:4px;"),
-      keyRow(glyph("→", "var(--zw-spread)"), "Yellow arrow: spread"),
-      keyRow(glyph("···", "var(--zw-spore)"), "Blue dotted arc: spore"),
-      keyRow(glyph("◯", "var(--zw-grow)"), "Faint outline: the germ grows"),
-      keyRow(glyph("✕", "var(--zw-warn-line)"), "Red: blocked by your swarm"),
+      line("What germs will do next turn", "zw-hud-strong zw-hud-gap"),
+      keyRow(glyph("→", "spread"), "Yellow arrow: spread"),
+      keyRow(glyph("···", "spore"), "Blue dotted arc: spore"),
+      keyRow(glyph("◯", "grow"), "Faint outline: the germ grows"),
+      keyRow(glyph("✕", "warn"), "Red: blocked by your swarm"),
       ...(k.glow
         ? [
             keyRow(
-              glyph("❚❚", "var(--zw-stall)"),
+              glyph("❚❚", "stall"),
               "Green pause sign: held back by medication",
             ),
           ]
@@ -446,7 +368,7 @@ export function createHud(
       ...(k.incoming
         ? [
             keyRow(
-              glyph("◎", "var(--zw-incoming)"),
+              glyph("◎", "incoming"),
               "Thick ring with a germ and its size: a germ arrives at this door",
             ),
           ]
@@ -454,19 +376,19 @@ export function createHud(
       ...(k.incomingBlocked
         ? [
             keyRow(
-              glyph("✕", "var(--zw-warn-line)"),
+              glyph("✕", "warn"),
               "Dashed ring with a cross: your swarm is on the door",
             ),
           ]
         : []),
-      keyRow(glyph("3", "var(--zw-white)"), "Number on a germ: its size"),
+      keyRow(glyph("3", "white"), "Number on a germ: its size"),
       ...(k.glow || k.charges
         ? [
-            line("Medication", "font-weight:600;margin-top:4px;"),
+            line("Medication", "zw-hud-strong zw-hud-gap"),
             ...(k.glow
               ? [
                   keyRow(
-                    glyph("~", "var(--zw-med)"),
+                    glyph("~", "med"),
                     "Green glow on the board edge: medication glow",
                   ),
                 ]
@@ -474,7 +396,7 @@ export function createHud(
             ...(k.charges
               ? [
                   keyRow(
-                    glyph("◇", "var(--zw-med)"),
+                    glyph("◇", "med"),
                     "Green diamond: a charge can hit this",
                   ),
                 ]
@@ -482,37 +404,23 @@ export function createHud(
           ]
         : []),
       ...(heat.length > 0
-        ? [line("Heat", "font-weight:600;margin-top:4px;"), ...heat]
+        ? [line("Heat", "zw-hud-strong zw-hud-gap"), ...heat]
         : []),
     );
   };
 
   const chip = (label: string, hasOrder: boolean) => {
-    const c = el(
-      "span",
-      "display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;" +
-        `border:1px solid ${STATUS_COLOR[label] ?? "var(--zw-order)"};` +
-        (hasOrder
-          ? "background:var(--zw-order-bg);color:var(--zw-text);"
-          : "color:var(--zw-text-muted);"),
-      label,
-    );
+    const c = el("span", "zw-hud-chip", label);
+    c.classList.toggle("zw-hud-chip--idle", IDLE_LABELS.has(label));
+    c.classList.toggle("zw-hud-chip--set", hasOrder);
     return c;
   };
 
   const orderRow = (o: HudOrder) => {
-    const r = el(
-      "div",
-      "display:flex;align-items:stretch;gap:4px;border-radius:6px;" +
-        (o.selected ? "outline:2px solid var(--zw-order);" : ""),
-    );
-    const pick = el(
-      "button",
-      "flex:1 1 auto;min-height:44px;padding:0 10px;display:flex;align-items:center;gap:8px;" +
-        "text-align:left;flex-wrap:wrap;",
-    ) as HTMLButtonElement;
+    const r = el("div", "zw-hud-orderrow");
+    r.classList.toggle("zw-hud-orderrow--picked", o.selected);
+    const pick = el("button", "zw-btn zw-hud-pick") as HTMLButtonElement;
     pick.type = "button";
-    pick.className = "zw-btn";
     pick.setAttribute("aria-pressed", String(o.selected));
     pick.append(el("strong", "", o.swarmId), chip(o.label, o.hasOrder));
     pick.addEventListener("click", () => handlers.onSelect(o.swarmId));
@@ -521,23 +429,14 @@ export function createHud(
   };
 
   const chargeOrderRow = (sp: HudChargeOrder) => {
-    const r = el(
-      "div",
-      "display:flex;align-items:stretch;gap:4px;border-radius:6px;",
-    );
-    const info = el(
-      "div",
-      "flex:1 1 auto;min-height:44px;padding:0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;",
-    );
+    const r = el("div", "zw-hud-orderrow");
+    const info = el("div", "zw-hud-orderinfo");
+    const charge = el("span", "zw-hud-chip zw-hud-chip--med", sp.charge);
+    charge.classList.toggle("zw-hud-chip--problem", !!sp.problem);
     info.append(
       el("strong", "", CHARGE_ROW_LABEL),
-      el(
-        "span",
-        "display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;" +
-          `border:1px solid ${sp.problem ? "var(--zw-warn-line)" : "var(--zw-med)"};background:var(--zw-med-bg);color:var(--zw-med);`,
-        sp.charge,
-      ),
-      el("span", "font:12px monospace;opacity:0.75;", sp.detail),
+      charge,
+      el("span", "zw-hud-mono", sp.detail),
     );
     const clear = button("Clear", handlers.onClearChargeOrder);
     clear.setAttribute("aria-label", CLEAR_CHARGE_LABEL);
@@ -545,52 +444,38 @@ export function createHud(
     return r;
   };
 
-  const chargeOrderCardEl = (c: HudChargeOrderCard) => {
-    const card = el(
+  /** A preview card: a solid rim in `rim`'s colour while its order is set, dashed before. */
+  const previewCard = (rim: "order" | "med", set: boolean) =>
+    el(
       "div",
-      PANEL +
-        "padding:8px 10px;font-size:13px;" +
-        (c.pending
-          ? "border:2px solid var(--zw-med);"
-          : "border-style:dashed;"),
+      `${PANEL} zw-hud-card ${set ? `zw-hud-card--${rim}` : "zw-hud-card--dashed"}`,
     );
-    const text = line(c.text);
-    if (!c.valid) text.style.color = "var(--zw-warn)";
-    card.append(line(c.title, "font-weight:600;"), text);
+  /** A card's sentence, in the warning colour when the order would be refused. */
+  const cardText = (text: string, valid: boolean) =>
+    line(text, valid ? "" : "zw-hud-warn");
+
+  const chargeOrderCardEl = (c: HudChargeOrderCard) => {
+    const card = previewCard("med", c.pending);
+    card.append(line(c.title, "zw-hud-strong"), cardText(c.text, c.valid));
     return card;
   };
 
   const oddsCard = (o: HudOdds) => {
-    const card = el(
-      "div",
-      PANEL +
-        "padding:8px 10px;font-size:13px;" +
-        (o.pending
-          ? "border:2px solid var(--zw-order);"
-          : "border-style:dashed;"),
-    );
+    const card = previewCard("order", o.pending);
     card.title = o.germ;
     const pct = Math.round(o.killChance * 100);
-    const text = line(o.text);
-    if (!o.valid) text.style.color = "var(--zw-warn)";
-    const meter = el(
-      "div",
-      "display:flex;align-items:center;gap:8px;margin-top:4px;font:12px monospace;",
-    );
+    const meter = el("div", "zw-hud-meter");
     meter.setAttribute("role", "img");
     meter.setAttribute("aria-label", `Kill chance ${pct}%`);
-    const track = el(
-      "div",
-      "flex:1;height:8px;border-radius:4px;background:var(--zw-line);overflow:hidden;",
-    );
-    track.append(
-      el("div", `width:${pct}%;height:100%;background:var(--zw-order);`),
-    );
+    const track = el("div", "zw-hud-track");
+    const fill = el("div", "zw-hud-fill");
+    fill.style.setProperty("--pct", `${pct}%`);
+    track.append(fill);
     meter.append(track, el("span", "", `kill ${pct}%`));
     card.append(
-      line(`Engulf ${o.title}`, "font-weight:600;"),
-      line(o.germ, "font-size:11px;opacity:0.65;"),
-      text,
+      line(`Engulf ${o.title}`, "zw-hud-strong"),
+      line(o.germ, "zw-hud-sub"),
+      cardText(o.text, o.valid),
       meter,
     );
     return card;
@@ -601,7 +486,7 @@ export function createHud(
       const pb = m.playback;
       if (pb.playing) {
         turn.textContent = `Playing turn ${pb.turn}`;
-        turn.style.color = "var(--zw-focus)";
+        turn.classList.add("zw-hud-turn--live");
         turn.removeAttribute("aria-label");
         next.style.display = "none";
       } else {
@@ -611,7 +496,7 @@ export function createHud(
           : line.text;
         if (m.over) turn.removeAttribute("aria-label");
         else turn.setAttribute("aria-label", line.aria);
-        turn.style.color = "";
+        turn.classList.remove("zw-hud-turn--live");
         next.style.display = m.over ? "none" : "";
         next.textContent = m.next.text;
         next.setAttribute("aria-label", m.next.aria);
@@ -634,9 +519,8 @@ export function createHud(
         const b = button(
           chargeSetText(m.chargeOrder.charge),
           handlers.onClearChargeOrder,
-          "flex:2 1 0;min-width:0;",
+          "zw-b-med zw-picked zw-dock-flex2 zw-dock-shrink",
         );
-        b.classList.add("zw-b-med", "zw-picked");
         b.dataset.key = "dose-clear";
         chips.push(b);
       } else {
@@ -649,9 +533,8 @@ export function createHud(
                 : `${label} x${c.count}`
               : `${label} used`,
             () => handlers.onPickCharge(charge),
-            "flex:1 1 0;min-width:0;" + (c?.selected ? "font-weight:700;" : ""),
+            "zw-b-med zw-dock-flex1 zw-dock-shrink",
           );
-          b.classList.add("zw-b-med");
           b.classList.toggle("zw-picked", !!c?.selected);
           b.disabled = !c;
           b.dataset.key = `charge-${charge}`;
@@ -679,17 +562,17 @@ export function createHud(
                 ? "Tap a tile to move, or a germ to engulf."
                 : "Tap a swarm to give it an order.";
       if (prompt.textContent !== promptText) prompt.textContent = promptText;
-      prompt.style.color = picked && m.noTargets ? "#8a1c10" : "";
-      problems.style.display = m.problems.length > 0 ? "block" : "none";
+      prompt.classList.toggle("zw-hud-prompt--warn", picked && m.noTargets);
+      problems.style.display = m.problems.length > 0 ? "" : "none";
       problems.replaceChildren(...m.problems.map((t) => line(t)));
 
       const i = m.info;
-      infoBox.style.display = i ? "block" : "none";
+      infoBox.style.display = i ? "" : "none";
       infoBox.replaceChildren(
         ...(i
           ? [
-              line(i.title, "font-weight:600;font-size:14px;"),
-              line(i.sub, "font-size:11px;opacity:0.65;margin-bottom:2px;"),
+              line(i.title, "zw-hud-infotitle"),
+              line(i.sub, "zw-hud-sub zw-hud-sub--info"),
               ...i.lines.map((t) => line(t)),
             ]
           : []),
@@ -701,20 +584,11 @@ export function createHud(
         ...m.odds.map(oddsCard),
       ];
       if (w) {
-        const c = el(
-          "div",
-          PANEL +
-            "padding:8px 10px;font-size:13px;" +
-            (w.queued
-              ? "border:2px solid var(--zw-order);"
-              : "border-style:dashed;"),
-        );
+        const c = previewCard("order", w.queued);
         c.append(
-          line(`Wall off ${w.swarmId}`, "font-weight:600;"),
+          line(`Wall off ${w.swarmId}`, "zw-hud-strong"),
           ...w.lines.map((t) => line(t)),
-          ...(w.reason
-            ? [line(`Cannot: ${w.reason}.`, "color:var(--zw-warn);")]
-            : []),
+          ...(w.reason ? [line(`Cannot: ${w.reason}.`, "zw-hud-warn")] : []),
         );
         cards.push(c);
       }
@@ -726,12 +600,10 @@ export function createHud(
           f.slowed.length > 0 ? `Slowed: ${f.slowed.join(", ")}` : "",
         ].filter(Boolean);
         if (parts.length > 0) {
-          cards.push(
-            line(parts.join(". "), PANEL + "padding:6px 10px;font-size:12px;"),
-          );
+          cards.push(line(parts.join(". "), `${PANEL} zw-hud-forecast`));
         }
       }
-      preview.style.display = cards.length > 0 ? "flex" : "none";
+      preview.style.display = cards.length > 0 ? "" : "none";
       preview.replaceChildren(...cards);
 
       updateKey(m.key);
@@ -741,7 +613,7 @@ export function createHud(
       wallOff.disabled = !w || (!w.queued && w.reason !== null);
       endTurn.disabled = !m.canEndTurn;
       endTurn.classList.toggle("zw-coach-pulse", m.coachTarget === "endTurn");
-      endTurn.style.display = pb.playing ? "none" : "flex";
+      endTurn.style.display = pb.playing ? "none" : "";
       endHint.textContent = m.hint;
       endHint.style.display = m.hint ? "" : "none";
       for (const [b, s] of [
@@ -750,14 +622,12 @@ export function createHud(
       ] as const) {
         b.style.display = pb.playing ? "" : "none";
         b.setAttribute("aria-pressed", String(pb.speed === s));
-        b.style.fontWeight = pb.speed === s ? "700" : "";
-        b.style.outline = pb.speed === s ? "2px solid var(--zw-focus)" : "";
       }
       skip.style.display = pb.playing ? "" : "none";
       replay.style.display = pb.playing ? "none" : "";
       replay.disabled = !pb.canReplay;
       if (reset) reset.disabled = pb.playing;
-      logBox.style.display = m.log.length > 0 ? "block" : "none";
+      logBox.style.display = m.log.length > 0 ? "" : "none";
       log.replaceChildren(...m.log.map((t) => line(t)));
     },
     setLive(p) {

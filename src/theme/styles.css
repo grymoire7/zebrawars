@@ -192,8 +192,66 @@ summary:focus-visible {
   min-width: 120px;
   padding: 0 14px;
 }
+/* Battle bar (src/ui/hud.ts): the prompt line, then one row of buttons ending in Play Turn. */
+#dock .zw-hud-prompt {
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Follows #dock [role="status"], which has the same weight. */
+#dock .zw-hud-prompt--warn {
+  color: #8a1c10;
+}
 #dock .zw-dockrow {
+  display: flex;
+  gap: 6px;
   min-height: 52px;
+}
+/* The charge buttons sit in the row as if they were its own children. */
+#dock .zw-hud-chips {
+  display: contents;
+}
+#dock .zw-dock-flex1 {
+  flex: 1 1 0;
+}
+#dock .zw-dock-flex2 {
+  flex: 2 1 0;
+}
+#dock .zw-dock-flex3 {
+  flex: 3 1 0;
+}
+/* Outranks .zw-hud-btn's 44px, so a long label can shrink its button. */
+#dock .zw-dock-shrink {
+  min-width: 0;
+}
+#dock .zw-dock-speed[aria-pressed="true"] {
+  outline: 2px solid var(--zw-focus);
+}
+#dock .zw-endturn {
+  min-height: 52px;
+  flex: 3 1 0;
+  min-width: 0;
+  font-weight: 700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+/* Outranks the breakpoints' #dock .zw-dockrow button line-height: Play Turn keeps its two lines at 1.2. */
+#dock .zw-dockrow .zw-endturn {
+  line-height: 1.2;
+}
+#dock .zw-endturn-label {
+  font-size: 16px;
+}
+#dock .zw-endturn-hint {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.7;
 }
 /* Narrow portrait: secondary buttons on one row, Play Turn full width under them. */
 @media (max-width: 600px) and (min-height: 501px) {
@@ -203,18 +261,19 @@ summary:focus-visible {
     min-height: calc(44px + 6px + 44px);
     align-content: center;
   }
+  /* The element selector outranks #dock .zw-endturn's 52px. */
   #dock .zw-dockrow button {
-    min-height: 44px !important;
+    min-height: 44px;
     font-size: 12px;
-    padding: 0 4px !important;
+    padding: 0 4px;
     line-height: 1.15;
   }
   #dock .zw-dockrow .zw-b-med {
-    flex: 1.4 1 0 !important;
+    flex: 1.4 1 0;
   }
   #dock .zw-dockrow > .zw-endturn {
     order: 9;
-    flex: 1 1 100% !important;
+    flex: 1 1 100%;
   }
   #app:has(#dock:not(:empty)) #stage {
     flex-basis: calc(48% + 88px);
@@ -538,6 +597,332 @@ summary:focus-visible {
   z-index: 10; /* modals, popups and overlays sit above the sticky status strip */
 }
 
+/* ==== Battle side panel (src/ui/hud.ts): turn line, orders, cards, key and log ==== */
+
+/* Every hud button: a 44px target. The battle bar's breakpoints shrink the padding. */
+.zw-hud-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+}
+.zw-hud-panel {
+  background: var(--zw-raised);
+  border: 1px solid var(--zw-line);
+  border-radius: 6px;
+}
+.zw-hud-stats {
+  position: relative;
+  overflow: hidden;
+  padding: 4px 4px 4px 10px;
+  min-height: 44px;
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+}
+.zw-hud-turnbox {
+  flex: 1 1 auto;
+  min-width: 0;
+  line-height: 1.25;
+}
+.zw-hud-turn {
+  font-weight: 600;
+}
+.zw-hud-turn--live {
+  color: var(--zw-focus);
+}
+.zw-hud-next {
+  font-size: 14px;
+  color: var(--zw-text-muted);
+}
+/* Follows .zw-btn, which sets weight 600. */
+.zw-hud-help {
+  margin-left: auto;
+  font-weight: 700;
+}
+/* The turn's playback progress; hud.ts sets the width each frame. */
+.zw-hud-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--zw-focus);
+  width: 0;
+}
+.zw-hud-summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.zw-hud-orders {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+.zw-hud-orderrow {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  border-radius: 6px;
+}
+.zw-hud-orderrow--picked {
+  outline: 2px solid var(--zw-order);
+}
+.zw-hud-pick,
+.zw-hud-orderinfo {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.zw-hud-pick {
+  text-align: left;
+}
+/* An order's status chip; the swarm chips carry the order colour unless they have none. */
+.zw-hud-chip {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--zw-order);
+  color: var(--zw-text-muted);
+}
+.zw-hud-chip--idle {
+  border-color: var(--zw-text-muted);
+}
+.zw-hud-chip--set {
+  background: var(--zw-order-bg);
+  color: var(--zw-text);
+}
+.zw-hud-chip--med {
+  border-color: var(--zw-med);
+  background: var(--zw-med-bg);
+  color: var(--zw-med);
+}
+.zw-hud-chip--problem {
+  border-color: var(--zw-warn-line);
+}
+.zw-hud-mono {
+  font: 12px monospace;
+  opacity: 0.75;
+}
+.zw-hud-problems {
+  padding: 6px 10px;
+  font-size: 13px;
+  border-color: var(--zw-warn-line);
+  color: var(--zw-warn);
+}
+/* The info box and the preview cards (odds, a charge, wall off). */
+.zw-hud-card {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.zw-hud-card--dashed {
+  border-style: dashed;
+}
+.zw-hud-card--order {
+  border: 2px solid var(--zw-order);
+}
+.zw-hud-card--med {
+  border: 2px solid var(--zw-med);
+}
+.zw-hud-forecast {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.zw-hud-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zw-hud-strong {
+  font-weight: 600;
+}
+.zw-hud-gap {
+  margin-top: 4px;
+}
+.zw-hud-infotitle {
+  font-weight: 600;
+  font-size: 14px;
+}
+.zw-hud-sub {
+  font-size: 11px;
+  opacity: 0.65;
+}
+.zw-hud-sub--info {
+  margin-bottom: 2px;
+}
+.zw-hud-warn {
+  color: var(--zw-warn);
+}
+/* Kill chance: hud.ts sets --pct on the fill. */
+.zw-hud-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font: 12px monospace;
+}
+.zw-hud-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--zw-line);
+  overflow: hidden;
+}
+.zw-hud-fill {
+  width: var(--pct);
+  height: 100%;
+  background: var(--zw-order);
+}
+.zw-hud-log {
+  padding: 0 10px 10px;
+  font: 12px monospace;
+  max-height: 140px;
+  overflow-y: auto;
+}
+/* The key: one row per mark, under small headings. */
+.zw-key-body {
+  padding: 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+.zw-key-tiprow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.zw-key-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  line-height: 1.3;
+}
+.zw-key-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  flex: none;
+  background-color: var(--zw-tissue-damaged);
+}
+.zw-key-heat-1 {
+  background-image: radial-gradient(var(--zw-heat-ink) 28%, transparent 32%);
+  background-size: 8px 8px;
+}
+.zw-key-heat-2 {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--zw-heat-ink) 0 2px,
+    transparent 2px 5px
+  );
+}
+.zw-key-heat-3 {
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      var(--zw-heat-ink) 0 2px,
+      transparent 2px 5px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      var(--zw-heat-ink) 0 2px,
+      transparent 2px 5px
+    );
+}
+/* The corner flame: heats up next turn. */
+.zw-key-flame {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  background: radial-gradient(
+    circle,
+    var(--zw-heat) 0%,
+    rgba(255, 110, 20, 0.5) 60%,
+    transparent 100%
+  );
+  color: var(--zw-kill);
+  font-size: 10px;
+}
+.zw-key-glyph {
+  display: inline-block;
+  min-width: 16px;
+  text-align: center;
+  font-weight: 700;
+  flex: none;
+}
+.zw-key-glyph--spread {
+  color: var(--zw-spread);
+}
+.zw-key-glyph--spore {
+  color: var(--zw-spore);
+}
+.zw-key-glyph--grow {
+  color: var(--zw-grow);
+}
+.zw-key-glyph--warn {
+  color: var(--zw-warn-line);
+}
+.zw-key-glyph--stall {
+  color: var(--zw-stall);
+}
+.zw-key-glyph--incoming {
+  color: var(--zw-incoming);
+}
+.zw-key-glyph--white {
+  color: var(--zw-white);
+}
+.zw-key-glyph--med {
+  color: var(--zw-med);
+}
+/* A germ kind's mark: hud.ts sets --germ to its colour token. */
+.zw-key-germ {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  box-sizing: border-box;
+  background: var(--germ);
+  border-radius: 50%;
+}
+.zw-key-germ--rod {
+  width: 26px;
+}
+.zw-key-germ--spiky {
+  border-radius: 0;
+  clip-path: polygon(
+    50% 0,
+    62% 30%,
+    100% 50%,
+    62% 70%,
+    50% 100%,
+    38% 70%,
+    0 50%,
+    38% 30%
+  );
+}
+.zw-key-germ--sealed {
+  outline: 2px solid var(--zw-sealed-rim);
+  outline-offset: 1px;
+}
+
 /* ==== Short landscape phone (breakpoint across areas; must follow the rules above) ==== */
 
 /* Short landscape phone: the strip and bar must not eat the screen. */
@@ -583,17 +968,17 @@ summary:focus-visible {
   }
   /* Bar buttons in one row: Play Turn takes the most room, nothing drops under 44px. */
   #dock .zw-dockrow button {
-    min-height: 44px !important;
+    min-height: 44px;
     font-size: 11px;
-    padding: 0 2px !important;
+    padding: 0 2px;
     line-height: 1.1;
   }
   #dock .zw-endturn {
-    flex: 1.5 1 0 !important;
-    min-height: 44px !important;
+    flex: 1.5 1 0;
+    min-height: 44px;
   }
-  #dock .zw-endturn span:first-child {
-    font-size: 15px !important;
+  #dock .zw-endturn-label {
+    font-size: 15px;
   }
 }
 
