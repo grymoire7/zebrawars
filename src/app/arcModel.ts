@@ -17,6 +17,8 @@ import {
 } from "./arcs";
 import type { Run } from "./run";
 import type { ScreenRequest } from "./screen";
+import type { MenuModel } from "../ui/menuModel";
+import { EXPORT_FIRST } from "./facilitatorModel";
 import { parseTutorialPart, type TutorialPart } from "./tutorialModel";
 
 // The pure side of the title, the pickers and the arc-complete screen: what is offered, what each
@@ -197,6 +199,29 @@ export const REPLACE_CONFIRM = {
   keep: "Keep my summer",
   replace: "Start a new summer",
 };
+
+/**
+ * The card before a new summer replaces the held one. It is a question, so focus lands on its first
+ * button, keeping the summer. With `save` (a facilitator with a log to lose) it offers to export
+ * the log first.
+ */
+export function replaceConfirmCard(on: {
+  readonly keep: () => void;
+  readonly replace: () => void;
+  readonly save?: () => string;
+}): MenuModel {
+  return {
+    title: REPLACE_CONFIRM.title,
+    paragraphs: [REPLACE_CONFIRM.text, ...(on.save ? [EXPORT_FIRST.line] : [])],
+    focusFirstButton: true,
+    scene: { wordmark: false },
+    buttons: [
+      { label: REPLACE_CONFIRM.keep, primary: true, onClick: on.keep },
+      ...(on.save ? [{ label: EXPORT_FIRST.button, onClick: on.save }] : []),
+      { label: REPLACE_CONFIRM.replace, onClick: on.replace },
+    ],
+  };
+}
 
 export interface CompleteButton {
   readonly label: string;

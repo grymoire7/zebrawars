@@ -1,7 +1,6 @@
 import { downloadText } from "../ui/download";
 import { facilitator } from "./facilitator";
 import {
-  EXPORT_FIRST,
   SAVED_LINE,
   exportFirst,
   logFileName,
@@ -12,7 +11,6 @@ import { heldRun } from "./heldRun";
 import { arcById, variantById, type VariantId } from "./arcs";
 import {
   TAGLINE,
-  REPLACE_CONFIRM,
   TITLE,
   VARIANT_ACK,
   VARIANT_HEADING,
@@ -22,6 +20,7 @@ import {
   needsReplaceConfirm,
   pickerChoices,
   diseaseChoices,
+  replaceConfirmCard,
 } from "./arcModel";
 import { introCardFor, partAfterIntro } from "./tutorialModel";
 import type { Run } from "./run";
@@ -206,17 +205,11 @@ function confirmReplace(
   const held = heldRun();
   // A facilitator can save the log of the summer about to be replaced.
   const first = exportFirst(facilitator.on, held !== null);
-  menu.show({
-    title: REPLACE_CONFIRM.title,
-    paragraphs: [REPLACE_CONFIRM.text, ...(first ? [first.line] : [])],
-    focusFirstButton: true,
-    scene: { wordmark: false },
-    buttons: [
-      { label: REPLACE_CONFIRM.keep, primary: true, onClick: back },
-      ...(first && held
-        ? [{ label: EXPORT_FIRST.button, onClick: () => saveLog(held) }]
-        : []),
-      { label: REPLACE_CONFIRM.replace, onClick: () => go(to) },
-    ],
-  });
+  menu.show(
+    replaceConfirmCard({
+      keep: back,
+      replace: () => go(to),
+      save: first && held ? () => saveLog(held) : undefined,
+    }),
+  );
 }

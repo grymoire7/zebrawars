@@ -371,11 +371,7 @@
   - interface LifeSummaryModel
   - interface LifePanelModel
   - _...2 more_
-- `src/ui/menu.ts`
-  - function createMenu: (root) => Menu
-  - interface MenuItem
-  - interface MenuModel
-  - interface Menu
+- `src/ui/menu.ts` — function createMenu: (root) => Menu, interface Menu
 - `src/ui/outcome.ts`
   - function skirmishCard: (outcome, extra?) => void
   - function outcomeHeading: (grade, reason) => void

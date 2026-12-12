@@ -23,7 +23,10 @@ import {
   HARDER_LINE,
   runBestId,
   restartRequest,
+  replaceConfirmCard,
+  REPLACE_CONFIRM,
 } from "./arcModel";
+import { EXPORT_FIRST } from "./facilitatorModel";
 import type { BestEntry } from "./bestScores";
 import { createRun, type Run } from "./run";
 import type { CycleResult } from "../sim/campaign";
@@ -521,5 +524,37 @@ describe("restartRequest", () => {
     expect(
       restartRequest({ ...base, arc: "tutorial", difficulty: "harder" }),
     ).not.toHaveProperty("difficulty");
+  });
+});
+
+describe("replaceConfirmCard", () => {
+  const noop = () => {};
+  const labels = (save?: () => string) =>
+    (replaceConfirmCard({ keep: noop, replace: noop, save }).buttons ?? []).map(
+      (b) => b.label,
+    );
+
+  it("is a question card whose first (focused) button keeps the summer", () => {
+    const card = replaceConfirmCard({ keep: noop, replace: noop });
+    expect(card.focusFirstButton).toBe(true);
+    expect(card.buttons?.[0]).toMatchObject({
+      label: REPLACE_CONFIRM.keep,
+      primary: true,
+    });
+    expect(labels()).toEqual([REPLACE_CONFIRM.keep, REPLACE_CONFIRM.replace]);
+  });
+
+  it("offers to save the log first, between keep and replace, when it can", () => {
+    const card = replaceConfirmCard({
+      keep: noop,
+      replace: noop,
+      save: () => "",
+    });
+    expect(card.paragraphs).toEqual([REPLACE_CONFIRM.text, EXPORT_FIRST.line]);
+    expect(labels(() => "")).toEqual([
+      REPLACE_CONFIRM.keep,
+      EXPORT_FIRST.button,
+      REPLACE_CONFIRM.replace,
+    ]);
   });
 });
