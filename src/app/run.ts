@@ -11,7 +11,6 @@ import {
   type CampaignEvent,
   type CampaignStep,
 } from "../sim/campaign";
-import { createLife } from "../sim/life/calendar";
 import type { CarriedReservoir } from "../sim/life/loadout";
 import type { EventId, LifeState, LifeStep } from "../sim/life/types";
 import {
@@ -27,11 +26,7 @@ import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
 import type { SkirmishPick } from "./lifeWeek";
-import {
-  difficultyOf,
-  startEnergyOf,
-  type DifficultyId,
-} from "../sim/difficulty";
+import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 import { resumeTarget, type ResumeTarget } from "./arcModel";
 
 /** Facilitator switches, shared by every screen of a page session. */
@@ -127,22 +122,10 @@ export function createRun(opts: RunOptions): Run {
     goalTarget: opts.goalTarget,
     event: opts.event,
     difficulty: opts.difficulty,
+    week: opts.week,
+    doses: opts.med === undefined ? undefined : dosesForMed(opts.med),
   });
   let campaign = first.state;
-  if (opts.med !== undefined || opts.week !== undefined) {
-    campaign = {
-      ...campaign,
-      life: createLife({
-        seed: opts.seed,
-        week: opts.week,
-        reservoirs: opts.reservoirs,
-        energy: opts.energy ?? startEnergyOf(difficultyOf(first.state)),
-        doses: opts.med === undefined ? undefined : dosesForMed(opts.med),
-        goalTarget: opts.goalTarget,
-        event: opts.event,
-      }),
-    };
-  }
   let events: readonly CampaignEvent[] = first.events;
   let log = logStep(
     createSessionLog(opts.seed, campaign.cycles, 0, difficultyOf(campaign)),

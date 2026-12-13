@@ -16,6 +16,7 @@ import {
 import type {
   BattleReason,
   DoctorVisit,
+  Dose,
   EventId,
   LifeEvent,
   LifeState,
@@ -184,6 +185,10 @@ export interface CampaignOptions {
   /** First week only, for the debug panel and tests: reservoirs carried in and starting energy. */
   readonly reservoirs?: readonly CarriedReservoir[];
   readonly energy?: number;
+  /** First week only, for the debug panel and tests: which week's hand it deals (default 1). */
+  readonly week?: number;
+  /** First week only, for the debug panel and tests: its dose history; omitted uses the default. */
+  readonly doses?: readonly Dose[];
   /** Debug override of the goal target (?goal=N); later weeks inherit it. */
   readonly goalTarget?: number;
   /** First week only: its life event (null for none); omitted draws by seed. */
@@ -220,7 +225,8 @@ export function createCampaign(opts: CampaignOptions): CampaignStep {
     ...(difficulty === "standard" ? {} : { difficulty }),
     life: createLife({
       seed: opts.seed,
-      week: 1,
+      week: opts.week ?? 1,
+      doses: opts.doses,
       reservoirs: opts.reservoirs?.slice(0, C.carry.maxReservoirs),
       energy: opts.energy ?? startEnergyOf(difficulty),
       goalTarget: opts.goalTarget,

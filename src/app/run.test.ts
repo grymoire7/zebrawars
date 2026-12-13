@@ -34,6 +34,28 @@ describe("createRun", () => {
     expect(life.medLevel).toBeCloseTo(0.67, 1);
   });
 
+  it("caps the carried reservoirs on a debug start with a med level", () => {
+    const run = createRun({
+      seed: 1,
+      med: 0.67,
+      reservoirs: [
+        { kind: "staph", size: 2, hidden: true },
+        { kind: "staph", size: 1, hidden: true },
+        { kind: "staph", size: 1, hidden: false },
+      ],
+    });
+    expect(run.campaign().life.reservoirs.length).toBe(
+      PARAMS.campaign.carry.maxReservoirs,
+    );
+  });
+
+  it("reports the week a debug start deals as the week started", () => {
+    const run = createRun({ seed: 1, week: 2 });
+    expect(run.lastEvents()).toContainEqual(
+      expect.objectContaining({ type: "WeekStarted", week: 2 }),
+    );
+  });
+
   it("starts week 1 with the debug event, or none, and otherwise draws by seed", () => {
     expect(
       createRun({ seed: 1, event: "stomachBug" }).campaign().life.event,
