@@ -187,9 +187,9 @@ export const SKIN_HELP_INFLAMED_LABEL = "Inflamed tiles";
 
 /** The aim, the move and the bursting sentences are worded the same in the help and in the intro. */
 export const SKIN_AIM = "Win by occupying every open tile.";
-export const SKIN_MOVE = "Tap an empty tile or one of yours to add a dot.";
+export const SKIN_MOVE = "Tap an empty tile or one of yours to add a cell.";
 export const SKIN_BURST =
-  "A tile with more dots than open neighbors bursts, sends one dot to each, and takes them over.";
+  "A tile with more cells than open neighbors bursts, sends one cell to each, and takes them over.";
 export const SKIN_INFLAMED_HELP = "No one can play on an inflamed tile.";
 
 /** The intro's first sentence: players know acne, so it leads, with the bacterium's name after. */
@@ -201,7 +201,7 @@ export const SKIN_INTRO_OPENER = (acnesName: string): string =>
  * already read "Your move", so nothing else announces that play began.
  */
 export const SKIN_START_CUE =
-  "Your move. Tap a tile, or press Tab to pick one and Enter to add a dot.";
+  "Your move. Tap a tile, or press Tab to pick one and Enter to add a cell.";
 
 export function skinHelpLines(): readonly (readonly [string, string])[] {
   return [
