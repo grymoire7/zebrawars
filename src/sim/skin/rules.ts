@@ -26,7 +26,7 @@ export interface SkinStep {
   readonly state: SkinState;
   readonly placed: number;
   /** The board with the placed dot, before any spreading. */
-  readonly afterPlace: readonly SkinTile[];
+  readonly tilesAfterPlace: readonly SkinTile[];
   readonly waves: readonly SkinWave[];
 }
 
@@ -111,9 +111,9 @@ export function playMove(state: SkinState, tile: number): SkinStep {
     throw new Error("that tile is not yours");
   }
 
-  const afterPlace: SkinTile[] = state.tiles.slice();
-  afterPlace[tile] = { owner: mover, dots: current.dots + 1 };
-  let tiles: readonly SkinTile[] = afterPlace;
+  const tilesAfterPlace: SkinTile[] = state.tiles.slice();
+  tilesAfterPlace[tile] = { owner: mover, dots: current.dots + 1 };
+  let tiles: readonly SkinTile[] = tilesAfterPlace;
   const waves: SkinWave[] = [];
   let won = ownsEveryOpenTile(state, tiles, mover);
 
@@ -160,7 +160,7 @@ export function playMove(state: SkinState, tile: number): SkinStep {
       winner: won ? mover : null,
     },
     placed: tile,
-    afterPlace,
+    tilesAfterPlace,
     waves,
   };
 }

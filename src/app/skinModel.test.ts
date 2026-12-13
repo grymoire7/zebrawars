@@ -166,7 +166,7 @@ describe("stepFrames", () => {
     const frames = stepFrames(step);
     expect(frames).toHaveLength(1 + step.waves.length);
     expect(frames[0].pop).toEqual([1]);
-    expect(frames[0].tiles).toBe(step.afterPlace);
+    expect(frames[0].tiles).toBe(step.tilesAfterPlace);
     expect(frames[0].tiles[1]).toEqual({ owner: "player", dots: 3 });
     expect(frames[0].tiles[2]).toEqual(before.tiles[2]);
     step.waves.forEach((w, k) => {

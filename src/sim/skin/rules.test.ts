@@ -142,7 +142,7 @@ describe("skin rules: placing and spreading", () => {
     const step = playMove(s, 6);
     expect(step.placed).toBe(6);
     expect(step.waves).toEqual([]);
-    expect(step.afterPlace).toEqual(step.state.tiles);
+    expect(step.tilesAfterPlace).toEqual(step.state.tiles);
     expect(step.state.tiles[6]).toEqual({ owner: "player", dots: 1 });
     expect(step.state.toMove).toBe("germ");
     expect(step.state.moves).toBe(1);
@@ -156,7 +156,7 @@ describe("skin rules: placing and spreading", () => {
     const w = step.waves[0];
     expect(w.exploded).toEqual([0]);
     expect(w.received).toEqual([1, 5]);
-    expect(draw(step.afterPlace, s.blocked)).toEqual([
+    expect(draw(step.tilesAfterPlace, s.blocked)).toEqual([
       "3....",
       ".....",
       ".....",
