@@ -1051,10 +1051,160 @@ summary:focus-visible {
   }
 }
 
+/* ==== Menu cards (src/ui/menu.ts): title, pickers, intros and over-the-board cards ==== */
+
+/* The backdrop; menu.ts toggles its display (none or flex). The title scene's .zs-menu follows. */
+.zw-menu {
+  position: absolute;
+  inset: 0;
+  align-items: safe center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: var(--zw-bg);
+  pointer-events: auto;
+  overflow: auto;
+  font: 15px sans-serif;
+  color: var(--zw-text);
+}
+/* Over the board: the board shows through. */
+.zw-menu--over {
+  background: color-mix(in srgb, var(--zw-bg) 60%, transparent);
+}
+.zw-menu-card {
+  width: min(100%, 480px);
+  margin: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  line-height: 1.4;
+  outline: none;
+}
+.zw-menu-card--over {
+  background: var(--zw-raised);
+  border: 1px solid var(--zw-line-strong);
+  border-radius: 10px;
+  padding: 18px 20px;
+  max-height: 100%;
+  overflow: auto;
+}
+/* The tab that brings an over-the-board card back. translate, not transform, so .zw-btn's
+   hover and press still move it. */
+.zw-menu-tab {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  translate: -50% 0;
+  pointer-events: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 700;
+}
+.zw-menu-title {
+  margin: 0;
+  font: 700 32px sans-serif;
+  overflow-wrap: anywhere;
+}
+.zw-menu-title--over {
+  font-size: 26px;
+}
+.zw-menu-tag {
+  margin: 0;
+  font-size: 17px;
+  opacity: 0.9;
+}
+.zw-menu-p {
+  margin: 0;
+  white-space: pre-line;
+}
+.zw-menu-h2 {
+  margin: 8px 0 0;
+  font: 600 17px sans-serif;
+}
+/* A choice: its button (or locked box), the line its click reports, then its extra lines. */
+.zw-menu-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.zw-menu-note {
+  font-size: 14px;
+  padding: 0 4px;
+}
+.zw-menu-line {
+  font-size: 14px;
+  padding: 0 4px;
+  opacity: 0.9;
+}
+.zw-menu-line--lead {
+  font-weight: 600;
+}
+/* Follows .zw-btn and .zw-btn--go, whose weights font: inherit resets. */
+.zw-menu-choice {
+  min-height: 44px;
+  padding: 10px 16px;
+  font: inherit;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.zw-menu-choice--small {
+  font-size: 14px;
+}
+.zw-menu-off {
+  min-height: 44px;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  border-radius: 6px;
+  border: 1px dashed var(--zw-line);
+  opacity: 0.55;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.zw-menu-l {
+  overflow-wrap: anywhere;
+}
+.zw-menu-l--strong {
+  font-weight: 700;
+}
+.zw-menu-s {
+  font-size: 14px;
+  opacity: 0.85;
+  overflow-wrap: anywhere;
+}
+.zw-menu-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.zw-menu-row > .zw-btn {
+  flex: 1 1 auto;
+}
+.zw-menu-report {
+  margin: 0;
+  font-size: 14px;
+  width: 100%;
+}
+.zw-menu-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  font: inherit;
+}
+.zw-menu-btn--go {
+  font-weight: 700;
+}
+
 /* ==== Title scene and menu cards (zs-*) ==== */
 
 /* Title scene (src/ui/titleScene.ts): a bright decorative layer behind a solid dark card.
-   The card's own layout is inline in menu.ts, so the few rules that fight it use !important. */
+   .zs-menu and .zs-card follow .zw-menu and .zw-menu-card ("Menu cards"), so they win ties. */
 .zs-scene {
   position: absolute;
   inset: 0;
@@ -1123,23 +1273,24 @@ summary:focus-visible {
   width: 12.5vw;
 }
 .zs-menu {
-  align-items: flex-start !important;
-  justify-content: flex-start !important;
-  padding: 25vh 16px 24px 28vw !important;
+  background: transparent;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 25vh 16px 24px 28vw;
   font-family:
     system-ui,
     -apple-system,
     "Segoe UI",
     Roboto,
-    sans-serif !important;
+    sans-serif;
 }
 .zs-card {
   --zs-card-w: 450px;
   position: relative;
-  width: min(100%, var(--zs-card-w)) !important;
-  margin: 0 0 auto !important;
+  width: min(100%, var(--zs-card-w));
+  margin: 0 0 auto;
   flex-shrink: 0;
-  gap: 10px !important;
+  gap: 10px;
   padding: 14px 26px 24px;
   border-radius: 30px;
   background: var(--zw-card);
@@ -1367,10 +1518,10 @@ summary:focus-visible {
     display: none;
   }
   .zs-menu {
-    padding: 30vh 16px 16px !important;
+    padding: 30vh 16px 16px;
   }
   .zs-card {
-    margin: 0 auto auto !important;
+    margin: 0 auto auto;
   }
 }
 /* Phone landscape: companions go first, then most of the volley, then the staph germ. */
@@ -1407,13 +1558,13 @@ summary:focus-visible {
     height: 66%;
   }
   .zs-menu {
-    padding: 12px 16px 12px 25vw !important;
+    padding: 12px 16px 12px 25vw;
   }
   .zs-card {
     --zs-card-w: 370px;
-    margin: 0 !important;
+    margin: 0;
     padding: 8px 18px 16px;
-    gap: 8px !important;
+    gap: 8px;
   }
   .zs-wm {
     margin: -2px 30px 0;

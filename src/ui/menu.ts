@@ -14,13 +14,14 @@ export interface Menu {
   dispose(): void;
 }
 
+// Styles are classes in src/theme/styles.css ("Menu cards", then the title scene's `zs-` rules).
 const el = <K extends keyof HTMLElementTagNameMap>(
   tag: K,
-  css: string,
+  className: string,
   text?: string,
 ) => {
   const e = document.createElement(tag);
-  e.style.cssText = css;
+  if (className) e.className = className;
   if (text !== undefined) e.textContent = text;
   return e;
 };
@@ -30,15 +31,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(
  * (nothing is playing behind it) and scrolls on a short phone.
  */
 export function createMenu(root: HTMLElement): Menu {
-  const backdrop = el(
-    "div",
-    "position:absolute;inset:0;display:none;align-items:safe center;justify-content:center;" +
-      "padding:16px;box-sizing:border-box;background:var(--zw-bg);pointer-events:auto;overflow:auto;" +
-      "font:15px sans-serif;color:var(--zw-text);",
-  );
-  const CARD_BASE =
-    "width:min(100%,480px);margin:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;line-height:1.4;outline:none;";
-  const card = el("div", CARD_BASE);
+  const backdrop = el("div", "zw-menu");
+  backdrop.style.display = "none";
+  const card = el("div", "zw-menu-card");
   // The bright title scene behind the card, and the styling that goes with it (see `zs-` in src/theme/styles.css).
   let scene: TitleScene | null = null;
   let sceneOn = false;
@@ -48,13 +43,9 @@ export function createMenu(root: HTMLElement): Menu {
   card.tabIndex = -1;
   backdrop.append(card);
   // The tab that brings an over-the-board card back after looking at the board.
-  const tab = el(
-    "button",
-    "position:absolute;left:50%;top:8px;transform:translateX(-50%);display:none;pointer-events:auto;" +
-      "min-height:44px;min-width:44px;padding:0 16px;font:inherit;font-weight:700;",
-  );
+  const tab = el("button", "zw-btn zw-menu-tab");
   tab.type = "button";
-  tab.className = "zw-btn";
+  tab.style.display = "none";
   root.append(backdrop, tab);
   const setCollapsed = (collapsed: boolean) => {
     backdrop.style.display = collapsed ? "none" : "flex";
@@ -71,16 +62,13 @@ export function createMenu(root: HTMLElement): Menu {
   ) => {
     const b = el(
       "button",
-      sceneOn
-        ? ""
-        : "min-height:44px;min-width:44px;padding:0 16px;font:inherit;" +
-            (primary ? "font-weight:700;" : ""),
+      "zw-btn" +
+        (primary ? " zw-btn--go" : "") +
+        (sceneOn
+          ? " zs-btn" + (primary ? " zs-primary" : "")
+          : " zw-menu-btn" + (primary ? " zw-menu-btn--go" : "")),
       label,
     );
-    b.className =
-      "zw-btn" +
-      (primary ? " zw-btn--go" : "") +
-      (sceneOn ? " zs-btn" + (primary ? " zs-primary" : "") : "");
     b.type = "button";
     b.addEventListener("click", () => {
       const line = onClick();
@@ -90,45 +78,34 @@ export function createMenu(root: HTMLElement): Menu {
   };
 
   const itemView = (it: MenuItem): HTMLElement => {
-    const box = el("div", "display:flex;flex-direction:column;gap:4px;");
-    const note = el("div", "font-size:14px;padding:0 4px;");
+    const box = el("div", "zw-menu-item");
+    const note = el("div", "zw-menu-note");
     note.setAttribute("role", "status");
     const text = (parent: HTMLElement) => {
-      const label = el(
-        "span",
-        sceneOn
-          ? ""
-          : (it.small ? "" : "font-weight:700;") + "overflow-wrap:anywhere;",
-        it.label,
-      );
-      if (sceneOn) label.className = "zs-l";
-      parent.append(label);
-      if (it.sub) {
-        const sub = el(
+      parent.append(
+        el(
           "span",
-          sceneOn ? "" : "font-size:14px;opacity:0.85;overflow-wrap:anywhere;",
-          it.sub,
-        );
-        if (sceneOn) sub.className = "zs-s";
-        parent.append(sub);
-      }
+          sceneOn
+            ? "zs-l"
+            : "zw-menu-l" + (it.small ? "" : " zw-menu-l--strong"),
+          it.label,
+        ),
+      );
+      if (it.sub)
+        parent.append(el("span", sceneOn ? "zs-s" : "zw-menu-s", it.sub));
     };
     if (it.onClick) {
       const b = el(
         "button",
-        sceneOn
-          ? ""
-          : "min-height:44px;padding:10px 16px;font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;",
-      );
-      b.className =
         "zw-btn" +
-        (it.primary ? " zw-btn--go" : "") +
-        (it.small ? " zw-btn--quiet" : "") +
-        (sceneOn
-          ? " zs-btn" +
-            (it.primary ? " zs-primary" : "") +
-            (it.small ? " zs-small" : "")
-          : "");
+          (it.primary ? " zw-btn--go" : "") +
+          (it.small ? " zw-btn--quiet" : "") +
+          (sceneOn
+            ? " zs-btn" +
+              (it.primary ? " zs-primary" : "") +
+              (it.small ? " zs-small" : "")
+            : " zw-menu-choice" + (it.small ? " zw-menu-choice--small" : "")),
+      );
       b.type = "button";
       text(b);
       const run = it.onClick;
@@ -136,29 +113,16 @@ export function createMenu(root: HTMLElement): Menu {
         const line = run();
         if (typeof line === "string") note.textContent = line;
       });
-      if (it.small && !sceneOn) b.style.fontSize = "14px";
       box.append(b, note);
     } else {
-      const g = el(
-        "div",
-        sceneOn
-          ? ""
-          : "min-height:44px;padding:10px 16px;box-sizing:border-box;border-radius:6px;border:1px dashed var(--zw-line);" +
-              "opacity:0.55;display:flex;flex-direction:column;gap:2px;",
-      );
-      if (sceneOn) g.className = "zs-btn zs-off";
+      const g = el("div", sceneOn ? "zs-btn zs-off" : "zw-menu-off");
       g.setAttribute("aria-disabled", "true");
       text(g);
       box.append(g);
     }
     (it.lines ?? []).forEach((l, i) =>
       box.append(
-        el(
-          "div",
-          "font-size:14px;padding:0 4px;opacity:0.9;" +
-            (i === 0 ? "font-weight:600;" : ""),
-          l,
-        ),
+        el("div", "zw-menu-line" + (i === 0 ? " zw-menu-line--lead" : ""), l),
       ),
     );
     return box;
@@ -172,13 +136,16 @@ export function createMenu(root: HTMLElement): Menu {
         scene.dispose();
         scene = null;
       }
-      backdrop.classList.toggle("zs-menu", sceneOn);
-      card.classList.toggle("zs-card", sceneOn);
+      const over = !sceneOn && !!m.overBoard;
+      // Reset from the base each time so classes from an earlier model never pile up.
+      backdrop.className =
+        "zw-menu" + (sceneOn ? " zs-menu" : over ? " zw-menu--over" : "");
+      card.className =
+        "zw-menu-card" +
+        (sceneOn ? " zs-card" : over ? " zw-menu-card--over" : "");
       const title = el(
         "h1",
-        sceneOn
-          ? ""
-          : "margin:0;font:700 32px sans-serif;overflow-wrap:anywhere;",
+        sceneOn ? "" : "zw-menu-title" + (over ? " zw-menu-title--over" : ""),
         m.title,
       );
       title.id = "menu-title";
@@ -191,25 +158,11 @@ export function createMenu(root: HTMLElement): Menu {
         title.className = "zs-title";
       }
       const kids: HTMLElement[] = [title];
-      if (m.tagline) {
-        const tag = el(
-          "p",
-          sceneOn ? "" : "margin:0;font-size:17px;opacity:0.9;",
-          m.tagline,
-        );
-        if (sceneOn) tag.className = "zs-tag";
-        kids.push(tag);
-      }
-      for (const p of m.paragraphs ?? [])
-        kids.push(el("p", "margin:0;white-space:pre-line;", p));
+      if (m.tagline)
+        kids.push(el("p", sceneOn ? "zs-tag" : "zw-menu-tag", m.tagline));
+      for (const p of m.paragraphs ?? []) kids.push(el("p", "zw-menu-p", p));
       if (m.heading)
-        kids.push(
-          el(
-            "h2",
-            sceneOn ? "" : "margin:8px 0 0;font:600 17px sans-serif;",
-            m.heading,
-          ),
-        );
+        kids.push(el("h2", sceneOn ? "" : "zw-menu-h2", m.heading));
       kids.push(...(m.items ?? []).map(itemView));
       const buttons = [
         ...(m.buttons ?? []),
@@ -219,11 +172,8 @@ export function createMenu(root: HTMLElement): Menu {
       ];
       let firstButton: HTMLButtonElement | null = null;
       if (buttons.length) {
-        const row = el(
-          "div",
-          "display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;",
-        );
-        const report = el("p", "margin:0;font-size:14px;width:100%;");
+        const row = el("div", "zw-menu-row");
+        const report = el("p", "zw-menu-report");
         report.setAttribute("role", "status");
         for (const b of buttons) {
           const btn = button(
@@ -234,27 +184,12 @@ export function createMenu(root: HTMLElement): Menu {
               report.textContent = line;
             },
           );
-          btn.style.flex = "1 1 auto";
           firstButton ??= btn;
           row.append(btn);
         }
         row.append(report);
         kids.push(row);
       }
-      backdrop.style.background = sceneOn
-        ? "transparent"
-        : m.overBoard
-          ? "color-mix(in srgb, var(--zw-bg) 60%, transparent)"
-          : "var(--zw-bg)";
-      // Rebuilt from the base each time so styles from an earlier model never pile up.
-      card.style.cssText =
-        CARD_BASE +
-        (sceneOn
-          ? ""
-          : m.overBoard
-            ? "background:var(--zw-raised);border:1px solid var(--zw-line-strong);border-radius:10px;padding:18px 20px;max-height:100%;overflow:auto;"
-            : "background:none;border:none;border-radius:0;padding:0;max-height:none;overflow:visible;");
-      if (!sceneOn) title.style.fontSize = m.overBoard ? "26px" : "32px";
       tab.textContent = m.overBoard?.show ?? "";
       card.replaceChildren(...kids);
       tab.style.display = "none";
