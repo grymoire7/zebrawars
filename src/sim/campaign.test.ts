@@ -459,6 +459,33 @@ describe("campaign transitions", () => {
     );
   }, 20_000);
 
+  it("plays every skirmish on the lungs by default", () => {
+    for (let seed = 1; seed <= 20; seed++)
+      for (const h of playCampaign(CAMPAIGN_BOTS.home, seed).history)
+        if (h.result.kind === "skirmish") expect(h.result.game).toBe("lung");
+  });
+
+  it("plays every skirmish on the skin board when the policy is skin", () => {
+    let skinWeeks = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const c = playCampaign(CAMPAIGN_BOTS.home, seed, { skirmish: "skin" });
+      expect(validateCampaign(c)).toEqual([]);
+      for (const h of c.history) {
+        if (h.result.kind !== "skirmish") continue;
+        expect(h.result.game).toBe("skin");
+        skinWeeks++;
+      }
+    }
+    // Staying home always skirmishes, so 20 two-week campaigns hold 40 skin weeks.
+    expect(skinWeeks).toBe(40);
+  });
+
+  it("plays the same skin weeks for the same seed", () => {
+    expect(playCampaign(CAMPAIGN_BOTS.mixed, 9, { skirmish: "skin" })).toEqual(
+      playCampaign(CAMPAIGN_BOTS.mixed, 9, { skirmish: "skin" }),
+    );
+  });
+
   it("rolls different dice in week 2 than in week 1", () => {
     const a = createLife({ event: null, seed: 5, week: 1 });
     const b = createLife({ event: null, seed: 5, week: 2 });

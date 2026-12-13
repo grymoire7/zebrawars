@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { rngFromSeed } from "../rng";
 import { SKIN_BOARDS } from "./boards";
-import { SKIN_TIERS, chooseMove, playGame, type SkinTier } from "./bots";
+import {
+  SKIN_TIERS,
+  chooseMove,
+  playGame,
+  playWeekGame,
+  type SkinTier,
+} from "./bots";
 import { capacityOf, legalMoves, newGame, playMove } from "./rules";
 import { stateFrom } from "./testSupport";
 
@@ -45,6 +51,16 @@ describe("determinism", () => {
         playGame(board, tier, other, 42),
       );
     }
+  });
+
+  it("playWeekGame repeats for the same seed and counts the player's moves on every board", () => {
+    for (const board of SKIN_BOARDS)
+      for (let seed = 1; seed <= 10; seed++) {
+        const game = playWeekGame(board, "ullage", "press", seed);
+        expect(playWeekGame(board, "ullage", "press", seed)).toEqual(game);
+        // No side owns every open tile before both have spread: a win takes a few moves.
+        expect(game.playerMoves).toBeGreaterThan(1);
+      }
   });
 });
 

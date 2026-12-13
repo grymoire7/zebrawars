@@ -5,6 +5,7 @@ import {
   playCampaign,
   type CampaignBot,
   type DoctorPolicy,
+  type SkirmishPolicy,
 } from "./campaignBots";
 import type { CarriedReservoir } from "./life/loadout";
 import { PARAMS } from "./params";
@@ -18,6 +19,15 @@ import { validateCampaign } from "./validate";
 // battle cleared 2, contained 1, backup 0; "score" is the campaign total plus GOAL_SCORE per goal
 // met, minus 1 per reservoir still carried at the end. "res2" is the share of campaigns that
 // start week 2 with a reservoir. The thresholds are the design targets.
+//
+// The strategy table runs twice: every skirmish on the lungs (the week-end card's default pick),
+// then every skirmish on the skin, played by the ullage skin bot (playSkinWeek). A skin
+// skirmish's tissue is a stand-in (PARAMS.campaign.skirmish.skinTissueStandIn: 0 cleared, 7 not),
+// so in the skin table "tissue" measures nothing for skin weeks: only the full battles' share of
+// it is real. Measured at 400 seeds, skin against lung: the ullage bot clears 63% of home weeks
+// where the lung skirmish clears 100%, and a lost skirmish opens the next week with an aftermath,
+// so smarter meets the goal 93% (lung 96%) and leaves 0.06 reservoirs (lung 0.02). Every
+// ordering still holds; the two absolute targets that do not are expected to fail (#66).
 
 const SEEDS = 400;
 const WEEK_SCORE = {
@@ -55,7 +65,7 @@ interface Row {
   nRes: number;
 }
 
-function survey(name: string): Row {
+function survey(name: string, skirmish: SkirmishPolicy): Row {
   const r: Row = {
     points: 0,
     goals: 0,
@@ -74,7 +84,7 @@ function survey(name: string): Row {
     nRes: 0,
   };
   for (let seed = 1; seed <= SEEDS; seed++) {
-    const c = playCampaign(CAMPAIGN_BOTS[name], seed);
+    const c = playCampaign(CAMPAIGN_BOTS[name], seed, { skirmish });
     expect(validateCampaign(c)).toEqual([]);
     const s = campaignSummary(c);
     const weeks = c.history.length;
@@ -104,103 +114,134 @@ function survey(name: string): Row {
   return r;
 }
 
-describe("campaign strategies", () => {
-  const rows = Object.fromEntries(
-    Object.keys(CAMPAIGN_BOTS).map((n) => [n, survey(n)]),
-  ) as Record<string, Row>;
-  const pct = (x: number) => `${Math.round(100 * x)}%`.padStart(6);
-  const num = (x: number, d = 2) => x.toFixed(d).padStart(6);
+describe.each(["lung", "skin"] as const)(
+  "campaign strategies, %s skirmishes",
+  (skirmish) => {
+    const rows = Object.fromEntries(
+      Object.keys(CAMPAIGN_BOTS).map((n) => [n, survey(n, skirmish)]),
+    ) as Record<string, Row>;
+    const pct = (x: number) => `${Math.round(100 * x)}%`.padStart(6);
+    const num = (x: number, d = 2) => x.toFixed(d).padStart(6);
 
-  it("prints the table", () => {
-    const lines = [
-      "strategy           pts  goal skirm notCl clear  cont  back tissue  res2  left  doc early score w/res",
-      ...Object.entries(rows).map(
-        ([n, r]) =>
-          n.padEnd(16) +
-          num(r.points, 1) +
-          pct(r.goals) +
-          pct(r.skirm) +
-          pct(r.notCleared) +
-          pct(r.cleared) +
-          pct(r.contained) +
-          pct(r.backup) +
-          num(r.tissue, 1).padStart(7) +
-          pct(r.res2) +
-          num(r.left) +
-          num(r.doctor) +
-          num(r.early) +
-          num(r.score) +
-          num(r.scoreRes),
-      ),
-    ];
-    (
-      globalThis as unknown as { console: { log(s: string): void } }
-    ).console.log(lines.join("\n"));
-  });
+    it("prints the table", () => {
+      const lines = [
+        skirmish === "skin"
+          ? "skin skirmishes (tissue: skin weeks add a stand-in, not a measure)"
+          : "lung skirmishes",
+        "strategy           pts  goal skirm notCl clear  cont  back tissue  res2  left  doc early score w/res",
+        ...Object.entries(rows).map(
+          ([n, r]) =>
+            n.padEnd(16) +
+            num(r.points, 1) +
+            pct(r.goals) +
+            pct(r.skirm) +
+            pct(r.notCleared) +
+            pct(r.cleared) +
+            pct(r.contained) +
+            pct(r.backup) +
+            num(r.tissue, 1).padStart(7) +
+            pct(r.res2) +
+            num(r.left) +
+            num(r.doctor) +
+            num(r.early) +
+            num(r.score) +
+            num(r.scoreRes),
+        ),
+      ];
+      (
+        globalThis as unknown as { console: { log(s: string): void } }
+      ).console.log(lines.join("\n"));
+    });
 
-  const goalMeeters = Object.entries(rows).filter(([, r]) => r.goals >= 0.95);
+    // With skin skirmishes smarter itself falls under 95% (#66), so this compares it with the
+    // strategies that still meet the goal.
+    const goalMeeters = Object.entries(rows).filter(([, r]) => r.goals >= 0.95);
 
-  it("keeps staying home pointless, and it still skirmishes", () => {
-    expect(rows.home.points).toBe(0);
-    expect(rows.home.skirm + rows.home.notCleared).toBeGreaterThan(0.6);
-    expect(rows.home.left).toBe(0);
-  });
+    it("keeps staying home pointless, and it still skirmishes", () => {
+      expect(rows.home.points).toBe(0);
+      expect(rows.home.skirm + rows.home.notCleared).toBeGreaterThan(0.6);
+      expect(rows.home.left).toBe(0);
+    });
 
-  it("makes the smarter weeks the best overall (the planner ties: smarter already plays the best plan)", () => {
-    expect(rows.planner.score).toBeGreaterThanOrEqual(rows.smarter.score);
-    for (const [n, r] of Object.entries(rows))
-      if (n !== "smarter" && n !== "planner")
-        expect(rows.smarter.score, n).toBeGreaterThan(r.score);
-  });
+    it("makes the smarter weeks the best overall (the planner ties: smarter already plays the best plan)", () => {
+      expect(rows.planner.score).toBeGreaterThanOrEqual(rows.smarter.score);
+      for (const [n, r] of Object.entries(rows))
+        if (n !== "smarter" && n !== "planner")
+          expect(rows.smarter.score, n).toBeGreaterThan(r.score);
+    });
 
-  // Over both weeks: the risky plan always fits the goal in a fresh week (life/balance.test.ts), so
-  // its misses come from the campaign: a late doctor visit in week 2 drops the trip (the last slot,
-  // the only card still to play). Measured at 400 seeds with the event deck: smarter 96%, risky 66%.
-  it("meets the goal across the campaign: the best plan nearly always, the risky one 55-85%", () => {
-    expect(rows.smarter.goals).toBeGreaterThanOrEqual(0.9);
-    expect(rows.risky.goals).toBeGreaterThanOrEqual(0.55);
-    expect(rows.risky.goals).toBeLessThanOrEqual(0.85);
-  });
+    // Over both weeks: the risky plan always fits the goal in a fresh week (life/balance.test.ts), so
+    // its misses come from the campaign: a late doctor visit in week 2 drops the trip (the last slot,
+    // the only card still to play). Measured at 400 seeds with the event deck: smarter 96%, risky 66%.
+    it("meets the goal across the campaign: the best plan nearly always, the risky one 55-85%", () => {
+      expect(rows.smarter.goals).toBeGreaterThanOrEqual(0.9);
+      expect(rows.risky.goals).toBeGreaterThanOrEqual(0.55);
+      expect(rows.risky.goals).toBeLessThanOrEqual(0.85);
+    });
 
-  it("never carries a reservoir out of a skirmish-only campaign", () => {
-    for (let seed = 1; seed <= SEEDS; seed++) {
-      const c = playCampaign(CAMPAIGN_BOTS.home, seed);
-      expect(c.history.every((h) => h.carried.length === 0)).toBe(true);
-    }
-  });
+    it("never carries a reservoir out of a skirmish-only campaign", () => {
+      for (let seed = 1; seed <= SEEDS; seed++) {
+        const c = playCampaign(CAMPAIGN_BOTS.home, seed, { skirmish });
+        expect(c.history.every((h) => h.carried.length === 0)).toBe(true);
+      }
+    });
 
-  it("makes the smarter weeks the best play of those that meet the goal", () => {
-    expect(rows.smarter.goals).toBeGreaterThanOrEqual(0.95);
-    for (const [n, r] of goalMeeters) {
-      if (n !== "smarter" && n !== "planner")
-        expect(rows.smarter.score, n).toBeGreaterThan(r.score);
-    }
-    expect(rows.smarter.score).toBeGreaterThan(rows.risky.score + 0.5);
-    // Measured with the event deck: 0.0225 reservoirs left per campaign.
-    expect(rows.smarter.left).toBeLessThan(0.03);
-  });
+    it("makes the smarter weeks the best play of those that meet the goal", () => {
+      for (const [n, r] of goalMeeters) {
+        if (n !== "smarter" && n !== "planner")
+          expect(rows.smarter.score, n).toBeGreaterThan(r.score);
+      }
+      expect(rows.smarter.score).toBeGreaterThan(rows.risky.score + 0.5);
+    });
 
-  it("lets skipped doses and the never-doctor habit cost something", () => {
-    expect(rows.skipMeds.score).toBeLessThan(rows.smarter.score);
-    expect(rows.riskyNoDoctor.score).toBeLessThan(rows.riskyDoctorEarly.score);
-    expect(rows.riskyNoDoctor.left).toBeGreaterThan(rows.riskyDoctorEarly.left);
-    // Points pay for the risk: the doctor-avoiding risky player scores the most.
-    expect(rows.riskyNoDoctor.points).toBeGreaterThanOrEqual(rows.risky.points);
-  });
+    // Skin skirmishes miss both (#66): `it.fails` keeps measuring, and flags the day they pass.
+    const knownSkinMiss = skirmish === "skin" ? it.fails : it;
 
-  // Per week, over all weeks: riskyNoDoctor measures about 24%, risky 17%, mixed 5%, the rest 4% or less.
-  // The 12% cap of battle-depth slice 2 does not hold for the two risky habits; their caps are
-  // set a little above the measured rate.
-  it("caps the snowball: no strategy needs backup often", () => {
-    for (const [n, r] of Object.entries(rows))
-      expect(r.backup, n).toBeLessThan(
-        n === "riskyNoDoctor" ? 0.26 : n.startsWith("risky") ? 0.2 : 0.08,
+    knownSkinMiss(
+      "makes the smarter weeks meet the goal at least 95% of the time",
+      () => {
+        expect(rows.smarter.goals).toBeGreaterThanOrEqual(0.95);
+      },
+    );
+
+    knownSkinMiss(
+      "lets the smarter weeks leave under 0.03 reservoirs per campaign",
+      () => {
+        // Measured with the event deck: 0.0225 reservoirs left per campaign.
+        expect(rows.smarter.left).toBeLessThan(0.03);
+      },
+    );
+
+    it("lets skipped doses and the never-doctor habit cost something", () => {
+      expect(rows.skipMeds.score).toBeLessThan(rows.smarter.score);
+      expect(rows.riskyNoDoctor.score).toBeLessThan(
+        rows.riskyDoctorEarly.score,
       );
-  });
-});
+      expect(rows.riskyNoDoctor.left).toBeGreaterThan(
+        rows.riskyDoctorEarly.left,
+      );
+      // Points pay for the risk: the doctor-avoiding risky player scores the most.
+      expect(rows.riskyNoDoctor.points).toBeGreaterThanOrEqual(
+        rows.risky.points,
+      );
+    });
+
+    // Per week, over all weeks: riskyNoDoctor measures about 24%, risky 17%, mixed 5%, the rest 4% or less.
+    // The 12% cap of battle-depth slice 2 does not hold for the two risky habits; their caps are
+    // set a little above the measured rate.
+    it("caps the snowball: no strategy needs backup often", () => {
+      for (const [n, r] of Object.entries(rows))
+        expect(r.backup, n).toBeLessThan(
+          n === "riskyNoDoctor" ? 0.26 : n.startsWith("risky") ? 0.2 : 0.08,
+        );
+    });
+  },
+);
 
 // One week carrying fixed reservoirs (energy 6, what a contained week hands on), the same cards
-// under each doctor policy.
+// under each doctor policy. Lung skirmishes only: these weeks skirmish only under the never
+// policy (at most 45 of 300), where a lost skin game would lower `never` and widen every gap
+// asserted below without touching its backup share or its reservoirs left.
 const RESERVOIRS: Record<string, CarriedReservoir[]> = {
   mold: [{ kind: "aspergillus", size: 2, hidden: true }],
   staph: [{ kind: "staph", size: 2, hidden: true }],

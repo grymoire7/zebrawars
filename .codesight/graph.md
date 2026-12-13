@@ -17,8 +17,8 @@
 - `src/theme/palette.ts` — imported by **20** files
 - `src/app/run.ts` — imported by **19** files
 - `src/sim/campaign.ts` — imported by **19** files
+- `src/sim/life/loadout.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
-- `src/sim/life/loadout.ts` — imported by **18** files
 - `src/sim/validate.ts` — imported by **17** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files

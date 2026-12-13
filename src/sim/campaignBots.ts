@@ -4,11 +4,14 @@ import {
   endWeek,
   lifeAction,
   nextCycle,
+  resolveSkin,
+  startSkin,
   syncBattle,
   type Campaign,
   type CampaignOptions,
 } from "./campaign";
 import { doctorPreview } from "./life/body";
+import { battleDue } from "./life/loadout";
 import {
   advanceDay,
   findPlaced,
@@ -28,6 +31,9 @@ import { activityDef, DOCTOR_ACTIVITY } from "./life/activities";
 import type { OfferedActivityId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { rngFromSeed, rngNext } from "./rng";
+import { boardById } from "./skin/boards";
+import { playWeekGame, type SkinTier } from "./skin/bots";
+import type { SkirmishGame } from "./skirmish";
 import type { BattleGrade, BattleOutcome, BattleState } from "./types";
 
 // Headless whole-campaign players for balance checks: a week plan per week, a doctor policy, and
@@ -161,15 +167,49 @@ export function playLifeWeek(c: Campaign, plan: CampaignPlan): Campaign {
   return setLife(c, life);
 }
 
+/** Which game the week-end card's skirmish pick takes: the lungs (the default) or the skin. */
+export type SkirmishPolicy = SkirmishGame;
+
+/** The skin player: the strongest skin bot, as thoughtfulPlay is the strongest lung player. */
+const SKIN_PLAYER: SkinTier = "ullage";
+
 /**
- * Plays a whole campaign with `bot`, every battle by thoughtfulPlay. Options as createCampaign
- * (seed aside), e.g. one week with reservoirs carried in.
+ * Plays the week's skin skirmish (campaign in life mode, week over, skirmish due) on the board,
+ * germ tier and seed the campaign chose, the germ's dice as the skin screen rolls them, and
+ * records it.
+ */
+export function playSkinWeek(c: Campaign): Campaign {
+  const started = startSkin(c).state;
+  const skin = started.skin;
+  if (!skin) throw new Error("startSkin left no skin game");
+  const game = playWeekGame(
+    boardById(skin.boardId),
+    SKIN_PLAYER,
+    skin.tier,
+    skin.seed,
+  );
+  return resolveSkin(
+    started,
+    game.winner === "player" ? "cleared" : "notCleared",
+    game.playerMoves,
+  ).state;
+}
+
+export interface PlayCampaignOptions extends Omit<CampaignOptions, "seed"> {
+  /** Omitted = lung, the week-end card's default pick. */
+  readonly skirmish?: SkirmishPolicy;
+}
+
+/**
+ * Plays a whole campaign with `bot`, every battle by thoughtfulPlay and every skin skirmish by
+ * playSkinWeek. Options as createCampaign (seed aside), e.g. one week with reservoirs carried in,
+ * plus the skirmish policy.
  */
 export function playCampaign(
   bot: CampaignBot,
   seed: number,
-  opts: Omit<CampaignOptions, "seed"> = {},
-  /** Called with each battle's opening state before it is played (for surveys). */
+  { skirmish = "lung", ...opts }: PlayCampaignOptions = {},
+  /** Called with each battle's opening state before it is played (for surveys); never for skin. */
   onBattle?: (start: BattleState) => void,
 ): Campaign {
   let rng = rngFromSeed(seed * 31 + 7);
@@ -181,6 +221,10 @@ export function playCampaign(
   let c = createCampaign({ ...opts, seed }).state;
   while (c.mode !== "done") {
     c = playLifeWeek(c, bot(roll, c.life));
+    if (skirmish === "skin" && battleDue(c.life).battleKind === "skirmish") {
+      c = nextCycle(playSkinWeek(c)).state;
+      continue;
+    }
     c = endWeek(c).state;
     if (c.mode === "battle") {
       onBattle?.(c.battle as BattleState);

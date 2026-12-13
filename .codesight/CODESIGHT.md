@@ -3,8 +3,8 @@
 > **Stack:** raw-http | none | unknown | typescript
 
 > 0 routes | 0 models | 0 components | 75 lib files | 1 env vars | 1 middleware | 0% test coverage
-> **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~29,000 tokens. **Saves ~23,300 tokens per conversation.**
-> **Last scanned:** 2026-12-13 03:39 — re-run after significant changes
+> **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~29,000 tokens. **Saves ~23,200 tokens per conversation.**
+> **Last scanned:** 2026-12-13 04:02 — re-run after significant changes
 
 ---
 
@@ -165,11 +165,11 @@
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
-  - function playCampaign: (bot, seed, opts, "seed">, /** Called with each battle's opening state before it is played (for surveys) => void
+  - function playSkinWeek: (c) => Campaign
+  - function playCampaign: (bot, seed, {...}, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
   - interface CampaignPlan
-  - type DoctorPolicy
-  - type CampaignBot
-  - _...1 more_
+  - interface PlayCampaignOptions
+  - _...4 more_
 - `src/sim/difficulty.ts`
   - function difficultyOf
   - function startEnergyOf
@@ -288,6 +288,7 @@
 - `src/sim/skin/bots.ts`
   - function chooseMove: (state, tier, rng) => BotPick
   - function playGame: (board, player, germ, seed) => void
+  - function playWeekGame: (board, player, germ, seed) => void
   - type SkinTier
   - const SKIN_TIERS
 - `src/sim/skin/rules.ts`
@@ -446,8 +447,8 @@
 - `src/theme/palette.ts` — imported by **20** files
 - `src/app/run.ts` — imported by **19** files
 - `src/sim/campaign.ts` — imported by **19** files
+- `src/sim/life/loadout.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
-- `src/sim/life/loadout.ts` — imported by **18** files
 - `src/sim/validate.ts` — imported by **17** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
 - `src/sim/battle/resolve.ts` — imported by **16** files

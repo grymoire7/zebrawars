@@ -155,11 +155,11 @@
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
-  - function playCampaign: (bot, seed, opts, "seed">, /** Called with each battle's opening state before it is played (for surveys) => void
+  - function playSkinWeek: (c) => Campaign
+  - function playCampaign: (bot, seed, {...}, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
   - interface CampaignPlan
-  - type DoctorPolicy
-  - type CampaignBot
-  - _...1 more_
+  - interface PlayCampaignOptions
+  - _...4 more_
 - `src/sim/difficulty.ts`
   - function difficultyOf
   - function startEnergyOf
@@ -278,6 +278,7 @@
 - `src/sim/skin/bots.ts`
   - function chooseMove: (state, tier, rng) => BotPick
   - function playGame: (board, player, germ, seed) => void
+  - function playWeekGame: (board, player, germ, seed) => void
   - type SkinTier
   - const SKIN_TIERS
 - `src/sim/skin/rules.ts`

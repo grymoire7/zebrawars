@@ -14,6 +14,8 @@ export const SKIN_TIERS = ["random", "claim", "press", "ullage"] as const;
 export type SkinTier = (typeof SKIN_TIERS)[number];
 
 const MOVE_LIMIT = 500;
+/** Mixed into a week's seed for the player bot's own stream, apart from the germ's. */
+const PLAYER_STREAM = 0x9e3779b9;
 
 type BotPick = { tile: number; rng: RngState };
 
@@ -133,25 +135,65 @@ export function chooseMove(
   );
 }
 
+/** Plays a game out from the empty board, each move picked by `next`; throws past MOVE_LIMIT. */
+function playOut(
+  board: SkinBoard,
+  next: (state: SkinState) => number,
+): { winner: SkinSide; moves: number; playerMoves: number } {
+  let state = newGame(board);
+  let playerMoves = 0;
+  while (state.winner === null) {
+    if (state.moves >= MOVE_LIMIT) {
+      throw new Error(`game passed ${MOVE_LIMIT} moves`);
+    }
+    if (state.toMove === "player") playerMoves++;
+    state = playMove(state, next(state)).state;
+  }
+  return { winner: state.winner, moves: state.moves, playerMoves };
+}
+
+/** Both sides draw from one seeded stream (the skin balance survey). */
 export function playGame(
   board: SkinBoard,
   player: SkinTier,
   germ: SkinTier,
   seed: number,
 ): { winner: SkinSide; moves: number } {
-  let state = newGame(board);
   let rng = rngFromSeed(seed);
-  while (state.winner === null) {
-    if (state.moves >= MOVE_LIMIT) {
-      throw new Error(`game passed ${MOVE_LIMIT} moves`);
-    }
+  const { winner, moves } = playOut(board, (state) => {
     const pick = chooseMove(
       state,
       state.toMove === "player" ? player : germ,
       rng,
     );
     rng = pick.rng;
-    state = playMove(state, pick.tile).state;
-  }
-  return { winner: state.winner, moves: state.moves };
+    return pick.tile;
+  });
+  return { winner, moves };
+}
+
+/**
+ * A campaign skin week as the skin screen plays it: the germ draws from `seed` alone, so its
+ * choices see the same dice a real player's germ does; the player bot draws from its own stream.
+ * `playerMoves` is what the screen counts and resolveSkin records.
+ */
+export function playWeekGame(
+  board: SkinBoard,
+  player: SkinTier,
+  germ: SkinTier,
+  seed: number,
+): { winner: SkinSide; playerMoves: number } {
+  let germRng = rngFromSeed(seed);
+  let playerRng = rngFromSeed((seed ^ PLAYER_STREAM) >>> 0);
+  const { winner, playerMoves } = playOut(board, (state) => {
+    if (state.toMove === "germ") {
+      const pick = chooseMove(state, germ, germRng);
+      germRng = pick.rng;
+      return pick.tile;
+    }
+    const pick = chooseMove(state, player, playerRng);
+    playerRng = pick.rng;
+    return pick.tile;
+  });
+  return { winner, playerMoves };
 }
