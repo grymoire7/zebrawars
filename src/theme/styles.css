@@ -1943,6 +1943,52 @@ button.zw-life-alt:hover:not(:disabled) {
   padding: 0 8px;
 }
 
+/* ==== How to play (src/ui/help.ts) ==== */
+
+/* The backdrop; help.ts toggles its display (none or flex). */
+.zw-help {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgba(14, 15, 19, 0.7);
+  pointer-events: auto;
+  font: 15px sans-serif;
+  color: var(--zw-text);
+  z-index: 5;
+}
+.zw-help-card {
+  background: var(--zw-raised);
+  border: 1px solid var(--zw-line-strong);
+  border-radius: 10px;
+  padding: 16px 18px;
+  width: min(100%, 520px);
+  max-height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zw-help-title {
+  margin: 0;
+  font: 600 22px sans-serif;
+}
+.zw-help-p {
+  margin: 0;
+  line-height: 1.4;
+}
+/* Follows .zw-btn--go. */
+.zw-help-close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  font-weight: 700;
+  align-self: stretch;
+}
+
 /* ==== Title scene and menu cards (zs-*) ==== */
 
 /* Title scene (src/ui/titleScene.ts): a bright decorative layer behind a solid dark card.

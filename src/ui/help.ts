@@ -134,30 +134,26 @@ function writeSeen(seenKey: string): void {
 export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
   const lines = opts.lines ?? BATTLE_LINES;
   const seenKey = opts.seenKey ?? SEEN_KEY;
+  // Styles are classes in src/theme/styles.css ("How to play"); only display stays inline.
   const backdrop = document.createElement("div");
-  backdrop.style.cssText =
-    "position:absolute;inset:0;display:none;align-items:center;justify-content:center;" +
-    "padding:12px;box-sizing:border-box;background:rgba(14,15,19,0.7);pointer-events:auto;" +
-    "font:15px sans-serif;color:var(--zw-text);z-index:5;";
+  backdrop.className = "zw-help";
+  backdrop.style.display = "none";
 
   const card = document.createElement("div");
+  card.className = "zw-help-card";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "help-title");
   card.tabIndex = -1;
-  card.style.cssText =
-    "background:var(--zw-raised);border:1px solid var(--zw-line-strong);border-radius:10px;padding:16px 18px;" +
-    "width:min(100%,520px);max-height:100%;overflow:auto;box-sizing:border-box;" +
-    "display:flex;flex-direction:column;gap:10px;";
 
   const title = document.createElement("h2");
   title.id = "help-title";
   title.textContent = "How to play";
-  title.style.cssText = "margin:0;font:600 22px sans-serif;";
+  title.className = "zw-help-title";
   card.append(title);
   for (const [head, body] of lines) {
     const p = document.createElement("p");
-    p.style.cssText = "margin:0;line-height:1.4;";
+    p.className = "zw-help-p";
     const b = document.createElement("strong");
     b.textContent = `${head}. `;
     p.append(b, body);
@@ -165,10 +161,8 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
   }
   const close = document.createElement("button");
   close.type = "button";
-  close.className = "zw-btn zw-btn--go";
+  close.className = "zw-btn zw-btn--go zw-help-close";
   close.textContent = "Got it";
-  close.style.cssText =
-    "min-height:44px;min-width:44px;padding:0 16px;font-weight:700;align-self:stretch;";
   card.append(close);
   backdrop.append(card);
   root.append(backdrop);
