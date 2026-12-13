@@ -37,13 +37,23 @@ export function isGuardState(state: unknown): boolean {
 }
 
 /**
- * What the guard must do with the history stack, given whether the screen wants Back caught and
- * whether the current entry is already the guard entry. The stack never holds more than one.
+ * What the guard must do with the history stack, given whether the screen wants Back caught,
+ * whether the current entry is already the guard entry, and whether the guard entry still sits one
+ * step ahead (Back took us off it). The stack never holds more than one.
+ *
+ * Returning to a guard left ahead steps forward onto it rather than pushing a new one. Chrome's
+ * Back button skips an entry that a page pushed from without a user gesture, and a push from the
+ * popstate of Back has no gesture, so a re-push would make the next Back skip the page's own entry
+ * and leave the site.
  */
 export function historyStep(s: {
   readonly wantGuard: boolean;
   readonly onGuardEntry: boolean;
-}): "push" | "pop" | "none" {
-  if (s.wantGuard) return s.onGuardEntry ? "none" : "push";
+  readonly guardAhead: boolean;
+}): "push" | "forward" | "pop" | "none" {
+  if (s.wantGuard) {
+    if (s.onGuardEntry) return "none";
+    return s.guardAhead ? "forward" : "push";
+  }
   return s.onGuardEntry ? "pop" : "none";
 }

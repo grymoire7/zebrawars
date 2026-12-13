@@ -8,6 +8,8 @@ export interface HistoryAdapter {
   push(): void;
   /** One step back; the browser answers with a popstate later. */
   back(): void;
+  /** One step forward; the browser answers with a popstate later. */
+  forward(): void;
   /** Rewrites the current entry's address, keeping its state. */
   replace(url: URL): void;
 }
@@ -23,9 +25,13 @@ export interface HistoryGuard {
 
 /**
  * Back during play. Play screens sit on one extra history entry, the guard. Back pops it; we
- * answer with `onBack` (open or close the menu) and push it again, so the stack never grows and
- * Back never leaves play. Leaving for a menu screen pops it (one `back`, whose popstate is
- * swallowed), so Back on the title is the browser's own.
+ * answer with `onBack` (open or close the menu) and step forward onto it again, so the stack never
+ * grows and Back never leaves play. Leaving for a menu screen pops it, so Back on the title is the
+ * browser's own. The guard's own steps are swallowed when their popstate lands, and while one is
+ * in flight `sync` only records what the screen wants: the landing settles the stack to match.
+ *
+ * Returning to the guard steps forward onto the entry Back left ahead rather than pushing a new
+ * one (see `historyStep`): Chrome's Back button skips an entry pushed from without a user gesture.
  */
 export function createHistoryGuard(
   adapter: HistoryAdapter,
@@ -34,7 +40,29 @@ export function createHistoryGuard(
 ): HistoryGuard {
   let cleanUrl = initialUrl;
   let armed = false;
-  let swallow = 0;
+  /** The guard's own step is in flight; its popstate is not a Back. */
+  let stepping = false;
+  /** The guard entry sits one step ahead of the page's own entry. */
+  let guardAhead = false;
+
+  function reconcile() {
+    if (stepping) return;
+    const step = historyStep({
+      wantGuard: armed,
+      onGuardEntry: isGuardState(adapter.state()),
+      guardAhead,
+    });
+    if (step === "push") {
+      adapter.push();
+      guardAhead = false;
+    } else if (step === "forward") {
+      stepping = true;
+      adapter.forward();
+    } else if (step === "pop") {
+      stepping = true;
+      adapter.back();
+    }
+  }
 
   return {
     setUrl(url) {
@@ -43,29 +71,22 @@ export function createHistoryGuard(
     },
     sync(want) {
       armed = want;
-      const step = historyStep({
-        wantGuard: want,
-        onGuardEntry: isGuardState(adapter.state()),
-      });
-      if (step === "push") adapter.push();
-      else if (step === "pop") {
-        swallow++;
-        adapter.back();
-      }
+      reconcile();
     },
     onPopState() {
-      if (swallow > 0) {
-        swallow--;
-        if (swallow > 0) return;
-        // Back on the page's own entry: its address may be stale (a debug start), so tidy it.
+      // The only entries of this page are its own and the guard above it, so a popstate that
+      // lands off the guard came from it, and leaves it ahead.
+      const onGuard = isGuardState(adapter.state());
+      guardAhead = !onGuard;
+      if (stepping) {
+        stepping = false;
+        // The entry landed on may carry a stale address (a debug start), so tidy it.
         adapter.replace(cleanUrl);
-        if (armed) adapter.push();
-        return;
+      } else {
+        if (!armed) return;
+        if (!onGuard) onBack();
       }
-      if (!armed) return;
-      onBack();
-      // A Back that changed screens has already set the guard up for the new one.
-      if (armed && !isGuardState(adapter.state())) adapter.push();
+      reconcile();
     },
   };
 }

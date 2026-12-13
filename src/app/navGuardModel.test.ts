@@ -37,13 +37,27 @@ describe("shouldWarnOnLeave", () => {
 });
 
 describe("historyStep", () => {
+  const noGuardAhead = { guardAhead: false };
   it("pushes one guard entry and never a second", () => {
-    expect(historyStep({ wantGuard: true, onGuardEntry: false })).toBe("push");
-    expect(historyStep({ wantGuard: true, onGuardEntry: true })).toBe("none");
+    expect(
+      historyStep({ ...noGuardAhead, wantGuard: true, onGuardEntry: false }),
+    ).toBe("push");
+    expect(
+      historyStep({ ...noGuardAhead, wantGuard: true, onGuardEntry: true }),
+    ).toBe("none");
+  });
+  it("steps forward onto a guard entry left ahead instead of pushing a new one", () => {
+    expect(
+      historyStep({ wantGuard: true, onGuardEntry: false, guardAhead: true }),
+    ).toBe("forward");
   });
   it("pops the guard entry when leaving play, and only then", () => {
-    expect(historyStep({ wantGuard: false, onGuardEntry: true })).toBe("pop");
-    expect(historyStep({ wantGuard: false, onGuardEntry: false })).toBe("none");
+    expect(
+      historyStep({ ...noGuardAhead, wantGuard: false, onGuardEntry: true }),
+    ).toBe("pop");
+    expect(
+      historyStep({ wantGuard: false, onGuardEntry: false, guardAhead: true }),
+    ).toBe("none");
   });
   it("recognises the marker", () => {
     expect(isGuardState(GUARD_STATE)).toBe(true);

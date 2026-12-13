@@ -63,6 +63,7 @@ const guard = createHistoryGuard(
     state: () => window.history.state,
     push: () => window.history.pushState(GUARD_STATE, "", window.location.href),
     back: () => window.history.back(),
+    forward: () => window.history.forward(),
     replace: (url) =>
       window.history.replaceState(window.history.state, "", url),
   },
