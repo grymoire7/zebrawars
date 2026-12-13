@@ -14,6 +14,8 @@ import {
   SUMMARY_TITLE,
   scoreCard,
   summerOddsRow,
+  SUMMARY_COPY,
+  summaryText,
   thisWeekRows,
 } from "./summaryModel";
 
@@ -310,5 +312,36 @@ describe("summerEnding", () => {
   });
   it("is empty for an arc that is not the summer", () => {
     expect(summerEnding(ARCS[0]!, 2, 2, true)).toEqual([]);
+  });
+});
+
+describe("summaryText", () => {
+  const sum = {
+    weeks: 3,
+    points: 240,
+    grades: { cleared: 1, contained: 1, neededBackup: 1 },
+    skirmishes: { cleared: 0, notCleared: 2 },
+    doctorVisits: 0,
+    earlyVisits: 0,
+    reservoirsLeft: 0,
+  };
+  it("counts every battle grade and every skirmish in the lead", () => {
+    expect(summaryText(sum).lead).toBe(SUMMARY_COPY.lead(240, 3, 3, 2));
+  });
+  it("says what is still carried over at the end, or that nothing is", () => {
+    const none = summaryText(sum).notes.join(" ");
+    const two = summaryText({ ...sum, reservoirsLeft: 2 }).notes.join(" ");
+    expect(none).toContain(SUMMARY_COPY.nothingCarried);
+    expect(none).not.toContain(SUMMARY_COPY.carried(0));
+    expect(two).toContain(SUMMARY_COPY.carried(2));
+    expect(two).not.toContain(SUMMARY_COPY.nothingCarried);
+  });
+  it("counts the early doctor visits only when there was one", () => {
+    const notes = (doctorVisits: number, earlyVisits: number) =>
+      summaryText({ ...sum, doctorVisits, earlyVisits }).notes.join(" ");
+    expect(notes(2, 1)).toContain(SUMMARY_COPY.doctorVisits(2, 1));
+    expect(notes(2, 0)).toContain(SUMMARY_COPY.doctorVisits(2, 0));
+    expect(SUMMARY_COPY.doctorVisits(2, 1)).toContain("(1 early)");
+    expect(SUMMARY_COPY.doctorVisits(2, 0)).not.toContain("early");
   });
 });

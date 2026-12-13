@@ -20,26 +20,41 @@ import { PARAMS } from "../sim/params";
 const L = PARAMS.life;
 const EVENING = L.slotsPerDay - 1;
 
+/** The two time slots of a day, as the calendar names them. */
+export const SLOT_NAMES = { daytime: "Daytime", evening: "Evening" } as const;
+
 export const slotName = (slot: number) =>
-  slot === EVENING ? "Evening" : "Daytime";
+  slot === EVENING ? SLOT_NAMES.evening : SLOT_NAMES.daytime;
+
+/** The warm, plain words for the sim's placement problems. */
+export const PROBLEM_TEXT = {
+  noEnergy: "Not enough energy for this",
+  dayOver: "That day is already played",
+  weekOver: "The week is over",
+  gameNightEvening: "Game night is only in the evening",
+  tripEvening: "The trip leaves in the evening",
+  tripDay: (day: string): string =>
+    `The trip leaves on the evening of day ${day}`,
+  sleepover: "A sleepover needs an evening with a day after it",
+  alreadyPlanned: (day: number): string => `Already planned for day ${day}`,
+} as const;
 
 /** Sim wording to warm, plain wording. Unknown messages pass through. */
 export function friendlyProblem(problem: string): string {
-  if (problem === "not enough energy") return "Not enough energy for this";
-  if (problem === "that day is over") return "That day is already played";
-  if (problem === "the week is over") return "The week is over";
+  const t = PROBLEM_TEXT;
+  if (problem === "not enough energy") return t.noEnergy;
+  if (problem === "that day is over") return t.dayOver;
+  if (problem === "the week is over") return t.weekOver;
   if (problem === "game night is only in the evening")
-    return "Game night is only in the evening";
-  if (problem === "the trip is only in the evening")
-    return "The trip leaves in the evening";
+    return t.gameNightEvening;
+  if (problem === "the trip is only in the evening") return t.tripEvening;
   if (problem.startsWith("the trip leaves on the evening of day "))
-    return `The trip leaves on the evening of day ${problem.slice(problem.lastIndexOf(" ") + 1)}`;
+    return t.tripDay(problem.slice(problem.lastIndexOf(" ") + 1));
   if (problem.startsWith("that time slot is taken by "))
     return `T${problem.slice(1)}`;
-  if (problem.startsWith("a sleepover needs"))
-    return "A sleepover needs an evening with a day after it";
+  if (problem.startsWith("a sleepover needs")) return t.sleepover;
   const done = /is already on day (\d+)/.exec(problem);
-  if (done) return `Already planned for day ${Number(done[1]) + 1}`;
+  if (done) return t.alreadyPlanned(Number(done[1]) + 1);
   return problem;
 }
 
@@ -51,7 +66,7 @@ export interface PlacementCheck {
 }
 
 const dayName = (day: number, slot: number) =>
-  `${slotName(slot).toLowerCase()} on Day ${day + 1}`;
+  ENERGY_ADVICE.slotOnDay(slotName(slot).toLowerCase(), day + 1);
 
 function tooTight(
   life: LifeState,
@@ -64,8 +79,18 @@ function tooTight(
   );
 }
 
-/** The last-resort line when no move or single drop makes the activity fit. */
-export const ENERGY_ADVICE_FALLBACK = "Rest a slot first, or drop an activity.";
+/** What `energyAdvice` says: its lead, then one way to make the activity fit. */
+export const ENERGY_ADVICE = {
+  lead: "Not enough energy.",
+  fitsIn: (where: string): string => `It fits in the ${where}.`,
+  slotOnDay: (slot: string, day: number): string => `${slot} on Day ${day}`,
+  dropOne: (label: string, points: number, activity: string): string =>
+    `Drop ${label} (${points} living points) to fit ${activity}, or rest a time slot first.`,
+  dropTwo: (first: string, second: string, activity: string): string =>
+    `Drop ${first} and ${second} to fit ${activity}, or rest a time slot first.`,
+  /** The last-resort line when no move or single drop makes the activity fit. */
+  fallback: "Rest a slot first, or drop an activity.",
+} as const;
 
 /**
  * What to do when `activity` does not fit the energy in this slot: another slot where it does, or the
@@ -78,14 +103,14 @@ export function energyAdvice(
   slot: number,
   activity: ActivityId,
 ): string {
-  const lead = "Not enough energy.";
+  const lead = ENERGY_ADVICE.lead;
   // A later slot has had more rests before it.
   for (let d = life.day; d < L.days; d++) {
     for (let s = 0; s < L.slotsPerDay; s++) {
       if (d === day && s === slot) continue;
       if (life.plan[d][s].activity !== "rest") continue;
       if (placementProblems(life, d, s, activity).length === 0)
-        return `${lead} It fits in the ${dayName(d, s)}.`;
+        return `${lead} ${ENERGY_ADVICE.fitsIn(dayName(d, s))}`;
     }
   }
   const placed: { label: string; points: number; day: number; slot: number }[] =
@@ -114,7 +139,7 @@ export function energyAdvice(
     .sort((a, b) => a.points - b.points)[0];
   const swapWith = activityDef(activity).label;
   if (one)
-    return `${lead} Drop ${one.label} (${one.points} living points) to fit ${swapWith}, or rest a time slot first.`;
+    return `${lead} ${ENERGY_ADVICE.dropOne(one.label, one.points, swapWith)}`;
   let best: [(typeof placed)[number], (typeof placed)[number]] | null = null;
   for (let i = 0; i < placed.length; i++) {
     for (let j = i + 1; j < placed.length; j++) {
@@ -125,8 +150,8 @@ export function energyAdvice(
     }
   }
   if (best)
-    return `${lead} Drop ${best[0].label} and ${best[1].label} to fit ${swapWith}, or rest a time slot first.`;
-  return `${lead} ${ENERGY_ADVICE_FALLBACK}`;
+    return `${lead} ${ENERGY_ADVICE.dropTwo(best[0].label, best[1].label, swapWith)}`;
+  return `${lead} ${ENERGY_ADVICE.fallback}`;
 }
 
 /**
@@ -290,11 +315,21 @@ function eventRiskLeft(
   return { def: eventDef(life.event), left };
 }
 
+/** The late night's lines: on the early version's card face, and on the swap the status strip offers. */
+export const LATE_NIGHT = {
+  earlyClear: "No late night, the meds stay on routine",
+  earlyRisk: (event: string, pct: number): string =>
+    `No late night, but ${event} still leaves ${pct}% the meds slip`,
+  swapClear: (early: string): string => `"${early}" removes it.`,
+  swapRisk: (early: string, pct: number, event: string, slot: string): string =>
+    `"${early}" leaves ${pct}% from ${event}; resting in the ${slot} removes that part.`,
+} as const;
+
 /** The card-face line for the early version of a placed late night, truthful about an event's risk that day. */
 export function earlyHomeCardLine(life: LifeState, day: number): string {
   const risk = eventRiskLeft(life, day);
-  if (!risk) return "No late night, the meds stay on routine";
-  return `No late night, but ${risk.def.title} still leaves ${Math.round(risk.left * 100)}% the meds slip`;
+  if (!risk) return LATE_NIGHT.earlyClear;
+  return LATE_NIGHT.earlyRisk(risk.def.title, Math.round(risk.left * 100));
 }
 
 /**
@@ -303,7 +338,13 @@ export function earlyHomeCardLine(life: LifeState, day: number): string {
  */
 export function homeBy11Effect(life: LifeState, day: number): string {
   const risk = eventRiskLeft(life, day);
-  if (!risk) return '"Game night, home by 11" removes it.';
-  const slot = risk.def.slip?.restSlot === 0 ? "daytime" : "evening";
-  return `"Game night, home by 11" leaves ${Math.round(risk.left * 100)}% from ${risk.def.title}; resting in the ${slot} removes that part.`;
+  const early = activityDef("gameEarly").label;
+  if (!risk) return LATE_NIGHT.swapClear(early);
+  const slot = slotName(risk.def.slip?.restSlot === 0 ? 0 : EVENING);
+  return LATE_NIGHT.swapRisk(
+    early,
+    Math.round(risk.left * 100),
+    risk.def.title,
+    slot.toLowerCase(),
+  );
 }

@@ -2,15 +2,20 @@ import { describe, expect, it } from "vitest";
 import { advanceDay, createLife, placeActivity } from "../sim/life/calendar";
 import { slipRoll } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
+import { activityDef } from "../sim/life/activities";
+import { eventDef } from "../sim/life/events";
 import { lifeBeats } from "./lifeWeek";
 import {
   blockedTitle,
   clearPending,
   earliestDoctorSlot,
   earlyHomeCardLine,
-  ENERGY_ADVICE_FALLBACK,
+  ENERGY_ADVICE,
   energyAdvice,
   friendlyProblem,
+  LATE_NIGHT,
+  PROBLEM_TEXT,
+  SLOT_NAMES,
   NO_PENDING,
   pickedActivityVersion,
   placementCheck,
@@ -28,9 +33,9 @@ const put = (
 
 describe("friendlyProblem", () => {
   it("rewords sim problems and passes unknown ones through", () => {
-    expect(friendlyProblem("not enough energy")).toMatch(/energy/);
+    expect(friendlyProblem("not enough energy")).toBe(PROBLEM_TEXT.noEnergy);
     expect(friendlyProblem("lake is already on day 1")).toBe(
-      "Already planned for day 2",
+      PROBLEM_TEXT.alreadyPlanned(2),
     );
     expect(friendlyProblem("odd")).toBe("odd");
   });
@@ -41,6 +46,9 @@ describe("friendlyProblem", () => {
   });
 });
 
+/** An energy refusal: the lead, then one way to fit the activity. */
+const advice = (rest: string) => `${ENERGY_ADVICE.lead} ${rest}`;
+
 describe("placementCheck", () => {
   it("lets a planned card move, and blocks a sleepover on the last day", () => {
     let l = createLife({ event: null, seed: 1 });
@@ -48,7 +56,7 @@ describe("placementCheck", () => {
     expect(placementCheck(l, 1, 0, "band").ok).toBe(true);
     const bad = placementCheck(l, 2, 1, "sleepover");
     expect(bad.ok).toBe(false);
-    expect(bad.reasons[0]).toMatch(/sleepover/i);
+    expect(bad.reasons[0]).toBe(PROBLEM_TEXT.sleepover);
   });
 });
 
@@ -58,27 +66,27 @@ describe("placementCheck for the trip", () => {
     for (const d of [0, 1]) {
       const c = placementCheck(week2(), d, 1, "trip");
       expect(c.ok).toBe(false);
-      expect(c.reasons).toEqual(["The trip leaves on the evening of day 3"]);
+      expect(c.reasons).toEqual([PROBLEM_TEXT.tripDay("3")]);
     }
   });
   it("leads with the day-3 reason on days 1 and 2's day slots", () => {
     for (const d of [0, 1]) {
       const c = placementCheck(week2(), d, 0, "trip");
       expect(c.ok).toBe(false);
-      expect(c.reasons[0]).toBe("The trip leaves on the evening of day 3");
+      expect(c.reasons[0]).toBe(PROBLEM_TEXT.tripDay("3"));
     }
   });
   it("says the trip leaves in the evening when day 3's day slot is tapped", () => {
     const c = placementCheck(week2(), 2, 0, "trip");
     expect(c.ok).toBe(false);
-    expect(c.reasons).toEqual(["The trip leaves in the evening"]);
+    expect(c.reasons).toEqual([PROBLEM_TEXT.tripEvening]);
   });
   it("accepts day 3's evening", () => {
     expect(placementCheck(week2(), 2, 1, "trip").ok).toBe(true);
   });
   it("keeps game night's wording", () => {
     expect(friendlyProblem("game night is only in the evening")).toBe(
-      "Game night is only in the evening",
+      PROBLEM_TEXT.gameNightEvening,
     );
   });
 });
@@ -182,7 +190,7 @@ describe("game night in the UI model", () => {
       "game",
     );
     expect(c.ok).toBe(false);
-    expect(c.reasons[0]).toBe("Game night is only in the evening");
+    expect(c.reasons[0]).toBe(PROBLEM_TEXT.gameNightEvening);
   });
 });
 
@@ -206,20 +214,30 @@ describe("energy hint", () => {
     const c = placementCheck(l, 2, 0, "lake");
     expect(c.ok).toBe(false);
     expect(c.reasons[0]).toBe(
-      "Not enough energy. Drop Band practice (2 living points) to fit The lake with Jordan, or rest a time slot first.",
+      advice(
+        ENERGY_ADVICE.dropOne(
+          activityDef("band").label,
+          2,
+          activityDef("lake").label,
+        ),
+      ),
     );
   });
 
   it("offers a slot where it fits when a later one works", () => {
     const l = fill([0, 0, "yard"], [0, 1, "sleepover"]);
     expect(energyAdvice(l, 1, 0, "lake")).toBe(
-      "Not enough energy. It fits in the evening on Day 2.",
+      advice(
+        ENERGY_ADVICE.fitsIn(
+          ENERGY_ADVICE.slotOnDay(SLOT_NAMES.evening.toLowerCase(), 2),
+        ),
+      ),
     );
   });
 
   it("falls back to a plain line when nothing single helps", () => {
     const l = createLife({ event: null, seed: 1, energy: 0 });
-    expect(energyAdvice(l, 0, 0, "lake")).toMatch(/^Not enough energy\./);
+    expect(energyAdvice(l, 0, 0, "lake").startsWith(advice(""))).toBe(true);
   });
 
   it("with the full offer, the plan really does not fit and each refusal says what to drop", () => {
@@ -238,34 +256,29 @@ describe("energy hint", () => {
       else refused.push(chk.reasons[0]);
     }
     expect(refused.length).toBeGreaterThan(0);
-    for (const r of refused) expect(r).toMatch(/Not enough energy\. .*\./);
+    for (const r of refused) expect(r.startsWith(advice(""))).toBe(true);
   });
 });
 
 it("the last-resort energy line says an activity, not a card", () => {
-  expect(ENERGY_ADVICE_FALLBACK).toBe(
-    "Rest a slot first, or drop an activity.",
-  );
+  expect(ENERGY_ADVICE.fallback).toMatch(/activity/);
+  expect(ENERGY_ADVICE.fallback).not.toMatch(/card/);
 });
 
 describe("earlyHomeCardLine", () => {
   it("says the meds stay on routine when no event risks that day", () => {
     const none = createLife({ event: null, seed: 1 });
-    expect(earlyHomeCardLine(none, 1)).toBe(
-      "No late night, the meds stay on routine",
-    );
+    expect(earlyHomeCardLine(none, 1)).toBe(LATE_NIGHT.earlyClear);
     // An event on another day, or with no meds risk, changes nothing.
     const dinner = createLife({ event: "familyDinner", seed: 1 });
-    expect(earlyHomeCardLine(dinner, 1)).toBe(
-      "No late night, the meds stay on routine",
-    );
+    expect(earlyHomeCardLine(dinner, 1)).toBe(LATE_NIGHT.earlyClear);
   });
 
   it("names the event whose risk remains on its day", () => {
     // The bug's risk stands while day 2's morning holds a card.
     const bug = put(createLife({ event: "stomachBug", seed: 1 }), 1, 0, "band");
     expect(earlyHomeCardLine(bug, 1)).toBe(
-      "No late night, but Stomach bug still leaves 50% the meds slip",
+      LATE_NIGHT.earlyRisk(eventDef("stomachBug").title, 50),
     );
     // The busy night's risk stands while day 2's evening holds a card.
     const busy = put(
@@ -275,22 +288,18 @@ describe("earlyHomeCardLine", () => {
       "gameEarly",
     );
     expect(earlyHomeCardLine(busy, 1)).toBe(
-      "No late night, but Busy night at home still leaves 30% the meds slip",
+      LATE_NIGHT.earlyRisk(eventDef("busyNight").title, 30),
     );
   });
 
   it("drops the event's risk once its rest slot is a rest", () => {
     const rested = createLife({ event: "stomachBug", seed: 1 });
-    expect(earlyHomeCardLine(rested, 1)).toBe(
-      "No late night, the meds stay on routine",
-    );
+    expect(earlyHomeCardLine(rested, 1)).toBe(LATE_NIGHT.earlyClear);
   });
 
   it("ignores the event's risk on a different day", () => {
     const busy = createLife({ event: "busyNight", seed: 1 });
-    expect(earlyHomeCardLine(busy, 2)).toBe(
-      "No late night, the meds stay on routine",
-    );
+    expect(earlyHomeCardLine(busy, 2)).toBe(LATE_NIGHT.earlyClear);
   });
 });
 

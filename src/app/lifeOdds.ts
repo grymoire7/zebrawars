@@ -13,15 +13,37 @@ import type { GermKindId } from "../sim/germs";
 
 const L = PARAMS.life;
 
-/** The luck line when a leftover turned active and nothing new exposed you. */
-export const LEFTOVER_TURNED_ACTIVE_LINE =
-  "You were not exposed to anything new, but something left over turned active.";
+/** The Exposure cell's words: the odds sentence, the shift a pick shows, and the state word. */
+export const EXPOSURE_COPY = {
+  odds: (pct: number, germs: string): string =>
+    `${pct}% chance of exposure to ${germs}`,
+  /** The value for a chance above 0 that rounds to 0. */
+  under5: "under 5%",
+  stays: (value: string): string => `Exposure stays at ${value}.`,
+  shift: (before: string, after: string): string =>
+    `Exposure ${before} to ${after}.`,
+} as const;
+
+/** The Exposure cell's state word: the band before the week is played, then what happened. */
+export const EXPOSURE_STATE: Record<ExposureWord, string> & {
+  readonly exposed: string;
+  readonly stayedAway: string;
+  readonly soFarClear: string;
+} = {
+  none: "none",
+  low: "low",
+  some: "some",
+  likely: "likely",
+  exposed: "exposed",
+  stayedAway: "stayed away",
+  soFarClear: "so far clear",
+};
 
 export const unique = (kinds: readonly GermKindId[]) => [...new Set(kinds)];
 
 /** Honest odds in words, e.g. "45% chance of exposure to Aspergillus". */
 export function oddsText(chance: number, kinds: readonly GermKindId[]): string {
-  return `${Math.round(chance * 100)}% chance of exposure to ${germList(unique(kinds))}`;
+  return EXPOSURE_COPY.odds(Math.round(chance * 100), germList(unique(kinds)));
 }
 
 export type ExposureWord = "none" | "low" | "some" | "likely";
@@ -57,7 +79,9 @@ const pendingChances = (life: LifeState): number[] =>
 export function oddsLabel(chance: number): Pick<WeekOdds, "value" | "band"> {
   const rounded = Math.round(chance * 20) * 5;
   const value =
-    chance > 0 && rounded === 0 ? "under 5%" : `${Math.min(100, rounded)}%`;
+    chance > 0 && rounded === 0
+      ? EXPOSURE_COPY.under5
+      : `${Math.min(100, rounded)}%`;
   const band: ExposureWord =
     chance <= 0
       ? "none"
@@ -79,12 +103,12 @@ function oddsFrom(life: LifeState, pending: readonly number[]): WeekOdds {
   const came = life.exposures.length > 0;
   const state =
     life.day === 0
-      ? word
+      ? EXPOSURE_STATE[word]
       : came
-        ? "exposed"
+        ? EXPOSURE_STATE.exposed
         : life.day >= L.days
-          ? "stayed away"
-          : "so far clear";
+          ? EXPOSURE_STATE.stayedAway
+          : EXPOSURE_STATE.soFarClear;
   return {
     chance,
     value,
@@ -129,8 +153,8 @@ export function exposureShift(
   const after = weekOddsWith(life, activity);
   const text =
     before.value === after.value
-      ? `Exposure stays at ${before.value}.`
-      : `Exposure ${before.value} to ${after.value}.`;
+      ? EXPOSURE_COPY.stays(before.value)
+      : EXPOSURE_COPY.shift(before.value, after.value);
   return { before, after, text };
 }
 
@@ -141,6 +165,27 @@ export interface LuckCauses {
   /** The doctor found a leftover. */
   readonly doctorFound: boolean;
 }
+
+/** The luck line's sentences: one for the odds beside what happened, then any extra causes. */
+export const LUCK_COPY = {
+  /** "at 35%"; `luckLine` uses "under 5%" bare, without it. */
+  at: (value: string): string => `at ${value}`,
+  noneExposed: "You were exposed.",
+  noneClear: "A quiet week at home. You were not exposed.",
+  likelyExposed: (value: string): string =>
+    `A big week: ${value} odds, and you were exposed.`,
+  likelyClear: (value: string): string =>
+    `A big week: ${value} odds, and you were not exposed. Lucky one.`,
+  keptExposed: (at: string): string =>
+    `Your plan kept the odds ${at}. You were exposed anyway. That happens.`,
+  keptClear: (at: string): string =>
+    `Your plan kept the odds ${at}, and you were not exposed.`,
+  /** When a leftover turned active and nothing new exposed you. */
+  leftoverActive:
+    "You were not exposed to anything new, but something left over turned active.",
+  doctorFound:
+    "The doctor found something left over, so you fought it on your terms.",
+} as const;
 
 /**
  * The luck line (outcomes design 2.3): the week's odds beside what happened, said once, with no
@@ -153,33 +198,25 @@ export function luckLine(
   causes: LuckCauses,
 ): string {
   const lines: string[] = [];
-  const at = odds.value.startsWith("under") ? odds.value : `at ${odds.value}`;
+  const c = LUCK_COPY;
+  const at =
+    odds.value === EXPOSURE_COPY.under5 ? odds.value : c.at(odds.value);
   if (odds.band === "none") {
-    lines.push(
-      exposed
-        ? "You were exposed."
-        : "A quiet week at home. You were not exposed.",
-    );
+    lines.push(exposed ? c.noneExposed : c.noneClear);
   } else if (odds.band === "likely") {
     lines.push(
-      exposed
-        ? `A big week: ${odds.value} odds, and you were exposed.`
-        : `A big week: ${odds.value} odds, and you were not exposed. Lucky one.`,
+      exposed ? c.likelyExposed(odds.value) : c.likelyClear(odds.value),
     );
   } else {
-    lines.push(
-      exposed
-        ? `Your plan kept the odds ${at}. You were exposed anyway. That happens.`
-        : `Your plan kept the odds ${at}, and you were not exposed.`,
-    );
+    lines.push(exposed ? c.keptExposed(at) : c.keptClear(at));
   }
-  if (causes.active && !exposed) lines.push(LEFTOVER_TURNED_ACTIVE_LINE);
-  if (causes.doctorFound)
-    lines.push(
-      "The doctor found something left over, so you fought it on your terms.",
-    );
+  if (causes.active && !exposed) lines.push(c.leftoverActive);
+  if (causes.doctorFound) lines.push(c.doctorFound);
   return lines.join(" ");
 }
+
+export const STILL_HARD_LINE =
+  "Your plan and your routine were strong. Some fights are just hard.";
 
 /**
  * The "still hard" line (2.3): a full battle that ended Contained or Backup arrived after a careful
@@ -194,18 +231,27 @@ export function stillHardLine(
   const careful =
     odds.band !== "likely" && medDosesKept >= PARAMS.life.meds.window;
   return kind === "full" && grade !== "cleared" && careful
-    ? "Your plan and your routine were strong. Some fights are just hard."
+    ? STILL_HARD_LINE
     : null;
 }
 
+/** The medication charges, by kind, as the life and battle strips list them. */
+export const CHARGES_COPY = {
+  antifungal: (n: number): string => `${n} antifungal`,
+  antibacterial: (n: number): string => `${n} antibacterial`,
+  strong: (n: number): string => `${n} strong`,
+  none: "no charges",
+} as const;
+
 /** "2 antifungal, 1 antibacterial", or "no charges". Shared by the life and battle strips. */
 export function chargesText(c: MedCharges): string {
+  const t = CHARGES_COPY;
   const parts = [
-    c.antifungal > 0 ? `${c.antifungal} antifungal` : "",
-    c.antibacterial > 0 ? `${c.antibacterial} antibacterial` : "",
-    c.strong > 0 ? `${c.strong} strong` : "",
+    c.antifungal > 0 ? t.antifungal(c.antifungal) : "",
+    c.antibacterial > 0 ? t.antibacterial(c.antibacterial) : "",
+    c.strong > 0 ? t.strong(c.strong) : "",
   ].filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : "no charges";
+  return parts.length > 0 ? parts.join(", ") : t.none;
 }
 
 /** Mixes two `#rrggbb` colours: `t` 0 is `a`, 1 is `b`. */
@@ -239,11 +285,19 @@ export function medTone(chance: number): string {
   return stops[stops.length - 1][1].toLowerCase();
 }
 
+/** The Medication cell's state words. */
+export const MED_STATE = {
+  full: "full",
+  reduced: "reduced",
+  low: "low",
+  none: "none",
+} as const;
+
 /** The state word for a medication level made of `doses` of `window` doses. */
 export function medStateWord(doses: number, window: number): string {
-  if (doses >= window) return "full";
-  if (doses <= 0) return "none";
-  return doses * 2 >= window ? "reduced" : "low";
+  if (doses >= window) return MED_STATE.full;
+  if (doses <= 0) return MED_STATE.none;
+  return doses * 2 >= window ? MED_STATE.reduced : MED_STATE.low;
 }
 
 export const medDoses = (level: number) =>

@@ -12,7 +12,12 @@ import {
   medStateWord,
   medTone,
   particleCount,
-  LEFTOVER_TURNED_ACTIVE_LINE,
+  CHARGES_COPY,
+  EXPOSURE_COPY,
+  EXPOSURE_STATE,
+  LUCK_COPY,
+  MED_STATE,
+  STILL_HARD_LINE,
 } from "./lifeOdds";
 import { lifeStatusModel } from "./lifeStatus";
 
@@ -26,10 +31,10 @@ const put = (
 describe("oddsText", () => {
   it("states the chance in words", () => {
     expect(oddsText(0.45, ["aspergillus"])).toBe(
-      "45% chance of exposure to Aspergillus",
+      EXPOSURE_COPY.odds(45, "Aspergillus"),
     );
     expect(oddsText(0.15, ["strep", "strep", "staph"])).toBe(
-      "15% chance of exposure to Streptococcus and Staphylococcus",
+      EXPOSURE_COPY.odds(15, "Streptococcus and Staphylococcus"),
     );
   });
 });
@@ -71,7 +76,7 @@ describe("weekOdds", () => {
   it("reads one card as its own chance", () => {
     const o = weekOdds(put(fresh(), 0, 0, "yard"));
     expect(o.value).toBe("45%");
-    expect(o.state).toBe("some");
+    expect(o.state).toBe(EXPOSURE_STATE.some);
   });
 
   it("combines several activities as 1 - product of the misses", () => {
@@ -79,13 +84,15 @@ describe("weekOdds", () => {
     l = put(l, 1, 0, "lake");
     expect(weekOdds(l).chance).toBeCloseTo(1 - 0.55 * 0.55, 10);
     expect(weekOdds(l).value).toBe("70%");
-    expect(weekOdds(l).state).toBe("likely");
+    expect(weekOdds(l).state).toBe(EXPOSURE_STATE.likely);
   });
 
   it("rounds to 5 and says under 5% for a small non-zero chance", () => {
     expect(weekOdds(withRolls(fresh(), 0.32)).value).toBe("30%");
     expect(weekOdds(withRolls(fresh(), 0.33)).value).toBe("35%");
-    expect(weekOdds(withRolls(fresh(), 0.024)).value).toBe("under 5%");
+    expect(weekOdds(withRolls(fresh(), 0.024)).value).toBe(
+      EXPOSURE_COPY.under5,
+    );
     expect(weekOdds(withRolls(fresh(), 0.025)).value).toBe("5%");
     expect(weekOdds(withRolls(fresh(), 0.999)).value).toBe("100%");
   });
@@ -94,15 +101,15 @@ describe("weekOdds", () => {
     // Past day 0 the state reports the week, so check the word with day 0 and a seeded roll.
     expect(weekOdds(withRolls(fresh(), 0.19)).value).toBe("20%");
     const day0 = (c: number) => weekOdds({ ...withRolls(fresh(), c), day: 0 });
-    expect(day0(0.17).state).toBe("low");
-    expect(day0(0.18).state).toBe("some");
-    expect(day0(0.19).state).toBe("some");
-    expect(day0(0.2).state).toBe("some");
-    expect(day0(0.47).state).toBe("some");
-    expect(day0(0.48).state).toBe("likely");
-    expect(day0(0.49).state).toBe("likely");
-    expect(day0(0.5).state).toBe("likely");
-    expect(day0(0.01).state).toBe("low");
+    expect(day0(0.17).state).toBe(EXPOSURE_STATE.low);
+    expect(day0(0.18).state).toBe(EXPOSURE_STATE.some);
+    expect(day0(0.19).state).toBe(EXPOSURE_STATE.some);
+    expect(day0(0.2).state).toBe(EXPOSURE_STATE.some);
+    expect(day0(0.47).state).toBe(EXPOSURE_STATE.some);
+    expect(day0(0.48).state).toBe(EXPOSURE_STATE.likely);
+    expect(day0(0.49).state).toBe(EXPOSURE_STATE.likely);
+    expect(day0(0.5).state).toBe(EXPOSURE_STATE.likely);
+    expect(day0(0.01).state).toBe(EXPOSURE_STATE.low);
   });
 
   it("counts played rolls and pending activities together", () => {
@@ -154,15 +161,19 @@ describe("weekOdds", () => {
     const planned = weekOdds(l).value;
     l = advanceDay(l).state;
     expect(weekOdds(l).value).toBe(planned);
-    expect(["so far clear", "exposed"]).toContain(weekOdds(l).state);
+    expect([EXPOSURE_STATE.soFarClear, EXPOSURE_STATE.exposed]).toContain(
+      weekOdds(l).state,
+    );
     while (l.day < 3) l = advanceDay(l).state;
     const end = weekOdds(l);
     expect(end.value).toBe(planned);
-    expect(end.state).toBe(l.exposures.length ? "exposed" : "stayed away");
+    expect(end.state).toBe(
+      l.exposures.length ? EXPOSURE_STATE.exposed : EXPOSURE_STATE.stayedAway,
+    );
     const clear = weekOdds({ ...withRolls(fresh(), 0.4), day: 2 });
-    expect(clear.state).toBe("so far clear");
+    expect(clear.state).toBe(EXPOSURE_STATE.soFarClear);
     expect(weekOdds({ ...withRolls(fresh(), 0.4), day: 3 }).state).toBe(
-      "stayed away",
+      EXPOSURE_STATE.stayedAway,
     );
     const came = {
       ...withRolls(fresh(), 0.4),
@@ -176,8 +187,8 @@ describe("weekOdds", () => {
         },
       ],
     };
-    expect(weekOdds(came).state).toBe("exposed");
-    expect(weekOdds({ ...came, day: 3 }).state).toBe("exposed");
+    expect(weekOdds(came).state).toBe(EXPOSURE_STATE.exposed);
+    expect(weekOdds({ ...came, day: 3 }).state).toBe(EXPOSURE_STATE.exposed);
   });
 });
 
@@ -190,7 +201,7 @@ describe("weekOddsWith and exposureShift", () => {
     expect(s.before.value).toBe("45%");
     expect(s.after.chance).toBeGreaterThan(s.before.chance);
     expect(s.after.value).toBe("70%");
-    expect(s.text).toBe("Exposure 45% to 70%.");
+    expect(s.text).toBe(EXPOSURE_COPY.shift("45%", "70%"));
   });
 
   it("is the same as placing the card (reuses weekOdds)", () => {
@@ -204,14 +215,14 @@ describe("weekOddsWith and exposureShift", () => {
     const s = exposureShift(l, "band");
     expect(s.after.chance).toBeGreaterThan(s.before.chance);
     expect(s.before.value).toBe("70%");
-    expect(s.text).toBe("Exposure stays at 70%.");
+    expect(s.text).toBe(EXPOSURE_COPY.stays("70%"));
   });
 
   it("goes from an empty plan to the card's own odds", () => {
     const s = exposureShift(fresh(), "yard");
     expect(s.before.value).toBe("0%");
     expect(s.after.value).toBe("45%");
-    expect(s.text).toBe("Exposure 0% to 45%.");
+    expect(s.text).toBe(EXPOSURE_COPY.shift("0%", "45%"));
   });
 
   it("lowers when a riskier version is swapped for a safer one", () => {
@@ -219,15 +230,17 @@ describe("weekOddsWith and exposureShift", () => {
     const s = exposureShift(l, "yardIndoor");
     expect(s.after.chance).toBeCloseTo(0.1, 10);
     expect(s.after.chance).toBeLessThan(s.before.chance);
-    expect(s.text).toBe("Exposure 45% to 10%.");
+    expect(s.text).toBe(EXPOSURE_COPY.shift("45%", "10%"));
     // Unplaced offered activity: the swap is added on top of the plan.
-    expect(exposureShift(fresh(), "beach").text).toBe("Exposure 0% to 15%.");
+    expect(exposureShift(fresh(), "beach").text).toBe(
+      EXPOSURE_COPY.shift("0%", "15%"),
+    );
   });
 
   it("does not double count a card already in the plan", () => {
     const l = put(fresh(), 0, 0, "yard");
     expect(weekOddsWith(l, "yard").chance).toBeCloseTo(weekOdds(l).chance, 10);
-    expect(exposureShift(l, "yard").text).toBe("Exposure stays at 45%.");
+    expect(exposureShift(l, "yard").text).toBe(EXPOSURE_COPY.stays("45%"));
   });
 
   it("does not add a played card again", () => {
@@ -283,18 +296,18 @@ const cellOfModel = (l: LifeState) =>
 
 describe("medStateWord and chargesText", () => {
   it("names the dose states", () => {
-    expect(medStateWord(3, 3)).toBe("full");
-    expect(medStateWord(2, 3)).toBe("reduced");
-    expect(medStateWord(1, 3)).toBe("low");
-    expect(medStateWord(0, 3)).toBe("none");
+    expect(medStateWord(3, 3)).toBe(MED_STATE.full);
+    expect(medStateWord(2, 3)).toBe(MED_STATE.reduced);
+    expect(medStateWord(1, 3)).toBe(MED_STATE.low);
+    expect(medStateWord(0, 3)).toBe(MED_STATE.none);
   });
 
   it("lists charges plainly", () => {
     expect(chargesText({ antibacterial: 1, antifungal: 2, strong: 0 })).toBe(
-      "2 antifungal, 1 antibacterial",
+      `${CHARGES_COPY.antifungal(2)}, ${CHARGES_COPY.antibacterial(1)}`,
     );
     expect(chargesText({ antibacterial: 0, antifungal: 0, strong: 0 })).toBe(
-      "no charges",
+      CHARGES_COPY.none,
     );
   });
 });
@@ -307,42 +320,43 @@ describe("luckLine", () => {
   });
   it("covers the low and some band", () => {
     expect(luckLine(at("35%", "some"), true, none)).toBe(
-      "Your plan kept the odds at 35%. You were exposed anyway. That happens.",
+      LUCK_COPY.keptExposed(LUCK_COPY.at("35%")),
     );
     expect(luckLine(at("35%", "some"), false, none)).toBe(
-      "Your plan kept the odds at 35%, and you were not exposed.",
+      LUCK_COPY.keptClear(LUCK_COPY.at("35%")),
     );
-    expect(luckLine(at("10%", "low"), false, none)).toContain("odds at 10%");
-    expect(luckLine(at("under 5%", "low"), false, none)).toBe(
-      "Your plan kept the odds under 5%, and you were not exposed.",
+    expect(luckLine(at("10%", "low"), false, none)).toBe(
+      LUCK_COPY.keptClear(LUCK_COPY.at("10%")),
+    );
+    // "under 5%" reads without "at".
+    expect(luckLine(at(EXPOSURE_COPY.under5, "low"), false, none)).toBe(
+      LUCK_COPY.keptClear(EXPOSURE_COPY.under5),
     );
   });
   it("covers the likely band", () => {
     expect(luckLine(at("70%", "likely"), true, none)).toBe(
-      "A big week: 70% odds, and you were exposed.",
+      LUCK_COPY.likelyExposed("70%"),
     );
     expect(luckLine(at("70%", "likely"), false, none)).toBe(
-      "A big week: 70% odds, and you were not exposed. Lucky one.",
+      LUCK_COPY.likelyClear("70%"),
     );
   });
   it("covers the none band (something coming home cannot happen)", () => {
-    expect(luckLine(at("0%", "none"), false, none)).toBe(
-      "A quiet week at home. You were not exposed.",
-    );
+    expect(luckLine(at("0%", "none"), false, none)).toBe(LUCK_COPY.noneClear);
   });
   it("adds an active leftover only when you were not exposed to anything new", () => {
     expect(luckLine(at("35%", "some"), false, { ...none, active: true })).toBe(
-      `Your plan kept the odds at 35%, and you were not exposed. ${LEFTOVER_TURNED_ACTIVE_LINE}`,
+      `${LUCK_COPY.keptClear(LUCK_COPY.at("35%"))} ${LUCK_COPY.leftoverActive}`,
     );
     expect(
       luckLine(at("35%", "some"), true, { ...none, active: true }),
-    ).not.toContain(LEFTOVER_TURNED_ACTIVE_LINE);
+    ).not.toContain(LUCK_COPY.leftoverActive);
   });
   it("adds the doctor find", () => {
     expect(
       luckLine(at("35%", "some"), false, { ...none, doctorFound: true }),
-    ).toMatch(
-      /you were not exposed\. The doctor found something left over, so you fought it on your terms\.$/,
+    ).toBe(
+      `${LUCK_COPY.keptClear(LUCK_COPY.at("35%"))} ${LUCK_COPY.doctorFound}`,
     );
   });
   it("reads its band from weekOdds, so the text and the meter agree", () => {
@@ -362,14 +376,15 @@ describe("luckLine", () => {
         },
       ],
     };
-    expect(luckLine(weekOdds(rolled), false, none)).toContain("odds at 35%");
+    expect(luckLine(weekOdds(rolled), false, none)).toBe(
+      LUCK_COPY.keptClear(LUCK_COPY.at("35%")),
+    );
   });
 });
 
 describe("stillHardLine", () => {
   const some = { band: "some" } as const;
-  const line =
-    "Your plan and your routine were strong. Some fights are just hard.";
+  const line = STILL_HARD_LINE;
   it("shows for a careful full battle that was Contained or Backup arrived", () => {
     expect(stillHardLine("contained", "full", some, 3)).toBe(line);
     expect(stillHardLine("neededBackup", "full", some, 3)).toBe(line);

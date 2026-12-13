@@ -20,6 +20,7 @@ import type { ScreenRequest } from "./screen";
 import type { MenuModel } from "../ui/menuModel";
 import { EXPORT_FIRST } from "./facilitatorModel";
 import { parseTutorialPart, type TutorialPart } from "./tutorialModel";
+import { MENU_LABELS } from "./gameMenuModel";
 
 // The pure side of the title, the pickers and the arc-complete screen: what is offered, what each
 // choice leads to, and the text. The screens in menuScreens.ts only draw it.
@@ -29,6 +30,12 @@ export const TAGLINE = "Live your life, manage your disease, win the day.";
 export const VARIANT_HEADING = "Choose your disease";
 /** Free of variant names and comparisons on purpose, so one line fits every variant (spec 6.1). */
 export const VARIANT_ACK = "Game settings have been adjusted for this variant.";
+
+/** The arc picker's heading. */
+export const ARC_PICKER_HEADING = "Choose an arc";
+
+/** The button on the picker and an arc intro that steps back one screen. */
+export const BACK_LABEL = "Back";
 
 export interface MenuChoice {
   readonly label: string;
@@ -229,6 +236,18 @@ export interface CompleteButton {
 }
 
 /**
+ * The arc-complete and summary buttons' labels. Choose another arc and Change disease say what the
+ * in-game menu's items say.
+ */
+export const COMPLETE_LABELS = {
+  goOn: (arc: number): string => `Go on to Arc ${arc}`,
+  replay: "Replay",
+  newGame: "New game",
+  chooseArc: MENU_LABELS.chooseArc,
+  changeDisease: MENU_LABELS.changeDisease,
+} as const;
+
+/**
  * How an arc ends, the same for every arc: Replay (the same game, with `seed` when it has one),
  * New game (arcs that play a seeded campaign), Choose another arc, Change disease.
  */
@@ -253,14 +272,14 @@ export const completeButtons = (
     ...(next
       ? [
           {
-            label: `Go on to Arc ${next.number}`,
+            label: COMPLETE_LABELS.goOn(next.number),
             primary: true,
             to: { mode: "arcPlay", arc: next.id, variant },
           } as CompleteButton,
         ]
       : []),
     {
-      label: "Replay",
+      label: COMPLETE_LABELS.replay,
       primary: !next,
       to:
         seed === undefined
@@ -270,13 +289,13 @@ export const completeButtons = (
     ...(arcById(arc).play.kind === "campaign"
       ? [
           {
-            label: "New game",
+            label: COMPLETE_LABELS.newGame,
             to: { mode: "arcPlay", arc, variant, seed: randomSeed(), ...carry },
           } as CompleteButton,
         ]
       : []),
-    { label: "Choose another arc", to: { mode: "arcs", variant } },
-    { label: "Change disease", to: { mode: "title" } },
+    { label: COMPLETE_LABELS.chooseArc, to: { mode: "arcs", variant } },
+    { label: COMPLETE_LABELS.changeDisease, to: { mode: "title" } },
   ];
 };
 

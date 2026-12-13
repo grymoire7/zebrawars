@@ -69,6 +69,25 @@ export interface StartOverConfirm {
   readonly go: string;
 }
 
+/** The menu's first button, which closes it; the start-over confirms keep the same words. */
+export const KEEP_PLAYING = "Keep playing";
+
+/** The start-over confirms' words; the fight's detail mentions the week only in Arc 2. */
+export const START_OVER_CONFIRM = {
+  summer: {
+    question: "Start this summer over from week 1?",
+    detail:
+      "What you have played so far will be lost. It will be the same summer, with a fresh start.",
+  },
+  fight: {
+    question: "Start this fight over from turn 1?",
+    detailWeek:
+      "The moves you made in it will be undone. Your week and its score so far are kept.",
+    detail: "The moves you made in it will be undone.",
+  },
+  go: "Start over",
+} as const;
+
 /**
  * The in-menu confirm for the two start-over items. Keeping comes first. A fight started over keeps
  * the week and its score so far (the fight's result is only taken when it ends); a summer started
@@ -78,22 +97,22 @@ export function startOverConfirm(
   item: "restartFight" | "restartSummer",
   arc: ArcId,
 ): StartOverConfirm {
+  const c = START_OVER_CONFIRM;
   if (item === "restartSummer")
     return {
-      question: "Start this summer over from week 1?",
-      detail:
-        "What you have played so far will be lost. It will be the same summer, with a fresh start.",
-      keep: "Keep playing",
-      go: "Start over",
+      question: c.summer.question,
+      detail: c.summer.detail,
+      keep: KEEP_PLAYING,
+      go: c.go,
     };
   return {
-    question: "Start this fight over from turn 1?",
+    question: c.fight.question,
     detail:
       arcById(arc).play.kind === "campaign"
-        ? "The moves you made in it will be undone. Your week and its score so far are kept."
-        : "The moves you made in it will be undone.",
-    keep: "Keep playing",
-    go: "Start over",
+        ? c.fight.detailWeek
+        : c.fight.detail,
+    keep: KEEP_PLAYING,
+    go: c.go,
   };
 }
 

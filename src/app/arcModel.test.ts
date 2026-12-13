@@ -5,6 +5,7 @@ import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import {
   arcChoices,
   bestsText,
+  COMPLETE_LABELS,
   completeButtons,
   continueChoice,
   heldLine,
@@ -176,10 +177,10 @@ describe("completeButtons", () => {
   it("replays a summer with its seed and offers a new game", () => {
     const b = completeButtons("summer", "xl", 7, () => 42);
     expect(b.map((x) => x.label)).toEqual([
-      "Replay",
-      "New game",
-      "Choose another arc",
-      "Change disease",
+      COMPLETE_LABELS.replay,
+      COMPLETE_LABELS.newGame,
+      COMPLETE_LABELS.chooseArc,
+      COMPLETE_LABELS.changeDisease,
     ]);
     expect(b[0]!.to).toEqual({
       mode: "arcPlay",
@@ -197,9 +198,9 @@ describe("completeButtons", () => {
   it("replays, goes back to the arcs or to the title", () => {
     const b = completeButtons("tutorial", "ar").slice(1);
     expect(b.map((x) => x.label)).toEqual([
-      "Replay",
-      "Choose another arc",
-      "Change disease",
+      COMPLETE_LABELS.replay,
+      COMPLETE_LABELS.chooseArc,
+      COMPLETE_LABELS.changeDisease,
     ]);
     expect(b[0]!.to).toEqual({
       mode: "arcPlay",
@@ -212,13 +213,15 @@ describe("completeButtons", () => {
   it("Arc 1 leads on to Arc 2 as its primary button; Arc 2 has no such button", () => {
     const [first, replay] = completeButtons("tutorial", "xl");
     expect(first).toEqual({
-      label: "Go on to Arc 2",
+      label: COMPLETE_LABELS.goOn(2),
       primary: true,
       to: { mode: "arcPlay", arc: "summer", variant: "xl" },
     });
     expect(replay!.primary).toBeFalsy();
     expect(
-      completeButtons("summer", "xl").some((b) => /Go on/.test(b.label)),
+      completeButtons("summer", "xl").some((b) =>
+        ARCS.some((a) => b.label === COMPLETE_LABELS.goOn(a.number)),
+      ),
     ).toBe(false);
   });
   it("going on to Arc 2 asks before replacing a held summer", () => {
@@ -443,21 +446,21 @@ describe("parseDifficulty", () => {
 describe("the difficulty through the screens", () => {
   it("carries it into Replay, New game and nothing else", () => {
     const b = completeButtons("summer", "xl", 7, () => 99, "harder");
-    expect(b.find((x) => x.label === "Replay")?.to).toEqual({
+    expect(b.find((x) => x.label === COMPLETE_LABELS.replay)?.to).toEqual({
       mode: "arcPlay",
       arc: "summer",
       variant: "xl",
       seed: 7,
       difficulty: "harder",
     });
-    expect(b.find((x) => x.label === "New game")?.to).toEqual({
+    expect(b.find((x) => x.label === COMPLETE_LABELS.newGame)?.to).toEqual({
       mode: "arcPlay",
       arc: "summer",
       variant: "xl",
       seed: 99,
       difficulty: "harder",
     });
-    expect(b.find((x) => x.label === "Choose another arc")?.to).toEqual({
+    expect(b.find((x) => x.label === COMPLETE_LABELS.chooseArc)?.to).toEqual({
       mode: "arcs",
       variant: "xl",
     });

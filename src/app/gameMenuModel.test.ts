@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   escapeAction,
   FINISHED_NOTE,
+  KEEP_PLAYING,
   menuItems,
+  START_OVER_CONFIRM,
   startOverConfirm,
   trapIndex,
   whereLines,
@@ -94,17 +96,23 @@ describe("menuItems", () => {
 describe("startOverConfirm", () => {
   it("asks about the fight from turn 1 and says the week is kept in Arc 2", () => {
     const c = startOverConfirm("restartFight", "summer");
-    expect(c.question).toBe("Start this fight over from turn 1?");
-    expect(c.detail).toMatch(/week and its score so far are kept/);
-    expect(startOverConfirm("restartFight", "tutorial").detail).not.toMatch(
-      /week/,
+    expect(c.question).toBe(START_OVER_CONFIRM.fight.question);
+    expect(c.detail).toBe(START_OVER_CONFIRM.fight.detailWeek);
+    expect(startOverConfirm("restartFight", "tutorial").detail).toBe(
+      START_OVER_CONFIRM.fight.detail,
     );
+    expect(START_OVER_CONFIRM.fight.detailWeek).toMatch(/week .* kept/);
+    expect(START_OVER_CONFIRM.fight.detail).not.toMatch(/week/);
+    expect(c.keep).toBe(KEEP_PLAYING);
+    expect(c.go).toBe(START_OVER_CONFIRM.go);
   });
   it("asks about the summer from week 1 and says it is lost", () => {
     const c = startOverConfirm("restartSummer", "summer");
-    expect(c.question).toBe("Start this summer over from week 1?");
-    expect(c.detail).toMatch(/will be lost/);
-    expect(c.keep).toBe("Keep playing");
+    expect(c.question).toBe(START_OVER_CONFIRM.summer.question);
+    expect(c.detail).toBe(START_OVER_CONFIRM.summer.detail);
+    expect(START_OVER_CONFIRM.summer.detail).toMatch(/will be lost/);
+    expect(c.keep).toBe(KEEP_PLAYING);
+    expect(c.go).toBe(START_OVER_CONFIRM.go);
   });
 });
 

@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { createLife, placeActivity } from "../sim/life/calendar";
 import { slipChanceFor } from "../sim/life/calendar";
 import type { LifeState } from "../sim/life/types";
+import { activityDef } from "../sim/life/activities";
+import { eventDef } from "../sim/life/events";
+import { LATE_NIGHT, SLOT_NAMES } from "./lifePlan";
 import { lifeStatusModel } from "./lifeStatus";
 import { medTone } from "./lifeOdds";
 import { CHOICES_SCORE_LABEL } from "./scoreLabels";
@@ -44,6 +47,7 @@ describe("the Medication status cell", () => {
   });
 
   it("does not promise home by 11 removes a late night an event also risks", () => {
+    const early = activityDef("gameEarly").label;
     // Tie: the stomach bug (50%) and game night (50%) on day 2.
     let tie = createLife({ event: "stomachBug", seed: 1 });
     tie = put(put(tie, 1, 0, "band"), 1, 1, "game");
@@ -55,12 +59,26 @@ describe("the Medication status cell", () => {
       "gameEarly",
     );
     expect(slipChanceFor(swapped, 1)).toBe(0.5);
-    expect(med(tie).explain).not.toContain("removes it");
-    expect(med(tie).explain).toContain("leaves 50%");
+    expect(med(tie).explain).not.toContain(LATE_NIGHT.swapClear(early));
+    expect(med(tie).explain).toContain(
+      LATE_NIGHT.swapRisk(
+        early,
+        50,
+        eventDef("stomachBug").title,
+        SLOT_NAMES.daytime.toLowerCase(),
+      ),
+    );
     // Event lower: the busy night (30%) under game night (50%).
     const low = put(createLife({ event: "busyNight", seed: 1 }), 1, 1, "game");
-    expect(med(low).explain).not.toContain("removes it");
-    expect(med(low).explain).toContain("leaves 30%");
+    expect(med(low).explain).not.toContain(LATE_NIGHT.swapClear(early));
+    expect(med(low).explain).toContain(
+      LATE_NIGHT.swapRisk(
+        early,
+        30,
+        eventDef("busyNight").title,
+        SLOT_NAMES.evening.toLowerCase(),
+      ),
+    );
     expect(
       slipChanceFor(
         put(createLife({ event: "busyNight", seed: 1 }), 1, 1, "gameEarly"),
@@ -70,7 +88,7 @@ describe("the Medication status cell", () => {
     // Control: no event, the note is unchanged.
     expect(
       med(put(createLife({ event: null, seed: 1 }), 1, 1, "game")).explain,
-    ).toContain('"Game night, home by 11" removes it.');
+    ).toContain(LATE_NIGHT.swapClear(activityDef("gameEarly").label));
   });
 
   it("gives a late night's chance, shades the bar by it, and never says the outcome", () => {
