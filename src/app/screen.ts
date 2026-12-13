@@ -1,9 +1,9 @@
 import type * as THREE from "three";
 import type { BattleState } from "../sim/types";
 import type { DifficultyId } from "../sim/difficulty";
-import type { SkinTier } from "../sim/skin/bots";
 import type { ArcId, VariantId } from "./arcs";
 import type { Run } from "./run";
+import type { SkinStart } from "./skinModel";
 import type { TutorialPart } from "./tutorialModel";
 
 /** What a screen (battle or life phase) is given to build on. */
@@ -74,12 +74,7 @@ export type ScreenRequest =
     }
   | { readonly mode: "continue" }
   /** The skin skirmish on its own (a debug start); the fields are what `parseSkin` reads. */
-  | {
-      readonly mode: "skin";
-      boardId: string | null;
-      tier: SkinTier;
-      seed: number | null;
-    }
+  | ({ readonly mode: "skin" } & SkinStart)
   /** The week-end skin skirmish, played for the run in progress. */
   | { readonly mode: "skinWeek"; readonly run: Run }
   | { readonly mode: "arcComplete"; arc: ArcId; variant: VariantId };

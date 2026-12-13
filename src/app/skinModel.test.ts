@@ -22,6 +22,8 @@ import {
   cycleTile,
   maxDots,
   parseSkin,
+  skinBoardFor,
+  skinReplay,
   statusLine,
   stepFrames,
   tileAt,
@@ -155,6 +157,49 @@ describe("parseSkin", () => {
   });
   it("defaults with no params", () => {
     expect(p("")).toEqual({ boardId: null, tier: "claim", seed: null });
+  });
+  it("reads a known lastBoard, so a reload after Play again keeps the board", () => {
+    const id = SKIN_BOARDS[4].id;
+    expect(p(`lastBoard=${id}`).lastBoardId).toBe(id);
+    expect(p("lastBoard=nope").lastBoardId).toBeUndefined();
+    const replay = skinReplay(p("seed=3"), id, 11);
+    expect(skinBoardFor(p(`seed=11&lastBoard=${id}`))).toBe(
+      skinBoardFor(replay),
+    );
+  });
+});
+
+describe("skinBoardFor and skinReplay", () => {
+  const seeds = Array.from({ length: 200 }, (_, i) => i);
+  it("a replay with no board param never repeats the board just played", () => {
+    for (const first of [0, 7, 1234]) {
+      const req = { boardId: null, tier: "claim" as const, seed: first };
+      const played = skinBoardFor(req).id;
+      for (const seed of seeds)
+        expect(skinBoardFor(skinReplay(req, played, seed)).id).not.toBe(played);
+    }
+  });
+  it("a replay with a board param keeps that board", () => {
+    const id = SKIN_BOARDS[3].id;
+    const req = { boardId: id, tier: "claim" as const, seed: 5 };
+    for (const seed of seeds)
+      expect(skinBoardFor(skinReplay(req, id, seed)).id).toBe(id);
+  });
+  it("a replay takes the new seed", () => {
+    const req = { boardId: null, tier: "press" as const, seed: 5 };
+    expect(skinReplay(req, "corners", 99)).toMatchObject({
+      boardId: null,
+      tier: "press",
+      seed: 99,
+    });
+  });
+  it("still reaches every board across replays", () => {
+    const req = { boardId: null, tier: "claim" as const, seed: 1 };
+    const played = skinBoardFor(req).id;
+    const seen = new Set(
+      seeds.map((seed) => skinBoardFor(skinReplay(req, played, seed)).id),
+    );
+    expect(seen.size).toBe(SKIN_BOARDS.length - 1);
   });
 });
 

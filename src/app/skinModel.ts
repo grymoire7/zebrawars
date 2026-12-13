@@ -2,7 +2,13 @@ import { createBoard } from "../sim/board";
 import { acnesShort } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
 import type { Board, Coord } from "../sim/types";
-import { SKIN_SIZE, SKIN_BOARDS } from "../sim/skin/boards";
+import {
+  SKIN_SIZE,
+  SKIN_BOARDS,
+  boardById,
+  pickBoard,
+  type SkinBoard,
+} from "../sim/skin/boards";
 import { SKIN_TIERS, type SkinTier } from "../sim/skin/bots";
 import {
   capacityOf,
@@ -112,19 +118,56 @@ export function maxDots(frames: readonly SkinFrame[]): number {
   return most;
 }
 
-export function parseSkin(params: URLSearchParams): {
-  boardId: string | null;
-  tier: SkinTier;
-  seed: number | null;
-} {
-  const board = params.get("board");
-  const boardId =
-    board !== null && SKIN_BOARDS.some((b) => b.id === board) ? board : null;
+/** How the standalone skin game starts: from the address, or from Play again. */
+export interface SkinStart {
+  /** The `board` param: this board every time, replays included. */
+  readonly boardId: string | null;
+  readonly tier: SkinTier;
+  readonly seed: number | null;
+  /** The `lastBoard` param, set by Play again: the board just played, which a seeded pick skips. */
+  readonly lastBoardId?: string;
+}
+
+const knownBoard = (id: string | null): string | null =>
+  id !== null && SKIN_BOARDS.some((b) => b.id === id) ? id : null;
+
+export function parseSkin(params: URLSearchParams): SkinStart {
+  const boardId = knownBoard(params.get("board"));
+  const lastBoardId = knownBoard(params.get("lastBoard"));
   const t = params.get("tier");
   const tier = SKIN_TIERS.find((x) => x === t) ?? "claim";
   const raw = params.get("seed");
   const n = raw === null || raw.trim() === "" ? NaN : Number(raw);
-  return { boardId, tier, seed: Number.isFinite(n) ? n : null };
+  return {
+    boardId,
+    tier,
+    seed: Number.isFinite(n) ? n : null,
+    ...(lastBoardId === null ? {} : { lastBoardId }),
+  };
+}
+
+export function skinSeed(start: SkinStart): number {
+  return start.seed ?? PARAMS.defaultSeed;
+}
+
+/** The named board, or a seeded pick that skips the board just played. */
+export function skinBoardFor(start: SkinStart): SkinBoard {
+  if (start.boardId) return boardById(start.boardId);
+  return pickBoard(
+    skinSeed(start),
+    start.lastBoardId ? [start.lastBoardId] : [],
+  );
+}
+
+export const SKIN_PLAY_AGAIN = "Play again";
+
+/** Play again's start: a new seed, and the board just played (a named board still wins). */
+export function skinReplay<T extends SkinStart>(
+  start: T,
+  played: string,
+  seed: number,
+): T {
+  return { ...start, seed, lastBoardId: played };
 }
 
 /** The skin as a game board: blocked tiles show as fully inflamed, the rest as clear skin. */

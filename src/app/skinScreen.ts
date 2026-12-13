@@ -2,9 +2,7 @@ import { createBoardView } from "../render/boardView";
 import { createSkinPieceView } from "../render/skinPieceView";
 import { coordOf } from "../sim/board";
 import { acnesName, acnesShort } from "../sim/germNames";
-import { PARAMS } from "../sim/params";
 import { rngFromSeed } from "../sim/rng";
-import { boardById, pickBoard } from "../sim/skin/boards";
 import { chooseMove } from "../sim/skin/bots";
 import {
   newGame,
@@ -34,6 +32,10 @@ import {
   skinHelpLines,
   skinIntroParagraph,
   skinLegend,
+  skinBoardFor,
+  skinReplay,
+  skinSeed,
+  SKIN_PLAY_AGAIN,
 } from "./skinModel";
 
 /** One wave of spreading on screen. */
@@ -51,8 +53,8 @@ export function mountSkin(
   run?: Run,
 ): Screen {
   const { canvas, camera, root: scene, ui, panels } = env;
-  const seed = req.seed ?? PARAMS.defaultSeed;
-  const skin = req.boardId ? boardById(req.boardId) : pickBoard(seed);
+  const seed = skinSeed(req);
+  const skin = skinBoardFor(req);
   let state: SkinState = newGame(skin);
   let rng = rngFromSeed(seed);
   let started = false;
@@ -200,8 +202,9 @@ export function mountSkin(
       return;
     }
     const again = button(
-      "Play again",
-      () => env.go({ ...req, seed: Math.floor(Math.random() * 1_000_000) }),
+      SKIN_PLAY_AGAIN,
+      () =>
+        env.go(skinReplay(req, skin.id, Math.floor(Math.random() * 1_000_000))),
       true,
     );
     row.replaceChildren(again);

@@ -217,6 +217,9 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
       // A debug start like ?mode=battle; a replay's fresh seed goes in the address so a reload keeps it.
       setMode("skin");
       if (req.seed !== null) url.searchParams.set("seed", String(req.seed));
+      // So is the board it skips, or the reload would pick from all the boards.
+      if (req.lastBoardId) url.searchParams.set("lastBoard", req.lastBoardId);
+      else url.searchParams.delete("lastBoard");
       return done({ kind: "skin", req });
     case "campaign":
       if (req.seed !== undefined)

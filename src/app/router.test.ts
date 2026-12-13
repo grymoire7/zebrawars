@@ -287,6 +287,21 @@ describe("planRoute: skin", () => {
     });
     expect(mountPlan(req, JUNK).url.searchParams.has("seed")).toBe(false);
   });
+  it("writes the board just played as lastBoard, and clears a stale one", () => {
+    const fresh: ScreenRequest = {
+      mode: "skin",
+      boardId: null,
+      tier: "easy" as never,
+      seed: 9,
+    };
+    const req: ScreenRequest = { ...fresh, lastBoardId: "b2" };
+    expect(params(mountPlan(req, JUNK)).lastBoard).toBe("b2");
+    expect(
+      mountPlan(fresh, `${JUNK}&lastBoard=b2`).url.searchParams.has(
+        "lastBoard",
+      ),
+    ).toBe(false);
+  });
 });
 
 describe("planRoute: campaign", () => {
