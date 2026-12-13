@@ -1772,6 +1772,129 @@ button.zw-life-alt:hover:not(:disabled) {
   opacity: 0.8;
 }
 
+/* ==== Game menu (src/ui/gameMenu.ts): the corner button and the dialog it opens ==== */
+
+/* Above the screen overlays (outcome, interlude, brought strip), under the dialogs. */
+.zw-gm-trigger {
+  position: absolute;
+  left: max(8px, env(safe-area-inset-left));
+  top: max(8px, env(safe-area-inset-top));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  pointer-events: auto;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.zw-gm-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+/* "Menu" beside the icon, wide only. */
+.zw-gm-word {
+  display: none;
+}
+@media (min-width: 900px) {
+  .zw-gm-word {
+    display: block;
+  }
+}
+/* The backdrop; gameMenu.ts toggles its display (none or flex). */
+.zw-gm {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgba(14, 15, 19, 0.7);
+  pointer-events: auto;
+  font: 15px sans-serif;
+  color: var(--zw-text);
+  z-index: 6;
+}
+.zw-gm-card {
+  background: var(--zw-raised);
+  border: 1px solid var(--zw-line-strong);
+  border-radius: 10px;
+  padding: 16px 18px;
+  width: min(100%, 420px);
+  max-height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zw-gm-title {
+  margin: 0;
+  font: 600 22px sans-serif;
+}
+.zw-gm-p {
+  margin: 0;
+  line-height: 1.4;
+}
+.zw-gm-small {
+  opacity: 0.85;
+  font-size: 14px;
+}
+/* A confirm's question, and the line after a reset. */
+.zw-gm-q {
+  font-weight: 600;
+}
+.zw-gm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zw-gm-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+}
+/* Follows .zw-btn's weight 600. */
+.zw-gm-btn--strong {
+  font-weight: 700;
+}
+.zw-gm-btn--grow {
+  flex: 1 1 auto;
+}
+/* The facilitator block. */
+.zw-gm-fachead {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--zw-line);
+  font-weight: 700;
+}
+.zw-gm-checkrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.zw-gm-check {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+}
+.zw-gm-logrow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.zw-gm-status {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 14px;
+}
+
 /* ==== Title scene and menu cards (zs-*) ==== */
 
 /* Title scene (src/ui/titleScene.ts): a bright decorative layer behind a solid dark card.

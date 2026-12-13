@@ -56,11 +56,10 @@ export interface GameMenu {
 
 export const KEEP = "Keep playing";
 
-const WIDE = "(min-width: 900px)";
-
-function text(tag: "div" | "p" | "h2", css: string, content: string) {
+// Styles are classes in src/theme/styles.css ("Game menu"); only the backdrop's display stays inline.
+function text(tag: "div" | "p" | "h2", className: string, content: string) {
   const e = document.createElement(tag);
-  e.style.cssText = css;
+  if (className) e.className = className;
   e.textContent = content;
   return e;
 }
@@ -69,21 +68,20 @@ function checkRow(label: string, on: boolean, change: (v: boolean) => void) {
   const cb = document.createElement("input");
   cb.type = "checkbox";
   cb.checked = on;
-  cb.style.cssText = "width:22px;height:22px;margin:0;flex:none;";
+  cb.className = "zw-gm-check";
   cb.addEventListener("change", () => change(cb.checked));
   const row = document.createElement("label");
-  row.style.cssText =
-    "display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;";
+  row.className = "zw-gm-checkrow";
   row.append(cb, label);
   return row;
 }
 
-function button(label: string, css: string, onClick: () => void) {
+/** `className` adds to the shared look: zw-gm-btn--strong (the safe choice) or zw-gm-btn--grow. */
+function button(label: string, className: string, onClick: () => void) {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "zw-btn";
+  b.className = `zw-btn zw-gm-btn ${className}`.trim();
   b.textContent = label;
-  b.style.cssText = `min-height:44px;min-width:44px;padding:0 16px;${css}`;
   b.addEventListener("click", onClick);
   return b;
 }
@@ -102,70 +100,47 @@ export function createGameMenu(
 ): GameMenu {
   const trigger = document.createElement("button");
   trigger.type = "button";
-  trigger.className = "zw-btn";
+  trigger.className = "zw-btn zw-gm-trigger";
   trigger.setAttribute("aria-label", "Menu");
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
-  trigger.style.cssText =
-    "position:absolute;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));" +
-    "min-width:44px;min-height:44px;padding:0 12px;box-sizing:border-box;pointer-events:auto;" +
-    "z-index:3;" +
-    "display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600;";
-  const icon = text("div", "font-size:20px;line-height:1;", "☰");
+  const icon = text("div", "zw-gm-icon", "☰");
   icon.setAttribute("aria-hidden", "true");
-  const word = text("div", "", "Menu");
+  // The word shows only wide (a media query in styles.css).
+  const word = text("div", "zw-gm-word", "Menu");
   word.setAttribute("aria-hidden", "true");
   trigger.append(icon, word);
-  const wide = window.matchMedia(WIDE);
-  const showWord = () => {
-    word.style.display = wide.matches ? "" : "none";
-  };
-  showWord();
-  wide.addEventListener("change", showWord);
 
   const backdrop = document.createElement("div");
-  backdrop.style.cssText =
-    "position:absolute;inset:0;display:none;align-items:center;justify-content:center;" +
-    "padding:12px;box-sizing:border-box;background:rgba(14,15,19,0.7);pointer-events:auto;" +
-    "font:15px sans-serif;color:var(--zw-text);z-index:6;";
+  backdrop.className = "zw-gm";
+  backdrop.style.display = "none";
   const card = document.createElement("div");
+  card.className = "zw-gm-card";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "game-menu-title");
   card.setAttribute("aria-describedby", "game-menu-where");
   card.tabIndex = -1;
-  card.style.cssText =
-    "background:var(--zw-raised);border:1px solid var(--zw-line-strong);border-radius:10px;padding:16px 18px;" +
-    "width:min(100%,420px);max-height:100%;overflow:auto;box-sizing:border-box;" +
-    "display:flex;flex-direction:column;gap:10px;";
-  const title = text("h2", "margin:0;font:600 22px sans-serif;", "Menu");
+  const title = text("h2", "zw-gm-title", "Menu");
   title.id = "game-menu-title";
-  const where = text("p", "margin:0;line-height:1.4;", opts.where.line);
+  const where = text("p", "zw-gm-p", opts.where.line);
   where.id = "game-menu-where";
-  const sub = text(
-    "p",
-    "margin:0;line-height:1.4;opacity:0.85;font-size:14px;",
-    opts.where.sub,
-  );
+  const sub = text("p", "zw-gm-p zw-gm-small", opts.where.sub);
 
   const note = opts.leaveNote
-    ? text(
-        "p",
-        "margin:0;line-height:1.4;opacity:0.85;font-size:14px;",
-        opts.leaveNote,
-      )
+    ? text("p", "zw-gm-p zw-gm-small", opts.leaveNote)
     : null;
   const list = document.createElement("div");
-  list.style.cssText = "display:flex;flex-direction:column;gap:8px;";
+  list.className = "zw-gm-list";
 
-  let keep = button(KEEP, "font-weight:700;", () => api.close());
+  let keep = button(KEEP, "zw-gm-btn--strong", () => api.close());
   const buttons = (): HTMLButtonElement[] => [
     ...list.querySelectorAll<HTMLButtonElement>("button, input"),
   ];
 
   /** Keep playing, then the screen's items; the leave note follows the leave items. */
   const showItems = () => {
-    keep = button(KEEP, "font-weight:700;", () => api.close());
+    keep = button(KEEP, "zw-gm-btn--strong", () => api.close());
     const rows: HTMLElement[] = [keep];
     for (const item of opts.items()) {
       const confirms = item === "restartFight" || item === "restartSummer";
@@ -184,7 +159,7 @@ export function createGameMenu(
   };
 
   /** A line the facilitator block reports into (saved, copied); cleared when the list is rebuilt. */
-  const status = text("p", "margin:0;min-height:1.2em;font-size:14px;", "");
+  const status = text("p", "zw-gm-status", "");
   status.setAttribute("role", "status");
 
   /** The facilitator block: the two switches, the log, and Reset for a new player. */
@@ -193,21 +168,17 @@ export function createGameMenu(
     if (!f) return [];
     status.textContent = "";
     const rows: HTMLElement[] = [
-      text(
-        "div",
-        "margin-top:10px;padding-top:10px;border-top:1px solid var(--zw-line);font-weight:700;",
-        FACILITATOR_HEADING,
-      ),
+      text("div", "zw-gm-fachead", FACILITATOR_HEADING),
     ];
     const s = f.session;
     if (s) {
       const logRow = document.createElement("div");
-      logRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
-      const exp = button(EXPORT_LABEL, "flex:1 1 auto;", () => {
+      logRow.className = "zw-gm-logrow";
+      const exp = button(EXPORT_LABEL, "zw-gm-btn--grow", () => {
         downloadText(s.fileName, s.exportJson());
         status.textContent = SAVED_LINE;
       });
-      const copy = button(COPY_LABEL, "flex:1 1 auto;", () => {
+      const copy = button(COPY_LABEL, "zw-gm-btn--grow", () => {
         void copyText(s.exportJson()).then((ok) => {
           status.textContent = ok ? COPIED_LINE : COPY_BLOCKED_LINE;
         });
@@ -234,21 +205,17 @@ export function createGameMenu(
     onGo: () => void,
     onKeep: () => void,
   ) => {
-    const q = text(
-      "p",
-      "margin:0;line-height:1.4;font-weight:600;",
-      c.question,
-    );
+    const q = text("p", "zw-gm-p zw-gm-q", c.question);
     q.id = "game-menu-confirm";
-    const detail = text("p", "margin:0;line-height:1.4;", c.detail);
-    keep = button(c.keep, "font-weight:700;", onKeep);
+    const detail = text("p", "zw-gm-p", c.detail);
+    keep = button(c.keep, "zw-gm-btn--strong", onKeep);
     const rows: HTMLElement[] = [q, detail, keep];
     const first = exportFirst(true, canExport);
     const s = opts.facilitator?.session;
     if (first && s) {
       status.textContent = "";
       rows.push(
-        text("p", "margin:0;line-height:1.4;", first.line),
+        text("p", "zw-gm-p", first.line),
         button(first.button, "", () => {
           downloadText(s.fileName, s.exportJson());
           status.textContent = SAVED_LINE;
@@ -281,13 +248,9 @@ export function createGameMenu(
       () => {
         const f = opts.facilitator;
         if (!f) return;
-        const line = text(
-          "p",
-          "margin:0;line-height:1.4;font-weight:600;",
-          clearedLine(f.reset()),
-        );
+        const line = text("p", "zw-gm-p zw-gm-q", clearedLine(f.reset()));
         line.id = "game-menu-cleared";
-        const toTitle = button("Go to the title", "font-weight:700;", () => {
+        const toTitle = button("Go to the title", "zw-gm-btn--strong", () => {
           api.close();
           f.toTitle();
         });
@@ -331,7 +294,6 @@ export function createGameMenu(
     isOpen: () => isOpen,
     dispose() {
       window.removeEventListener("keydown", onKey, true);
-      wide.removeEventListener("change", showWord);
       trigger.remove();
       backdrop.remove();
     },
