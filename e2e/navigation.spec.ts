@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { arcById, VARIANTS } from "../src/app/arcs";
+import { arcById, BEGIN_LABEL, VARIANTS } from "../src/app/arcs";
 import { BACK_LABEL, TITLE } from "../src/app/arcModel";
 import { KEEP_PLAYING, MENU_LABELS } from "../src/app/gameMenuModel";
 import {
@@ -28,7 +28,7 @@ async function expectClean(page: Page, problems: () => string[]) {
 async function startSummer(page: Page) {
   await page.goto("./?arc=2");
   await expectSettled(page);
-  await page.getByRole("button", { name: "Begin" }).click();
+  await page.getByRole("button", { name: BEGIN_LABEL }).click();
   await expect(menuButton(page)).toBeVisible();
   await expectSettled(page);
 }
@@ -83,7 +83,7 @@ test("Arc 1 opens the game menu with Escape and closes it with Escape", async ({
   const problems = watchErrors(page);
   await page.goto("./?arc=1");
   await expectSettled(page);
-  await page.getByRole("button", { name: "Begin" }).click();
+  await page.getByRole("button", { name: BEGIN_LABEL }).click();
   await expect(menuButton(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(keepButton(page)).toBeVisible();

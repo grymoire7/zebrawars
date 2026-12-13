@@ -3,9 +3,9 @@ import { PARAMS } from "../sim/params";
 import { wallOf, type GermKindId } from "../sim/germs";
 import type { BattleGrade, BattleState } from "../sim/types";
 import { GRADE, type CompareRow } from "../ui/outcome";
-import type { ArcDef } from "./arcs";
-import { tissueState } from "./battleModel";
-import { MED_LABEL, medDoses, medStateWord } from "./lifeOdds";
+import { BEGIN_LABEL, type ArcDef } from "./arcs";
+import { BATTLE_STATUS_COPY, tissueState } from "./battleModel";
+import { MED_LABEL, MED_STATE, medDoses, medStateWord } from "./lifeOdds";
 
 // The pure side of Arc 1's tutorial: the intro card, what follows what, and the story card that
 // ends part A. The screens only draw it.
@@ -51,7 +51,7 @@ export function introCardFor(arc: ArcDef): IntroCard {
       paragraphs: [arc.intro, ...play.introMore],
       begin: play.begin,
     };
-  return { title: arc.title, paragraphs: [arc.intro], begin: "Begin" };
+  return { title: arc.title, paragraphs: [arc.intro], begin: BEGIN_LABEL };
 }
 
 /** Which part an intro button starts: Begin plays from the top, Skip goes straight to B. */
@@ -94,6 +94,19 @@ export function partAResult(
 export const STORY_TITLE = "The day it got a name";
 export const STORY_BUTTON = "See what changes";
 
+/** Part A's story card paragraphs; the germ names are filled in from germList(). */
+export const STORY_COPY = {
+  opening:
+    "Your cells did everything they could. They came fast and swallowed the germs.",
+  finished: (germs: string): string =>
+    `They finished off the ${germs} with no trouble.`,
+  keptComing: (germs: string): string =>
+    `But the ${germs} kept coming back. Your cells were missing one tool to finish it.`,
+  tookEverything: "They got there in the end, but it took everything they had.",
+  diagnosis:
+    "The doctors helped your body clear it, and ran some tests. The missing tool had a name: CGD. And with a name came a plan.",
+} as const;
+
 /** Extra lines that can be slotted into the story card later: a clear outcome and a score. */
 export interface StorySlots {
   readonly outcome?: string;
@@ -117,21 +130,19 @@ export function partAStoryCard(
 ): StoryCard {
   const middle =
     result.left.length > 0
-      ? `But the ${germList(result.left)} kept coming back. Your cells were missing one tool to finish it.`
-      : "They got there in the end, but it took everything they had.";
+      ? STORY_COPY.keptComing(germList(result.left))
+      : STORY_COPY.tookEverything;
   return {
     title: STORY_TITLE,
     paragraphs: [
-      "Your cells did everything they could. They came fast and swallowed the germs.",
+      STORY_COPY.opening,
       ...(result.finished.length > 0
-        ? [
-            `They finished off the ${germList(result.finished)} with no trouble.`,
-          ]
+        ? [STORY_COPY.finished(germList(result.finished))]
         : []),
       middle,
       ...(slots.outcome ? [slots.outcome] : []),
       ...(slots.score ? [slots.score] : []),
-      "The doctors helped your body clear it, and ran some tests. The missing tool had a name: CGD. And with a name came a plan.",
+      STORY_COPY.diagnosis,
     ],
     button: STORY_BUTTON,
   };
@@ -153,16 +164,32 @@ export interface PartAReadings {
 
 export const PART_A_RESULT = "Not finished";
 
+/** The readings' and the before-and-now table's words. Tissue and Medication use the strip's labels. */
+export const READINGS_COPY = {
+  result: "Result",
+  infection: "Infection",
+  stillSick: "not finished, still sick",
+  finished: "finished",
+  stillThere: "still there",
+  insideCells: "still there, inside your cells",
+  walledOff: "still there, walled off",
+  /** "15 of 20, strained", and "3 of 3, full" for the doses. */
+  ofWord: (n: number, of: number, word: string): string =>
+    `${n} of ${of}, ${word}`,
+} as const;
+
+const TISSUE = BATTLE_STATUS_COPY.tissue.label;
+
 /** "15 of 20, strained": the number and its honest word. */
 const tissueText = (tissue: number) =>
-  `${tissue} of ${PARAMS.maxTissueHealth}, ${tissueState(tissue)}`;
+  READINGS_COPY.ofWord(tissue, PARAMS.maxTissueHealth, tissueState(tissue));
 
 const whereLeft = (b: BattleState, kind: GermKindId): string =>
   b.swarms.some((s) => s.load.some((c) => c.kind === kind))
-    ? "still there, inside your cells"
+    ? READINGS_COPY.insideCells
     : b.granulomas.some((g) => g.contents.some((c) => c.kind === kind))
-      ? "still there, walled off"
-      : "still there";
+      ? READINGS_COPY.walledOff
+      : READINGS_COPY.stillThere;
 
 /**
  * Part A's readings: each germ that was on the first board (finished, or still there and
@@ -180,12 +207,12 @@ export function partAReadings(
     rows: [
       ...kinds.map((kind) => ({
         label: germName(kind),
-        value: end.has(kind) ? whereLeft(final, kind) : "finished",
+        value: end.has(kind) ? whereLeft(final, kind) : READINGS_COPY.finished,
         kind,
       })),
-      { label: "Infection", value: "not finished, still sick" },
-      { label: "Tissue", value: tissueText(final.tissueHealth) },
-      { label: MED_LABEL.label, value: "none" },
+      { label: READINGS_COPY.infection, value: READINGS_COPY.stillSick },
+      { label: TISSUE, value: tissueText(final.tissueHealth) },
+      { label: MED_LABEL.label, value: MED_STATE.none },
     ],
   };
 }
@@ -217,21 +244,27 @@ export function compareRows(
   const was = (label: string) =>
     before.rows.find((r) => r.label === label)?.value ?? "";
   return [
-    { label: "Result", before: before.result, now: GRADE[grade].title },
+    {
+      label: READINGS_COPY.result,
+      before: before.result,
+      now: GRADE[grade].title,
+    },
     ...shelled.map((r) => ({
       label: r.label,
       before: r.value,
-      now: end.has(r.kind!) ? whereLeft(final, r.kind!) : "finished",
+      now: end.has(r.kind!)
+        ? whereLeft(final, r.kind!)
+        : READINGS_COPY.finished,
     })),
     {
-      label: "Tissue",
-      before: was("Tissue"),
+      label: TISSUE,
+      before: was(TISSUE),
       now: tissueText(final.tissueHealth),
     },
     {
       label: MED_LABEL.label,
       before: was(MED_LABEL.label),
-      now: `${doses} of ${window}, ${medStateWord(doses, window)}`,
+      now: READINGS_COPY.ofWord(doses, window, medStateWord(doses, window)),
     },
   ];
 }

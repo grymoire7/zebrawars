@@ -1,4 +1,5 @@
 import { shapeNoun, germDescription, germName } from "../sim/germNames";
+import { MED_LABEL } from "../app/lifeOdds";
 
 export interface Help {
   open(): void;
@@ -42,7 +43,7 @@ export const BATTLE_LINES: readonly (readonly [string, string])[] = [
     "More germs come in from the edge of the board. A thick ring with a germ shape and its size marks the door where one arrives at the end of this turn. Tap the ring to read about it. Stand a swarm on the door to meet it there. A dashed ring with a cross means your swarm is already on the door. The side panel shows the turn count and the next arrival.",
   ],
   [
-    "Medication",
+    MED_LABEL.label,
     "The green glow around the board is your medication. The stronger it is, the more likely each germ is held back (stalled) on any given turn. It slows germs down but never stops them.",
   ],
   [
@@ -93,7 +94,7 @@ export const LIFE_LINES: readonly (readonly [string, string])[] = [
     "Some activities have an alternative that keeps the plan and the people, but brings fewer germs. Tap it under the activity to swap. It often scores a bit less.",
   ],
   [
-    "Medication",
+    MED_LABEL.label,
     "Doses follow your routine. Your medication level is your doses over the last three days, and it shows as the green glow. A missed dose dims the glow for a few days. The Medication meter shades from green to red as a full set of doses gets less likely, and tapping it names the days at risk. A late-night game night has a 50% chance the evening meds slip.",
   ],
   [

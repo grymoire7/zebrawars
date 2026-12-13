@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BOTS, playBattle } from "../sim/battle/bots";
-import { germName } from "../sim/germNames";
+import { germList, germName } from "../sim/germNames";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState } from "../sim/types";
-import { ARCS } from "./arcs";
+import { ARCS, BEGIN_LABEL } from "./arcs";
 import {
   afterPart,
   introCardFor,
@@ -12,6 +12,7 @@ import {
   partAStoryCard,
   partAfterIntro,
   STORY_BUTTON,
+  STORY_COPY,
   STORY_TITLE,
 } from "./tutorialModel";
 
@@ -25,7 +26,7 @@ describe("the intro card", () => {
     expect(card.title).toBe("Before you knew it");
     expect(card.paragraphs[0]).toBe(arc.intro);
     expect(card.paragraphs.length).toBeGreaterThan(1);
-    expect(card.begin).toBe("Begin");
+    expect(card.begin).toBe(BEGIN_LABEL);
     expect(card.skip).toBe("Skip to after the diagnosis");
   });
   it("is generic: an arc with no skip gets Begin only", () => {
@@ -36,7 +37,7 @@ describe("the intro card", () => {
     expect(card).toEqual({
       title: ARCS[1]!.title,
       paragraphs: [ARCS[1]!.intro],
-      begin: "Begin",
+      begin: BEGIN_LABEL,
     });
   });
   it("Arc 2 opens with its own card: four short paragraphs, Begin, no skip", () => {
@@ -47,7 +48,7 @@ describe("the intro card", () => {
     expect(card.paragraphs.length).toBeGreaterThanOrEqual(4);
     expect(card.paragraphs.length).toBeLessThanOrEqual(6);
     for (const p of card.paragraphs) expect(p.length).toBeLessThan(200);
-    expect(card.begin).toBe("Begin");
+    expect(card.begin).toBe(BEGIN_LABEL);
     expect(card.skip).toBeUndefined();
     const all = text(card);
     expect(all).not.toMatch(/lost|fail|defeat|your fault|\bwin\b|\blose\b/i);
@@ -59,7 +60,7 @@ describe("the intro card", () => {
         "Some people remember a time before they knew they had CGD. Some were too little to remember. Either way, it often goes something like this.",
         "Some germs attacked and you got a lung infection, and your cells rushed in to deal with it. Then...",
       ],
-      begin: "Begin",
+      begin: BEGIN_LABEL,
       skip: "Skip to after the diagnosis",
     });
   });
@@ -89,24 +90,31 @@ describe("part A's story card", () => {
     expect(card.title).toBe(STORY_TITLE);
     expect(card.button).toBe(STORY_BUTTON);
     expect(text(card)).toContain(germName("aspergillus"));
-    expect(text(card)).toMatch(/kept coming back/);
-    expect(text(card)).toMatch(/The missing tool had a name: CGD/);
+    expect(text(card)).toContain(
+      STORY_COPY.keptComing(germName("aspergillus")),
+    );
+    expect(card.paragraphs.at(-1)).toBe(STORY_COPY.diagnosis);
   });
   it("says what is left even when the player did nothing", () => {
     const initial = A();
     const r = partAResult(initial, playBattle(BOTS.hold!, A(), 1).final);
     expect(r.finished).toEqual([]);
     expect(r.left).toContain("aspergillus");
-    expect(text(partAStoryCard(r))).not.toMatch(/finished off/);
-    expect(text(partAStoryCard(r))).toMatch(/kept coming back/);
+    // Nothing finished, so no finished-off line: the opening, what kept coming back, the diagnosis.
+    expect(partAStoryCard(r).paragraphs).toEqual([
+      STORY_COPY.opening,
+      STORY_COPY.keptComing(germList(r.left)),
+      STORY_COPY.diagnosis,
+    ]);
   });
   it("falls back to the plain line when nothing shelled is left", () => {
     const card = partAStoryCard({ finished: ["strep"], left: [] });
-    expect(text(card)).toContain(
-      `They finished off the ${germName("strep")} with no trouble.`,
-    );
-    expect(text(card)).toMatch(/took everything they had/);
-    expect(text(card)).not.toMatch(/kept coming back/);
+    expect(card.paragraphs).toEqual([
+      STORY_COPY.opening,
+      STORY_COPY.finished(germName("strep")),
+      STORY_COPY.tookEverything,
+      STORY_COPY.diagnosis,
+    ]);
   });
   it("slots a clear outcome and a score line in without moving anything else", () => {
     const base = partAStoryCard({ finished: [], left: ["aspergillus"] });
@@ -119,6 +127,8 @@ describe("part A's story card", () => {
     ).toEqual(base.paragraphs);
     const i = slotted.paragraphs.indexOf("OUTCOME");
     expect(slotted.paragraphs[i + 1]).toBe("SCORE");
-    expect(slotted.paragraphs[i - 1]).toMatch(/kept coming back/);
+    expect(slotted.paragraphs[i - 1]).toBe(
+      STORY_COPY.keptComing(germName("aspergillus")),
+    );
   });
 });

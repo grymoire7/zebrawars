@@ -1,6 +1,9 @@
 import { PARAMS } from "../sim/params";
 import type { ScenarioName } from "../sim/scenarios";
 
+/** The button that starts an arc from its intro card. */
+export const BEGIN_LABEL = "Begin";
+
 /** Which disease variant (form of CGD) the player has. It picks per-disease parameters, not mechanics. */
 export type VariantId = "xl" | "ar";
 
@@ -92,7 +95,7 @@ export const ARCS: readonly ArcDef[] = [
       introMore: [
         "Some germs attacked and you got a lung infection, and your cells rushed in to deal with it. Then...",
       ],
-      begin: "Begin",
+      begin: BEGIN_LABEL,
       skip: "Skip to after the diagnosis",
       endClear:
         "Same germs, different ending. CGD takes one tool away, not your whole defence, and your medicine helps fill the gap.",
@@ -120,7 +123,7 @@ export const ARCS: readonly ArcDef[] = [
         "Some plans give you a better chance of germs coming home with you. The Exposure meter shows the odds. Your choices matter, but luck matters too.",
         "If anything does come home, your body defends itself in a battle afterwards. Your medicine and your routine help.",
       ],
-      begin: "Begin",
+      begin: BEGIN_LABEL,
       endNone:
         "A quieter summer, and that is a fine way to spend one. You came through it, and there is another to try whenever you like.",
       endSome:
