@@ -36,6 +36,7 @@ import {
   skinReplay,
   skinSeed,
   SKIN_PLAY_AGAIN,
+  SKIN_START_CUE,
 } from "./skinModel";
 
 /** One wave of spreading on screen. */
@@ -78,7 +79,7 @@ export function mountSkin(
   const status = el("p", "zw-skin-status");
   status.setAttribute("role", "status");
   const legend = el("p", "zw-skin-legend", skinLegend(acnesShort()));
-  // Names the highlighted tile for a screen reader; the board itself is a picture.
+  // Tells a screen reader that play began, then names the highlighted tile; the board is a picture.
   const tileNote = el("p", "zs-sr");
   tileNote.setAttribute("aria-live", "polite");
   const row = el("div", "zw-skin-row");
@@ -166,6 +167,8 @@ export function mountSkin(
   const play = (tile: number | null) => {
     if (!started || tile === null || !canPlay(state, tile, busy)) return;
     moves++;
+    // The note's line (the Start cue, or the tile it named) no longer holds once a dot is placed.
+    tileNote.textContent = "";
     animate(playMove(state, tile));
   };
 
@@ -324,6 +327,8 @@ export function mountSkin(
           if (document.activeElement instanceof HTMLElement)
             document.activeElement.blur();
           started = true;
+          // Tab's first highlight replaces this line, and a move clears it.
+          tileNote.textContent = SKIN_START_CUE;
         },
       },
     ],

@@ -201,6 +201,13 @@ export const SKIN_INTRO_MOVE =
   "You go first: tap an empty tile or one of yours to add a dot.";
 export const SKIN_INTRO_AIM = "Hold every open tile to win.";
 
+/**
+ * Said to a screen reader when Start hides the intro. Focus falls to the page and the status line
+ * already read "Your move", so nothing else announces that play began.
+ */
+export const SKIN_START_CUE =
+  "Your move. Tap a tile, or press Tab to pick one and Enter to add a dot.";
+
 export const SKIN_LEGEND_YOURS = "+ your neutrophils";
 export const SKIN_LEGEND_GERM_MARK = "× ";
 export const SKIN_LEGEND_INFLAMED = "inflamed: no one can play there";

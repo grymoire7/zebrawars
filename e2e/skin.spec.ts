@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SKIN_START_CUE } from "../src/app/skinModel";
 import { expectSettled, mainButton, watchErrors } from "./support";
 
 const status = (page: Page) => page.getByRole("status");
-/** The screen-reader note that names the highlighted tile (`aria-live`). */
+/** The screen-reader note (`aria-live`): the Start cue, then the highlighted tile's name. */
 const tileNote = (page: Page) => page.locator(".zs-sr");
 
 /** The standalone skin screen, past its intro card, with the player to move. */
@@ -11,8 +12,14 @@ async function startSkin(page: Page) {
   await expectSettled(page);
   await mainButton(page).click();
   await expect(status(page)).toHaveText("Your move");
-  await expect(tileNote(page)).toHaveText("");
 }
+
+test("Start announces that play began and how to place a dot", async ({
+  page,
+}) => {
+  await startSkin(page);
+  await expect(tileNote(page)).toHaveText(SKIN_START_CUE);
+});
 
 test("Tab highlights a playable tile and Enter and Space each place a dot", async ({
   page,
@@ -27,6 +34,8 @@ test("Tab highlights a playable tile and Enter and Space each place a dot", asyn
     // The dot spreads, then the germ replies; the move is done when it is the player's turn again.
     await expect(status(page)).toHaveText("Spreading...");
     await expect(status(page)).toHaveText("Your move", { timeout: 15_000 });
+    // A move clears the note: the tile it named has changed.
+    await expect(tileNote(page)).toHaveText("");
   }
   expect(problems()).toEqual([]);
 });
