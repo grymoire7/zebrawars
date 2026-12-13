@@ -4,6 +4,7 @@ import { SKIN_BOARDS, SKIN_SIZE, type SkinBoard } from "./boards";
 import {
   capacityOf,
   legalMoves,
+  MAX_WAVES,
   neighborsOf,
   newGame,
   playMove,
@@ -73,6 +74,14 @@ describe("skin rules: capacity and neighbors", () => {
     expect(capacityOf(one, 12)).toBe(1);
     expect(neighborsOf(one, 12)).toEqual([17]);
   });
+
+  it("rejects a tile off the board instead of wrapping to wrong neighbors", () => {
+    const s = stateFrom(EMPTY);
+    expect(() => neighborsOf(s, 25)).toThrow("no such tile");
+    expect(() => neighborsOf(s, -1)).toThrow("no such tile");
+    expect(() => neighborsOf(s, 2.5)).toThrow("no such tile");
+    expect(() => capacityOf(s, 25)).toThrow("no such tile");
+  });
 });
 
 describe("skin rules: new game and legal moves", () => {
@@ -133,6 +142,7 @@ describe("skin rules: placing and spreading", () => {
     const step = playMove(s, 6);
     expect(step.placed).toBe(6);
     expect(step.waves).toEqual([]);
+    expect(step.afterPlace).toEqual(step.state.tiles);
     expect(step.state.tiles[6]).toEqual({ owner: "player", dots: 1 });
     expect(step.state.toMove).toBe("germ");
     expect(step.state.moves).toBe(1);
@@ -146,6 +156,13 @@ describe("skin rules: placing and spreading", () => {
     const w = step.waves[0];
     expect(w.exploded).toEqual([0]);
     expect(w.received).toEqual([1, 5]);
+    expect(draw(step.afterPlace, s.blocked)).toEqual([
+      "3....",
+      ".....",
+      ".....",
+      ".....",
+      ".....",
+    ]);
     const after = ["11...", "1....", ".....", ".....", "....."];
     expect(draw(w.tiles, s.blocked)).toEqual(after);
     expect(drawState(step.state)).toEqual(after);
@@ -241,6 +258,15 @@ describe("skin rules: placing and spreading", () => {
     const before = JSON.stringify(s);
     playMove(s, 0);
     expect(JSON.stringify(s)).toBe(before);
+  });
+
+  it("throws instead of spreading forever when a chain never settles", () => {
+    // A walled-off pair of capacity-1 tiles holding more dots than they can, beside a germ the
+    // spread can never reach: real play never draws this, so only a rules bug could.
+    const s = stateFrom(["a.*21", "...**", ".....", ".....", "....."]);
+    expect(() => playMove(s, 4)).toThrow(
+      `spreading ran past ${MAX_WAVES} waves`,
+    );
   });
 });
 

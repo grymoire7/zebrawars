@@ -213,7 +213,7 @@ export function mountSkin(
     busy = true;
     highlight(lit);
     status.textContent = statusLine(state, true);
-    const frames = stepFrames(state, step);
+    const frames = stepFrames(step);
     frames.forEach((f, k) =>
       shell.later(() => draw(f.tiles, f.pop), k * WAVE_MS),
     );

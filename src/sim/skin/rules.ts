@@ -25,12 +25,14 @@ export interface SkinWave {
 export interface SkinStep {
   readonly state: SkinState;
   readonly placed: number;
+  /** The board with the placed dot, before any spreading. */
+  readonly afterPlace: readonly SkinTile[];
   readonly waves: readonly SkinWave[];
 }
 
 const TILE_COUNT = SKIN_SIZE * SKIN_SIZE;
 /** A chain longer than this means a rules bug; throwing keeps a failing test from hanging. */
-const MAX_WAVES = 1000;
+export const MAX_WAVES = 1000;
 
 export function newGame(board: SkinBoard): SkinState {
   const tiles: SkinTile[] = [];
@@ -45,8 +47,15 @@ export function newGame(board: SkinBoard): SkinState {
   };
 }
 
-/** Unblocked orthogonal neighbors, ascending. */
+function assertTile(tile: number): void {
+  if (!Number.isInteger(tile) || tile < 0 || tile >= TILE_COUNT) {
+    throw new Error("no such tile");
+  }
+}
+
+/** Unblocked orthogonal neighbors, ascending. Throws for a tile off the board. */
 export function neighborsOf(state: SkinState, tile: number): number[] {
+  assertTile(tile);
   const r = Math.floor(tile / SKIN_SIZE);
   const c = tile % SKIN_SIZE;
   const out: number[] = [];
@@ -94,9 +103,7 @@ function ownsEveryOpenTile(
  */
 export function playMove(state: SkinState, tile: number): SkinStep {
   if (state.winner !== null) throw new Error("the game is over");
-  if (!Number.isInteger(tile) || tile < 0 || tile >= TILE_COUNT) {
-    throw new Error("no such tile");
-  }
+  assertTile(tile);
   if (state.blocked.includes(tile)) throw new Error("that tile is blocked");
   const mover = state.toMove;
   const current = state.tiles[tile];
@@ -104,8 +111,9 @@ export function playMove(state: SkinState, tile: number): SkinStep {
     throw new Error("that tile is not yours");
   }
 
-  let tiles: SkinTile[] = state.tiles.slice();
-  tiles[tile] = { owner: mover, dots: current.dots + 1 };
+  const afterPlace: SkinTile[] = state.tiles.slice();
+  afterPlace[tile] = { owner: mover, dots: current.dots + 1 };
+  let tiles: readonly SkinTile[] = afterPlace;
   const waves: SkinWave[] = [];
   let won = ownsEveryOpenTile(state, tiles, mover);
 
@@ -152,6 +160,7 @@ export function playMove(state: SkinState, tile: number): SkinStep {
       winner: won ? mover : null,
     },
     placed: tile,
+    afterPlace,
     waves,
   };
 }

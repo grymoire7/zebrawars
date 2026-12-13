@@ -163,9 +163,10 @@ describe("stepFrames", () => {
     const before = withTiles(start(), { 1: { owner: "player", dots: 2 } });
     const step = playMove(before, 1);
     expect(step.waves.length).toBeGreaterThan(0);
-    const frames = stepFrames(before, step);
+    const frames = stepFrames(step);
     expect(frames).toHaveLength(1 + step.waves.length);
     expect(frames[0].pop).toEqual([1]);
+    expect(frames[0].tiles).toBe(step.afterPlace);
     expect(frames[0].tiles[1]).toEqual({ owner: "player", dots: 3 });
     expect(frames[0].tiles[2]).toEqual(before.tiles[2]);
     step.waves.forEach((w, k) => {
@@ -177,7 +178,7 @@ describe("stepFrames", () => {
   it("is a single frame when nothing spreads, owned by the mover", () => {
     const before = { ...start(), toMove: "germ" as const };
     const step = playMove(before, 6);
-    const frames = stepFrames(before, step);
+    const frames = stepFrames(step);
     expect(frames).toEqual([{ tiles: step.state.tiles, pop: [6] }]);
     expect(frames[0].tiles[6]).toEqual({ owner: "germ", dots: 1 });
   });
@@ -202,7 +203,7 @@ describe("boardOf", () => {
 describe("maxDots", () => {
   it("is the largest dot count on any tile in any frame", () => {
     const before = stateFrom(["2....", ".....", "..*..", ".....", "....."]);
-    const frames = stepFrames(before, playMove(before, 0));
+    const frames = stepFrames(playMove(before, 0));
     expect(frames.length).toBeGreaterThan(1);
     const expected = Math.max(
       ...frames.flatMap((f) => f.tiles.map((t) => t.dots)),
@@ -224,7 +225,7 @@ describe("maxDots", () => {
           const pick = chooseMove(state, tier, rng);
           rng = pick.rng;
           const step = playMove(state, pick.tile);
-          const frames = stepFrames(state, step);
+          const frames = stepFrames(step);
           largest = Math.max(largest, maxDots(frames));
           for (const f of frames) {
             const total = f.tiles.reduce((n, t) => n + t.dots, 0);

@@ -288,7 +288,7 @@
   - function legalMoves: (state, side) => number[]
   - function playMove: (state, tile) => SkinStep
   - interface SkinTile
-  - _...4 more_
+  - _...5 more_
 - `src/sim/skin/testSupport.ts` — function stateFrom: (rows, toMove) => SkinState
 - `src/sim/skin/week.ts`
   - function skinTierFor: (goal) => SkinTier

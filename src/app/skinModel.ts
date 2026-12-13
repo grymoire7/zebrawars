@@ -97,12 +97,9 @@ export interface SkinFrame {
 }
 
 /** The beats a move animates through: the dot placed, then one frame for each wave of spreading. */
-export function stepFrames(before: SkinState, step: SkinStep): SkinFrame[] {
-  const placed = before.tiles.map((t, i) =>
-    i === step.placed ? { owner: before.toMove, dots: t.dots + 1 } : t,
-  );
+export function stepFrames(step: SkinStep): SkinFrame[] {
   return [
-    { tiles: placed, pop: [step.placed] },
+    { tiles: step.afterPlace, pop: [step.placed] },
     ...step.waves.map((w) => ({ tiles: w.tiles, pop: w.received })),
   ];
 }
