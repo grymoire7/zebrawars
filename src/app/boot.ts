@@ -8,25 +8,20 @@ function showNoWebgl() {
   document.getElementById("ui")?.remove();
   const wrap = document.createElement("div");
   wrap.setAttribute("role", "alert");
-  wrap.style.cssText =
-    "position:fixed;inset:0;display:flex;align-items:safe center;justify-content:center;" +
-    "padding:16px;box-sizing:border-box;overflow:auto;background:var(--zw-bg);" +
-    "color:var(--zw-text);font:15px sans-serif;";
+  // Styles are classes in src/theme/styles.css ("No WebGL page").
+  wrap.className = "zw-nogl";
   const card = document.createElement("div");
-  card.style.cssText =
-    "width:min(100%,480px);margin:auto;display:flex;flex-direction:column;gap:12px;line-height:1.4;";
+  card.className = "zw-nogl-card";
   const h = document.createElement("h1");
-  h.style.cssText = "margin:0;font-size:22px;";
+  h.className = "zw-nogl-title";
   h.textContent = NO_WEBGL.title;
   const p = document.createElement("p");
-  p.style.cssText = "margin:0;";
+  p.className = "zw-nogl-p";
   p.textContent = NO_WEBGL.body;
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "zw-btn zw-btn--go";
+  b.className = "zw-btn zw-btn--go zw-nogl-btn";
   b.textContent = NO_WEBGL.reload;
-  b.style.cssText =
-    "min-height:44px;min-width:44px;padding:0 16px;font:inherit;font-weight:700;align-self:flex-start;cursor:pointer;";
   b.addEventListener("click", () => window.location.reload());
   card.append(h, p, b);
   wrap.append(card);

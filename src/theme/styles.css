@@ -1989,6 +1989,47 @@ button.zw-life-alt:hover:not(:disabled) {
   align-self: stretch;
 }
 
+/* ==== No WebGL page (src/app/boot.ts): a calm message in place of the game ==== */
+
+.zw-nogl {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  overflow: auto;
+  background: var(--zw-bg);
+  color: var(--zw-text);
+  font: 15px sans-serif;
+}
+.zw-nogl-card {
+  width: min(100%, 480px);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  line-height: 1.4;
+}
+.zw-nogl-title {
+  margin: 0;
+  font-size: 22px;
+}
+.zw-nogl-p {
+  margin: 0;
+}
+/* Follows .zw-btn and .zw-btn--go, whose weights font: inherit resets. */
+.zw-nogl-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 700;
+  align-self: flex-start;
+  cursor: pointer;
+}
+
 /* ==== Title scene and menu cards (zs-*) ==== */
 
 /* Title scene (src/ui/titleScene.ts): a bright decorative layer behind a solid dark card.
