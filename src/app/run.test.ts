@@ -3,6 +3,8 @@ import { advanceDay, weekOver } from "../sim/life/calendar";
 import { battleDue } from "../sim/life/loadout";
 import { parseSessionLog } from "../sim/sessionLog";
 import { eventFor } from "../sim/life/events";
+import { battleTurn } from "../sim/campaign";
+import type { BattleState } from "../sim/types";
 import { createRun } from "./run";
 
 describe("createRun", () => {
@@ -79,7 +81,7 @@ describe("createRun difficulty", () => {
   });
 });
 
-describe("createRun skin skirmish", () => {
+describe("createRun skirmish", () => {
   /** A run whose first week is played at home to its end, with a skirmish due. */
   const skirmishRun = () => {
     for (let seed = 1; seed < 100; seed++) {
@@ -142,6 +144,64 @@ describe("createRun skin skirmish", () => {
     ]);
   });
 
+  it("continuing a lung skirmish left mid-play closes the abandoned game, and replays from turn 1", () => {
+    const run = skirmishRun();
+    run.endWeek();
+    const start = run.campaign().battle as BattleState;
+    const turn1 = {
+      turn: 1,
+      orders: [],
+      chargeOrder: null,
+      planningMs: 900,
+      playbackMs: 600,
+      skipped: false,
+      replays: 0,
+      speed: 1,
+    };
+    // The player plays a turn, then leaves; the controller only hands the battle back once over.
+    run.turn(turn1);
+    run.resume("battle");
+    expect(run.campaign().mode).toBe("battle");
+    expect(run.campaign().battle).toEqual(start);
+    run.turn(turn1);
+    let c = run.campaign();
+    while (c.mode === "battle") c = battleTurn(c, []).state;
+    run.finishBattle(c.battle as BattleState);
+    const battle = parseSessionLog(run.exportJson()).entries.filter(
+      (e) =>
+        e.type === "battleStarted" || e.type === "outcome" || e.type === "turn",
+    );
+    expect(
+      battle.map((e) => [
+        e.type,
+        "result" in e ? e.result : "",
+        "game" in e ? e.game : "",
+      ]),
+    ).toEqual([
+      ["battleStarted", "", "lung"],
+      ["turn", "", ""],
+      ["outcome", "abandoned", "lung"],
+      ["battleStarted", "", "lung"],
+      ["turn", "", ""],
+      ["outcome", run.campaign().result?.outcome.grade, "lung"],
+    ]);
+  });
+
+  it("continuing a finished lung skirmish from its outcome card restarts nothing", () => {
+    const run = skirmishRun();
+    run.endWeek();
+    let c = run.campaign();
+    while (c.mode === "battle") c = battleTurn(c, []).state;
+    run.finishBattle(c.battle as BattleState);
+    const entries = run.log().entries.length;
+    const campaign = run.campaign();
+    run.resume("battle");
+    expect(run.campaign()).toBe(campaign);
+    expect(run.log().entries.slice(entries)).toMatchObject([
+      { type: "ui", action: "continue", detail: "battle" },
+    ]);
+  });
+
   it("leaves the run alone when a step fails", () => {
     const run = createRun({ seed: 1 });
     const entries = run.log().entries.length;
@@ -149,6 +209,7 @@ describe("createRun skin skirmish", () => {
     expect(() => run.resolveSkin("cleared", 4)).toThrow();
     expect(() => run.startSkin()).toThrow();
     expect(() => run.resume("skin")).toThrow();
+    expect(() => run.resume("battle")).toThrow();
     expect(run.log().entries).toHaveLength(entries);
     expect(run.campaign()).toEqual(campaign);
   });

@@ -115,7 +115,7 @@ function mount(req: ScreenRequest) {
     );
     if (plan.kind !== "mount") throw new Error("a week cannot advance twice");
   } else if (plan.continueUi) {
-    // Logged on the run (a skin game left mid-play restarts), so it is an effect and stays here.
+    // Logged on the run (a fight left mid-play restarts), so it is an effect and stays here.
     plan.continueUi.run.resume(plan.continueUi.target);
   }
   arcFightInPlay = plan.arcFightInPlay;

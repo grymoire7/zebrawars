@@ -156,13 +156,14 @@ export type CampaignEvent =
       readonly game: SkirmishGame;
       readonly outcome: SkirmishOutcome;
     }
-  | {
-      /** A skin game left mid-play, closed when the player continues and it restarts: not a result. */
+  | ((
+      | { readonly battleKind: "full" }
+      | { readonly battleKind: "skirmish"; readonly game: SkirmishGame }
+    ) & {
+      /** A game left mid-play, closed when the player continues and it starts over: not a result. */
       readonly type: "BattleEnded";
-      readonly battleKind: "skirmish";
-      readonly game: "skin";
       readonly abandoned: true;
-    }
+    })
   | {
       readonly type: "Carried";
       readonly kept: readonly CarriedReservoir[];
@@ -269,15 +270,20 @@ export function endWeek(c: Campaign): CampaignStep {
   const battle = battleFromLoadout(loadout);
   return {
     state: { ...c, mode: "battle", loadout, battleKind: battle.kind, battle },
-    events: [
-      {
-        type: "BattleStarted",
-        battleKind: battle.kind,
-        ...(battle.kind === "skirmish" ? { game: "lung" as const } : {}),
-        reasons: due.reasons,
-        hiddenGerms: battle.germs.filter((p) => p.hidden).length,
-      },
-    ],
+    events: [battleStarted(battle, due.reasons)],
+  };
+}
+
+function battleStarted(
+  battle: BattleState,
+  reasons: readonly BattleReason[],
+): CampaignEvent {
+  return {
+    type: "BattleStarted",
+    battleKind: battle.kind,
+    ...(battle.kind === "skirmish" ? { game: "lung" as const } : {}),
+    reasons,
+    hiddenGerms: battle.germs.filter((p) => p.hidden).length,
   };
 }
 
@@ -319,22 +325,41 @@ const skinStarted: CampaignEvent = {
 };
 
 /**
- * Continuing a skin game left mid-play, from skin mode. The campaign holds no skin state, so the
- * game starts over on the same board, tier and seed; the events close the abandoned game and open
- * the new one, so every BattleStarted in the log has its BattleEnded.
+ * Continuing a fight left mid-play, from skin or battle mode: it starts over. A skin game replays
+ * on the same board, tier and seed (the campaign holds no skin state); a lung skirmish or full
+ * battle goes back to turn 1 of the week's loadout. The events close the abandoned game and open
+ * the new one, so every BattleStarted in the log has its BattleEnded and the abandoned turns sit
+ * apart from the replayed ones.
  */
-export function restartSkin(c: Campaign): CampaignStep {
-  expectMode(c, "skin");
+export function restartBattle(c: Campaign): CampaignStep {
+  if (c.mode === "skin")
+    return {
+      state: c,
+      events: [
+        {
+          type: "BattleEnded",
+          battleKind: "skirmish",
+          game: "skin",
+          abandoned: true,
+        },
+        skinStarted,
+      ],
+    };
+  expectMode(c, "battle");
+  if (!c.loadout) throw new Error("battle mode without a loadout");
+  const battle = battleFromLoadout(c.loadout);
   return {
-    state: c,
+    state: { ...c, battle },
     events: [
-      {
-        type: "BattleEnded",
-        battleKind: "skirmish",
-        game: "skin",
-        abandoned: true,
-      },
-      skinStarted,
+      battle.kind === "skirmish"
+        ? {
+            type: "BattleEnded",
+            battleKind: "skirmish",
+            game: "lung",
+            abandoned: true,
+          }
+        : { type: "BattleEnded", battleKind: "full", abandoned: true },
+      battleStarted(battle, battleDue(c.life).reasons),
     ],
   };
 }

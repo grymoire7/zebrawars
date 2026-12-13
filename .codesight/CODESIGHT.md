@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 75 lib files | 1 env vars | 1 middleware | 0% test coverage
 > **Token savings:** this file is ~5,700 tokens. Without it, AI exploration would cost ~29,000 tokens. **Saves ~23,300 tokens per conversation.**
-> **Last scanned:** 2026-12-13 02:55 — re-run after significant changes
+> **Last scanned:** 2026-12-13 03:06 — re-run after significant changes
 
 ---
 
@@ -159,7 +159,7 @@
   - function lifeAction: (c, step) => void
   - function endWeek: (c) => CampaignStep
   - function startSkin: (c) => CampaignStep
-  - function restartSkin: (c) => CampaignStep
+  - function restartBattle: (c) => CampaignStep
   - function resolveSkin: (c, grade, moves) => CampaignStep
   - _...15 more_
 - `src/sim/campaignBots.ts`
@@ -431,7 +431,7 @@
 ## Most Imported Files (change these carefully)
 
 - `src/sim/params.ts` — imported by **72** files
-- `src/sim/types.ts` — imported by **65** files
+- `src/sim/types.ts` — imported by **66** files
 - `src/sim/germs.ts` — imported by **31** files
 - `src/sim/life/types.ts` — imported by **26** files
 - `src/sim/scenarios.ts` — imported by **26** files
@@ -444,7 +444,7 @@
 - `src/sim/germNames.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
 - `src/app/run.ts` — imported by **19** files
-- `src/sim/campaign.ts` — imported by **18** files
+- `src/sim/campaign.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/sim/life/loadout.ts` — imported by **18** files
 - `src/sim/validate.ts` — imported by **17** files
@@ -454,7 +454,7 @@
 ## Import Map (who imports what)
 
 - `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/battleModel.test.ts`, `src/app/battleModel.ts` +67 more
-- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +60 more
+- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +61 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +21 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +21 more

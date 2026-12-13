@@ -119,8 +119,9 @@ export type SessionEntry =
       readonly battleKind: BattleKind;
       readonly game?: SkirmishGame;
       /**
-       * "abandoned" closes a skin game left mid-play and restarted on Continue: it pairs the
-       * battleStarted, but it is not a result, so a reader counting results skips it.
+       * "abandoned" closes a fight left mid-play (skin game, lung skirmish or full battle) and started
+       * over on Continue: it pairs the battleStarted and ends the abandoned turns, but it is not a
+       * result, so a reader counting results skips it.
        */
       readonly result: BattleGrade | "notCleared" | "abandoned";
       readonly tissueLost: number;
@@ -285,18 +286,19 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
         });
         break;
       case "BattleEnded": {
-        // A skin skirmish left mid-play was never graded and cost no tissue.
-        const outcome = "abandoned" in e ? null : e.outcome;
+        // A fight left mid-play was never graded, cost no tissue and found no reservoir.
+        const ended = "abandoned" in e ? null : e;
         out.push({
           t,
           cycle,
           type: "outcome",
           battleKind: e.battleKind,
           ...(e.battleKind === "skirmish" ? { game: e.game } : {}),
-          result: outcome?.grade ?? "abandoned",
-          tissueLost: outcome?.tissue.lost ?? 0,
+          result: ended?.outcome.grade ?? "abandoned",
+          tissueLost: ended?.outcome.tissue.lost ?? 0,
           // A skirmish's board never holds a reservoir.
-          reservoirs: e.battleKind === "full" ? e.outcome.reservoirs.length : 0,
+          reservoirs:
+            ended?.battleKind === "full" ? ended.outcome.reservoirs.length : 0,
         });
         break;
       }

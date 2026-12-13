@@ -62,7 +62,7 @@ export interface RoutePlan {
   gaze: Gaze | null;
   /**
    * Continue only: the executor first records `run.resume(target)`. That writes to the run's log
-   * (and restarts a skin game left mid-play), so it is an effect and cannot be planned away.
+   * (and restarts a fight left mid-play), so it is an effect and cannot be planned away.
    */
   continueUi?: { run: Run; target: ResumeTarget };
 }

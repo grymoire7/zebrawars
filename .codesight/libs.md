@@ -149,7 +149,7 @@
   - function lifeAction: (c, step) => void
   - function endWeek: (c) => CampaignStep
   - function startSkin: (c) => CampaignStep
-  - function restartSkin: (c) => CampaignStep
+  - function restartBattle: (c) => CampaignStep
   - function resolveSkin: (c, grade, moves) => CampaignStep
   - _...15 more_
 - `src/sim/campaignBots.ts`

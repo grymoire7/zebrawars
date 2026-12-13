@@ -4,7 +4,7 @@ import {
   lifeAction,
   nextCycle,
   resolveSkin,
-  restartSkin,
+  restartBattle,
   startSkin,
   syncBattle,
   type Campaign,
@@ -28,7 +28,7 @@ import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
 import type { SkirmishPick } from "./lifeWeek";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
-import type { ResumeTarget } from "./arcModel";
+import { resumeTarget, type ResumeTarget } from "./arcModel";
 
 /** Facilitator switches, shared by every screen of a page session. */
 export const settings = { brought: true, probe: false };
@@ -95,8 +95,8 @@ export interface Run {
   /** Hands back the skin skirmish played, as a skirmish outcome. */
   resolveSkin(grade: "cleared" | "notCleared", moves: number): CampaignStep;
   /**
-   * Records a Continue on the held run. A skin game left mid-play starts over, so the log closes
-   * the abandoned game and opens the new one.
+   * Records a Continue on the held run. A fight left mid-play (skin game, lung skirmish or full
+   * battle) starts over, so the log closes the abandoned game and opens the new one.
    */
   resume(target: ResumeTarget): void;
   turn(info: TurnInfo): void;
@@ -171,7 +171,15 @@ export function createRun(opts: RunOptions): Run {
     startSkin: () => take(startSkin(campaign)),
     resolveSkin: (grade, moves) => take(resolveSkin(campaign, grade, moves)),
     resume(target) {
-      const restart = target === "skin" ? restartSkin(campaign) : null;
+      if (target !== resumeTarget(campaign))
+        throw new Error(
+          `cannot continue to ${target} from ${campaign.mode} mode`,
+        );
+      // Only a fight still in play starts over; a finished one is shown as it ended.
+      const restart =
+        campaign.mode === "skin" || campaign.mode === "battle"
+          ? restartBattle(campaign)
+          : null;
       add({ t: elapsed(), type: "ui", action: "continue", detail: target });
       if (restart) take(restart);
     },
