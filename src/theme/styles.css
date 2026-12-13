@@ -1201,6 +1201,126 @@ summary:focus-visible {
   font-weight: 700;
 }
 
+/* ==== Outcome card (src/ui/outcome.ts): the card a battle or skirmish ends on ==== */
+
+/* The backdrop; outcome.ts toggles its display (none or flex), and each section's. */
+.zw-out {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgba(14, 15, 19, 0.6);
+  pointer-events: auto;
+  font: 15px sans-serif;
+  color: var(--zw-text);
+}
+.zw-out-card {
+  background: var(--zw-raised);
+  border: 1px solid var(--zw-line-strong);
+  border-radius: 10px;
+  padding: 18px 20px;
+  width: min(100%, 480px);
+  max-height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zw-out-title {
+  margin: 0;
+  font: 600 24px sans-serif;
+}
+.zw-out-p {
+  margin: 0;
+  line-height: 1.4;
+}
+.zw-out-list {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.4;
+}
+.zw-out-carryhead {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.zw-out-sub {
+  font-size: 12px;
+  opacity: 0.65;
+}
+/* The "what that means" box and the "This week" block (its rows stack as blocks, no gap). */
+.zw-out-box {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--zw-control);
+  line-height: 1.4;
+  font-size: 14px;
+}
+.zw-out-meaning {
+  margin-top: 8px;
+}
+.zw-out-weekhead {
+  font-weight: 700;
+}
+.zw-out-row {
+  display: flex;
+  gap: 10px;
+}
+.zw-out-label {
+  flex: none;
+  width: 52px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.zw-out-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Part B's before and now table. */
+.zw-out-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.zw-out-table th,
+.zw-out-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 6px 4px 0;
+  border-bottom: 1px solid var(--zw-line);
+}
+.zw-out-table th {
+  font-weight: 600;
+}
+.zw-out-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+/* Follows .zw-btn and .zw-btn--go, whose weights font: inherit resets. */
+.zw-out-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  font: inherit;
+  flex: 1 1 auto;
+}
+.zw-out-btn--go {
+  font-weight: 700;
+}
+/* The Show results tab; translate, not transform, so .zw-btn's hover and press still move it. */
+.zw-out-tab {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+
 /* ==== Title scene and menu cards (zs-*) ==== */
 
 /* Title scene (src/ui/titleScene.ts): a bright decorative layer behind a solid dark card.

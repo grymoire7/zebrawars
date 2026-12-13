@@ -273,53 +273,40 @@ export function createOutcomeOverlay(
   handlers: OutcomeHandlers,
   signal?: AbortSignal,
 ): OutcomeOverlay {
-  const backdrop = document.createElement("div");
-  backdrop.style.cssText =
-    "position:absolute;inset:0;display:none;align-items:center;justify-content:center;" +
-    "padding:12px;box-sizing:border-box;background:rgba(14,15,19,0.6);pointer-events:auto;" +
-    "font:15px sans-serif;color:var(--zw-text);";
+  // Styles are classes in src/theme/styles.css ("Outcome card"); only display toggles stay inline.
+  const el = (tag: string, className: string) => {
+    const e = document.createElement(tag);
+    e.className = className;
+    return e;
+  };
+  const backdrop = el("div", "zw-out");
+  backdrop.style.display = "none";
 
-  const card = document.createElement("div");
+  const card = el("div", "zw-out-card");
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "outcome-title");
   card.tabIndex = -1;
-  card.style.cssText =
-    "background:var(--zw-raised);border:1px solid var(--zw-line-strong);border-radius:10px;padding:18px 20px;" +
-    "width:min(100%,480px);max-height:100%;overflow:auto;box-sizing:border-box;" +
-    "display:flex;flex-direction:column;gap:10px;";
 
-  const title = document.createElement("h2");
+  const title = el("h2", "zw-out-title");
   title.id = "outcome-title";
-  title.style.cssText = "margin:0;font:600 24px sans-serif;";
-  const summary = document.createElement("p");
-  summary.style.cssText = "margin:0;line-height:1.4;";
-  const reasons = document.createElement("ul");
-  reasons.style.cssText = "margin:0;padding-left:20px;line-height:1.4;";
+  const summary = el("p", "zw-out-p");
+  const reasons = el("ul", "zw-out-list");
   const carry = document.createElement("div");
   const compare = document.createElement("div");
-  const stats = document.createElement("p");
-  stats.style.cssText = "margin:0;line-height:1.4;";
-  const luck = document.createElement("p");
-  luck.style.cssText = "margin:0;line-height:1.4;";
-  const weekHead = document.createElement("div");
-  weekHead.style.cssText = "font-weight:700;";
+  const stats = el("p", "zw-out-p");
+  const luck = el("p", "zw-out-p");
+  const weekHead = el("div", "zw-out-weekhead");
   weekHead.textContent = WEEK_HEAD;
-  const week = document.createElement("div");
-  week.style.cssText =
-    "padding:8px 10px;border-radius:6px;background:var(--zw-control);line-height:1.4;font-size:14px;" +
-    "display:flex;flex-direction:column;gap:4px;";
+  const week = el("div", "zw-out-box");
 
-  const buttons = document.createElement("div");
-  buttons.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;";
+  const buttons = el("div", "zw-out-buttons");
   const button = (text: string, onClick: () => void, primary = false) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "zw-btn" + (primary ? " zw-btn--go" : "");
+    b.className =
+      "zw-btn zw-out-btn" + (primary ? " zw-btn--go zw-out-btn--go" : "");
     b.textContent = text;
-    b.style.cssText =
-      "min-height:44px;min-width:44px;padding:0 16px;font:inherit;flex:1 1 auto;" +
-      (primary ? "font-weight:700;" : "");
     b.addEventListener("click", onClick);
     return b;
   };
@@ -348,8 +335,8 @@ export function createOutcomeOverlay(
     () => setCollapsed(false),
     true,
   );
-  tab.style.cssText +=
-    "position:absolute;left:50%;top:8px;transform:translateX(-50%);display:none;pointer-events:auto;";
+  tab.classList.add("zw-out-tab");
+  tab.style.display = "none";
   root.append(backdrop, tab);
 
   /** Fills a section, hiding it when empty: an empty child would still take a gap in the card's column. */
@@ -380,9 +367,7 @@ export function createOutcomeOverlay(
   );
 
   const meaning = (extra: OutcomeExtra) => {
-    const box = document.createElement("div");
-    box.style.cssText =
-      "margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--zw-control);line-height:1.4;font-size:14px;";
+    const box = el("div", "zw-out-box zw-out-meaning");
     if (extra.kept === 0) {
       box.textContent = extra.lastWeek ? MEANING.clearLast : MEANING.clearNext;
       return box;
@@ -403,20 +388,17 @@ export function createOutcomeOverlay(
   };
 
   const rows = (outcome: BattleOutcome) => {
-    const head = document.createElement("div");
-    head.style.cssText = "font-weight:600;margin-bottom:4px;";
+    const head = el("div", "zw-out-carryhead");
     if (outcome.reservoirs.length === 0) {
       head.textContent = CARRY.none;
       return [head];
     }
     head.textContent = CARRY.head;
-    const list = document.createElement("ul");
-    list.style.cssText = "margin:0;padding-left:20px;line-height:1.4;";
+    const list = el("ul", "zw-out-list");
     for (const r of outcome.reservoirs) {
       const li = document.createElement("li");
       li.textContent = `${germName(r.kind)}, size ${r.size}: ${CARRY.where[r.source]}`;
-      const sub = document.createElement("div");
-      sub.style.cssText = "font-size:12px;opacity:0.65;";
+      const sub = el("div", "zw-out-sub");
       sub.textContent = germSub(r.kind);
       li.append(sub);
       list.append(li);
@@ -426,38 +408,27 @@ export function createOutcomeOverlay(
 
   const table = (card: ArcCard) => {
     if (card.rows.length === 0) {
-      const p = document.createElement("p");
-      p.style.cssText = "margin:0;line-height:1.4;";
+      const p = el("p", "zw-out-p");
       p.textContent = card.note ?? "";
       return [p];
     }
-    const t = document.createElement("table");
-    t.style.cssText =
-      "width:100%;border-collapse:collapse;font-size:14px;line-height:1.4;";
-    const cell = (tag: "th" | "td", text: string, weight = "") => {
+    const t = el("table", "zw-out-table");
+    const cell = (tag: "th" | "td", text: string) => {
       const c = document.createElement(tag);
       c.textContent = text;
-      c.style.cssText =
-        "text-align:left;vertical-align:top;padding:4px 6px 4px 0;" +
-        "border-bottom:1px solid var(--zw-line);" +
-        (weight ? `font-weight:${weight};` : "");
       return c;
     };
     const head = document.createElement("tr");
     head.append(
-      cell("th", "", "600"),
-      cell("th", COMPARE_HEAD.before, "600"),
-      cell("th", COMPARE_HEAD.now, "600"),
+      cell("th", ""),
+      cell("th", COMPARE_HEAD.before),
+      cell("th", COMPARE_HEAD.now),
     );
     t.append(
       head,
       ...card.rows.map((r) => {
         const tr = document.createElement("tr");
-        tr.append(
-          cell("th", r.label, "600"),
-          cell("td", r.before),
-          cell("td", r.now),
-        );
+        tr.append(cell("th", r.label), cell("td", r.before), cell("td", r.now));
         return tr;
       }),
     );
@@ -474,14 +445,10 @@ export function createOutcomeOverlay(
         ? [
             weekHead,
             ...extra.week.map((r) => {
-              const row = document.createElement("div");
-              row.style.cssText = "display:flex;gap:10px;";
-              const label = document.createElement("span");
-              label.style.cssText =
-                "flex:none;width:52px;font-weight:600;opacity:0.8;";
+              const row = el("div", "zw-out-row");
+              const label = el("span", "zw-out-label");
               label.textContent = r.label;
-              const text = document.createElement("span");
-              text.style.cssText = "min-width:0;overflow-wrap:anywhere;";
+              const text = el("span", "zw-out-text");
               text.textContent = r.text;
               row.append(label, text);
               return row;
