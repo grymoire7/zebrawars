@@ -1895,6 +1895,54 @@ button.zw-life-alt:hover:not(:disabled) {
   font-size: 14px;
 }
 
+/* ==== Prediction probe (src/ui/probe.ts): the facilitator's question before Play Turn ==== */
+
+/* The backdrop; probe.ts toggles its display (none or flex). */
+.zw-probe {
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: rgba(14, 15, 19, 0.6);
+  pointer-events: auto;
+  font: 15px sans-serif;
+  color: var(--zw-text);
+  z-index: 4;
+}
+.zw-probe-card {
+  background: var(--zw-raised);
+  border: 1px solid var(--zw-line-strong);
+  border-radius: 10px;
+  padding: 16px 18px;
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-sizing: border-box;
+}
+.zw-probe-title {
+  margin: 0;
+  font: 600 18px sans-serif;
+}
+.zw-probe-btn {
+  min-height: 44px;
+  padding: 0 12px;
+}
+.zw-probe-choice {
+  text-align: left;
+}
+.zw-probe-skip {
+  opacity: 0.8;
+}
+.zw-probe-text {
+  min-height: 44px;
+  font: inherit;
+  box-sizing: border-box;
+  padding: 0 8px;
+}
+
 /* ==== Title scene and menu cards (zs-*) ==== */
 
 /* Title scene (src/ui/titleScene.ts): a bright decorative layer behind a solid dark card.
