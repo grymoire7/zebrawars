@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DIFFICULTIES, difficultyOf } from "./difficulty";
+import { DIFFICULTIES, difficultyOf, startEnergyOf } from "./difficulty";
 import { PARAMS } from "./params";
 
 describe("difficulty", () => {
@@ -25,12 +25,10 @@ describe("difficulty", () => {
     for (const d of deltas) expect(d).toBeGreaterThanOrEqual(0);
   });
 
-  // createCampaign subtracts startEnergyLess without a floor, so a large one must fail here first.
+  // startEnergyOf subtracts startEnergyLess without a floor, so a large one must fail here first.
   it("leaves every difficulty at least 1 starting energy", () => {
-    for (const d of Object.values(PARAMS.difficulty))
-      expect(
-        PARAMS.life.startEnergy - d.startEnergyLess,
-      ).toBeGreaterThanOrEqual(1);
+    for (const d of DIFFICULTIES)
+      expect(startEnergyOf(d)).toBeGreaterThanOrEqual(1);
   });
 
   it("reads an absent difficulty as standard", () => {

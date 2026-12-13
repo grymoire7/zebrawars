@@ -22,7 +22,7 @@ import type {
   LifeStep,
   Symptom,
 } from "./life/types";
-import { difficultyOf, type DifficultyId } from "./difficulty";
+import { difficultyOf, startEnergyOf, type DifficultyId } from "./difficulty";
 import { PARAMS } from "./params";
 import { skinWeekFor, type WeekSkin } from "./skin/week";
 import {
@@ -222,9 +222,7 @@ export function createCampaign(opts: CampaignOptions): CampaignStep {
       seed: opts.seed,
       week: 1,
       reservoirs: opts.reservoirs?.slice(0, C.carry.maxReservoirs),
-      energy:
-        opts.energy ??
-        PARAMS.life.startEnergy - PARAMS.difficulty[difficulty].startEnergyLess,
+      energy: opts.energy ?? startEnergyOf(difficulty),
       goalTarget: opts.goalTarget,
       event: opts.event,
     }),

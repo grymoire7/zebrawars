@@ -162,6 +162,7 @@
   - _...1 more_
 - `src/sim/difficulty.ts`
   - function difficultyOf
+  - function startEnergyOf
   - type DifficultyId
   - const DIFFICULTIES: readonly DifficultyId[]
 - `src/sim/enumerate.ts` — function enumeratePlans: (base, offered) => Plan[], interface Plan

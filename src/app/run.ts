@@ -27,7 +27,11 @@ import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
 import type { SkirmishPick } from "./lifeWeek";
-import { difficultyOf, type DifficultyId } from "../sim/difficulty";
+import {
+  difficultyOf,
+  startEnergyOf,
+  type DifficultyId,
+} from "../sim/difficulty";
 import { resumeTarget, type ResumeTarget } from "./arcModel";
 
 /** Facilitator switches, shared by every screen of a page session. */
@@ -132,7 +136,7 @@ export function createRun(opts: RunOptions): Run {
         seed: opts.seed,
         week: opts.week,
         reservoirs: opts.reservoirs,
-        energy: opts.energy,
+        energy: opts.energy ?? startEnergyOf(difficultyOf(first.state)),
         doses: opts.med === undefined ? undefined : dosesForMed(opts.med),
         goalTarget: opts.goalTarget,
         event: opts.event,

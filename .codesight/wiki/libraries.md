@@ -30,7 +30,7 @@
 - `src/sim/battle/resolve.ts` — applyOrders, turnProblems, resolveTurn, inflammationPreview, TurnResult, InflammationPreview
 - `src/sim/battle/outcome.ts` — freeGerms, aliveInside, battleStatus, reservoirs, gradeOutcome
 - `src/sim/rng.ts` — rngFromSeed, rngNext, rngInt, mulberry32, RngState
-- `src/sim/life/events.ts` — eventDef, eventFor, EventDef, EVENT_IDS
+- `src/sim/difficulty.ts` — difficultyOf, startEnergyOf, DifficultyId, DIFFICULTIES
 - _…and 9 more files_
 
 ## Render (20 files)

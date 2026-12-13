@@ -5,6 +5,7 @@ import { parseSessionLog } from "../sim/sessionLog";
 import { eventFor } from "../sim/life/events";
 import { battleTurn } from "../sim/campaign";
 import type { BattleState } from "../sim/types";
+import { PARAMS } from "../sim/params";
 import { createRun } from "./run";
 
 describe("createRun", () => {
@@ -78,6 +79,18 @@ describe("createRun difficulty", () => {
     expect(run.difficulty).toBe("standard");
     expect(run.campaign().difficulty).toBeUndefined();
     expect(run.exportJson()).not.toContain("difficulty");
+  });
+
+  it("keeps the harder starting energy when a debug med level or week rebuilds the life", () => {
+    const harder = createRun({ seed: 2, difficulty: "harder" });
+    const withMed = createRun({ seed: 2, difficulty: "harder", med: 0.67 });
+    expect(withMed.campaign().life.energy).toBe(harder.campaign().life.energy);
+    const standardWeek2 = createRun({ seed: 2, week: 2 });
+    const harderWeek2 = createRun({ seed: 2, week: 2, difficulty: "harder" });
+    expect(harderWeek2.campaign().life.energy).toBe(
+      standardWeek2.campaign().life.energy -
+        PARAMS.difficulty.harder.startEnergyLess,
+    );
   });
 });
 

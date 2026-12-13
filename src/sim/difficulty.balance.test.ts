@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOTS, playBattle } from "./battle/bots";
 import { CAMPAIGN_BOTS, playCampaign } from "./campaignBots";
-import type { DifficultyId } from "./difficulty";
+import { startEnergyOf, type DifficultyId } from "./difficulty";
 import { enumeratePlans } from "./enumerate";
 import { createLife } from "./life/calendar";
 import { offeredFor } from "./life/activities";
@@ -90,9 +90,6 @@ const standardWeek2 = [...surveys.standard.week2Energy].sort(
   (a, b) => b[1] - a[1] || b[0] - a[0],
 )[0][0];
 
-const startEnergy = (d: DifficultyId) =>
-  PARAMS.life.startEnergy - PARAMS.difficulty[d].startEnergyLess;
-
 interface Count {
   plans: number;
   winning: number;
@@ -124,9 +121,9 @@ for (const event of EVENTS)
   rows.push({
     week: 1,
     event,
-    energy: startEnergy("harder"),
-    standard: count(1, event, startEnergy("standard")),
-    harder: count(1, event, startEnergy("harder")),
+    energy: startEnergyOf("harder"),
+    standard: count(1, event, startEnergyOf("standard")),
+    harder: count(1, event, startEnergyOf("harder")),
   });
 for (const energy of week2Energies(surveys.harder))
   for (const event of EVENTS)
@@ -162,7 +159,8 @@ describe("the harder summer", () => {
     for (const r of rows) {
       const cell = (c: Count, e: number) =>
         `${c.winning}/${c.plans} (${e})`.padStart(18);
-      const stdEnergy = r.week === 1 ? startEnergy("standard") : standardWeek2;
+      const stdEnergy =
+        r.week === 1 ? startEnergyOf("standard") : standardWeek2;
       lines.push(
         `${r.week}    ${String(r.event).padEnd(13)}${cell(r.standard, stdEnergy)}  ${cell(r.harder, r.energy)}` +
           `  ${ratio(r).toFixed(2)}`,
