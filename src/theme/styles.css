@@ -1697,6 +1697,81 @@ button.zw-life-alt:hover:not(:disabled) {
   pointer-events: auto;
 }
 
+/* ==== You brought strip (src/ui/broughtStrip.ts): how the week shaped this fight ==== */
+
+/* broughtStrip.ts toggles its display (none or flex). It stops short of Zoreo's corner head
+   (#zoreo-corner) and, wide, at the board's edge (#side's width plus the head). */
+.zw-brought {
+  position: absolute;
+  left: 8px;
+  top: 60px;
+  right: 84px;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(35, 38, 46, 0.94);
+  border: 1px solid var(--zw-line-strong);
+  font: 13px sans-serif;
+  color: var(--zw-text);
+  max-height: calc(46% - 52px);
+  overflow: auto;
+}
+@media (min-width: 900px), (min-aspect-ratio: 5/4) {
+  .zw-brought {
+    right: calc(clamp(340px, 45vw, 480px) + 124px);
+  }
+}
+/* A skirmish: lighter and friendlier. */
+.zw-brought--soft {
+  background: rgba(34, 48, 58, 0.9);
+  border-color: var(--zw-swarm-loaded);
+}
+.zw-brought-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zw-brought-title {
+  flex: 1;
+  font-size: 14px;
+}
+.zw-brought--soft .zw-brought-title {
+  font-weight: 500;
+}
+.zw-brought-close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+}
+.zw-brought-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.zw-brought-chip {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--zw-control);
+  border: 1px solid var(--zw-line);
+  line-height: 1.25;
+}
+.zw-brought-icon {
+  font-size: 18px;
+}
+.zw-brought-chiptitle {
+  font-weight: 600;
+}
+.zw-brought-detail {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
 /* ==== Title scene and menu cards (zs-*) ==== */
 
 /* Title scene (src/ui/titleScene.ts): a bright decorative layer behind a solid dark card.
