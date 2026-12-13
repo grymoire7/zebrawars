@@ -430,8 +430,7 @@ export function mountBattle(
   // Part B's table compares against part A's readings; part A's are read off its own fight.
   const readingsA = () => partAReadings(load(), controller.state());
   const readout = document.createElement("div");
-  readout.style.cssText =
-    "font:11px monospace;color:var(--zw-text-muted);opacity:0.7;";
+  readout.className = "zw-hud-readout";
   let hovered: Coord | null = null;
   let selected: Coord | null = null;
   const fmt = (c: Coord | null) => (c ? `${c.x},${c.y}` : "-");

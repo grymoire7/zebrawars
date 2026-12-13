@@ -800,6 +800,12 @@ summary:focus-visible {
   max-height: 140px;
   overflow-y: auto;
 }
+/* The debug start's hover and selection readout (src/app/battleScreen.ts). */
+.zw-hud-readout {
+  font: 11px monospace;
+  color: var(--zw-text-muted);
+  opacity: 0.7;
+}
 /* The key: one row per mark, under small headings. */
 .zw-key-body {
   padding: 0 10px 10px;
