@@ -101,11 +101,11 @@ export function activityBadge(id: string, size = 32): HTMLElement {
   const badge = document.createElement("span");
   badge.setAttribute("aria-hidden", "true");
   badge.dataset.icon = id;
-  const pad = Math.round(size * 0.2);
-  badge.style.cssText =
-    `flex:none;display:inline-flex;align-items:center;justify-content:center;` +
-    `width:${size}px;height:${size}px;border-radius:50%;box-sizing:border-box;padding:${pad}px;` +
-    `background:var(--zw-${activityAccent(id)});color:var(--zw-bg);`;
+  // The look is .zw-badge in src/theme/styles.css; the size and colour come from the arguments.
+  badge.className = "zw-badge";
+  badge.style.setProperty("--badge-size", `${size}px`);
+  badge.style.setProperty("--badge-pad", `${Math.round(size * 0.2)}px`);
+  badge.style.setProperty("--badge-bg", `var(--zw-${activityAccent(id)})`);
   badge.innerHTML =
     `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" ` +
     `stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" focusable="false">` +
