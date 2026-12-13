@@ -15,10 +15,10 @@ const CHOICES = [
 export function createProbe(root: HTMLElement): Probe {
   // Styles are classes in src/theme/styles.css ("Prediction probe"); only display stays inline.
   const backdrop = document.createElement("div");
-  backdrop.className = "zw-probe";
+  backdrop.className = "zw-dialog zw-probe";
   backdrop.style.display = "none";
   const card = document.createElement("div");
-  card.className = "zw-probe-card";
+  card.className = "zw-dialog-card zw-probe-card";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "probe-title");

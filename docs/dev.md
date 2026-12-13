@@ -46,6 +46,14 @@ by area. Colours come from the `--zw-*` custom properties, which
 - Keep inline styles for values computed at runtime (positions, measured
   sizes, a colour picked from state). Prefer a class plus a custom property,
   for example `el.style.setProperty("--w", ...)`.
+- A dialog over the board uses `.zw-dialog` (backdrop) and `.zw-dialog-card`.
+  Its own class sets what differs, mostly through `--dialog-scrim`, `--dialog-z`,
+  `--dialog-w` and `--dialog-pad`. A tab that brings it back adds `.zw-tab`.
+  The over-the-board menu card is the exception: it sits on `.zw-menu--over`,
+  and `.zw-menu-card`, which follows, sets its width and gap.
+- Write a new translucent colour as
+  `color-mix(in srgb, var(--zw-…) 60%, transparent)`, adding a token to
+  `palette.ts` if none fits, not as an `rgba()` literal.
 - Rule order matters: when two selectors have the same specificity, the later
   one wins. Before moving a rule, check what it overrides.
 - Toggling `display` inline is fine. Setting it back to `""` falls back to

@@ -112,10 +112,10 @@ export function createGameMenu(
   trigger.append(icon, word);
 
   const backdrop = document.createElement("div");
-  backdrop.className = "zw-gm";
+  backdrop.className = "zw-dialog zw-gm";
   backdrop.style.display = "none";
   const card = document.createElement("div");
-  card.className = "zw-gm-card";
+  card.className = "zw-dialog-card zw-gm-card";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "game-menu-title");

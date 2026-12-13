@@ -279,10 +279,10 @@ export function createOutcomeOverlay(
     e.className = className;
     return e;
   };
-  const backdrop = el("div", "zw-out");
+  const backdrop = el("div", "zw-dialog");
   backdrop.style.display = "none";
 
-  const card = el("div", "zw-out-card");
+  const card = el("div", "zw-dialog-card");
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "outcome-title");
@@ -335,7 +335,7 @@ export function createOutcomeOverlay(
     () => setCollapsed(false),
     true,
   );
-  tab.classList.add("zw-out-tab");
+  tab.classList.add("zw-tab");
   tab.style.display = "none";
   root.append(backdrop, tab);
 

@@ -82,6 +82,10 @@ export const PALETTE = {
   notice: "#D9A35C",
   "info-bg": "#22303A",
   "med-bg": "#173A33",
+  // The dim layer behind a dialog (.zw-dialog).
+  scrim: "#0E0F13",
+  // The you-brought strip over the board (a skirmish's softer strip uses info-bg).
+  "brought-bg": "#23262E",
   // Activity cards (B1b-4): a bright accent per family and a dark tint of it for the activity card body.
   // Not green, teal or mint (medication) and not the germ colours; an icon always rides with them.
   "activity-yard": "#F2D24B",

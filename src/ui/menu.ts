@@ -43,7 +43,7 @@ export function createMenu(root: HTMLElement): Menu {
   card.tabIndex = -1;
   backdrop.append(card);
   // The tab that brings an over-the-board card back after looking at the board.
-  const tab = el("button", "zw-btn zw-menu-tab");
+  const tab = el("button", "zw-btn zw-tab zw-menu-tab");
   tab.type = "button";
   tab.style.display = "none";
   root.append(backdrop, tab);
@@ -141,8 +141,7 @@ export function createMenu(root: HTMLElement): Menu {
       backdrop.className =
         "zw-menu" + (sceneOn ? " zs-menu" : over ? " zw-menu--over" : "");
       card.className =
-        "zw-menu-card" +
-        (sceneOn ? " zs-card" : over ? " zw-menu-card--over" : "");
+        "zw-menu-card" + (sceneOn ? " zs-card" : over ? " zw-dialog-card" : "");
       const title = el(
         "h1",
         sceneOn ? "" : "zw-menu-title" + (over ? " zw-menu-title--over" : ""),

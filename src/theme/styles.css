@@ -1114,7 +1114,7 @@ summary:focus-visible {
 }
 button.zw-life-slot--pending,
 button.zw-life-slot--pending:hover:not(:disabled) {
-  background: rgba(91, 227, 198, 0.16);
+  background: color-mix(in srgb, var(--zw-med) 16%, transparent);
 }
 /* It cannot. The element selector outranks button:disabled's opacity. */
 .zw-life-slot--blocked {
@@ -1458,6 +1458,55 @@ button.zw-life-alt:hover:not(:disabled) {
   }
 }
 
+/* ==== Dialogs: the shared backdrop, card and reopen tab ==== */
+
+/* A dialog's backdrop over the board; its file toggles the display (none or flex). Each dialog's
+   own class (.zw-gm, .zw-probe, .zw-help) sets the scrim's strength and the stacking. */
+.zw-dialog {
+  --dialog-scrim: 60%;
+  --dialog-z: auto;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  box-sizing: border-box;
+  background: color-mix(
+    in srgb,
+    var(--zw-scrim) var(--dialog-scrim),
+    transparent
+  );
+  pointer-events: auto;
+  font: 15px sans-serif;
+  color: var(--zw-text);
+  z-index: var(--dialog-z);
+}
+/* The card. The menu cards' .zw-menu-card follows, so its width and gap win over these. */
+.zw-dialog-card {
+  --dialog-w: 480px;
+  --dialog-pad: 18px 20px;
+  background: var(--zw-raised);
+  border: 1px solid var(--zw-line-strong);
+  border-radius: 10px;
+  padding: var(--dialog-pad);
+  width: min(100%, var(--dialog-w));
+  max-height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* The tab that brings a dialog back after looking at the board. translate, not transform, so
+   .zw-btn's hover and press still move it. */
+.zw-tab {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  translate: -50% 0;
+  pointer-events: auto;
+}
+
 /* ==== Menu cards (src/ui/menu.ts): title, pickers, intros and over-the-board cards ==== */
 
 /* The backdrop; menu.ts toggles its display (none or flex). The title scene's .zs-menu follows. */
@@ -1488,22 +1537,8 @@ button.zw-life-alt:hover:not(:disabled) {
   line-height: 1.4;
   outline: none;
 }
-.zw-menu-card--over {
-  background: var(--zw-raised);
-  border: 1px solid var(--zw-line-strong);
-  border-radius: 10px;
-  padding: 18px 20px;
-  max-height: 100%;
-  overflow: auto;
-}
-/* The tab that brings an over-the-board card back. translate, not transform, so .zw-btn's
-   hover and press still move it. */
+/* The tab (.zw-tab) that brings an over-the-board card back. */
 .zw-menu-tab {
-  position: absolute;
-  left: 50%;
-  top: 8px;
-  translate: -50% 0;
-  pointer-events: auto;
   min-height: 44px;
   min-width: 44px;
   padding: 0 16px;
@@ -1610,32 +1645,7 @@ button.zw-life-alt:hover:not(:disabled) {
 
 /* ==== Outcome card (src/ui/outcome.ts): the card a battle or skirmish ends on ==== */
 
-/* The backdrop; outcome.ts toggles its display (none or flex), and each section's. */
-.zw-out {
-  position: absolute;
-  inset: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  box-sizing: border-box;
-  background: rgba(14, 15, 19, 0.6);
-  pointer-events: auto;
-  font: 15px sans-serif;
-  color: var(--zw-text);
-}
-.zw-out-card {
-  background: var(--zw-raised);
-  border: 1px solid var(--zw-line-strong);
-  border-radius: 10px;
-  padding: 18px 20px;
-  width: min(100%, 480px);
-  max-height: 100%;
-  overflow: auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+/* A .zw-dialog with the default scrim and card; outcome.ts toggles each section's display. */
 .zw-out-title {
   margin: 0;
   font: 600 24px sans-serif;
@@ -1719,14 +1729,6 @@ button.zw-life-alt:hover:not(:disabled) {
 .zw-out-btn--go {
   font-weight: 700;
 }
-/* The Show results tab; translate, not transform, so .zw-btn's hover and press still move it. */
-.zw-out-tab {
-  position: absolute;
-  left: 50%;
-  top: 8px;
-  translate: -50% 0;
-  pointer-events: auto;
-}
 
 /* ==== You brought strip (src/ui/broughtStrip.ts): how the week shaped this fight ==== */
 
@@ -1743,7 +1745,7 @@ button.zw-life-alt:hover:not(:disabled) {
   box-sizing: border-box;
   padding: 8px 10px;
   border-radius: 8px;
-  background: rgba(35, 38, 46, 0.94);
+  background: color-mix(in srgb, var(--zw-brought-bg) 94%, transparent);
   border: 1px solid var(--zw-line-strong);
   font: 13px sans-serif;
   color: var(--zw-text);
@@ -1757,7 +1759,7 @@ button.zw-life-alt:hover:not(:disabled) {
 }
 /* A skirmish: lighter and friendlier. */
 .zw-brought--soft {
-  background: rgba(34, 48, 58, 0.9);
+  background: color-mix(in srgb, var(--zw-info-bg) 90%, transparent);
   border-color: var(--zw-swarm-loaded);
 }
 .zw-brought-head {
@@ -1834,32 +1836,14 @@ button.zw-life-alt:hover:not(:disabled) {
     display: block;
   }
 }
-/* The backdrop; gameMenu.ts toggles its display (none or flex). */
+/* On a .zw-dialog; gameMenu.ts toggles its display (none or flex). Over every other dialog. */
 .zw-gm {
-  position: absolute;
-  inset: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  box-sizing: border-box;
-  background: rgba(14, 15, 19, 0.7);
-  pointer-events: auto;
-  font: 15px sans-serif;
-  color: var(--zw-text);
-  z-index: 6;
+  --dialog-scrim: 70%;
+  --dialog-z: 6;
 }
 .zw-gm-card {
-  background: var(--zw-raised);
-  border: 1px solid var(--zw-line-strong);
-  border-radius: 10px;
-  padding: 16px 18px;
-  width: min(100%, 420px);
-  max-height: 100%;
-  overflow: auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  --dialog-w: 420px;
+  --dialog-pad: 16px 18px;
 }
 .zw-gm-title {
   margin: 0;
@@ -1927,30 +1911,17 @@ button.zw-life-alt:hover:not(:disabled) {
 
 /* ==== Prediction probe (src/ui/probe.ts): the facilitator's question before Play Turn ==== */
 
-/* The backdrop; probe.ts toggles its display (none or flex). */
+/* On a .zw-dialog; probe.ts toggles its display (none or flex). */
 .zw-probe {
-  position: absolute;
-  inset: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  box-sizing: border-box;
-  background: rgba(14, 15, 19, 0.6);
-  pointer-events: auto;
-  font: 15px sans-serif;
-  color: var(--zw-text);
-  z-index: 4;
+  --dialog-z: 4;
 }
+/* A short card: tighter, and it does not scroll. */
 .zw-probe-card {
-  background: var(--zw-raised);
-  border: 1px solid var(--zw-line-strong);
-  border-radius: 10px;
-  padding: 16px 18px;
-  width: min(100%, 420px);
-  display: flex;
-  flex-direction: column;
+  --dialog-w: 420px;
+  --dialog-pad: 16px 18px;
   gap: 8px;
-  box-sizing: border-box;
+  max-height: none;
+  overflow: visible;
 }
 .zw-probe-title {
   margin: 0;
@@ -1975,32 +1946,14 @@ button.zw-life-alt:hover:not(:disabled) {
 
 /* ==== How to play (src/ui/help.ts) ==== */
 
-/* The backdrop; help.ts toggles its display (none or flex). */
+/* On a .zw-dialog; help.ts toggles its display (none or flex). */
 .zw-help {
-  position: absolute;
-  inset: 0;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-  box-sizing: border-box;
-  background: rgba(14, 15, 19, 0.7);
-  pointer-events: auto;
-  font: 15px sans-serif;
-  color: var(--zw-text);
-  z-index: 5;
+  --dialog-scrim: 70%;
+  --dialog-z: 5;
 }
 .zw-help-card {
-  background: var(--zw-raised);
-  border: 1px solid var(--zw-line-strong);
-  border-radius: 10px;
-  padding: 16px 18px;
-  width: min(100%, 520px);
-  max-height: 100%;
-  overflow: auto;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  --dialog-w: 520px;
+  --dialog-pad: 16px 18px;
 }
 .zw-help-title {
   margin: 0;

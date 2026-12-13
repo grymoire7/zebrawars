@@ -136,11 +136,11 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
   const seenKey = opts.seenKey ?? SEEN_KEY;
   // Styles are classes in src/theme/styles.css ("How to play"); only display stays inline.
   const backdrop = document.createElement("div");
-  backdrop.className = "zw-help";
+  backdrop.className = "zw-dialog zw-help";
   backdrop.style.display = "none";
 
   const card = document.createElement("div");
-  card.className = "zw-help-card";
+  card.className = "zw-dialog-card zw-help-card";
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "help-title");
