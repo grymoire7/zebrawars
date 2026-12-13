@@ -7,7 +7,7 @@ import type { CycleRecord } from "./campaign";
 // hundred seeds. See the table with
 // `npx vitest run src/sim/score.balance.test.ts --silent=false`. Lung skirmishes only: the bands
 // are measured lung values, and skin skirmishes, lost far more often, drop home under its floor
-// (#66).
+// until both games are re-measured (#67).
 
 const SEEDS = 200;
 const PART_MAX: Record<string, number> = {};

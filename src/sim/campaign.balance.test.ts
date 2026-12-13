@@ -27,7 +27,9 @@ import { validateCampaign } from "./validate";
 // it is real. Measured at 400 seeds, skin against lung: the ullage bot clears 63% of home weeks
 // where the lung skirmish clears 100%, and a lost skirmish opens the next week with an aftermath,
 // so smarter meets the goal 93% (lung 96%) and leaves 0.06 reservoirs (lung 0.02). Every
-// ordering still holds; the two absolute targets that do not are expected to fail (#66).
+// ordering still holds. Skin is meant to be harder (it asks for more strategy than the lung
+// game's attack), so the two absolute targets it misses are expected to fail until the battle
+// asks for more strategy and both games are re-measured together (#67).
 
 const SEEDS = 400;
 const WEEK_SCORE = {
@@ -153,7 +155,7 @@ describe.each(["lung", "skin"] as const)(
       ).console.log(lines.join("\n"));
     });
 
-    // With skin skirmishes smarter itself falls under 95% (#66), so this compares it with the
+    // With skin skirmishes smarter itself falls under 95% (#67), so this compares it with the
     // strategies that still meet the goal.
     const goalMeeters = Object.entries(rows).filter(([, r]) => r.goals >= 0.95);
 
@@ -194,7 +196,8 @@ describe.each(["lung", "skin"] as const)(
       expect(rows.smarter.score).toBeGreaterThan(rows.risky.score + 0.5);
     });
 
-    // Skin skirmishes miss both (#66): `it.fails` keeps measuring, and flags the day they pass.
+    // Skin skirmishes miss both until the re-measure in #67: `it.fails` keeps measuring, and flags
+    // the day they pass.
     const knownSkinMiss = skirmish === "skin" ? it.fails : it;
 
     knownSkinMiss(
