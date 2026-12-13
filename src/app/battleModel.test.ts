@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { PARAMS } from "../sim/params";
-import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
+import { chargesText, MED_LABEL, MED_STATE } from "./lifeOdds";
+import { CHOICES_SCORE_LABEL } from "./scoreLabels";
 import {
+  BATTLE_STATUS_COPY as COPY,
   battleStatusModel,
   inflammationState,
   tissueState,
@@ -20,14 +22,14 @@ const cell = (i: BattleStatusInput, id: string) =>
 
 describe("tissueState", () => {
   it("names the three bands", () => {
-    expect(tissueState(20)).toBe("healthy");
-    expect(tissueState(16)).toBe("healthy");
-    expect(tissueState(15)).toBe("strained");
-    expect(tissueState(11)).toBe("strained");
+    expect(tissueState(20)).toBe(COPY.tissue.healthy);
+    expect(tissueState(16)).toBe(COPY.tissue.healthy);
+    expect(tissueState(15)).toBe(COPY.tissue.strained);
+    expect(tissueState(11)).toBe(COPY.tissue.strained);
     expect(tissueState(PARAMS.outcome.backupTissueHealth)).toBe(
-      "backup coming",
+      COPY.tissue.backupComing,
     );
-    expect(tissueState(0)).toBe("backup coming");
+    expect(tissueState(0)).toBe(COPY.tissue.backupComing);
   });
 });
 
@@ -44,9 +46,9 @@ describe("inflammationState", () => {
 describe("battleStatusModel", () => {
   it("has Tissue, Inflammation, Medication and Choices score in order", () => {
     expect(battleStatusModel(base).cells.map((c) => c.label)).toEqual([
-      "Tissue",
-      "Inflammation",
-      "Medication",
+      COPY.tissue.label,
+      COPY.inflammation.label,
+      MED_LABEL.label,
       CHOICES_SCORE_LABEL,
     ]);
   });
@@ -54,7 +56,7 @@ describe("battleStatusModel", () => {
   it("reads tissue as health out of the maximum with a state word", () => {
     const t = cell(base, "tissue");
     expect(t.value).toBe("18/20");
-    expect(t.state).toBe("healthy");
+    expect(t.state).toBe(COPY.tissue.healthy);
   });
 
   it("ghosts the next tick's loss on the tissue bar", () => {
@@ -64,19 +66,23 @@ describe("battleStatusModel", () => {
 
   it("words the inflammation forecast", () => {
     const calm = cell(base, "inflammation");
-    expect(calm.state).toBe("calm");
-    expect(calm.value).toBe("none");
+    expect(calm.state).toBe(COPY.inflammation.state.calm);
+    expect(calm.value).toBe(COPY.inflammation.none);
     const warm = cell({ ...base, damage: 1 }, "inflammation");
-    expect(warm.state).toBe("warm");
-    expect(warm.value).toBe("-1 next turn");
-    expect(cell({ ...base, damage: 4 }, "inflammation").state).toBe("hot");
+    expect(warm.state).toBe(COPY.inflammation.state.warm);
+    expect(warm.value).toBe(COPY.inflammation.nextTurn(1));
+    expect(cell({ ...base, damage: 4 }, "inflammation").state).toBe(
+      COPY.inflammation.state.hot,
+    );
   });
 
   it("counts doses and charges", () => {
     const m = cell(base, "medication");
     expect(m.value).toBe("3/3");
-    expect(m.explain).toContain("3 charges");
-    expect(m.state).toBe("full");
+    expect(m.explain).toContain(
+      COPY.medication.charges(3, chargesText(base.charges)),
+    );
+    expect(m.state).toBe(MED_STATE.full);
     const low = cell(
       {
         ...base,
@@ -86,15 +92,23 @@ describe("battleStatusModel", () => {
       "medication",
     );
     expect(low.value).toBe("1/3");
-    expect(low.explain).toContain("1 charge");
-    expect(low.state).toBe("low");
-    expect(cell({ ...base, medLevel: 0 }, "medication").state).toBe("none");
+    expect(low.explain).toContain(
+      COPY.medication.charges(
+        1,
+        chargesText({ antibacterial: 0, antifungal: 1, strong: 0 }),
+      ),
+    );
+    expect(COPY.medication.charges(1, "")).toMatch(/1 charge \(/);
+    expect(low.state).toBe(MED_STATE.low);
+    expect(cell({ ...base, medLevel: 0 }, "medication").state).toBe(
+      MED_STATE.none,
+    );
   });
 
   it("shows the score, and drops the cell in a standalone battle", () => {
     const s = cell(base, "score");
     expect(s.value).toBe("215");
-    expect(s.state).toBe(`${OUTCOME_SCORE_LABEL} next`);
+    expect(s.state).toBe(COPY.score.state);
     expect(
       battleStatusModel({ ...base, choices: null }).cells.map((c) => c.id),
     ).toEqual(["tissue", "inflammation", "medication"]);

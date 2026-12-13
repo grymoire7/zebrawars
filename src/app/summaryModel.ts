@@ -1,4 +1,8 @@
-import type { CycleRecord, CycleResult } from "../sim/campaign";
+import type {
+  CampaignSummary,
+  CycleRecord,
+  CycleResult,
+} from "../sim/campaign";
 import type { LifeState } from "../sim/life/types";
 import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import type { CampaignScore, WeekScore } from "../sim/score";
@@ -13,6 +17,67 @@ import { oddsLabel, type WeekOdds } from "./lifeOdds";
 
 /** The summary card's title: the Reflect beat of Plan, Battle, Reflect (GLOSSARY.md). */
 export const SUMMARY_TITLE = "Reflect";
+
+/** The summary card's lead and notes; the counts are filled in by `summaryText`. */
+export const SUMMARY_COPY = {
+  lead: (
+    points: number,
+    weeks: number,
+    battles: number,
+    skirmishes: number,
+  ): string =>
+    `${points} living points across ${weeks} weeks. ` +
+    `${battles} ${battles === 1 ? "battle" : "battles"}, ${skirmishes} ${skirmishes === 1 ? "skirmish" : "skirmishes"}.`,
+  battles: (cleared: number, contained: number, neededBackup: number): string =>
+    `Battles: ${cleared} all clear, ${contained} contained, ${neededBackup} needed backup. `,
+  skirmishes: (cleared: number, notCleared: number): string =>
+    `Skirmishes: ${cleared} cleared, ${notCleared} left something stirring. `,
+  doctorVisits: (visits: number, early: number): string =>
+    `Doctor visits: ${visits}${early > 0 ? ` (${early} early)` : ""}. `,
+  carried: (left: number): string =>
+    `${left} still carried over at the end, and could show up as symptoms.`,
+  nothingCarried: "Nothing carried over at the end.",
+  /** A week's group heading on the card. */
+  weekHead: (week: number, livingPoints: string): string =>
+    `Week ${week}: ${livingPoints}`,
+} as const;
+
+/** The parts of the campaign summary the card's text reads. */
+export type SummaryCounts = Pick<
+  CampaignSummary,
+  | "weeks"
+  | "points"
+  | "grades"
+  | "skirmishes"
+  | "doctorVisits"
+  | "earlyVisits"
+  | "reservoirsLeft"
+>;
+
+/** The summary card's lead line and notes for a finished summer. */
+export function summaryText(sum: SummaryCounts): {
+  lead: string;
+  notes: string[];
+} {
+  const g = sum.grades;
+  const sk = sum.skirmishes;
+  return {
+    lead: SUMMARY_COPY.lead(
+      sum.points,
+      sum.weeks,
+      g.cleared + g.contained + g.neededBackup,
+      sk.cleared + sk.notCleared,
+    ),
+    notes: [
+      SUMMARY_COPY.battles(g.cleared, g.contained, g.neededBackup) +
+        SUMMARY_COPY.skirmishes(sk.cleared, sk.notCleared) +
+        SUMMARY_COPY.doctorVisits(sum.doctorVisits, sum.earlyVisits) +
+        (sum.reservoirsLeft > 0
+          ? SUMMARY_COPY.carried(sum.reservoirsLeft)
+          : SUMMARY_COPY.nothingCarried),
+    ],
+  };
+}
 
 export const SCORE_FRAMING = `Infections happen whatever you do. The ${CHOICES_SCORE_LABEL} is what you chose, and the part you control. The ${OUTCOME_SCORE_LABEL} is how it went, and includes the dice.`;
 

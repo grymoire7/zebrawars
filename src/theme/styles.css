@@ -48,6 +48,12 @@ button:not(.zw-btn):hover:not(:disabled) {
     filter 0.06s,
     box-shadow 0.06s;
 }
+/* The 44px touch target with the standard side padding, for buttons that hold a label. */
+.zw-btn--touch {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+}
 .zw-btn--go {
   --b-top: var(--zw-btn-go);
   --b-bot: var(--zw-btn-go-low);
@@ -1539,9 +1545,6 @@ button.zw-life-alt:hover:not(:disabled) {
 }
 /* The tab (.zw-tab) that brings an over-the-board card back. */
 .zw-menu-tab {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 16px;
   font: inherit;
   font-weight: 700;
 }
@@ -1634,9 +1637,6 @@ button.zw-life-alt:hover:not(:disabled) {
   width: 100%;
 }
 .zw-menu-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 16px;
   font: inherit;
 }
 .zw-menu-btn--go {
@@ -1720,9 +1720,6 @@ button.zw-life-alt:hover:not(:disabled) {
 }
 /* Follows .zw-btn and .zw-btn--go, whose weights font: inherit resets. */
 .zw-out-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 16px;
   font: inherit;
   flex: 1 1 auto;
 }
@@ -1866,11 +1863,6 @@ button.zw-life-alt:hover:not(:disabled) {
   flex-direction: column;
   gap: 8px;
 }
-.zw-gm-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 16px;
-}
 /* Follows .zw-btn's weight 600. */
 .zw-gm-btn--strong {
   font-weight: 700;
@@ -1964,9 +1956,6 @@ button.zw-life-alt:hover:not(:disabled) {
   line-height: 1.4;
 }
 .zw-help-close {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 16px;
   align-self: stretch;
 }
 
@@ -2002,9 +1991,6 @@ button.zw-life-alt:hover:not(:disabled) {
 }
 /* Follows .zw-btn and .zw-btn--go, whose weights font: inherit resets. */
 .zw-nogl-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 16px;
   font: inherit;
   font-weight: 700;
   align-self: flex-start;

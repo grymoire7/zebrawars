@@ -10,6 +10,8 @@ import { createMenu, type Menu, type MenuModel } from "../ui/menu";
 import { heldRun } from "./heldRun";
 import { arcById, variantById, type VariantId } from "./arcs";
 import {
+  ARC_PICKER_HEADING,
+  BACK_LABEL,
   TAGLINE,
   TITLE,
   VARIANT_ACK,
@@ -86,7 +88,7 @@ function modelFor(
       return {
         title: variantById(req.variant).label,
         paragraphs: [VARIANT_ACK],
-        heading: "Choose an arc",
+        heading: ARC_PICKER_HEADING,
         scene: { wordmark: false },
         items: pickerChoices(
           req.variant,
@@ -97,7 +99,7 @@ function modelFor(
           lines: c.lines,
           onClick: () => pick(c.to),
         })),
-        buttons: [{ label: "Back", onClick: () => go({ mode: "title" }) }],
+        buttons: [{ label: BACK_LABEL, onClick: () => go({ mode: "title" }) }],
       };
     }
     case "arcComplete": {
@@ -138,7 +140,7 @@ function modelFor(
           ...(card.skip
             ? [{ label: card.skip, onClick: () => start("skip") }]
             : []),
-          { label: "Back", onClick: () => go(arcsRequest(req.variant)) },
+          { label: BACK_LABEL, onClick: () => go(arcsRequest(req.variant)) },
         ],
       };
     }

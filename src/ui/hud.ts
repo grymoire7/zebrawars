@@ -1,5 +1,6 @@
 import type { BattleKind } from "../sim/types";
 import { turnText } from "../app/arrivalModel";
+import { MED_LABEL } from "../app/lifeOdds";
 import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
@@ -384,7 +385,7 @@ export function createHud(
       keyRow(glyph("3", "white"), "Number on a germ: its size"),
       ...(k.glow || k.charges
         ? [
-            line("Medication", "zw-hud-strong zw-hud-gap"),
+            line(MED_LABEL.label, "zw-hud-strong zw-hud-gap"),
             ...(k.glow
               ? [
                   keyRow(

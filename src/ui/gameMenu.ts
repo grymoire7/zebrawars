@@ -16,6 +16,7 @@ import {
   exportFirst,
 } from "../app/facilitatorModel";
 import {
+  KEEP_PLAYING,
   MENU_LABELS,
   startOverConfirm,
   trapIndex,
@@ -54,8 +55,6 @@ export interface GameMenu {
   dispose(): void;
 }
 
-export const KEEP = "Keep playing";
-
 // Styles are classes in src/theme/styles.css ("Game menu"); only the backdrop's display stays inline.
 function text(tag: "div" | "p" | "h2", className: string, content: string) {
   const e = document.createElement(tag);
@@ -80,7 +79,7 @@ function checkRow(label: string, on: boolean, change: (v: boolean) => void) {
 function button(label: string, className: string, onClick: () => void) {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = `zw-btn zw-gm-btn ${className}`.trim();
+  b.className = `zw-btn zw-btn--touch zw-gm-btn ${className}`.trim();
   b.textContent = label;
   b.addEventListener("click", onClick);
   return b;
@@ -133,14 +132,14 @@ export function createGameMenu(
   const list = document.createElement("div");
   list.className = "zw-gm-list";
 
-  let keep = button(KEEP, "zw-gm-btn--strong", () => api.close());
+  let keep = button(KEEP_PLAYING, "zw-gm-btn--strong", () => api.close());
   const buttons = (): HTMLButtonElement[] => [
     ...list.querySelectorAll<HTMLButtonElement>("button, input"),
   ];
 
   /** Keep playing, then the screen's items; the leave note follows the leave items. */
   const showItems = () => {
-    keep = button(KEEP, "zw-gm-btn--strong", () => api.close());
+    keep = button(KEEP_PLAYING, "zw-gm-btn--strong", () => api.close());
     const rows: HTMLElement[] = [keep];
     for (const item of opts.items()) {
       const confirms = item === "restartFight" || item === "restartSummer";

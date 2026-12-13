@@ -2,7 +2,13 @@ import { stallChance } from "../sim/battle/intents";
 import { PARAMS } from "../sim/params";
 import type { MedCharges } from "../sim/types";
 import type { StatusCell, StatusModel } from "../ui/statusStrip";
-import { chargesText, medDoses, medStateWord } from "./lifeOdds";
+import {
+  chargesText,
+  MED_LABEL,
+  MED_STATE,
+  medDoses,
+  medStateWord,
+} from "./lifeOdds";
 import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 
 // Pure builder for the battle screen's status strip (B1a design, section 2.3).
@@ -21,9 +27,46 @@ export interface BattleStatusInput {
   readonly noMedication?: boolean;
 }
 
+/** The battle strip's words, by cell: label, state words and the explain line's pieces. */
+export const BATTLE_STATUS_COPY = {
+  tissue: {
+    label: "Tissue",
+    healthy: "healthy",
+    strained: "strained",
+    backupComing: "backup coming",
+    explain: (max: number, perPoint: number): string =>
+      `Tissue health out of ${max}. Heat and loose germs wear it down. Each point kept adds ${perPoint} to the ${OUTCOME_SCORE_LABEL}. The notch marks where backup is called.`,
+  },
+  inflammation: {
+    label: "Inflammation",
+    state: { calm: "calm", warm: "warm", hot: "hot" },
+    none: "none",
+    nextTurn: (damage: number): string => `-${damage} next turn`,
+    explain:
+      "Heat from crowding, loads and germs. Hot tiles cost tissue every turn.",
+    costs: (damage: number): string => ` Next turn it costs ${damage} tissue.`,
+  },
+  medication: {
+    noMedicine: "No one knew about CGD yet, so there was no daily medicine.",
+    hold: (pct: number): string =>
+      `Each germ has a ${pct}% chance of being held back each turn.`,
+    nothingHolds: "Nothing holds the germs back.",
+    charges: (n: number, list: string): string =>
+      `Charges come from doses taken: ${n} ${n === 1 ? "charge" : "charges"} (${list}).`,
+  },
+  score: {
+    state: `${OUTCOME_SCORE_LABEL} next`,
+    explain: `Your ${CHOICES_SCORE_LABEL} for this week. The ${OUTCOME_SCORE_LABEL} is added when the fight ends.`,
+  },
+} as const;
+
+const C = BATTLE_STATUS_COPY;
+
 export function tissueState(tissue: number): string {
-  if (tissue <= PARAMS.outcome.backupTissueHealth) return "backup coming";
-  return tissue >= PARAMS.maxTissueHealth * 0.8 ? "healthy" : "strained";
+  if (tissue <= PARAMS.outcome.backupTissueHealth) return C.tissue.backupComing;
+  return tissue >= PARAMS.maxTissueHealth * 0.8
+    ? C.tissue.healthy
+    : C.tissue.strained;
 }
 
 export function inflammationState(damage: number): "calm" | "warm" | "hot" {
@@ -32,8 +75,8 @@ export function inflammationState(damage: number): "calm" | "warm" | "hot" {
 
 const medHold = (level: number) =>
   level > 0
-    ? `Each germ has a ${Math.round(stallChance(level) * 100)}% chance of being held back each turn.`
-    : "Nothing holds the germs back.";
+    ? C.medication.hold(Math.round(stallChance(level) * 100))
+    : C.medication.nothingHolds;
 
 const chargeCount = (c: MedCharges) =>
   c.antibacterial + c.antifungal + c.strong;
@@ -50,29 +93,29 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
   const medication: StatusCell = i.noMedication
     ? {
         id: "medication",
-        label: "Medication",
-        value: "none",
-        state: "none",
+        label: MED_LABEL.label,
+        value: MED_STATE.none,
+        state: MED_STATE.none,
         showState: false,
         bar: null,
         color: "med",
-        explain: "No one knew about CGD yet, so there was no daily medicine.",
+        explain: C.medication.noMedicine,
       }
     : {
         id: "medication",
-        label: "Medication",
+        label: MED_LABEL.label,
         value: `${doses}/${window}`,
         state: medStateWord(doses, window),
         showState: doses < window,
         bar: { kind: "segments", count: window, solid: doses, ghost: doses },
         color: "med",
-        explain: `${medHold(i.medLevel)} Charges come from doses taken: ${n} ${n === 1 ? "charge" : "charges"} (${chargesText(i.charges)}).`,
+        explain: `${medHold(i.medLevel)} ${C.medication.charges(n, chargesText(i.charges))}`,
       };
 
   const cells: StatusCell[] = [
     {
       id: "tissue",
-      label: "Tissue",
+      label: C.tissue.label,
       value: `${tissue}/${max}`,
       state: tissueState(tissue),
       showState: tissue < max * 0.8,
@@ -83,13 +126,16 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
         notch: PARAMS.outcome.backupTissueHealth / max,
       },
       color: "tissue",
-      explain: `Tissue health out of ${max}. Heat and loose germs wear it down. Each point kept adds ${PARAMS.score.perTissue} to the ${OUTCOME_SCORE_LABEL}. The notch marks where backup is called.`,
+      explain: C.tissue.explain(max, PARAMS.score.perTissue),
     },
     {
       id: "inflammation",
-      label: "Inflammation",
-      value: heat === "calm" ? "none" : `-${i.damage} next turn`,
-      state: heat,
+      label: C.inflammation.label,
+      value:
+        heat === "calm"
+          ? C.inflammation.none
+          : C.inflammation.nextTurn(i.damage),
+      state: C.inflammation.state[heat],
       showState: heat !== "calm",
       bar: {
         kind: "segments",
@@ -99,8 +145,8 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
       },
       color: "heat",
       explain:
-        "Heat from crowding, loads and germs. Hot tiles cost tissue every turn." +
-        (i.damage > 0 ? ` Next turn it costs ${i.damage} tissue.` : ""),
+        C.inflammation.explain +
+        (i.damage > 0 ? C.inflammation.costs(i.damage) : ""),
     },
     medication,
   ];
@@ -109,12 +155,11 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
       id: "score",
       label: CHOICES_SCORE_LABEL,
       value: `${i.choices}`,
-      state: `${OUTCOME_SCORE_LABEL} next`,
+      state: C.score.state,
       showState: false,
       bar: null,
       color: "goal",
-      explain:
-        "Your Choices score for this week. The Outcome score is added when the fight ends.",
+      explain: C.score.explain,
     });
   }
   return { cells };

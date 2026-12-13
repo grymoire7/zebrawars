@@ -4,9 +4,13 @@ import { activityDef } from "../sim/life/activities";
 import { viralFeverDay } from "../sim/life/body";
 import type { LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
-import { lifePanelModel, type LifePanelInput } from "./lifePanelModel";
+import {
+  LIFE_PANEL_COPY as COPY,
+  lifePanelModel,
+  type LifePanelInput,
+} from "./lifePanelModel";
 import { DOCTOR_NUDGE } from "./campaignModel";
-import { placementCheck, NO_PENDING } from "./lifePlan";
+import { placementCheck, NO_PENDING, SLOT_NAMES } from "./lifePlan";
 import { START_SKIRMISH_LABEL, type StopBanner } from "./lifeWeek";
 
 const put = (
@@ -101,7 +105,7 @@ describe("lifePanelModel summary", () => {
     const m = lifePanelModel(input());
     expect(m.over).toBe(false);
     expect(m.summary).toBeNull();
-    expect(m.title).toBe("Week 1");
+    expect(m.title).toBe(COPY.title(1));
     expect(m.day).toBe(0);
   });
 
@@ -110,13 +114,11 @@ describe("lifePanelModel summary", () => {
     for (let i = 0; i < PARAMS.life.days; i++) life = advanceDay(life).state;
     const m = lifePanelModel(input({ life }));
     expect(m.over).toBe(true);
-    expect(m.title).toBe("Week 1 is done");
+    expect(m.title).toBe(COPY.titleDone(1));
     expect(m.day).toBeNull();
     const s = m.summary!;
     expect(s.exposed.length + s.dodged).toBeGreaterThanOrEqual(1);
-    expect(s.goalText).toBe(
-      `${life.goal.points} of ${life.goal.target} living points.`,
-    );
+    expect(s.goalText).toBe(COPY.goal(life.goal.points, life.goal.target));
     expect(s.battleLine.length).toBeGreaterThan(0);
   });
 });
@@ -147,7 +149,9 @@ describe("lifePanelModel hint", () => {
     const m = lifePanelModel(
       input({ pending: { activity: null, slot: { day: 1, slot: 0 } } }),
     );
-    expect(m.hint).toBe("Day 2 daytime is chosen. Now pick an activity.");
+    expect(m.hint).toBe(
+      COPY.slotChosen(COPY.daySlot(2, SLOT_NAMES.daytime.toLowerCase())),
+    );
   });
 
   it("names the picked activity", () => {
@@ -156,9 +160,9 @@ describe("lifePanelModel hint", () => {
     const m = lifePanelModel(
       input({ life, pending: { activity: base, slot: null } }),
     );
-    expect(m.hint).toMatch(
-      new RegExp(`^Now tap a time slot for ${activityDef(base).label}\\.`),
-    );
+    expect(
+      m.hint.startsWith(COPY.activityPicked(activityDef(base).label)),
+    ).toBe(true);
     expect(m.offered.find((h) => h.base === base)!.selected).toBe(true);
   });
 
@@ -166,7 +170,7 @@ describe("lifePanelModel hint", () => {
     const m = lifePanelModel(
       input({ pending: { activity: "rest", slot: null } }),
     );
-    expect(m.hint).toBe("Now tap a time slot to clear it for a rest.");
+    expect(m.hint).toBe(COPY.restPicked);
     expect(m.offered.at(-1)).toMatchObject({ base: "rest", selected: true });
   });
 
@@ -174,7 +178,8 @@ describe("lifePanelModel hint", () => {
     const m = lifePanelModel(input());
     expect(m.offered.at(-1)).toMatchObject({
       base: "rest",
-      facts: "+1 energy, no exposure",
+      label: COPY.rest.label,
+      facts: COPY.rest.facts,
       selected: false,
     });
   });
@@ -190,19 +195,19 @@ describe("lifePanelModel hint", () => {
         pending: { activity: "rest", slot: null },
       }),
     );
-    expect(m.hint).toBe("Can't do that: not enough energy");
+    expect(m.hint).toBe(COPY.refused("not enough energy"));
   });
 });
 
 describe("lifePanelModel labels", () => {
   it("labels play at day 0 and later", () => {
     const a = lifePanelModel(input());
-    expect(a.playLabel).toBe("Play the week");
-    expect(a.playDayLabel).toBe("Play day 1 only");
+    expect(a.playLabel).toBe(COPY.playWeek);
+    expect(a.playDayLabel).toBe(COPY.playDay(1));
     const life = advanceDay(fresh()).state;
     const b = lifePanelModel(input({ life }));
-    expect(b.playLabel).toBe("Play the rest of the week");
-    expect(b.playDayLabel).toBe("Play day 2 only");
+    expect(b.playLabel).toBe(COPY.playRest);
+    expect(b.playDayLabel).toBe(COPY.playDay(2));
   });
 
   it("has no one-day label on the last day", () => {

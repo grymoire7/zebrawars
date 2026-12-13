@@ -15,7 +15,13 @@ import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import { createInterlude, type InterludeModel } from "../ui/interlude";
 import { recordRun, type RecordResult } from "./bestScores";
 import { completeButtons, runBestId } from "./arcModel";
-import { SUMMARY_TITLE, scoreCard, summerEnding } from "./summaryModel";
+import {
+  SUMMARY_COPY,
+  SUMMARY_TITLE,
+  scoreCard,
+  summaryText,
+  summerEnding,
+} from "./summaryModel";
 import { arcById } from "./arcs";
 import { weekLine } from "./campaignModel";
 import { FINISHED_NOTE, menuItems, whereLines } from "./gameMenuModel";
@@ -133,30 +139,18 @@ export function mountInterlude(
     };
   } else {
     const sum = campaignSummary(c);
-    const g = sum.grades;
-    const battles = g.cleared + g.contained + g.neededBackup;
-    const sk = sum.skirmishes;
-    const skirmishes = sk.cleared + sk.notCleared;
     const s = sum.score;
     const rec = recordOnce(run, s.total, s.choices, s.outcomeScore);
+    const text = summaryText(sum);
     model = {
       title: SUMMARY_TITLE,
       score: scoreCard(c.history, c.cycles, s, rec),
-      lead:
-        `${sum.points} living points across ${sum.weeks} weeks. ` +
-        `${battles} ${battles === 1 ? "battle" : "battles"}, ${skirmishes} ${skirmishes === 1 ? "skirmish" : "skirmishes"}.`,
-      notes: [
-        `Battles: ${g.cleared} all clear, ${g.contained} contained, ${g.neededBackup} needed backup. ` +
-          `Skirmishes: ${sk.cleared} cleared, ${sk.notCleared} left something stirring. ` +
-          `Doctor visits: ${sum.doctorVisits}${sum.earlyVisits > 0 ? ` (${sum.earlyVisits} early)` : ""}. ` +
-          (sum.reservoirsLeft > 0
-            ? `${sum.reservoirsLeft} still carried over at the end, and could show up as symptoms.`
-            : "Nothing carried over at the end."),
-      ],
+      lead: text.lead,
+      notes: text.notes,
       groups: c.history.map((h) => {
         const w = weekLine(h);
         return {
-          head: `Week ${w.week}: ${w.livingPoints}`,
+          head: SUMMARY_COPY.weekHead(w.week, w.livingPoints),
           lines: [w.result, w.doctor, w.carried],
         };
       }),
