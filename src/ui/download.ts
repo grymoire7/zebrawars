@@ -6,7 +6,7 @@ export function downloadText(name: string, text: string): void {
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
-  a.style.display = "none";
+  a.hidden = true;
   document.body.append(a);
   a.click();
   a.remove();
@@ -21,7 +21,7 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     const ta = document.createElement("textarea");
     ta.value = text;
-    ta.style.cssText = "position:fixed;left:-9999px;top:0;";
+    ta.className = "zw-offscreen";
     document.body.append(ta);
     ta.select();
     try {

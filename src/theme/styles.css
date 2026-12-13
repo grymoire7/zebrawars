@@ -102,6 +102,12 @@ summary:focus-visible {
   outline: 2px solid var(--zw-focus, #9fd8f0);
   outline-offset: 2px;
 }
+/* Out of sight but still selectable: the clipboard fallback's textarea (src/ui/download.ts). */
+.zw-offscreen {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+}
 
 /* ==== Layout: the board, the battle bar under it and the side panel's frame (narrow first) ==== */
 
