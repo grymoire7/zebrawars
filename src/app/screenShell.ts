@@ -3,8 +3,8 @@ import {
   type GameMenu,
   type GameMenuOptions,
 } from "../ui/gameMenu";
-import type { ArcId } from "./arcs";
-import { screenAfterWeek } from "./arcModel";
+import type { ArcId, VariantId } from "./arcs";
+import { restartRequest, screenAfterWeek } from "./arcModel";
 import { facilitator, resetForNewPlayer } from "./facilitator";
 import {
   escapeAction,
@@ -118,6 +118,37 @@ export function gameMenuOptions(
           toTitle: () => env.go({ mode: "title" }),
         }
       : undefined,
+  };
+}
+
+/** The menu items the life, skin and battle screens do alike. */
+export type RunMenuActions = Required<
+  Pick<ShellMenuConfig["on"], "restartSummer" | "chooseArc" | "changeDisease">
+>;
+
+/**
+ * The menu actions the life, skin and battle screens share. Starting the summer over keeps its seed
+ * and difficulty (`restartRequest`). With no run (an Arc 1 fight) it does nothing; the leave items
+ * still go, to `variant`.
+ */
+export function runMenuActions(
+  env: Pick<ScreenEnv, "go">,
+  run: Run | null,
+  variant: VariantId,
+): RunMenuActions {
+  return {
+    // A new run with the same seed, held in place of this one (as the arc picker starts it).
+    restartSummer: () => {
+      if (run) env.go(restartRequest(run));
+    },
+    chooseArc: () => {
+      run?.ui("leave", "to the arc list");
+      env.go({ mode: "arcs", variant });
+    },
+    changeDisease: () => {
+      run?.ui("leave", "to the title");
+      env.go({ mode: "title" });
+    },
   };
 }
 

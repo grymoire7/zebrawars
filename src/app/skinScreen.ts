@@ -16,12 +16,11 @@ import {
 import { createHelp } from "../ui/help";
 import { createMenu } from "../ui/menu";
 import { createOutcomeOverlay } from "../ui/outcome";
-import { restartRequest } from "./arcModel";
 import { menuItems, whereLines } from "./gameMenuModel";
 import { outcomeExtraFor } from "./outcomeExtra";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv, ScreenRequest } from "./screen";
-import { createScreenShell } from "./screenShell";
+import { createScreenShell, runMenuActions } from "./screenShell";
 import {
   boardOf,
   canPlay,
@@ -112,15 +111,7 @@ export function mountSkin(
               menuItems({ arc: run.arc, screen: "life", fightOver: false }),
             on: {
               help: () => help.open(),
-              restartSummer: () => env.go(restartRequest(run)),
-              chooseArc: () => {
-                run.ui("leave", "to the arc list");
-                env.go({ mode: "arcs", variant: run.variant });
-              },
-              changeDisease: () => {
-                run.ui("leave", "to the title");
-                env.go({ mode: "title" });
-              },
+              ...runMenuActions(env, run, run.variant),
             },
           }
         : null,

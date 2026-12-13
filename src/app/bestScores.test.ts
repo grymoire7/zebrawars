@@ -124,6 +124,33 @@ describe("recordRun", () => {
     expect(all.k54).toBeDefined();
   });
 
+  it("keeps at most 50 entries across both difficulties, dropping the oldest of either", () => {
+    const s = fake();
+    const key = (i: number) =>
+      bestId({
+        scoreVersion: 5,
+        arc: "summer",
+        variant: "xl",
+        seed: i,
+        difficulty: i % 2 === 0 ? "standard" : "harder",
+      });
+    for (let i = 0; i < 55; i++)
+      recordRun(key(i), run(100 + i, 50), s, () => new Date(2026, 0, 1, 0, i));
+    const all = loadBest(s);
+    expect(Object.keys(all)).toHaveLength(50);
+    // The five oldest go, standard and harder alike: seeds 0, 2, 4 and 1, 3.
+    for (const i of [0, 1, 2, 3, 4]) expect(all[key(i)]).toBeUndefined();
+    expect(all[key(5)]).toBeDefined();
+    expect(all[key(54)]).toBeDefined();
+    // Seeds 6..54 even are standard, 5..53 odd are harder: 25 of each, best first.
+    const standard = listBest("xl", "standard", s);
+    const harder = listBest("xl", "harder", s);
+    expect(standard).toHaveLength(25);
+    expect(harder).toHaveLength(25);
+    expect(standard[0]!.id).toBe("5|summer|xl|54");
+    expect(harder[0]!.id).toBe("5|summer|xl|53|harder");
+  });
+
   it("starts over from corrupted JSON without throwing", () => {
     for (const bad of ["{nope", "null", '{"v":2,"entries":{}}', '"x"', "[]"]) {
       const s = fake(bad);

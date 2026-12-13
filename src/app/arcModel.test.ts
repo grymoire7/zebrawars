@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PARAMS } from "../sim/params";
 import { ARCS, VARIANTS, arcById, variantById } from "./arcs";
 import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
@@ -31,7 +31,13 @@ import {
   REPLACE_CONFIRM,
 } from "./arcModel";
 import { EXPORT_FIRST } from "./facilitatorModel";
-import type { BestEntry } from "./bestScores";
+import {
+  bestId,
+  recordRun,
+  type BestEntry,
+  type BestKey,
+  type BestStorage,
+} from "./bestScores";
 import { createRun, type Run } from "./run";
 import type { CycleResult } from "../sim/campaign";
 import { skinSkirmish, skirmishFromBattle } from "../sim/skirmish";
@@ -165,6 +171,36 @@ describe("arcChoices", () => {
   it("says so when there is no score yet", () => {
     expect(arcChoices("ar", [])[1]!.lines).toHaveLength(1);
   });
+  it("keeps the standard summer item byte-identical when harder bests are saved too", () => {
+    const list = [
+      { id: "5|summer|xl|9|harder", entry: entry(990) },
+      { id: "5|summer|xl|4", entry: entry(400) },
+      { id: "5|summer|xl|8|harder", entry: entry(880) },
+      { id: "5|summer|xl|3", entry: entry(300) },
+      { id: "5|tutorial|xl|1", entry: entry(700) },
+      { id: "5|summer|xl|2", entry: entry(200) },
+      { id: "5|summer|xl|1", entry: entry(100) },
+    ];
+    const summer = arcById("summer");
+    // Key order matters to byte identity: label, sub, to, lines.
+    const expected = {
+      label: ARC_PICKER_COPY.arc(2, summer.title),
+      sub: summer.blurb,
+      to: { mode: "arcPlay", arc: "summer", variant: "xl" },
+      lines: [
+        ARC_PICKER_COPY.bestsHead,
+        ARC_PICKER_COPY.best(400, 390, 10),
+        ARC_PICKER_COPY.best(300, 290, 10),
+        ARC_PICKER_COPY.best(200, 190, 10),
+      ],
+    };
+    expect(JSON.stringify(arcChoices("xl", list)[1])).toBe(
+      JSON.stringify(expected),
+    );
+    expect(JSON.stringify(pickerChoices("xl", null, list)[1])).toBe(
+      JSON.stringify(expected),
+    );
+  });
 });
 
 describe("bestsText", () => {
@@ -178,6 +214,76 @@ describe("bestsText", () => {
     expect(t[0]).toBe(
       `1 score (${CHOICES_SCORE_LABEL} -9, ${OUTCOME_SCORE_LABEL} 10)`,
     );
+  });
+
+  describe("with no entries given, reads the browser's saved bests", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    /** A window whose localStorage holds these runs, recorded through the real module. */
+    function stubSaved(runs: readonly [BestKey, number][]): void {
+      const data = new Map<string, string>();
+      const localStorage: BestStorage = {
+        getItem: (k) => data.get(k) ?? null,
+        setItem: (k, v) => void data.set(k, v),
+      };
+      for (const [key, total] of runs)
+        recordRun(
+          bestId(key),
+          {
+            total,
+            choices: total - 10,
+            outcomeScore: 10,
+          },
+          localStorage,
+        );
+      vi.stubGlobal("window", { localStorage });
+    }
+
+    const key = (seed: number, over: Partial<BestKey> = {}): BestKey => ({
+      scoreVersion: 5,
+      arc: "summer",
+      variant: "xl",
+      seed,
+      ...over,
+    });
+
+    it("lists this variant and difficulty, best first", () => {
+      stubSaved([
+        [key(1), 100],
+        [key(2), 300],
+        [key(3), 200],
+        [key(4, { difficulty: "harder" }), 900],
+        [key(5, { variant: "ar" }), 800],
+        [key(6, { arc: "tutorial" }), 700],
+      ]);
+      expect(bestsText("summer", "xl")).toEqual([
+        ARC_PICKER_COPY.best(300, 290, 10),
+        ARC_PICKER_COPY.best(200, 190, 10),
+        ARC_PICKER_COPY.best(100, 90, 10),
+      ]);
+      expect(bestsText("summer", "xl", undefined, 3, "harder")).toEqual([
+        ARC_PICKER_COPY.best(900, 890, 10),
+      ]);
+      expect(bestsText("summer", "ar")).toEqual([
+        ARC_PICKER_COPY.best(800, 790, 10),
+      ]);
+    });
+
+    it("is empty when nothing is saved", () => {
+      stubSaved([]);
+      expect(bestsText("summer", "xl")).toEqual([]);
+    });
+
+    it("is empty, without throwing, when reading storage throws", () => {
+      vi.stubGlobal("window", {
+        get localStorage(): never {
+          throw new Error("blocked");
+        },
+      });
+      expect(bestsText("summer", "xl")).toEqual([]);
+    });
   });
 });
 

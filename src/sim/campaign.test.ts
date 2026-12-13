@@ -802,20 +802,48 @@ describe("difficulty", () => {
     ).toBe(6);
   });
 
-  /** weekEndPreview after a home week 1 that cleared its skirmish. */
-  const homeCarry = (difficulty: "standard" | "harder") => {
-    let c = createCampaign({ seed: 1, difficulty }).state;
+  /** The outcome of a home week 1 that cleared its skirmish. */
+  const homeWeekEnd = (difficulty: "standard" | "harder", energy?: number) => {
+    let c = createCampaign({ seed: 1, difficulty, energy }).state;
     c = playLifeWeek(c, { ...CAMPAIGN_BOTS.home(() => 0), doctor: "never" });
-    c = finishSkirmish(endWeek(c).state, 1, true);
-    return weekEndPreview(c).energy;
+    return finishSkirmish(endWeek(c).state, 1, true);
+  };
+
+  /** weekEndPreview after a home week 1 that cleared its skirmish. */
+  const homeCarry = (difficulty: "standard" | "harder") =>
+    weekEndPreview(homeWeekEnd(difficulty)).energy;
+
+  /** What week 2 opens with: the carried energy, less tiredness (a cleared skirmish leaves no aftermath). */
+  const weekTwoEnergy = (outcome: Campaign) => {
+    const next = check(nextCycle(outcome));
+    expect(next.cycle).toBe(2);
+    expect(next.life.aftermath).toBeNull();
+    const tired = next.life.symptoms.some((s) => s.kind === "tired")
+      ? C.symptoms.tiredEnergy
+      : 0;
+    return next.life.energy + tired;
   };
 
   it("recovers what the harder params say between weeks", () => {
-    const e = homeCarry("harder");
+    const outcome = homeWeekEnd("harder");
+    const e = weekEndPreview(outcome).energy;
     expect(e.recovery).toBe(C.weekRecovery - H.weekRecoveryLess);
     expect(e.next).toBe(
       Math.min(PARAMS.life.maxEnergy, e.left + e.recovery + e.outcome),
     );
+    // Week 2 really starts with what the preview promised.
+    expect(weekTwoEnergy(outcome)).toBe(e.next);
+  });
+
+  it("caps a harder week's recovery at maxEnergy when the week ends with energy to spare", () => {
+    const outcome = homeWeekEnd("harder", PARAMS.life.maxEnergy);
+    const e = weekEndPreview(outcome).energy;
+    // The uncapped sum overshoots, so the cap is what decides.
+    expect(e.left + e.recovery + e.outcome).toBeGreaterThan(
+      PARAMS.life.maxEnergy,
+    );
+    expect(e.next).toBe(PARAMS.life.maxEnergy);
+    expect(weekTwoEnergy(outcome)).toBe(PARAMS.life.maxEnergy);
   });
 
   it("takes weekRecoveryLess off the recovery when it is set", () => {

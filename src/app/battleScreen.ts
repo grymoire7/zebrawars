@@ -34,10 +34,9 @@ import {
 } from "./campaignModel";
 import { settings, type Run } from "./run";
 import { sessionOptions } from "./sessionOptions";
-import { createScreenShell } from "./screenShell";
+import { createScreenShell, runMenuActions } from "./screenShell";
 import { createDebugPanel } from "../ui/debugPanel";
 import { facilitator } from "./facilitator";
-import { restartRequest } from "./arcModel";
 import { createHelp } from "../ui/help";
 import { createHud } from "../ui/hud";
 import { createMenu } from "../ui/menu";
@@ -207,19 +206,8 @@ export function mountBattle(
           on: {
             help: () => help.open(),
             restartFight: () => restartFight(),
-            restartSummer: () => {
-              // A new run with the same seed, held in place of this one (as the arc picker starts it).
-              if (run) env.go(restartRequest(run));
-            },
-            // The held run restarts this fight at turn 1 on Continue; the log says so.
-            chooseArc: () => {
-              run?.ui("leave", "to the arc list");
-              env.go({ mode: "arcs", variant: inPlay.variant });
-            },
-            changeDisease: () => {
-              run?.ui("leave", "to the title");
-              env.go({ mode: "title" });
-            },
+            // Leaving: the held run restarts this fight at turn 1 on Continue; the log says so.
+            ...runMenuActions(env, run ?? null, inPlay.variant),
           },
         }
       : null,

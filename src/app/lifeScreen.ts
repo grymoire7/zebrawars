@@ -21,7 +21,6 @@ import { PARAMS } from "../sim/params";
 import { createDebugPanel } from "../ui/debugPanel";
 import { sessionOptions } from "./sessionOptions";
 import { facilitator } from "./facilitator";
-import { restartRequest } from "./arcModel";
 import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import { DOCTOR_NO_SLOT_NOTE, weekOpening } from "./campaignModel";
 import { menuItems, whereLines } from "./gameMenuModel";
@@ -52,7 +51,7 @@ import {
 import { oddsText, particleCount } from "./lifeOdds";
 import { createStatusStrip } from "../ui/statusStrip";
 import type { Screen, ScreenEnv } from "./screen";
-import { createScreenShell } from "./screenShell";
+import { createScreenShell, runMenuActions } from "./screenShell";
 
 const L = PARAMS.life;
 
@@ -126,16 +125,7 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
             menuItems({ arc: run.arc, screen: "life", fightOver: false }),
           on: {
             help: () => help.open(),
-            // A new run with the same seed, held in place of this one (as the arc picker starts it).
-            restartSummer: () => env.go(restartRequest(run)),
-            chooseArc: () => {
-              run.ui("leave", "to the arc list");
-              env.go({ mode: "arcs", variant: run.variant });
-            },
-            changeDisease: () => {
-              run.ui("leave", "to the title");
-              env.go({ mode: "title" });
-            },
+            ...runMenuActions(env, run, run.variant),
           },
         },
     otherOpen: () => false,

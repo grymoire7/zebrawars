@@ -5,6 +5,7 @@ import type { ScreenEnv } from "./screen";
 import {
   createScreenShell,
   gameMenuOptions,
+  runMenuActions,
   type ShellKeyEvent,
   type ShellMenuConfig,
   type ShellOptions,
@@ -424,5 +425,57 @@ describe("gameMenuOptions", () => {
     const { run } = fakeRun("life");
     const f = gameMenuOptions({ go: vi.fn() }, run, CONFIG, true).facilitator;
     expect(f?.session?.fileName).toBeTruthy();
+  });
+});
+
+describe("runMenuActions", () => {
+  /** A summer run that records what it logs. */
+  function summerRun(difficulty: "standard" | "harder") {
+    const ui = vi.fn();
+    const run = {
+      arc: "summer",
+      variant: "ar",
+      seed: 42,
+      difficulty,
+      ui,
+    } as unknown as Run;
+    return { run, ui };
+  }
+
+  it("starts a harder summer over as a harder summer, same seed, past the intro", () => {
+    const go = vi.fn();
+    const { run } = summerRun("harder");
+    runMenuActions({ go }, run, "ar").restartSummer();
+    expect(go).toHaveBeenCalledWith({
+      mode: "arcPlay",
+      arc: "summer",
+      variant: "ar",
+      seed: 42,
+      introSeen: true,
+      difficulty: "harder",
+    });
+  });
+
+  it("logs a leave, then goes to the arc list or the title", () => {
+    const go = vi.fn();
+    const { run, ui } = summerRun("standard");
+    const on = runMenuActions({ go }, run, "ar");
+    on.chooseArc();
+    expect(ui).toHaveBeenLastCalledWith("leave", "to the arc list");
+    expect(go).toHaveBeenLastCalledWith({ mode: "arcs", variant: "ar" });
+    on.changeDisease();
+    expect(ui).toHaveBeenLastCalledWith("leave", "to the title");
+    expect(go).toHaveBeenLastCalledWith({ mode: "title" });
+  });
+
+  it("without a run (an Arc 1 fight), leaves but never starts a summer over", () => {
+    const go = vi.fn();
+    const on = runMenuActions({ go }, null, "xl");
+    on.restartSummer();
+    expect(go).not.toHaveBeenCalled();
+    on.chooseArc();
+    expect(go).toHaveBeenLastCalledWith({ mode: "arcs", variant: "xl" });
+    on.changeDisease();
+    expect(go).toHaveBeenLastCalledWith({ mode: "title" });
   });
 });
