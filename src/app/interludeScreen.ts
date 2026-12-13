@@ -27,7 +27,7 @@ import { weekLine } from "./campaignModel";
 import { FINISHED_NOTE, menuItems, whereLines } from "./gameMenuModel";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv } from "./screen";
-import { createScreenShell } from "./screenShell";
+import { createScreenShell, leaveActions } from "./screenShell";
 import { sessionOptions } from "./sessionOptions";
 
 /** Each finished run is recorded once, however often its summary is mounted. */
@@ -83,14 +83,7 @@ export function mountInterlude(
         help: () => help.open(),
         restartFight: () => {},
         restartSummer: () => {},
-        chooseArc: () => {
-          run.ui("leave", "to the arc list");
-          env.go({ mode: "arcs", variant: run.variant });
-        },
-        changeDisease: () => {
-          run.ui("leave", "to the title");
-          env.go({ mode: "title" });
-        },
+        ...leaveActions(env, run, run.variant),
       },
     },
     // The card owns Escape: it reads as a message to dismiss, and there is nothing under it to

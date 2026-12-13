@@ -5,6 +5,7 @@ import type { ScreenEnv } from "./screen";
 import {
   createScreenShell,
   gameMenuOptions,
+  leaveActions,
   runMenuActions,
   type ShellKeyEvent,
   type ShellMenuConfig,
@@ -477,5 +478,18 @@ describe("runMenuActions", () => {
     expect(go).toHaveBeenLastCalledWith({ mode: "arcs", variant: "xl" });
     on.changeDisease();
     expect(go).toHaveBeenLastCalledWith({ mode: "title" });
+  });
+});
+
+describe("leaveActions", () => {
+  it("offers only the two leave items, so a finished summer's screen cannot restart it", () => {
+    const go = vi.fn();
+    const ui = vi.fn();
+    const run = { variant: "ar", ui } as unknown as Run;
+    const on = leaveActions({ go }, run, "ar");
+    expect(Object.keys(on).sort()).toEqual(["changeDisease", "chooseArc"]);
+    on.chooseArc();
+    expect(ui).toHaveBeenLastCalledWith("leave", "to the arc list");
+    expect(go).toHaveBeenLastCalledWith({ mode: "arcs", variant: "ar" });
   });
 });

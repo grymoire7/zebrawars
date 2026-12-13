@@ -121,15 +121,41 @@ export function gameMenuOptions(
   };
 }
 
-/** The menu items the life, skin and battle screens do alike. */
-export type RunMenuActions = Required<
-  Pick<ShellMenuConfig["on"], "restartSummer" | "chooseArc" | "changeDisease">
+/** The two leave items every play screen does alike. */
+export type LeaveActions = Required<
+  Pick<ShellMenuConfig["on"], "chooseArc" | "changeDisease">
 >;
 
+/** The menu items the life, skin and battle screens do alike. */
+export type RunMenuActions = LeaveActions &
+  Required<Pick<ShellMenuConfig["on"], "restartSummer">>;
+
 /**
- * The menu actions the life, skin and battle screens share. Starting the summer over keeps its seed
- * and difficulty (`restartRequest`). With no run (an Arc 1 fight) it does nothing; the leave items
- * still go, to `variant`.
+ * Leaving through the menu: log the leave (when there is a run), then go to the arc list for
+ * `variant` or to the title. Nothing else, so a finished summer's screen can use it with no
+ * start-over items.
+ */
+export function leaveActions(
+  env: Pick<ScreenEnv, "go">,
+  run: Run | null,
+  variant: VariantId,
+): LeaveActions {
+  return {
+    chooseArc: () => {
+      run?.ui("leave", "to the arc list");
+      env.go({ mode: "arcs", variant });
+    },
+    changeDisease: () => {
+      run?.ui("leave", "to the title");
+      env.go({ mode: "title" });
+    },
+  };
+}
+
+/**
+ * The menu actions the life, skin and battle screens share: the leave items, and starting the
+ * summer over with its seed and difficulty (`restartRequest`). With no run (an Arc 1 fight)
+ * starting over does nothing; the leave items still go, to `variant`.
  */
 export function runMenuActions(
   env: Pick<ScreenEnv, "go">,
@@ -141,14 +167,7 @@ export function runMenuActions(
     restartSummer: () => {
       if (run) env.go(restartRequest(run));
     },
-    chooseArc: () => {
-      run?.ui("leave", "to the arc list");
-      env.go({ mode: "arcs", variant });
-    },
-    changeDisease: () => {
-      run?.ui("leave", "to the title");
-      env.go({ mode: "title" });
-    },
+    ...leaveActions(env, run, variant),
   };
 }
 
