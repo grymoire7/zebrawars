@@ -156,8 +156,8 @@ export interface LifePanel {
   update(model: LifePanelModel): void;
 }
 
-const PANEL =
-  "background:var(--zw-raised);border:1px solid var(--zw-line);border-radius:6px;";
+/** The raised box every side-panel section sits in (styles.css, "Battle side panel"). */
+const PANEL = "zw-hud-panel";
 // Key order. A rank per kind, so adding a kind is a type error until it is placed.
 const KEY_RANK: Record<GermKindId, number> = {
   strep: 0,
@@ -168,15 +168,15 @@ const KEY_RANK: Record<GermKindId, number> = {
 const KEY_ORDER = (Object.keys(KEY_RANK) as GermKindId[]).sort(
   (a, b) => KEY_RANK[a] - KEY_RANK[b],
 );
-const MINT = "var(--zw-med)";
-
 export function createLifePanel(
   mounts: HudMounts,
   h: LifePanelHandlers,
 ): LifePanel {
-  const el = (tag: string, css = "", text = "") => {
+  // Styles are classes in src/theme/styles.css ("Life side panel"), plus the battle side panel's
+  // .zw-hud-panel, .zw-hud-summary and .zw-key-tiprow.
+  const el = (tag: string, className = "", text = "") => {
     const e = document.createElement(tag);
-    if (css) e.style.cssText = css;
+    if (className) e.className = className;
     if (text) e.textContent = text;
     return e;
   };
@@ -184,83 +184,49 @@ export function createLifePanel(
   const PHONE = window.matchMedia(
     "(max-width: 899px) and (max-aspect-ratio: 5/4) and (min-height: 501px)",
   );
-  const ROW =
-    "display:flex;align-items:center;justify-content:space-between;gap:6px;";
   const button = (
     text: string,
     onClick: () => void,
-    css = "",
+    className = "",
     key = "",
   ): HTMLButtonElement => {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = text;
-    b.style.cssText = "min-height:44px;min-width:44px;padding:0 14px;" + css;
+    b.className = `zw-life-btn ${className}`.trim();
     if (key) b.dataset.key = key;
     b.addEventListener("click", onClick);
     return b;
   };
-  const calBox = el(
-    "div",
-    PANEL + "padding:8px 10px;display:flex;flex-direction:column;gap:6px;",
-  );
-  const feelBox = el(
-    "div",
-    "background:var(--zw-notice-bg);border:1px solid var(--zw-notice-line);border-radius:6px;padding:8px 10px;" +
-      "display:flex;flex-direction:column;gap:4px;font-size:14px;line-height:1.35;",
-  );
+  /** An activity's colours: its card tint and its accent stripe (used by .zw-life-slot--act and the like). */
+  const tint = (e: HTMLElement, version: string) => {
+    e.style.setProperty("--tint", `var(--zw-${activityTint(version)})`);
+    e.style.setProperty("--accent", `var(--zw-${activityAccent(version)})`);
+  };
+  const calBox = el("div", `${PANEL} zw-life-card`);
+  const feelBox = el("div", "zw-life-feel");
   feelBox.setAttribute("role", "status");
-  const aftermathBox = el(
-    "div",
-    "background:var(--zw-info-bg);border:1px dashed var(--zw-swarm-loaded);border-radius:6px;padding:8px 10px;" +
-      "display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:var(--zw-text);",
-  );
+  const aftermathBox = el("div", "zw-life-note zw-life-note--dashed");
   aftermathBox.setAttribute("role", "status");
-  const eventBox = el(
-    "div",
-    "background:var(--zw-info-bg);border:1px solid var(--zw-swarm-loaded);border-radius:6px;padding:8px 10px;" +
-      "display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:var(--zw-text);",
-  );
+  const eventBox = el("div", "zw-life-note");
   eventBox.setAttribute("role", "status");
-  const offeredBox = el("div", "display:flex;flex-direction:column;gap:8px;");
+  const offeredBox = el("div", "zw-life-offered");
   const beatsBox = el("details", PANEL) as HTMLDetailsElement;
   beatsBox.open = true;
-  const beatsBody = el(
-    "div",
-    "padding:0 10px 10px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.35;",
-  );
+  const beatsBody = el("div", "zw-life-body");
   beatsBody.setAttribute("aria-live", "polite");
-  beatsBox.append(
-    el(
-      "summary",
-      "min-height:44px;display:flex;align-items:center;padding:0 10px;cursor:pointer;font-weight:600;",
-      "What happened",
-    ),
-    beatsBody,
-  );
+  beatsBox.append(el("summary", "zw-hud-summary", "What happened"), beatsBody);
   const key = el("details", PANEL) as HTMLDetailsElement;
   key.open = window.matchMedia("(min-width: 900px)").matches;
-  key.append(
-    el(
-      "summary",
-      "min-height:44px;display:flex;align-items:center;padding:0 10px;cursor:pointer;font-weight:600;",
-      "Key",
-    ),
-  );
-  const keyBody = el(
-    "div",
-    "padding:0 10px 10px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.35;",
-  );
-  const dot = (css: string) => {
-    const d = el(
-      "span",
-      `display:inline-block;width:14px;height:14px;flex:none;${css}`,
-    );
+  key.append(el("summary", "zw-hud-summary", "Key"));
+  const keyBody = el("div", "zw-life-body");
+  const dot = (className: string) => {
+    const d = el("span", `zw-life-dot ${className}`);
     d.setAttribute("aria-hidden", "true");
     return d;
   };
   const keyRow = (mark: HTMLElement, text: string) => {
-    const r = el("div", "display:flex;gap:8px;align-items:center;");
+    const r = el("div", "zw-life-keyrow");
     r.append(mark, text);
     return r;
   };
@@ -270,32 +236,26 @@ export function createLifePanel(
     "the key",
   );
   keyBody.append(
-    el("div", ROW + "font-size:12px;opacity:0.85;", "Good to know"),
-    keyRow(
-      dot(`border-radius:50%;background:${MINT};box-shadow:0 0 6px ${MINT};`),
-      "Green glow: your medication",
-    ),
+    el("div", "zw-key-tiprow", "Good to know"),
+    keyRow(dot("zw-life-dot--med"), "Green glow: your medication"),
     ...KEY_ORDER.map((id) => {
       const def: GermKindDef = GERM_KINDS[id];
       const rod = def.look === "rod";
-      const body =
-        def.shape === "mold"
-          ? `background:var(--zw-${id});clip-path:polygon(50% 0,62% 30%,100% 50%,62% 70%,50% 100%,38% 70%,0 50%,38% 30%);`
-          : `border-radius:50%;background:var(--zw-${id});`;
       const sealed = def.wall === "sealed";
+      const mark = dot(
+        "zw-life-dot--germ" +
+          (def.shape === "mold" ? " zw-life-dot--spiky" : "") +
+          (rod ? " zw-life-dot--rod" : "") +
+          (sealed ? " zw-life-dot--sealed" : ""),
+      );
+      mark.style.setProperty("--germ", `var(--zw-${id})`);
       return keyRow(
-        dot(
-          (rod ? "width:22px;" : "") +
-            body +
-            (sealed
-              ? "outline:2px solid var(--zw-sealed-rim);outline-offset:1px;"
-              : ""),
-        ),
+        mark,
         `${KEY_COLOR[id]} ${def.shape === "mold" ? "spiky" : rod ? "rod-shaped" : "round"} dots${sealed ? " with a ring" : ""}: ${germKeyText(id)}${sealed ? " in a shell" : ""}`,
       );
     }),
     keyRow(
-      dot("border-radius:50%;border:2px dashed var(--zw-aspergillus-ink);"),
+      dot("zw-life-dot--found"),
       "Dashed ring: found by the doctor, still there",
     ),
     keyTip.note,
@@ -316,52 +276,42 @@ export function createLifePanel(
   const playBtn = button(
     "",
     h.onPlay,
-    "min-height:52px;width:100%;font-weight:700;font-size:16px;",
+    "zw-btn zw-btn--go zw-life-main",
     "play",
   );
-  const playDayBtn = button(
-    "",
-    h.onPlayDay,
-    "min-height:44px;width:100%;font-size:14px;",
-    "play-day",
-  );
+  const playDayBtn = button("", h.onPlayDay, "zw-btn zw-life-day", "play-day");
   const battleBtn = button(
     "",
     () => h.onStartBattle(),
-    "min-height:52px;width:100%;font-weight:700;font-size:16px;",
+    "zw-btn zw-btn--go zw-life-main",
     "battle",
   );
   const againBtn = button(
     "Plan this week again",
     h.onAgain,
-    "min-height:52px;width:100%;font-weight:700;font-size:16px;",
+    "zw-btn zw-btn--go zw-life-main",
     "again",
   );
-  const bannerBox = el(
-    "div",
-    PANEL +
-      "padding:8px 10px;display:none;flex-direction:column;gap:6px;font-size:13px;line-height:1.3;",
-  );
+  const bannerBox = el("div", `${PANEL} zw-life-card zw-life-banner`);
+  bannerBox.style.display = "none";
   bannerBox.setAttribute("role", "status");
   bannerBox.setAttribute("aria-live", "polite");
   bannerBox.dataset.key = "banner";
   const bookBtn = button(
     "Book the doctor",
     h.onBookDoctor,
-    "min-height:44px;flex:1 1 0;font-size:14px;font-weight:600;",
+    "zw-btn zw-life-half",
     "banner-book",
   );
   const playOnBtn = button(
     "Play on",
     h.onPlayOn,
-    "min-height:44px;flex:1 1 0;font-size:14px;font-weight:600;",
+    "zw-btn zw-life-half",
     "banner-play-on",
   );
-  for (const b of [playBtn, battleBtn, againBtn])
-    b.className = "zw-btn zw-btn--go";
-  for (const b of [playDayBtn, bookBtn, playOnBtn]) b.className = "zw-btn";
   // A skirmish week offers its places to fight here instead of the one battle button.
-  const choiceBox = el("div", "display:none;flex-direction:column;gap:8px;");
+  const choiceBox = el("div", "zw-life-choices");
+  choiceBox.style.display = "none";
   choiceBox.dataset.key = "skirmish-choices";
   let choiceSig = "";
   mounts.bar.append(
@@ -384,50 +334,33 @@ export function createLifePanel(
       m.offered.some((c) => c.selected) ||
       m.grid.some((d) => d.some((s) => s.pending));
     const pinned = picked && !m.over && PHONE.matches;
-    calBox.style.cssText =
-      PANEL +
-      "padding:8px 10px;display:flex;flex-direction:column;gap:6px;" +
-      (pinned
-        ? "position:sticky;top:0;z-index:1;box-shadow:0 4px 8px rgba(0,0,0,0.35);"
-        : "");
-    const head = el("div", ROW);
-    head.append(el("span", "font-weight:600;font-size:14px;", m.title));
+    calBox.className =
+      `${PANEL} zw-life-card` + (pinned ? " zw-life-cal--pinned" : "");
+    const head = el("div", "zw-life-row");
+    head.append(el("span", "zw-life-caltitle", m.title));
     const planTip = tip("life-plan", m.help, "planning your week");
     head.append(planTip.button);
     calBox.replaceChildren(head, planTip.note);
-    const hint = el("div", "font-size:13px;line-height:1.3;", m.hint);
+    const hint = el("div", "zw-life-hint", m.hint);
     hint.setAttribute("aria-live", "polite");
     hint.style.display = m.hint ? "" : "none";
     calBox.append(hint);
-    const grid = el(
-      "table",
-      "width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px;margin:-6px;width:calc(100% + 12px);",
-    );
+    const grid = el("table", "zw-life-grid");
     grid.setAttribute(
       "aria-label",
       "Your week: three days, daytime and evening",
     );
     const headRow = el("tr");
-    headRow.append(el("td", "width:62px;"));
+    headRow.append(el("td", "zw-life-corner"));
     m.grid.forEach((_, i) => {
       // Today is a filled pill (shape, not just colour) and a played day is muted.
       const now = m.day === i;
       const gone = m.day !== null && i < m.day;
       const th = el(
         "th",
-        "font-size:13px;font-weight:700;text-align:center;padding:2px 0;" +
-          (gone ? "opacity:0.55;" : ""),
-        "",
+        "zw-life-dayhead" + (gone ? " zw-life-dayhead--gone" : ""),
       );
-      th.append(
-        el(
-          "span",
-          now
-            ? "display:inline-block;padding:2px 12px;border-radius:999px;background:var(--zw-primary);color:var(--zw-primary-ink);"
-            : "",
-          `Day ${i + 1}`,
-        ),
-      );
+      th.append(el("span", now ? "zw-life-today" : "", `Day ${i + 1}`));
       if (now) th.setAttribute("aria-current", "date");
       th.setAttribute("scope", "col");
       headRow.append(th);
@@ -439,58 +372,47 @@ export function createLifePanel(
     const rows = m.grid[0].length;
     for (let slot = 0; slot < rows; slot++) {
       const tr = el("tr");
-      const rowHead = el(
-        "th",
-        "font-size:12px;font-weight:600;text-align:left;vertical-align:middle;padding:0;",
-        m.grid[0][slot].name,
-      );
+      const rowHead = el("th", "zw-life-slothead", m.grid[0][slot].name);
       rowHead.setAttribute("scope", "row");
       tr.append(rowHead);
       for (const day of m.grid) {
         const s = day[slot];
         const blocked = s.target !== null && !s.target.ok;
         const live = s.target?.ok === true;
-        const td = el("td", "padding:0;vertical-align:top;");
+        const td = el("td", "zw-life-cell");
         const b = button(
           "",
           () => h.onSlot(s.day, s.slot),
-          `display:flex;flex-direction:column;gap:2px;align-items:flex-start;justify-content:flex-start;` +
-            `text-align:left;padding:5px 5px 5px 6px;min-height:${pinned ? 56 : 76}px;min-width:0;width:100%;box-sizing:border-box;font-size:12px;line-height:1.25;overflow:hidden;overflow-wrap:break-word;hyphens:manual;word-break:normal;` +
-            (live ? `border-color:${MINT};box-shadow:0 0 0 1px ${MINT};` : "") +
-            (s.pending
-              ? `border:2px solid ${MINT};box-shadow:0 0 0 2px ${MINT};background:rgba(91,227,198,0.16);`
-              : "") +
-            (blocked ? "opacity:0.5;border-style:dashed;" : "") +
-            (s.today && !s.pending ? "background:var(--zw-control);" : ""),
+          "zw-life-slot" +
+            (live ? " zw-life-slot--live" : "") +
+            (s.pending ? " zw-life-slot--pending" : "") +
+            (blocked ? " zw-life-slot--blocked" : "") +
+            (s.today && !s.pending ? " zw-life-slot--today" : "") +
+            (s.activity ? " zw-life-slot--act" : "") +
+            (s.played ? " zw-life-slot--played" : ""),
           `slot-${s.day}-${s.slot}`,
         );
         const name = `Day ${s.day + 1} ${s.name.toLowerCase()}`;
         if (s.activity) {
-          b.style.background = `var(--zw-${activityTint(s.activity.version)})`;
-          b.style.borderLeft = `6px solid var(--zw-${activityAccent(s.activity.version)})`;
+          tint(b, s.activity.version);
           b.append(
             activityBadge(s.activity.version, 24),
-            el(
-              "span",
-              "font-weight:600;min-width:0;max-width:100%;overflow-wrap:break-word;hyphens:manual;",
-              s.activity.label,
-            ),
-            el("span", "opacity:0.8;", `+${s.activity.points} living pts`),
+            el("span", "zw-life-slotname", s.activity.label),
+            el("span", "zw-life-pts", `+${s.activity.points} living pts`),
           );
         } else if (s.blocked) {
-          b.append(el("span", "font-weight:600;", s.blocked));
+          b.append(el("span", "zw-life-strong", s.blocked));
         } else if (s.pending) {
-          b.append(el("span", "font-weight:700;", "Chosen"));
+          b.append(el("span", "zw-life-bold", "Chosen"));
         } else {
-          b.append(el("span", "opacity:0.7;", "Rest (+1 energy)"));
+          b.append(el("span", "zw-life-faint", "Rest (+1 energy)"));
         }
         if (blocked && s.target) {
-          b.append(el("span", "color:var(--zw-goal);", s.target.reason));
+          b.append(el("span", "zw-life-why", s.target.reason));
         }
         b.disabled = s.played || blocked || s.blocked !== null;
         b.setAttribute("aria-pressed", String(s.pending));
         b.setAttribute("aria-label", slotAriaLabel(s, name));
-        if (s.played) b.style.opacity = "0.6";
         td.append(b);
         tr.append(td);
       }
@@ -505,47 +427,33 @@ export function createLifePanel(
     for (const c of m.offered) {
       const box = el(
         "div",
-        PANEL +
-          "padding:8px 10px;display:flex;flex-direction:column;gap:6px;" +
-          `background:var(--zw-${activityTint(c.version)});` +
-          (c.selected
-            ? `border-color:${MINT};box-shadow:0 0 0 1px ${MINT};`
-            : "") +
-          `border-left:6px solid var(--zw-${activityAccent(c.version)});` +
-          (c.played ? "opacity:0.55;" : ""),
+        `${PANEL} zw-life-card zw-life-act` +
+          (c.selected ? " zw-life-act--selected" : "") +
+          (c.played ? " zw-life-act--played" : ""),
       );
+      tint(box, c.version);
       const pick = button(
         "",
         () => h.onPickActivity(c.base),
-        "display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;padding:8px 10px;border:0;background:transparent;width:100%;",
+        "zw-life-pick",
         `activity-${c.base}`,
       );
       pick.disabled = c.played;
       pick.setAttribute("aria-pressed", String(c.selected));
       pick.append(
-        el("span", "font-weight:700;font-size:15px;", c.label),
+        el("span", "zw-life-pickname", c.label),
         ...(c.doctor
-          ? c.doctor.map((t) =>
-              el("span", "font-size:13px;opacity:0.9;line-height:1.3;", t),
-            )
+          ? c.doctor.map((t) => el("span", "zw-life-docline", t))
           : [
-              el("span", "font-size:13px;", c.facts),
-              ...(c.odds
-                ? [el("span", "font-size:13px;font-weight:600;", c.odds)]
-                : []),
+              el("span", "zw-life-facts", c.facts),
+              ...(c.odds ? [el("span", "zw-life-odds", c.odds)] : []),
               ...(c.doseRisk
-                ? [
-                    el(
-                      "span",
-                      "font-size:13px;font-weight:600;color:var(--zw-notice);",
-                      `! ${c.doseRisk}`,
-                    ),
-                  ]
+                ? [el("span", "zw-life-odds zw-life-risk", `! ${c.doseRisk}`)]
                 : []),
             ]),
         el(
           "span",
-          "font-size:12px;opacity:0.75;",
+          "zw-life-placed",
           c.played
             ? "Played."
             : c.placedAt
@@ -563,15 +471,9 @@ export function createLifePanel(
       const activityTip = tipText
         ? tip(`activity-${c.base}`, tipText, c.label)
         : null;
-      const activityRow = el(
-        "div",
-        "display:flex;align-items:flex-start;gap:2px;",
-      );
-      pick.style.flex = "1 1 auto";
-      pick.style.width = "auto";
-      pick.style.minWidth = "0";
+      const activityRow = el("div", "zw-life-actrow");
       const badge = activityBadge(c.version);
-      badge.style.marginTop = "8px";
+      badge.classList.add("zw-life-actbadge");
       activityRow.append(badge, pick);
       box.append(activityRow);
       if (activityTip) {
@@ -582,12 +484,12 @@ export function createLifePanel(
         const alt = button(
           "",
           () => h.onSwap(c.base),
-          "text-align:left;padding:6px 10px;font-size:13px;min-height:44px;display:flex;align-items:center;gap:8px;" +
-            `background:var(--zw-${activityTint(c.alt.version)});border-left:6px solid var(--zw-${activityAccent(c.alt.version)});`,
+          "zw-life-alt",
           `swap-${c.base}`,
         );
-        const altText = el("span", "min-width:0;", c.alt.text);
-        altText.append(el("span", "display:block;opacity:0.8;", c.alt.odds));
+        tint(alt, c.alt.version);
+        const altText = el("span", "zw-life-alttext", c.alt.text);
+        altText.append(el("span", "zw-life-altodds", c.alt.odds));
         alt.append(activityBadge(c.alt.version, 24), altText);
         alt.addEventListener("pointerenter", () =>
           h.onPreview(c.alt?.version ?? null),
@@ -601,19 +503,15 @@ export function createLifePanel(
 
   function renderSummary(s: LifeSummaryModel) {
     offeredBox.replaceChildren();
-    const box = el(
-      "div",
-      PANEL +
-        "padding:10px 12px;display:flex;flex-direction:column;gap:6px;line-height:1.4;",
-    );
+    const box = el("div", `${PANEL} zw-life-review`);
     box.append(
-      el("div", "font-weight:700;font-size:16px;", "The week in review"),
+      el("div", "zw-life-reviewhead", "The week in review"),
       el("div", "", `Goal: ${s.goalText}${s.metGoal ? " You made it." : ""}`),
       el("div", "", `Medication level: ${s.medPct} (streak ${s.streak}).`),
     );
     for (const n of s.notes) box.append(el("div", "", n));
     if (s.exposed.length > 0) {
-      box.append(el("div", "font-weight:600;", "What you were exposed to"));
+      box.append(el("div", "zw-life-strong", "What you were exposed to"));
       for (const t of s.exposed) box.append(el("div", "", `• ${t}`));
     } else {
       box.append(el("div", "", "You were not exposed to anything."));
@@ -622,19 +520,13 @@ export function createLifePanel(
       box.append(
         el(
           "div",
-          "opacity:0.85;",
+          "zw-life-quiet",
           `${s.dodged} roll${s.dodged > 1 ? "s" : ""} came up clear.`,
         ),
       );
     }
-    box.append(el("div", "opacity:0.85;", s.luck));
-    box.append(
-      el(
-        "div",
-        "font-weight:600;padding-top:4px;color:var(--zw-text);",
-        s.battleLine,
-      ),
-    );
+    box.append(el("div", "zw-life-quiet", s.luck));
+    box.append(el("div", "zw-life-battleline", s.battleLine));
     offeredBox.append(box);
   }
 
@@ -646,8 +538,8 @@ export function createLifePanel(
       eventBox.replaceChildren(
         ...(m.event
           ? [
-              el("div", "font-weight:600;", m.event.title),
-              el("div", "font-size:12px;opacity:0.9;", m.event.text),
+              el("div", "zw-life-strong", m.event.title),
+              el("div", "zw-life-notetext", m.event.text),
             ]
           : []),
       );
@@ -655,30 +547,26 @@ export function createLifePanel(
       aftermathBox.replaceChildren(
         ...(m.aftermath
           ? [
-              el("div", "font-weight:600;", m.aftermath.title),
-              el("div", "font-size:12px;opacity:0.9;", m.aftermath.text),
+              el("div", "zw-life-strong", m.aftermath.title),
+              el("div", "zw-life-notetext", m.aftermath.text),
             ]
           : []),
       );
       feelBox.style.display = m.feel.lines.length > 0 ? "flex" : "none";
       feelBox.replaceChildren(
-        el("div", "font-weight:700;", "How you feel"),
+        el("div", "zw-life-bold", "How you feel"),
         ...m.feel.lines.map((t) => el("div", "", t)),
-        ...(m.feel.nudge
-          ? [el("div", "font-size:13px;opacity:0.85;", m.feel.nudge)]
-          : []),
+        ...(m.feel.nudge ? [el("div", "zw-life-nudge", m.feel.nudge)] : []),
       );
       bannerBox.style.display = m.banner ? "flex" : "none";
       if (m.banner) {
-        const buttons = el("div", "display:flex;gap:8px;");
+        const buttons = el("div", "zw-life-banbtns");
         buttons.append(
           ...(m.banner.canBook ? [bookBtn, playOnBtn] : [playOnBtn]),
         );
         bannerBox.replaceChildren(
           el("div", "", m.banner.text),
-          ...(m.banner.note
-            ? [el("div", "color:var(--zw-goal);", m.banner.note)]
-            : []),
+          ...(m.banner.note ? [el("div", "zw-life-why", m.banner.note)] : []),
           buttons,
         );
       } else bannerBox.replaceChildren();
@@ -688,11 +576,11 @@ export function createLifePanel(
       beatsBody.replaceChildren();
       if (m.beats.length === 0) {
         beatsBody.append(
-          el("div", "opacity:0.7;", "Play the week to see what happens."),
+          el("div", "zw-life-faint", "Play the week to see what happens."),
         );
       }
       for (const b of m.beats) {
-        beatsBody.append(el("div", "font-weight:600;", b.day));
+        beatsBody.append(el("div", "zw-life-strong", b.day));
         for (const l of b.lines) beatsBody.append(el("div", "", l));
       }
       playBtn.style.display = m.over ? "none" : "";
@@ -711,14 +599,13 @@ export function createLifePanel(
           choiceSig = sig;
           choiceBox.replaceChildren(
             ...sk.choices.map((c) => {
-              const b = button(
+              return button(
                 c.label,
                 () => h.onStartBattle(c.id),
-                "min-height:52px;width:100%;font-weight:700;font-size:16px;",
+                (c.id === sk.pick ? "zw-btn zw-btn--go" : "zw-btn") +
+                  " zw-life-main",
                 `skirmish-${c.id}`,
               );
-              b.className = c.id === sk.pick ? "zw-btn zw-btn--go" : "zw-btn";
-              return b;
             }),
           );
           pickFocus = firstShown ? `skirmish-${sk.pick}` : null;

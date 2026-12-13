@@ -923,6 +923,382 @@ summary:focus-visible {
   outline-offset: 1px;
 }
 
+/* ==== Life side panel (src/ui/lifePanel.ts): notes, calendar, activities, log and key ==== */
+
+/* Also uses .zw-hud-panel, .zw-hud-summary and .zw-key-tiprow from the battle side panel. An
+   activity's colours come in as --tint and --accent, a germ's as --germ. Plain buttons here (the
+   calendar cells, the activity cards) keep their face on hover: the base button hover would grey
+   it, so each face rule repeats with :hover:not(:disabled). */
+.zw-life-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+}
+.zw-life-card {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.zw-life-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.zw-life-strong {
+  font-weight: 600;
+}
+.zw-life-bold {
+  font-weight: 700;
+}
+.zw-life-faint {
+  opacity: 0.7;
+}
+.zw-life-quiet {
+  opacity: 0.85;
+}
+.zw-life-why {
+  color: var(--zw-goal);
+}
+/* The week's event and a skirmish's aftermath; lifePanel.ts toggles their display (flex or none). */
+.zw-life-note {
+  background: var(--zw-info-bg);
+  border: 1px solid var(--zw-swarm-loaded);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--zw-text);
+}
+.zw-life-note--dashed {
+  border-style: dashed;
+}
+.zw-life-notetext {
+  font-size: 12px;
+  opacity: 0.9;
+}
+.zw-life-feel {
+  background: var(--zw-notice-bg);
+  border: 1px solid var(--zw-notice-line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.zw-life-nudge {
+  font-size: 13px;
+  opacity: 0.85;
+}
+/* The calendar card. Pinned: on a phone with something picked, it sticks to the top. */
+.zw-life-cal--pinned {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35);
+}
+.zw-life-caltitle {
+  font-weight: 600;
+  font-size: 14px;
+}
+.zw-life-hint {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.zw-life-grid {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 6px;
+  margin: -6px;
+  width: calc(100% + 12px);
+}
+.zw-life-corner {
+  width: 62px;
+}
+.zw-life-dayhead {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  padding: 2px 0;
+}
+.zw-life-dayhead--gone {
+  opacity: 0.55;
+}
+/* Today: a filled pill, so it is told by shape and not only colour. */
+.zw-life-today {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: var(--zw-primary);
+  color: var(--zw-primary-ink);
+}
+.zw-life-slothead {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: middle;
+  padding: 0;
+}
+.zw-life-cell {
+  padding: 0;
+  vertical-align: top;
+}
+/* A calendar cell. Its states stack in this order; the later ones win. */
+.zw-life-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 5px 5px 5px 6px;
+  min-height: 76px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  hyphens: manual;
+  word-break: normal;
+}
+.zw-life-cal--pinned .zw-life-slot {
+  min-height: 56px;
+}
+/* The picked activity can go here. */
+.zw-life-slot--live {
+  border-color: var(--zw-med);
+  box-shadow: 0 0 0 1px var(--zw-med);
+}
+.zw-life-slot--pending {
+  border: 2px solid var(--zw-med);
+  box-shadow: 0 0 0 2px var(--zw-med);
+}
+button.zw-life-slot--pending,
+button.zw-life-slot--pending:hover:not(:disabled) {
+  background: rgba(91, 227, 198, 0.16);
+}
+/* It cannot. The element selector outranks button:disabled's opacity. */
+.zw-life-slot--blocked {
+  border-style: dashed;
+}
+button.zw-life-slot--blocked {
+  opacity: 0.5;
+}
+button.zw-life-slot--today,
+button.zw-life-slot--today:hover:not(:disabled) {
+  background: var(--zw-control);
+}
+button.zw-life-slot--act,
+button.zw-life-slot--act:hover:not(:disabled) {
+  background: var(--tint);
+  border-left: 6px solid var(--accent);
+}
+button.zw-life-slot--played {
+  opacity: 0.6;
+}
+.zw-life-slotname {
+  font-weight: 600;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.zw-life-pts {
+  opacity: 0.8;
+}
+/* The offered activities: one card each, its pick button, tip and easier version. */
+.zw-life-offered {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+/* --selected comes first, so the accent stripe still wins the left border. */
+.zw-life-act--selected {
+  border-color: var(--zw-med);
+  box-shadow: 0 0 0 1px var(--zw-med);
+}
+.zw-life-act {
+  background: var(--tint);
+  border-left: 6px solid var(--accent);
+}
+.zw-life-act--played {
+  opacity: 0.55;
+}
+.zw-life-actrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+.zw-life-actbadge {
+  margin-top: 8px;
+}
+.zw-life-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  text-align: left;
+  padding: 8px 10px;
+  border: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+button.zw-life-pick,
+button.zw-life-pick:hover:not(:disabled) {
+  background: transparent;
+}
+.zw-life-pickname {
+  font-weight: 700;
+  font-size: 15px;
+}
+.zw-life-docline {
+  font-size: 13px;
+  opacity: 0.9;
+  line-height: 1.3;
+}
+.zw-life-facts {
+  font-size: 13px;
+}
+.zw-life-odds {
+  font-size: 13px;
+  font-weight: 600;
+}
+.zw-life-risk {
+  color: var(--zw-notice);
+}
+.zw-life-placed {
+  font-size: 12px;
+  opacity: 0.75;
+}
+.zw-life-alt {
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 13px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-left: 6px solid var(--accent);
+}
+button.zw-life-alt,
+button.zw-life-alt:hover:not(:disabled) {
+  background: var(--tint);
+}
+.zw-life-alttext {
+  min-width: 0;
+}
+.zw-life-altodds {
+  display: block;
+  opacity: 0.8;
+}
+/* The week in review, in place of the activities once the week is over. */
+.zw-life-review {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.4;
+}
+.zw-life-reviewhead {
+  font-weight: 700;
+  font-size: 16px;
+}
+.zw-life-battleline {
+  font-weight: 600;
+  padding-top: 4px;
+  color: var(--zw-text);
+}
+/* "What happened" and the key. */
+.zw-life-body {
+  padding: 0 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.zw-life-keyrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.zw-life-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.zw-life-dot--med {
+  border-radius: 50%;
+  background: var(--zw-med);
+  box-shadow: 0 0 6px var(--zw-med);
+}
+.zw-life-dot--germ {
+  border-radius: 50%;
+  background: var(--germ);
+}
+.zw-life-dot--spiky {
+  border-radius: 0;
+  clip-path: polygon(
+    50% 0,
+    62% 30%,
+    100% 50%,
+    62% 70%,
+    50% 100%,
+    38% 70%,
+    0 50%,
+    38% 30%
+  );
+}
+.zw-life-dot--rod {
+  width: 22px;
+}
+.zw-life-dot--sealed {
+  outline: 2px solid var(--zw-sealed-rim);
+  outline-offset: 1px;
+}
+.zw-life-dot--found {
+  border-radius: 50%;
+  border: 2px dashed var(--zw-aspergillus-ink);
+}
+/* The bar: play buttons, the stop banner and a skirmish week's places to fight. */
+.zw-life-main {
+  min-height: 52px;
+  width: 100%;
+  font-weight: 700;
+  font-size: 16px;
+}
+.zw-life-day {
+  width: 100%;
+  font-size: 14px;
+}
+.zw-life-banner {
+  font-size: 13px;
+  line-height: 1.3;
+}
+.zw-life-banbtns {
+  display: flex;
+  gap: 8px;
+}
+.zw-life-half {
+  flex: 1 1 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+/* lifePanel.ts toggles its display (flex or none). */
+.zw-life-choices {
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* ==== Short landscape phone (breakpoint across areas; must follow the rules above) ==== */
 
 /* Short landscape phone: the strip and bar must not eat the screen. */
