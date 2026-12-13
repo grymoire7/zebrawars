@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 import { REPLACE_CONFIRM } from "../app/arcModel";
+import { SKIN_INTRO_OPENER } from "../app/skinModel";
 import { acnesName } from "../sim/germNames";
 import { createMenu, type Menu, type MenuModel } from "./menu";
 
@@ -46,11 +47,11 @@ describe("menu focus", () => {
 
 describe("menu paragraphs", () => {
   afterEach(() => document.body.replaceChildren());
-  it("set organism names in italics, keeping the paragraph's text", () => {
+  it("set germ names in italics, keeping the paragraph's text", () => {
     const root = document.createElement("div");
     document.body.append(root);
     const menu = createMenu(root);
-    const text = `Your neutrophils against acne (${acnesName()})!`;
+    const text = SKIN_INTRO_OPENER(acnesName());
     menu.show({ title: "T", paragraphs: [text], scene: { wordmark: false } });
     const p = [...root.querySelectorAll("p")].find(
       (e) => e.textContent === text,

@@ -180,8 +180,8 @@ export function boardOf(state: SkinState): Board {
 }
 
 /** The skin skirmish's rules text: one named source for the help and the intro. */
-export const SKIN_HELP_AIM_LABEL = "Goal";
-export const SKIN_HELP_MOVE_LABEL = "Turns";
+export const SKIN_HELP_AIM_LABEL = "Aim";
+export const SKIN_HELP_TURNS_LABEL = "Turns";
 export const SKIN_HELP_BURST_LABEL = "Bursting";
 export const SKIN_HELP_INFLAMED_LABEL = "Inflamed tiles";
 
@@ -206,7 +206,7 @@ export const SKIN_START_CUE =
 export function skinHelpLines(): readonly (readonly [string, string])[] {
   return [
     [SKIN_HELP_AIM_LABEL, SKIN_AIM],
-    [SKIN_HELP_MOVE_LABEL, SKIN_MOVE],
+    [SKIN_HELP_TURNS_LABEL, SKIN_MOVE],
     [SKIN_HELP_BURST_LABEL, SKIN_BURST],
     [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
   ];

@@ -11,7 +11,7 @@ import {
   SKIN_BURST,
   SKIN_HELP_AIM_LABEL,
   SKIN_HELP_INFLAMED_LABEL,
-  SKIN_HELP_MOVE_LABEL,
+  SKIN_HELP_TURNS_LABEL,
   SKIN_HELP_BURST_LABEL,
   SKIN_INFLAMED_HELP,
   SKIN_INTRO_OPENER,
@@ -104,7 +104,14 @@ describe("statusLine", () => {
     );
     expect(statusLine({ ...s, winner: "player" })).toBe(SKIN_STATUS.won);
     expect(statusLine({ ...s, winner: "germ" })).toBe(SKIN_STATUS.lost);
-    expect(new Set(Object.values(SKIN_STATUS)).size).toBe(5);
+    const lines = [
+      SKIN_STATUS.yourMove,
+      SKIN_STATUS.germMoving(acnesShort()),
+      SKIN_STATUS.spreading,
+      SKIN_STATUS.won,
+      SKIN_STATUS.lost,
+    ];
+    expect(new Set(lines).size).toBe(lines.length);
   });
   it("works on a played game", () => {
     expect(statusLine(playMove(start(), 6).state)).toBe(
@@ -311,7 +318,7 @@ describe("skin rules text", () => {
   it("the four help lines are the named labels and sentences, in order", () => {
     expect(skinHelpLines()).toEqual([
       [SKIN_HELP_AIM_LABEL, SKIN_AIM],
-      [SKIN_HELP_MOVE_LABEL, SKIN_MOVE],
+      [SKIN_HELP_TURNS_LABEL, SKIN_MOVE],
       [SKIN_HELP_BURST_LABEL, SKIN_BURST],
       [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
     ]);

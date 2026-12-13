@@ -4,7 +4,7 @@ import { acnesName, acnesShort } from "../sim/germNames";
 import { italicRuns, setItalicText } from "./italics";
 
 describe("italicRuns", () => {
-  it("leaves text with no organism name as one plain run", () => {
+  it("leaves text with no germ name as one plain run", () => {
     expect(italicRuns("Your move")).toEqual([
       { text: "Your move", italic: false },
     ]);
@@ -33,7 +33,7 @@ describe("italicRuns", () => {
 });
 
 describe("setItalicText", () => {
-  it("puts organism names in <i> and keeps the text the same", () => {
+  it("puts germ names in <i> and keeps the text the same", () => {
     const p = document.createElement("p");
     p.textContent = "old";
     setItalicText(p, `${acnesShort()} is moving`);

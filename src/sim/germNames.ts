@@ -112,7 +112,7 @@ export const acnesShort = () => ACNES.short;
 export const acnesDescription = () => ACNES.description;
 
 /**
- * The organism names the UI sets in italics, as scientific names are. Only the skin bacterium so
+ * The germ names the UI sets in italics, as scientific names are. Only the skin bacterium so
  * far; the lung germs' names are not italicised yet.
  */
 export const italicNames = (): readonly string[] => [ACNES.name, ACNES.short];

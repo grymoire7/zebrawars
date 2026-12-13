@@ -8,10 +8,11 @@ export interface TextRun {
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Splits `text` into runs, the organism names (`italicNames`) italic and the rest plain. */
+/** Splits `text` into runs, the germ names in `italicNames` italic and the rest plain. */
 export function italicRuns(text: string): TextRun[] {
   // Longest first, so a full name wins over a shorter one it contains.
   const names = [...italicNames()].sort((a, b) => b.length - a.length);
+  if (names.length === 0) return text === "" ? [] : [{ text, italic: false }];
   const pattern = new RegExp(`(${names.map(escape).join("|")})`);
   return text
     .split(pattern)
@@ -19,7 +20,7 @@ export function italicRuns(text: string): TextRun[] {
     .map((part) => ({ text: part, italic: names.includes(part) }));
 }
 
-/** Sets `el`'s text, with organism names in <i>. Its textContent is `text` exactly. */
+/** Sets `el`'s text, with germ names in <i>. Its textContent is `text` exactly. */
 export function setItalicText(el: HTMLElement, text: string): void {
   el.replaceChildren(
     ...italicRuns(text).map((r) => {
