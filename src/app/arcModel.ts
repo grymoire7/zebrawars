@@ -332,10 +332,13 @@ export type StartChoice =
       readonly variant: VariantId;
       /** ?part=b (debug): start Arc 1 at part B. */
       readonly part?: TutorialPart;
+      /** ?difficulty=harder (debug): a harder summer (campaign arcs only). */
+      readonly difficulty?: DifficultyId;
     }
   | { readonly kind: "debug" };
 
-const DEBUG_KEYS = [
+/** The URL levers that make a start a debug start. */
+export const DEBUG_KEYS: readonly string[] = [
   "mode",
   "seed",
   "reservoirs",
@@ -406,8 +409,8 @@ export function runBestId(
 
 /**
  * Where the page starts. The old debug URLs (?mode, ?seed, reservoirs, med, goal and the loadout
- * levers) go straight in as before; ?arc=1|2 starts that arc; ?variant alone opens the picker;
- * a bare URL is the title.
+ * levers) go straight in as before; ?arc=1|2 starts that arc (Arc 2 harder with
+ * ?difficulty=harder); ?variant alone opens the picker; a bare URL is the title.
  */
 export function parseStart(params: URLSearchParams): StartChoice {
   const variant = parseVariant(params.get("variant"));
@@ -416,11 +419,16 @@ export function parseStart(params: URLSearchParams): StartChoice {
   if (arc) {
     const part =
       arc.play.kind === "tutorial" ? parseTutorialPart(params) : undefined;
+    const difficulty =
+      arc.play.kind === "campaign"
+        ? parseDifficulty(params.get("difficulty"))
+        : undefined;
     return {
       kind: "arc",
       arc: arc.id,
       variant: variant ?? "xl",
       ...(part ? { part } : {}),
+      ...(difficulty ? { difficulty } : {}),
     };
   }
   if (isDebugStart(params)) return { kind: "debug" };

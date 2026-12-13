@@ -1,7 +1,7 @@
 import type { SkinTier } from "../sim/skin/bots";
 import type { BattleState } from "../sim/types";
 import type { ScenarioName } from "../sim/scenarios";
-import { resumeTarget, type ResumeTarget } from "./arcModel";
+import { DEBUG_KEYS, resumeTarget, type ResumeTarget } from "./arcModel";
 import type { ArcDef, ArcId, VariantId } from "./arcs";
 import type { Run, RunOptions } from "./run";
 import { runOptionsFromQuery } from "./runOptions";
@@ -87,6 +87,17 @@ export interface RouteDeps {
 
 type Plain = Exclude<ScreenRequest, { mode: "continue" }>;
 
+/** What a menu drops from the address: every debug lever, plus the arc, skin and event picks. */
+const MENU_STRIPPED_KEYS: readonly string[] = [
+  ...DEBUG_KEYS,
+  "variant",
+  "arc",
+  "part",
+  "board",
+  "tier",
+  "event",
+];
+
 export function planRoute(
   req: ScreenRequest,
   current: URL,
@@ -133,17 +144,9 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
     case "arcs":
     case "arcComplete":
     case "arcIntro":
-      // Menus are not a debug start: reloading one lands on the title.
-      for (const k of [
-        "mode",
-        "seed",
-        "variant",
-        "arc",
-        "part",
-        "board",
-        "tier",
-      ])
-        url.searchParams.delete(k);
+      // Menus are not a debug start: reloading one lands on the title, and no debug lever
+      // (?difficulty, ?med and the rest) or event pick reaches a run started from the menu.
+      for (const k of MENU_STRIPPED_KEYS) url.searchParams.delete(k);
       return done({ kind: "menu", req });
     case "arcPlay": {
       setMode(null);

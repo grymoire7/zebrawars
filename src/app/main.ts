@@ -223,6 +223,7 @@ else if (start.kind === "arc")
     arc: start.arc,
     variant: start.variant,
     part: start.part,
+    difficulty: start.difficulty,
   });
 else {
   const first = parseMode(params);

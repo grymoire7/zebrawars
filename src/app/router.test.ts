@@ -14,6 +14,8 @@ import type { ScreenRequest } from "./screen";
 
 const JUNK = "scenario=x&still=1&med=0.5&week=2&event=none";
 const urlOf = (q: string) => new URL(`http://zebra.test/play/?${q}`);
+/** What a menu leaves of JUNK: the page-wide flag, every debug lever gone. */
+const JUNK_AFTER_MENU = { still: "1" };
 
 const deps = (o: Partial<RouteDeps> = {}): RouteDeps => ({
   heldRun: () => null,
@@ -48,10 +50,16 @@ describe("planRoute: menus", () => {
     it(`${req.mode} mounts the menu, strips debug params, keeps the rest`, () => {
       const p = mountPlan(
         req,
-        `${JUNK}&mode=life&seed=9&variant=ar&arc=summer&part=a&board=b&tier=2`,
+        `${JUNK}&mode=life&seed=9&variant=ar&arc=summer&part=a&board=b&tier=2` +
+          `&difficulty=harder&goal=10&reservoirs=staph:3&doctor=1&residual=0.2` +
+          `&facilitator=1&epilogue=0`,
       );
       expect(p.screen).toEqual({ kind: "menu", req });
-      expect(params(p)).toEqual(Object.fromEntries(urlOf(JUNK).searchParams));
+      expect(params(p)).toEqual({
+        ...JUNK_AFTER_MENU,
+        facilitator: "1",
+        epilogue: "0",
+      });
       expect(p.held).toEqual({ kind: "keep" });
       expect(p.arcFightInPlay).toBe(false);
       expect(p.clearPartA).toBe(false);
@@ -59,6 +67,25 @@ describe("planRoute: menus", () => {
       expect(p.continueUi).toBeUndefined();
     });
   }
+
+  it("a debug ?difficulty=harder does not reach the standard arc picked from the menu", () => {
+    const picker = mountPlan(
+      { mode: "arcs", variant: "xl" },
+      "mode=campaign&difficulty=harder",
+    );
+    const p = planRoute(
+      { mode: "arcPlay", arc: "summer", variant: "xl", introSeen: true },
+      picker.url,
+      deps(),
+    );
+    if (
+      p.kind !== "mount" ||
+      p.screen.kind !== "life" ||
+      !("create" in p.screen)
+    )
+      throw new Error("expected a created life");
+    expect(p.screen.create.difficulty).toBeUndefined();
+  });
 });
 
 describe("planRoute: arcPlay", () => {
@@ -83,7 +110,7 @@ describe("planRoute: arcPlay", () => {
         difficulty: "harder",
       },
     });
-    expect(params(p)).toEqual(Object.fromEntries(urlOf(JUNK).searchParams));
+    expect(params(p)).toEqual(JUNK_AFTER_MENU);
     expect(p.held).toEqual({ kind: "keep" });
     expect(p.clearPartA).toBe(false);
     expect(p.arcFightInPlay).toBe(false);
@@ -158,7 +185,7 @@ describe("planRoute: arcPlay", () => {
     expect(p.clearPartA).toBe(true);
     expect(p.arcFightInPlay).toBe(false);
     expect(p.gaze).toBeNull();
-    expect(params(p)).toEqual(Object.fromEntries(urlOf(JUNK).searchParams));
+    expect(params(p)).toEqual(JUNK_AFTER_MENU);
   });
 
   it("tutorial part A is an arc fight and forgets part A", () => {
@@ -453,7 +480,7 @@ describe("planRoute: continue", () => {
     const p = mountPlan({ mode: "continue" }, `${JUNK}&mode=life&seed=2`);
     expect(p.screen).toEqual({ kind: "menu", req: { mode: "title" } });
     expect(p.continueUi).toBeUndefined();
-    expect(params(p)).toEqual(Object.fromEntries(urlOf(JUNK).searchParams));
+    expect(params(p)).toEqual(JUNK_AFTER_MENU);
   });
   const held = (c: Partial<Campaign>) => {
     const run = runIn(c);

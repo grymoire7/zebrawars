@@ -444,12 +444,20 @@ describe("parseDifficulty", () => {
   });
   it("is a debug lever that leaves the start alone", () => {
     expect(isDebugStart(q("difficulty=harder"))).toBe(true);
+    expect(parseStart(q("difficulty=harder"))).toEqual({ kind: "debug" });
+  });
+  it("rides an arc start as a choice, since the arc's intro drops it from the address", () => {
     expect(parseStart(q("difficulty=harder&arc=2&variant=ar"))).toEqual({
       kind: "arc",
       arc: "summer",
       variant: "ar",
+      difficulty: "harder",
     });
-    expect(parseStart(q("difficulty=harder"))).toEqual({ kind: "debug" });
+    expect(parseStart(q("difficulty=harder&arc=1"))).toEqual({
+      kind: "arc",
+      arc: "tutorial",
+      variant: "xl",
+    });
   });
 });
 
