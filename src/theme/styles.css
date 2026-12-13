@@ -1820,7 +1820,6 @@ button.zw-life-alt:hover:not(:disabled) {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  font-weight: 600;
 }
 .zw-gm-icon {
   font-size: 20px;
@@ -2011,12 +2010,10 @@ button.zw-life-alt:hover:not(:disabled) {
   margin: 0;
   line-height: 1.4;
 }
-/* Follows .zw-btn--go. */
 .zw-help-close {
   min-height: 44px;
   min-width: 44px;
   padding: 0 16px;
-  font-weight: 700;
   align-self: stretch;
 }
 
@@ -2058,7 +2055,6 @@ button.zw-life-alt:hover:not(:disabled) {
   font: inherit;
   font-weight: 700;
   align-self: flex-start;
-  cursor: pointer;
 }
 
 /* ==== Title scene and menu cards (zs-*) ==== */
