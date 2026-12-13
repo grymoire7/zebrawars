@@ -68,19 +68,22 @@ function buildBar(
   const track = document.createElement("div");
   track.className = `zw-bar zw-bar-${bar.kind}`;
   track.setAttribute("aria-hidden", "true");
-  const tone = barTone ?? `var(--zw-${color})`;
+  // The tone and the fractions come from state, so they go in as custom properties (styles.css).
+  track.style.setProperty("--zw-seg", barTone ?? `var(--zw-${color})`);
+  const pct = (e: HTMLElement, x: number) =>
+    e.style.setProperty("--pct", `${clamp01(x) * 100}%`);
   if (bar.kind === "fill") {
     const ghost = document.createElement("div");
     ghost.className = "zw-bar-ghost";
-    ghost.style.cssText = `width:${clamp01(bar.ghost) * 100}%;background-color:${tone};`;
+    pct(ghost, bar.ghost);
     const solid = document.createElement("div");
     solid.className = "zw-bar-solid";
-    solid.style.cssText = `width:${clamp01(bar.solid) * 100}%;background-color:${tone};`;
+    pct(solid, bar.solid);
     track.append(ghost, solid);
     if (bar.notch !== undefined) {
       const notch = document.createElement("div");
       notch.className = "zw-bar-notch";
-      notch.style.left = `${clamp01(bar.notch) * 100}%`;
+      pct(notch, bar.notch);
       track.append(notch);
     }
     return track;
@@ -93,7 +96,6 @@ function buildBar(
         : i < bar.ghost
           ? "zw-seg zw-seg-ghost"
           : "zw-seg";
-    seg.style.setProperty("--zw-seg", tone);
     track.append(seg);
   }
   return track;

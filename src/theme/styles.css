@@ -469,10 +469,13 @@ summary:focus-visible {
   background: var(--zw-line, #3a4150);
   overflow: hidden;
 }
+/* statusStrip.ts sets --zw-seg (the tone) on the bar and --pct on each part. */
 .zw-bar-ghost,
 .zw-bar-solid {
   position: absolute;
   inset: 0 auto 0 0;
+  width: var(--pct);
+  background-color: var(--zw-seg);
 }
 /* Hatched, so a preview never relies on a paler colour alone. */
 .zw-bar-ghost {
@@ -485,6 +488,7 @@ summary:focus-visible {
 }
 .zw-bar-notch {
   position: absolute;
+  left: var(--pct);
   top: 0;
   bottom: 0;
   width: 2px;
