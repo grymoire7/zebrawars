@@ -173,7 +173,7 @@
   - function germScientific
   - function germShort
   - function germDescription
-  - _...9 more_
+  - _...10 more_
 - `src/sim/germs.ts`
   - function isGermKindId: (kind) => kind is GermKindId
   - function germKind: (kind) => GermKindDef
@@ -364,6 +364,10 @@
   - interface ScoreCardModel
   - interface InterludeModel
   - interface Interlude
+- `src/ui/italics.ts`
+  - function italicRuns: (text) => TextRun[]
+  - function setItalicText: (el, text) => void
+  - interface TextRun
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel

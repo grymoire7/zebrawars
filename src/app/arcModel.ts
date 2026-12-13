@@ -116,7 +116,7 @@ export function arcChoices(
       ? [
           standard,
           {
-            label: a.harder.label,
+            label: ARC_PICKER_COPY.arc(a.number, a.harder.title),
             sub: a.harder.blurb,
             // No part or introSeen on purpose: the intro path supplies them.
             to: { mode: "arcPlay", arc: a.id, variant, difficulty: "harder" },
@@ -127,7 +127,7 @@ export function arcChoices(
   });
 }
 
-/** The held line's closing note for a harder summer (draft copy). */
+/** The held line's closing note for a harder summer. */
 export const HARDER_LINE = "Harder summer";
 
 /** Where a held summer is: the week, then the day or what is waiting. */

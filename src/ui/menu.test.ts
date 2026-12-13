@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
 import { REPLACE_CONFIRM } from "../app/arcModel";
+import { acnesName } from "../sim/germNames";
 import { createMenu, type Menu, type MenuModel } from "./menu";
 
 /** A question card shaped like the replace-confirm card (`confirmReplace` in menuScreens), safe button first. */
@@ -40,5 +41,24 @@ describe("menu focus", () => {
   it("puts focus on the card itself when the card is not a question", () => {
     show(twoButtonCard(false));
     expect(document.activeElement?.getAttribute("role")).toBe("dialog");
+  });
+});
+
+describe("menu paragraphs", () => {
+  afterEach(() => document.body.replaceChildren());
+  it("set organism names in italics, keeping the paragraph's text", () => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const menu = createMenu(root);
+    const text = `Your neutrophils against acne (${acnesName()})!`;
+    menu.show({ title: "T", paragraphs: [text], scene: { wordmark: false } });
+    const p = [...root.querySelectorAll("p")].find(
+      (e) => e.textContent === text,
+    );
+    expect(p).toBeDefined();
+    expect([...p!.querySelectorAll("i")].map((i) => i.textContent)).toEqual([
+      acnesName(),
+    ]);
+    menu.dispose();
   });
 });

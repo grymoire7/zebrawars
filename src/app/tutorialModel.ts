@@ -3,6 +3,7 @@ import { PARAMS } from "../sim/params";
 import { wallOf, type GermKindId } from "../sim/germs";
 import type { BattleGrade, BattleState } from "../sim/types";
 import { GRADE, type CompareRow } from "../ui/outcome";
+import type { DifficultyId } from "../sim/difficulty";
 import { BEGIN_LABEL, type ArcDef } from "./arcs";
 import { BATTLE_STATUS_COPY, tissueState } from "./battleModel";
 import { MED_LABEL, MED_STATE, medDoses, medStateWord } from "./lifeOdds";
@@ -34,10 +35,14 @@ export interface IntroCard {
 
 /**
  * The card an arc opens with. It is data: any arc gets one from its `intro`; a tutorial arc adds
- * its own title, extra paragraphs and the skip button.
+ * its own title, extra paragraphs and the skip button. A harder arc swaps in its own title and opening.
  */
-export function introCardFor(arc: ArcDef): IntroCard {
+export function introCardFor(
+  arc: ArcDef,
+  difficulty: DifficultyId = "standard",
+): IntroCard {
   const play = arc.play;
+  const harder = difficulty === "harder" ? arc.harder : undefined;
   if (play.kind === "tutorial")
     return {
       title: play.introTitle,
@@ -47,8 +52,8 @@ export function introCardFor(arc: ArcDef): IntroCard {
     };
   if (play.kind === "campaign")
     return {
-      title: arc.title,
-      paragraphs: [arc.intro, ...play.introMore],
+      title: harder?.title ?? arc.title,
+      paragraphs: [harder?.intro ?? arc.intro, ...play.introMore],
       begin: play.begin,
     };
   return { title: arc.title, paragraphs: [arc.intro], begin: BEGIN_LABEL };

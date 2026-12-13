@@ -38,13 +38,6 @@ export function tileView(state: SkinState, tile: number): TileView {
   };
 }
 
-/** The non-color mark: a square for blocked, the dot count plus "+" (yours) or "×" (the germ's). */
-export function tileMark(v: TileView): string {
-  if (v.kind === "blocked") return "■";
-  if (v.kind === "empty") return "";
-  return `${v.dots}${v.kind === "player" ? "+" : "×"}`;
-}
-
 export function tileLabel(v: TileView, tile: number): string {
   const place = `Row ${Math.floor(tile / SKIN_SIZE) + 1}, column ${(tile % SKIN_SIZE) + 1}`;
   if (v.kind === "blocked") return `${place}, blocked by inflammation`;
@@ -88,12 +81,23 @@ export function cycleTile(
   return null;
 }
 
-// Draft end lines, Tracy's to reword. `busy`: a move is still playing out, so nobody can tap yet.
+/** The status line under the skin board: whose turn, the spreading beat, and the two end lines. */
+export const SKIN_STATUS = {
+  yourMove: "Your move",
+  germMoving: (germ: string): string => `${germ} is moving`,
+  spreading: "Spreading...",
+  won: "Your skin is clear.",
+  lost: "A pimple is on its way.",
+} as const;
+
+/** `busy`: a move is still playing out, so nobody can tap yet. */
 export function statusLine(state: SkinState, busy = false): string {
-  if (state.winner === "player") return "The skin is clear.";
-  if (state.winner === "germ") return "A pimple is on its way.";
-  if (busy) return "Spreading...";
-  return state.toMove === "player" ? "Your move" : `${acnesShort()} is moving`;
+  if (state.winner === "player") return SKIN_STATUS.won;
+  if (state.winner === "germ") return SKIN_STATUS.lost;
+  if (busy) return SKIN_STATUS.spreading;
+  return state.toMove === "player"
+    ? SKIN_STATUS.yourMove
+    : SKIN_STATUS.germMoving(acnesShort());
 }
 
 /** One drawn beat of a move: the board as it stands and the tiles that just got a dot (they pop). */
@@ -108,14 +112,6 @@ export function stepFrames(step: SkinStep): SkinFrame[] {
     { tiles: step.tilesAfterPlace, pop: [step.placed] },
     ...step.waves.map((w) => ({ tiles: w.tiles, pop: w.received })),
   ];
-}
-
-/** The largest dot count on any tile in any frame (the board shows at most DOT_CAP; the badge is exact). */
-export function maxDots(frames: readonly SkinFrame[]): number {
-  let most = 0;
-  for (const f of frames)
-    for (const t of f.tiles) most = Math.max(most, t.dots);
-  return most;
 }
 
 /** How the standalone skin game starts: from the address, or from Play again. */
@@ -183,23 +179,22 @@ export function boardOf(state: SkinState): Board {
   };
 }
 
-/** The skin skirmish's rules text: one named source for the help, the intro and the legend. */
-export const SKIN_HELP_AIM_LABEL = "Your aim";
-export const SKIN_HELP_MOVE_LABEL = "Your move";
+/** The skin skirmish's rules text: one named source for the help and the intro. */
+export const SKIN_HELP_AIM_LABEL = "Goal";
+export const SKIN_HELP_MOVE_LABEL = "Turns";
 export const SKIN_HELP_BURST_LABEL = "Bursting";
 export const SKIN_HELP_INFLAMED_LABEL = "Inflamed tiles";
 
-export const SKIN_AIM_HELP = "Hold every open tile on the board. You go first.";
-export const SKIN_MOVE_HELP = "Tap an empty tile or one of yours to add a dot.";
-/** Worded the same in the help and in the intro. */
+/** The aim, the move and the bursting sentences are worded the same in the help and in the intro. */
+export const SKIN_AIM = "Win by occupying every open tile.";
+export const SKIN_MOVE = "Tap an empty tile or one of yours to add a dot.";
 export const SKIN_BURST =
   "A tile with more dots than open neighbors bursts, sends one dot to each, and takes them over.";
 export const SKIN_INFLAMED_HELP = "No one can play on an inflamed tile.";
 
-export const SKIN_INTRO_VERSUS = "Your neutrophils against ";
-export const SKIN_INTRO_MOVE =
-  "You go first: tap an empty tile or one of yours to add a dot.";
-export const SKIN_INTRO_AIM = "Hold every open tile to win.";
+/** The intro's first sentence: players know acne, so it leads, with the bacterium's name after. */
+export const SKIN_INTRO_OPENER = (acnesName: string): string =>
+  `Your neutrophils against acne (${acnesName})!`;
 
 /**
  * Said to a screen reader when Start hides the intro. Focus falls to the page and the status line
@@ -208,28 +203,15 @@ export const SKIN_INTRO_AIM = "Hold every open tile to win.";
 export const SKIN_START_CUE =
   "Your move. Tap a tile, or press Tab to pick one and Enter to add a dot.";
 
-export const SKIN_LEGEND_YOURS = "+ your neutrophils";
-export const SKIN_LEGEND_GERM_MARK = "× ";
-export const SKIN_LEGEND_INFLAMED = "inflamed: no one can play there";
-const SKIN_LEGEND_SEPARATOR = " · ";
-
 export function skinHelpLines(): readonly (readonly [string, string])[] {
   return [
-    [SKIN_HELP_AIM_LABEL, SKIN_AIM_HELP],
-    [SKIN_HELP_MOVE_LABEL, SKIN_MOVE_HELP],
+    [SKIN_HELP_AIM_LABEL, SKIN_AIM],
+    [SKIN_HELP_MOVE_LABEL, SKIN_MOVE],
     [SKIN_HELP_BURST_LABEL, SKIN_BURST],
     [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
   ];
 }
 
 export function skinIntroParagraph(acnesName: string): string {
-  return `${SKIN_INTRO_VERSUS}${acnesName}. ${SKIN_INTRO_MOVE} ${SKIN_BURST} ${SKIN_INTRO_AIM}`;
-}
-
-export function skinLegend(acnesShort: string): string {
-  return [
-    SKIN_LEGEND_YOURS,
-    `${SKIN_LEGEND_GERM_MARK}${acnesShort}`,
-    SKIN_LEGEND_INFLAMED,
-  ].join(SKIN_LEGEND_SEPARATOR);
+  return `${SKIN_INTRO_OPENER(acnesName)} ${SKIN_MOVE} ${SKIN_BURST} ${SKIN_AIM}`;
 }

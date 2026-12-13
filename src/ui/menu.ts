@@ -4,6 +4,7 @@ import {
   type TitleScene,
 } from "./titleScene";
 import type { MenuItem, MenuModel } from "./menuModel";
+import { setItalicText } from "./italics";
 
 export type { MenuItem, MenuModel } from "./menuModel";
 
@@ -159,7 +160,11 @@ export function createMenu(root: HTMLElement): Menu {
       const kids: HTMLElement[] = [title];
       if (m.tagline)
         kids.push(el("p", sceneOn ? "zs-tag" : "zw-menu-tag", m.tagline));
-      for (const p of m.paragraphs ?? []) kids.push(el("p", "zw-menu-p", p));
+      for (const p of m.paragraphs ?? []) {
+        const para = el("p", "zw-menu-p");
+        setItalicText(para, p);
+        kids.push(para);
+      }
       if (m.heading)
         kids.push(el("h2", sceneOn ? "" : "zw-menu-h2", m.heading));
       kids.push(...(m.items ?? []).map(itemView));

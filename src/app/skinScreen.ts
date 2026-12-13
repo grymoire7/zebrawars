@@ -1,7 +1,8 @@
 import { createBoardView } from "../render/boardView";
 import { createSkinPieceView } from "../render/skinPieceView";
 import { coordOf } from "../sim/board";
-import { acnesName, acnesShort } from "../sim/germNames";
+import { acnesName } from "../sim/germNames";
+import { setItalicText } from "../ui/italics";
 import { rngFromSeed } from "../sim/rng";
 import { chooseMove } from "../sim/skin/bots";
 import {
@@ -27,11 +28,9 @@ import {
   stepFrames,
   tileAt,
   tileLabel,
-  tileMark,
   tileView,
   skinHelpLines,
   skinIntroParagraph,
-  skinLegend,
   skinBoardFor,
   skinReplay,
   skinSeed,
@@ -78,7 +77,6 @@ export function mountSkin(
   };
   const status = el("p", "zw-skin-status");
   status.setAttribute("role", "status");
-  const legend = el("p", "zw-skin-legend", skinLegend(acnesShort()));
   // Tells a screen reader that play began, then names the highlighted tile; the board is a picture.
   const tileNote = el("p", "zs-sr");
   tileNote.setAttribute("aria-live", "polite");
@@ -91,7 +89,7 @@ export function mountSkin(
     b.addEventListener("click", onClick);
     return b;
   };
-  panels.dock.replaceChildren(status, legend, tileNote, row);
+  panels.dock.replaceChildren(status, tileNote, row);
 
   // The campaign game has the same menu and Back catch as the other play screens; the debug
   // standalone entry has no title to go back to, so neither.
@@ -137,14 +135,8 @@ export function mountSkin(
   if (help) shell.own(help);
   shell.listen();
 
-  const draw = (shown: readonly SkinTile[], pop: readonly number[] = []) => {
-    const at: SkinState = { ...state, tiles: shown };
-    pieces.show(
-      shown,
-      shown.map((_, i) => tileMark(tileView(at, i))),
-      pop,
-    );
-  };
+  const draw = (shown: readonly SkinTile[], pop: readonly number[] = []) =>
+    pieces.show(shown, pop);
 
   /** Highlights a tile on the board when the player can play it there, and clears it otherwise. */
   const highlight = (tile: number | null, announce = false) => {
@@ -218,14 +210,14 @@ export function mountSkin(
   const animate = (step: SkinStep) => {
     busy = true;
     highlight(lit);
-    status.textContent = statusLine(state, true);
+    setItalicText(status, statusLine(state, true));
     const frames = stepFrames(step);
     frames.forEach((f, k) =>
       shell.later(() => draw(f.tiles, f.pop), k * WAVE_MS),
     );
     shell.later(() => {
       state = step.state;
-      status.textContent = statusLine(state);
+      setItalicText(status, statusLine(state));
       draw(state.tiles);
       if (state.winner !== null) {
         highlight(null);
@@ -334,7 +326,7 @@ export function mountSkin(
     ],
   });
 
-  status.textContent = statusLine(state);
+  setItalicText(status, statusLine(state));
   draw(state.tiles);
 
   return {

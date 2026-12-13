@@ -22,6 +22,10 @@ export const RESERVOIR_ACTIVE_LINE =
 
 export const START_SKIRMISH_LABEL = "Start the skirmish";
 
+/** The week-end line for a skirmish week, asking where to fight it (the Lungs and Skin buttons). */
+export const SKIRMISH_WEEK_LINE =
+  "No serious exposure this week, but your body is always on patrol. A small skirmish is starting. Where is it, in the lungs or on the skin?";
+
 export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 const labelOf = (activity: ActivityId) => activityDef(activity).label;
@@ -241,7 +245,7 @@ export function weekEndText(
 ): WeekEndText {
   if (kind === "skirmish") {
     return {
-      line: "You were not seriously exposed this week, but your body is always on patrol. A small skirmish is starting. Where will you look for it, in the lungs or on the skin?",
+      line: SKIRMISH_WEEK_LINE,
       button: START_SKIRMISH_LABEL,
       choices: [
         { id: "lung", label: "Lungs" },

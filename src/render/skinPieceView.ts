@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { labelMaterial, sizeLabel } from "./labels";
 import { calm } from "./motion";
 import {
   NEUTROPHIL_COLOR,
@@ -17,20 +16,15 @@ import { hex } from "../theme/palette";
 export interface SkinPieceView {
   readonly group: THREE.Group;
   /**
-   * Rebuilds the cells on every tile. `marks[i]` is tile i's badge text (empty for none; a blocked
-   * tile's mark means none either). Tiles in `pop` do a short scale pulse.
+   * Rebuilds the cells on every tile: neutrophils as flat discs, the germ as outlined beads, so
+   * the sides differ by shape as well as color. Tiles in `pop` do a short scale pulse.
    */
-  show(
-    tiles: readonly SkinTile[],
-    marks: readonly string[],
-    pop?: readonly number[],
-  ): void;
+  show(tiles: readonly SkinTile[], pop?: readonly number[]): void;
   /** Pulse and idle bob; both are skipped under reduced motion. */
   tick(dtSeconds: number): void;
   dispose(): void;
 }
 
-const BADGE_HEIGHT = 0.3;
 const PULSE_SECONDS = 0.35;
 const PULSE_SIZE = 0.45;
 
@@ -70,11 +64,10 @@ export function createSkinPieceView(
 
   return {
     group,
-    show(tiles, marks, pop = []) {
+    show(tiles, pop = []) {
       clear();
       tiles.forEach((tile, i) => {
         if (tile.owner === null || tile.dots <= 0) return;
-        const mark = marks[i] ?? "";
         const root = new THREE.Group();
         root.position.copy(
           tilePosition({ x: i % SKIN_SIZE, y: Math.floor(i / SKIN_SIZE) }),
@@ -94,17 +87,6 @@ export function createSkinPieceView(
             addBead(root, beadMat, outlineMat, sphereGeo, s.x, 0.12, s.z, r);
           }
         }
-        if (mark !== "") {
-          const badge = new THREE.Sprite(
-            labelMaterial(mark, {
-              background: "rgba(20,22,28,0.92)",
-            }),
-          );
-          badge.position.set(-0.3, 0.3, 0.32);
-          badge.renderOrder = 12;
-          sizeLabel(badge, BADGE_HEIGHT);
-          root.add(badge);
-        }
         group.add(root);
         piles.push({
           root,
@@ -123,7 +105,6 @@ export function createSkinPieceView(
           p.homeY + (still ? 0 : Math.sin(clock * 1.6 + k * 1.7) * 0.012);
       });
     },
-    // Label materials come from labels.ts's shared cache, so they are left alone.
     dispose() {
       clear();
       scene.remove(group);

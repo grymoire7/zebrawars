@@ -185,12 +185,6 @@ summary:focus-visible {
   text-align: center;
   min-height: 1.4em;
 }
-#dock .zw-skin-legend {
-  margin: 0;
-  font-size: 14px;
-  text-align: center;
-  color: var(--zw-dock-ink);
-}
 /* Reserves the buttons' height from the start, so the board does not resize when the game ends. */
 #dock .zw-skin-row {
   display: flex;

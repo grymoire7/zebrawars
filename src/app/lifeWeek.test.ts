@@ -11,6 +11,7 @@ import {
   dayBeatLines,
   eventBanner,
   RESERVOIR_ACTIVE_LINE,
+  SKIRMISH_WEEK_LINE,
   START_SKIRMISH_LABEL,
 } from "./lifeWeek";
 
@@ -69,6 +70,7 @@ describe("weekEndText", () => {
   it("makes a skirmish week warm and not quiet", () => {
     const t = weekEndText("skirmish", [], "100%");
     expect(t.button).toBe(START_SKIRMISH_LABEL);
+    expect(t.line).toBe(SKIRMISH_WEEK_LINE);
     expect(t.line).toContain("always on patrol");
     expect(t.line).not.toMatch(/quiet|no exposure|doctor/i);
   });

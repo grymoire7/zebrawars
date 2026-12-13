@@ -53,6 +53,17 @@ describe("the intro card", () => {
     const all = text(card);
     expect(all).not.toMatch(/lost|fail|defeat|your fault|\bwin\b|\blose\b/i);
   });
+  it("the harder summer's card has its own title and opening, then the standard paragraphs", () => {
+    const arc = ARCS[1]!;
+    const standard = introCardFor(arc);
+    const harder = introCardFor(arc, "harder");
+    expect(harder.title).toBe(arc.harder!.title);
+    expect(harder.paragraphs[0]).toBe(arc.harder!.intro);
+    expect(harder.title).not.toBe(standard.title);
+    expect(harder.paragraphs.slice(1)).toEqual(standard.paragraphs.slice(1));
+    expect(harder.begin).toBe(standard.begin);
+    expect(introCardFor(arc, "standard")).toEqual(standard);
+  });
   it("Arc 1's card is unchanged", () => {
     expect(introCardFor(ARCS[0]!)).toEqual({
       title: "Before you knew it",

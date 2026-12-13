@@ -6,9 +6,9 @@
 
 ## Scale
 
-75 library files · 1 middleware layers · 1 environment variables
+76 library files · 1 middleware layers · 1 environment variables
 
-**Libraries:** 75 files — see [libraries.md](./libraries.md)
+**Libraries:** 76 files — see [libraries.md](./libraries.md)
 
 ## High-Impact Files
 

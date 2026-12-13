@@ -142,13 +142,11 @@ describe("arcChoices", () => {
       variant: "xl",
     });
     // `harder!` fails the test, rather than matching undefined, if the summer loses its harder variant.
-    expect(c[2]!.label).toBe(arcById("summer").harder!.label);
+    const harder = arcById("summer").harder!;
+    expect(c[2]!.label).toBe(ARC_PICKER_COPY.arc(2, harder.title));
     expect(c[2]!.label).not.toBe(c[1]!.label);
     expect(c[1]!.label).toBe(ARC_PICKER_COPY.arc(2, arcById("summer").title));
-    expect(c[2]!.sub).toMatch(/less energy/);
-    expect(c[2]!.sub).toMatch(/full fight/);
-    expect(c[2]!.sub).toMatch(/turn shorter/);
-    expect(c[2]!.sub).not.toMatch(/the fights/i);
+    expect(c[2]!.sub).toBe(harder.blurb);
     expect(c[2]!.sub).not.toMatch(/character|expert|easier|other players/i);
     expect(c[2]!.to).toStrictEqual({
       mode: "arcPlay",

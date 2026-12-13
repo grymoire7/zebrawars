@@ -117,7 +117,7 @@ function modelFor(
       };
     }
     case "arcIntro": {
-      const card = introCardFor(arcById(req.arc));
+      const card = introCardFor(arcById(req.arc), req.difficulty);
       const start = (button: "begin" | "skip") =>
         go({
           mode: "arcPlay",
