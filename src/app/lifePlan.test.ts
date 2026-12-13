@@ -235,9 +235,14 @@ describe("energy hint", () => {
     );
   });
 
-  it("falls back to a plain line when nothing single helps", () => {
-    const l = createLife({ event: null, seed: 1, energy: 0 });
-    expect(energyAdvice(l, 0, 0, "lake").startsWith(advice(""))).toBe(true);
+  it("falls back to a plain line when no slot or drop helps", () => {
+    // No energy to start, so the lake can never fit day 1's daytime: no rest comes before it, and
+    // dropping later activities can't help. Day 1's evening has only one rest's refund, and the yard
+    // and band leave the later evenings at 0, so no other free slot holds it either.
+    let l = createLife({ event: null, seed: 1, energy: 0 });
+    l = put(l, 1, 0, "yard");
+    l = put(l, 2, 0, "band");
+    expect(energyAdvice(l, 0, 0, "lake")).toBe(advice(ENERGY_ADVICE.fallback));
   });
 
   it("with the full offer, the plan really does not fit and each refusal says what to drop", () => {
