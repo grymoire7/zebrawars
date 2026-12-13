@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { PARAMS } from "../sim/params";
-import { ARCS, VARIANTS } from "./arcs";
+import { ARCS, VARIANTS, arcById, variantById } from "./arcs";
 import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import {
+  ARC_PICKER_COPY,
   arcChoices,
   bestsText,
+  CONTINUE_LABEL,
+  HELD_COPY,
   COMPLETE_LABELS,
   completeButtons,
   continueChoice,
@@ -106,8 +109,8 @@ describe("arcChoices", () => {
       variant: "xl",
     });
     expect(c[0]!.lines).toEqual([]);
-    expect(c[1]!.lines[0]).toBe("Best scores");
-    expect(c[1]!.lines[1]).toContain(" score (Choices");
+    expect(c[1]!.lines[0]).toBe(ARC_PICKER_COPY.bestsHead);
+    expect(c[1]!.lines[1]).toBe(ARC_PICKER_COPY.best(60, 50, 10));
   });
   it("never lists a harder best under the standard item", () => {
     const list = [
@@ -115,8 +118,12 @@ describe("arcChoices", () => {
       { id: "5|summer|xl|1", entry: entry(80) },
     ];
     expect(arcChoices("xl", list)[1]!.lines).toHaveLength(2);
-    expect(arcChoices("xl", list)[1]!.lines[1]).toContain("80 score");
-    expect(arcChoices("xl", list)[2]!.lines[1]).toContain("900 score");
+    expect(arcChoices("xl", list)[1]!.lines[1]).toBe(
+      ARC_PICKER_COPY.best(80, 70, 10),
+    );
+    expect(arcChoices("xl", list)[2]!.lines[1]).toBe(
+      ARC_PICKER_COPY.best(900, 890, 10),
+    );
     expect(arcChoices("xl", list)[2]!.lines).toHaveLength(2);
     expect(pickerChoices("xl", null, list)[1]!.lines).toHaveLength(2);
   });
@@ -128,7 +135,10 @@ describe("arcChoices", () => {
       arc: "summer",
       variant: "xl",
     });
-    expect(c[2]!.label).toBe("Arc 2: Summer, harder");
+    // `harder!` fails the test, rather than matching undefined, if the summer loses its harder variant.
+    expect(c[2]!.label).toBe(arcById("summer").harder!.label);
+    expect(c[2]!.label).not.toBe(c[1]!.label);
+    expect(c[1]!.label).toBe(ARC_PICKER_COPY.arc(2, arcById("summer").title));
     expect(c[2]!.sub).toMatch(/less energy/);
     expect(c[2]!.sub).toMatch(/full fight/);
     expect(c[2]!.sub).toMatch(/turn shorter/);
@@ -145,9 +155,7 @@ describe("arcChoices", () => {
   });
   it("shows only harder bests under the harder item", () => {
     const list = [{ id: "5|summer|xl|1", entry: entry(80) }];
-    expect(arcChoices("xl", list)[2]!.lines).toEqual([
-      "No score yet. Finish the two weeks to set one.",
-    ]);
+    expect(arcChoices("xl", list)[2]!.lines).toEqual([ARC_PICKER_COPY.noBests]);
   });
   it("asks before the harder summer replaces a held summer", () => {
     const to = arcChoices("xl", [])[2]!.to;
@@ -283,41 +291,43 @@ describe("parseStart", () => {
 
 describe("held summer", () => {
   const camp = () => createRun({ seed: 3, now: () => 0 }).campaign();
+  const week1 = HELD_COPY.week(1, 2);
+  const xl = variantById("xl").label;
 
   it("says the week and day in plain words", () => {
     const c = camp();
-    expect(heldLine(c, "xl")).toBe("Week 1 of 2, day 1 · CGD, X-linked");
+    expect(heldLine(c, "xl")).toBe(`${HELD_COPY.day(week1, 1)} · ${xl}`);
     const later = { ...c, life: { ...c.life, day: 2 } };
     expect(heldLine(later, "ar")).toBe(
-      "Week 1 of 2, day 3 · CGD, autosomal recessive",
+      `${HELD_COPY.day(week1, 3)} · ${variantById("ar").label}`,
     );
   });
   it("says the end of the week once every day is played", () => {
     const c = camp();
     const over = { ...c, life: { ...c.life, day: PARAMS.life.days } };
-    expect(heldLine(over, "xl")).toMatch(/^Week 1 of 2, the end of the week/);
+    expect(heldLine(over, "xl")).toBe(`${HELD_COPY.endOfWeek(week1)} · ${xl}`);
   });
   it("names a waiting fight and a finished one", () => {
     const c = camp();
-    expect(heldLine({ ...c, mode: "battle" }, "xl")).toMatch(
-      /a fight is waiting/,
+    expect(heldLine({ ...c, mode: "battle" }, "xl")).toBe(
+      `${HELD_COPY.fight(week1)} · ${xl}`,
     );
-    expect(heldLine({ ...c, mode: "outcome" }, "xl")).toMatch(
-      /after the week's fight/,
+    expect(heldLine({ ...c, mode: "outcome" }, "xl")).toBe(
+      `${HELD_COPY.afterFight(week1)} · ${xl}`,
     );
   });
   it("names a waiting skirmish and resumes it on the skin game", () => {
     const c = camp();
     const skin = { ...c, mode: "skin" as const };
-    expect(heldLine(skin, "xl")).toMatch(/a skirmish is waiting/);
+    expect(heldLine(skin, "xl")).toBe(`${HELD_COPY.skirmish(week1)} · ${xl}`);
     expect(resumeTarget(skin)).toBe("skin");
   });
   it("offers Continue only with a held run", () => {
     expect(continueChoice(null)).toBeNull();
     const item = continueChoice({ campaign: camp(), variant: "xl" });
-    expect(item?.label).toBe("Continue your summer");
+    expect(item?.label).toBe(CONTINUE_LABEL);
     expect(item?.to).toEqual({ mode: "continue" });
-    expect(item?.sub).toMatch(/Week 1 of 2/);
+    expect(item?.sub?.startsWith(week1)).toBe(true);
   });
   it("puts Continue first in the arc picker only with a held run", () => {
     const plain = pickerChoices("xl", null, []);
@@ -486,10 +496,9 @@ describe("the difficulty through the screens", () => {
       difficulty: "harder",
       now: () => 0,
     }).campaign();
-    expect(heldLine(std, "xl")).toBe("Week 1 of 2, day 1 · CGD, X-linked");
-    expect(heldLine(hard, "xl")).toBe(
-      `Week 1 of 2, day 1 · CGD, X-linked · ${HARDER_LINE}`,
-    );
+    const day1 = `${HELD_COPY.day(HELD_COPY.week(1, 2), 1)} · ${variantById("xl").label}`;
+    expect(heldLine(std, "xl")).toBe(day1);
+    expect(heldLine(hard, "xl")).toBe(`${day1} · ${HARDER_LINE}`);
   });
   it("records a harder run under the harder id and a standard one unchanged", () => {
     const std = { arc: "summer", variant: "xl", seed: 4 } as const;

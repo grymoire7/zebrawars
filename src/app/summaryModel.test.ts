@@ -1,3 +1,4 @@
+import glossary from "../../GLOSSARY.md?raw";
 import { ARCS } from "./arcs";
 import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import { skinSkirmish } from "../sim/skirmish";
@@ -212,8 +213,8 @@ describe("bestLines", () => {
 });
 
 describe("scoreCard", () => {
-  it("is titled Reflect, the third beat of Plan, Battle, Reflect", () => {
-    expect(SUMMARY_TITLE).toBe("Reflect");
+  it("is titled as GLOSSARY.md says: Reflect, the third beat of Plan, Battle, Reflect", () => {
+    expect(glossary).toContain(`Its title is ${SUMMARY_TITLE}.`);
   });
   it("lists every part per week and a total row", () => {
     const card = scoreCard(

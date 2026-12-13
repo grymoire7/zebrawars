@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PARAMS } from "../sim/params";
+import { MED_LABEL } from "./lifeOdds";
 import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import {
   battleStatusModel,
@@ -46,7 +47,7 @@ describe("battleStatusModel", () => {
     expect(battleStatusModel(base).cells.map((c) => c.label)).toEqual([
       "Tissue",
       "Inflammation",
-      "Medication",
+      MED_LABEL.label,
       CHOICES_SCORE_LABEL,
     ]);
   });

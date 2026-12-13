@@ -26,6 +26,10 @@ export const SLOT_NAMES = { daytime: "Daytime", evening: "Evening" } as const;
 export const slotName = (slot: number) =>
   slot === EVENING ? SLOT_NAMES.evening : SLOT_NAMES.daytime;
 
+/** The slot an event says to rest in, lower case for a sentence: daytime for slot 0, else evening. */
+export const restSlotWord = (restSlot: number | undefined): string =>
+  slotName(restSlot === 0 ? 0 : EVENING).toLowerCase();
+
 /** The warm, plain words for the sim's placement problems. */
 export const PROBLEM_TEXT = {
   noEnergy: "Not enough energy for this",
@@ -340,11 +344,10 @@ export function homeBy11Effect(life: LifeState, day: number): string {
   const risk = eventRiskLeft(life, day);
   const early = activityDef("gameEarly").label;
   if (!risk) return LATE_NIGHT.swapClear(early);
-  const slot = slotName(risk.def.slip?.restSlot === 0 ? 0 : EVENING);
   return LATE_NIGHT.swapRisk(
     early,
     Math.round(risk.left * 100),
     risk.def.title,
-    slot.toLowerCase(),
+    restSlotWord(risk.def.slip?.restSlot),
   );
 }

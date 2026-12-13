@@ -5,16 +5,17 @@ import { energyPlan } from "../sim/life/calendar";
 import { eventDef } from "../sim/life/events";
 import type { ActivityId, LifeState } from "../sim/life/types";
 import { PARAMS } from "../sim/params";
-import { CHOICES_SCORE_LABEL } from "./scoreLabels";
+import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import {
   chargesText,
+  MED_LABEL,
   medDoses,
   medStateWord,
   medTone,
   weekOdds,
   weekOddsWith,
 } from "./lifeOdds";
-import { homeBy11Effect } from "./lifePlan";
+import { homeBy11Effect, restSlotWord } from "./lifePlan";
 
 // The status strip model: Living points, Energy, Medication, Exposure and Score for the life screen.
 // Nothing here touches the DOM or three.js.
@@ -23,17 +24,72 @@ const L = PARAMS.life;
 
 // ---- The status strip: Living points, Energy, Medication, Exposure and Score (B1a design, section 2.2). ----
 
+/** The life strip's words, by cell: label, state words and the explain line's pieces. */
+export const STATUS_COPY = {
+  livingPoints: {
+    label: "Living points",
+    goalMet: "goal met",
+    onTrack: "on track",
+    building: "building",
+    /** With `planned`, the sentence also says what the plan brings the total to. */
+    explain: (soFar: number, planned?: number): string =>
+      `Living points from your week: ${soFar} so far${planned === undefined ? "" : `, ${planned} with your plan`}. Living fully earns them.`,
+  },
+  energy: {
+    label: "Energy",
+    plenty: "plenty",
+    some: "some",
+    low: "low",
+    explain:
+      "Energy is a game-only resource. Activities cost it, rest gives it back.",
+    /** Added to `explain` when the plan changes the energy. */
+    afterPlan: (now: number, after: number): string =>
+      ` You have ${now} now and ${after} after your plan.`,
+  },
+  medication: {
+    explain: (window: number, doses: number, charges: string): string =>
+      `Doses taken over the last ${window} days, as planned: ${doses} of ${window}. That gives ${charges} in the fight. Fewer doses means a weaker glow and fewer charges.`,
+    eventNote: (
+      day: number,
+      event: string,
+      pct: number,
+      slot: string,
+    ): string =>
+      `Day ${day}: ${event}, ${pct}% the meds slip. Resting in the ${slot} keeps them on routine.`,
+    sleepoverNote: (day: number, pct: number): string =>
+      `Day ${day}: ${pct}% the meds get left at home after the sleepover.`,
+    lateNightNote: (day: number, pct: number, swap: string): string =>
+      `Day ${day}: late night, ${pct}% the meds slip. ${swap}`,
+    shading:
+      "The bar shades from green to red as a full set of doses gets less likely.",
+  },
+  exposure: {
+    label: "Exposure",
+    withLeftover: (value: string): string => `${value} + leftover`,
+    explain: (value: string): string =>
+      `The chance something from this week's plan exposes you: ${value}. These are game odds. Your medicine does not change them; it helps your cells in the fight.`,
+    /** The explain line's note that a leftover reservoir may turn active. */
+    leftover:
+      " Something left over from last week may also turn active; the doctor can find it.",
+  },
+  score: {
+    planned: "planned",
+    explain: `Your ${CHOICES_SCORE_LABEL} for this week, if the plan plays out: living points, odds pushed, routine kept and a bonus for meeting the goal. The ${OUTCOME_SCORE_LABEL} is added after the fight.`,
+    earlier: (total: number): string => ` Earlier weeks: ${total}.`,
+  },
+} as const;
+
 const energyWord = (energy: number) =>
-  energy >= 4 ? "plenty" : energy >= 2 ? "some" : "low";
+  energy >= 4
+    ? STATUS_COPY.energy.plenty
+    : energy >= 2
+      ? STATUS_COPY.energy.some
+      : STATUS_COPY.energy.low;
 
 /**
  * The five life-screen cells. `earlier` is the total score of the weeks already finished; it only
  * appears in the Score explanation.
  */
-/** The explain line's note that a leftover reservoir may turn active. */
-export const LEFTOVER_MAY_TURN_ACTIVE =
-  " Something left over from last week may also turn active; the doctor can find it.";
-
 export function lifeStatusModel(
   life: LifeState,
   earlier = 0,
@@ -49,17 +105,18 @@ export function lifeStatusModel(
   const window = PARAMS.life.meds.window;
   const doses = medDoses(week.medLevel);
   const choices = plannedChoices(life).total;
+  const C = STATUS_COPY;
 
   const livingPointsCell: StatusCell = {
     id: "livingPoints",
-    label: "Living points",
+    label: C.livingPoints.label,
     value: `${livingPoints}/${target}`,
     state:
       livingPoints >= target
-        ? "goal met"
+        ? C.livingPoints.goalMet
         : planned >= target
-          ? "on track"
-          : "building",
+          ? C.livingPoints.onTrack
+          : C.livingPoints.building,
     bar: {
       kind: "fill",
       solid: livingPoints / target,
@@ -67,14 +124,14 @@ export function lifeStatusModel(
     },
     showState: livingPoints >= target || planned >= target,
     color: "goal",
-    explain:
-      planned > livingPoints
-        ? `Living points from your week: ${livingPoints} so far, ${planned} with your plan. Living fully earns them.`
-        : `Living points from your week: ${livingPoints} so far. Living fully earns them.`,
+    explain: C.livingPoints.explain(
+      livingPoints,
+      planned > livingPoints ? planned : undefined,
+    ),
   };
   const energyCell: StatusCell = {
     id: "energy",
-    label: "Energy",
+    label: C.energy.label,
     value: `${life.energy}/${max}`,
     state: energyWord(life.energy),
     showState: life.energy < 2,
@@ -86,28 +143,34 @@ export function lifeStatusModel(
     },
     color: "energy",
     explain:
-      endEnergy !== life.energy
-        ? `Energy is a game-only resource. Activities cost it, rest gives it back. You have ${life.energy} now and ${endEnergy} after your plan.`
-        : "Energy is a game-only resource. Activities cost it, rest gives it back.",
+      C.energy.explain +
+      (endEnergy !== life.energy
+        ? C.energy.afterPlan(life.energy, endEnergy)
+        : ""),
   };
   // The chance a full window of doses is taken: nil once a dose is already lost.
   const fullChance =
     doses < window ? 0 : week.doseRisks.reduce((p, r) => p * (1 - r.chance), 1);
   const medNotes = week.doseRisks.map((r) => {
     const pct = Math.round(r.chance * 100);
+    const day = r.day + 1;
     if (r.kind === "event" && life.event) {
       const { title, slip } = eventDef(life.event);
-      const slot = slip?.restSlot === 0 ? "daytime" : "evening";
-      return `Day ${r.day + 1}: ${title}, ${pct}% the meds slip. Resting in the ${slot} keeps them on routine.`;
+      return C.medication.eventNote(
+        day,
+        title,
+        pct,
+        restSlotWord(slip?.restSlot),
+      );
     }
     return r.kind === "sleepover"
-      ? `Day ${r.day + 1}: ${pct}% the meds get left at home after the sleepover.`
-      : `Day ${r.day + 1}: late night, ${pct}% the meds slip. ${homeBy11Effect(life, r.day)}`;
+      ? C.medication.sleepoverNote(day, pct)
+      : C.medication.lateNightNote(day, pct, homeBy11Effect(life, r.day));
   });
   const medCell: StatusCell = {
     id: "medication",
-    label: "Medication",
-    short: "Meds",
+    label: MED_LABEL.label,
+    short: MED_LABEL.short,
     value: `${doses}/${window}`,
     state: medStateWord(doses, window),
     showState: doses < window,
@@ -115,17 +178,15 @@ export function lifeStatusModel(
     color: "med",
     barTone: medTone(fullChance),
     explain:
-      `Doses taken over the last ${window} days, as planned: ${doses} of ${window}. That gives ${chargesText(week.charges)} in the fight. Fewer doses means a weaker glow and fewer charges.` +
-      (medNotes.length
-        ? ` ${medNotes.join(" ")} The bar shades from green to red as a full set of doses gets less likely.`
-        : ""),
+      C.medication.explain(window, doses, chargesText(week.charges)) +
+      (medNotes.length ? ` ${medNotes.join(" ")} ${C.medication.shading}` : ""),
   };
   const odds = weekOdds(life);
   const next = pick ? weekOddsWith(life, pick) : odds;
   const exposureCell: StatusCell = {
     id: "exposure",
-    label: "Exposure",
-    value: odds.leftover ? `${odds.value} + leftover` : odds.value,
+    label: C.exposure.label,
+    value: odds.leftover ? C.exposure.withLeftover(odds.value) : odds.value,
     state: odds.state,
     showState: true,
     // A picked activity ghosts the part it would add (or, if safer, the part it would take away).
@@ -137,20 +198,18 @@ export function lifeStatusModel(
     // A colour band that follows the odds; the state word always rides with it.
     color: odds.chance < 0.2 ? "swarm" : odds.chance < 0.5 ? "notice" : "heat",
     explain:
-      `The chance something from this week's plan exposes you: ${odds.value}. These are game odds. Your medicine does not change them; it helps your cells in the fight.` +
-      (odds.leftover ? LEFTOVER_MAY_TURN_ACTIVE : ""),
+      C.exposure.explain(odds.value) +
+      (odds.leftover ? C.exposure.leftover : ""),
   };
   const scoreCell: StatusCell = {
     id: "score",
     label: CHOICES_SCORE_LABEL,
     value: `${choices}`,
-    state: "planned",
+    state: C.score.planned,
     showState: false,
     bar: null,
     color: "goal",
-    explain:
-      "Your Choices score for this week, if the plan plays out: living points, odds pushed, routine kept and a bonus for meeting the goal. The Outcome score is added after the fight." +
-      (earlier > 0 ? ` Earlier weeks: ${earlier}.` : ""),
+    explain: C.score.explain + (earlier > 0 ? C.score.earlier(earlier) : ""),
   };
   return {
     cells: [livingPointsCell, energyCell, medCell, exposureCell, scoreCell],

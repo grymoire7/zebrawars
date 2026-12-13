@@ -5,7 +5,7 @@ import type { BattleGrade, BattleState } from "../sim/types";
 import { GRADE, type CompareRow } from "../ui/outcome";
 import type { ArcDef } from "./arcs";
 import { tissueState } from "./battleModel";
-import { medDoses, medStateWord } from "./lifeOdds";
+import { MED_LABEL, medDoses, medStateWord } from "./lifeOdds";
 
 // The pure side of Arc 1's tutorial: the intro card, what follows what, and the story card that
 // ends part A. The screens only draw it.
@@ -185,7 +185,7 @@ export function partAReadings(
       })),
       { label: "Infection", value: "not finished, still sick" },
       { label: "Tissue", value: tissueText(final.tissueHealth) },
-      { label: "Medication", value: "none" },
+      { label: MED_LABEL.label, value: "none" },
     ],
   };
 }
@@ -229,8 +229,8 @@ export function compareRows(
       now: tissueText(final.tissueHealth),
     },
     {
-      label: "Medication",
-      before: was("Medication"),
+      label: MED_LABEL.label,
+      before: was(MED_LABEL.label),
       now: `${doses} of ${window}, ${medStateWord(doses, window)}`,
     },
   ];

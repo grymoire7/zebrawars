@@ -67,6 +67,15 @@ export const diseaseChoices = (): MenuChoice[] => [
   NEXT_GAME,
 ];
 
+/** The arc picker's words: each arc's label and its best-score lines. */
+export const ARC_PICKER_COPY = {
+  arc: (number: number, title: string): string => `Arc ${number}: ${title}`,
+  bestsHead: "Best scores",
+  best: (total: number, choices: number, outcomeScore: number): string =>
+    `${total} score (${CHOICES_SCORE_LABEL} ${choices}, ${OUTCOME_SCORE_LABEL} ${outcomeScore})`,
+  noBests: "No score yet. Finish the two weeks to set one.",
+} as const;
+
 /** The saved bests for one arc and variant, best first, as short lines. */
 export function bestsText(
   arc: ArcId,
@@ -79,12 +88,12 @@ export function bestsText(
     ({ id }) => id.split("|")[1] === arc && idDifficulty(id) === difficulty,
   );
   if (mine.length === 0) return [];
-  return mine.slice(0, max).map(({ entry }) => {
-    return `${entry.total} score (${CHOICES_SCORE_LABEL} ${entry.choices}, ${OUTCOME_SCORE_LABEL} ${entry.outcomeScore})`;
-  });
+  return mine
+    .slice(0, max)
+    .map(({ entry }) =>
+      ARC_PICKER_COPY.best(entry.total, entry.choices, entry.outcomeScore),
+    );
 }
-
-const NO_BESTS = "No score yet. Finish the two weeks to set one.";
 
 export function arcChoices(
   variant: VariantId,
@@ -92,11 +101,13 @@ export function arcChoices(
 ): MenuChoice[] {
   const bestLines = (a: ArcDef, difficulty: DifficultyId): string[] => {
     const bests = bestsText(a.id, variant, entries, 3, difficulty);
-    return bests.length > 0 ? ["Best scores", ...bests] : [NO_BESTS];
+    return bests.length > 0
+      ? [ARC_PICKER_COPY.bestsHead, ...bests]
+      : [ARC_PICKER_COPY.noBests];
   };
   return ARCS.flatMap((a): MenuChoice[] => {
     const standard: MenuChoice = {
-      label: `Arc ${a.number}: ${a.title}`,
+      label: ARC_PICKER_COPY.arc(a.number, a.title),
       sub: a.blurb,
       to: { mode: "arcPlay", arc: a.id, variant },
       lines: a.play.kind === "campaign" ? bestLines(a, "standard") : [],
@@ -119,22 +130,32 @@ export function arcChoices(
 /** The held line's closing note for a harder summer (draft copy). */
 export const HARDER_LINE = "Harder summer";
 
+/** Where a held summer is: the week, then the day or what is waiting. */
+export const HELD_COPY = {
+  week: (cycle: number, cycles: number): string => `Week ${cycle} of ${cycles}`,
+  day: (week: string, day: number): string => `${week}, day ${day}`,
+  endOfWeek: (week: string): string => `${week}, the end of the week`,
+  fight: (week: string): string => `${week}, a fight is waiting`,
+  skirmish: (week: string): string => `${week}, a skirmish is waiting`,
+  afterFight: (week: string): string => `${week}, after the week's fight`,
+} as const;
+
 /** Where a held summer is, in plain words: the week and day, or what is waiting. */
 export function heldLine(c: Campaign, variant: VariantId): string {
-  const week = `Week ${c.cycle} of ${c.cycles}`;
+  const week = HELD_COPY.week(c.cycle, c.cycles);
   let where: string;
   if (c.mode === "life") {
     const day = Math.min(c.life.day + 1, PARAMS.life.days);
     where =
       c.life.day >= PARAMS.life.days
-        ? `${week}, the end of the week`
-        : `${week}, day ${day}`;
+        ? HELD_COPY.endOfWeek(week)
+        : HELD_COPY.day(week, day);
   } else if (c.mode === "battle") {
-    where = `${week}, a fight is waiting`;
+    where = HELD_COPY.fight(week);
   } else if (c.mode === "skin") {
-    where = `${week}, a skirmish is waiting`;
+    where = HELD_COPY.skirmish(week);
   } else {
-    where = `${week}, after the week's fight`;
+    where = HELD_COPY.afterFight(week);
   }
   const harder = difficultyOf(c) === "harder" ? ` · ${HARDER_LINE}` : "";
   return `${where} · ${variantById(variant).label}${harder}`;

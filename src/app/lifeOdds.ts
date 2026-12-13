@@ -285,6 +285,9 @@ export function medTone(chance: number): string {
   return stops[stops.length - 1][1].toLowerCase();
 }
 
+/** The Medication cell's label on the life and battle strips, and its short form. */
+export const MED_LABEL = { label: "Medication", short: "Meds" } as const;
+
 /** The Medication cell's state words. */
 export const MED_STATE = {
   full: "full",

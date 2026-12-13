@@ -2,7 +2,7 @@ import { stallChance } from "../sim/battle/intents";
 import { PARAMS } from "../sim/params";
 import type { MedCharges } from "../sim/types";
 import type { StatusCell, StatusModel } from "../ui/statusStrip";
-import { chargesText, medDoses, medStateWord } from "./lifeOdds";
+import { chargesText, MED_LABEL, medDoses, medStateWord } from "./lifeOdds";
 import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 
 // Pure builder for the battle screen's status strip (B1a design, section 2.3).
@@ -50,7 +50,7 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
   const medication: StatusCell = i.noMedication
     ? {
         id: "medication",
-        label: "Medication",
+        label: MED_LABEL.label,
         value: "none",
         state: "none",
         showState: false,
@@ -60,7 +60,7 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
       }
     : {
         id: "medication",
-        label: "Medication",
+        label: MED_LABEL.label,
         value: `${doses}/${window}`,
         state: medStateWord(doses, window),
         showState: doses < window,

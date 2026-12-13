@@ -19,7 +19,7 @@ import {
   MED_STATE,
   STILL_HARD_LINE,
 } from "./lifeOdds";
-import { lifeStatusModel } from "./lifeStatus";
+import { lifeStatusModel, STATUS_COPY } from "./lifeStatus";
 
 const put = (
   l: LifeState,
@@ -140,9 +140,15 @@ describe("weekOdds", () => {
     expect(o.leftover).toBe(true);
     expect(o.value).toBe(weekOdds(base).value);
     expect(o.value).not.toContain("leftover");
-    expect(cellOfModel(carried).value).toBe("45% + leftover");
-    expect(cellOfModel(carried).explain).toContain("left over");
-    expect(cellOfModel(base).explain).not.toContain("left over");
+    expect(cellOfModel(carried).value).toBe(
+      STATUS_COPY.exposure.withLeftover("45%"),
+    );
+    expect(cellOfModel(carried).explain).toContain(
+      STATUS_COPY.exposure.leftover,
+    );
+    expect(cellOfModel(base).explain).not.toContain(
+      STATUS_COPY.exposure.leftover,
+    );
   });
 
   it("is never moved by the doctor visit", () => {
