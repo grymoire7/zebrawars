@@ -189,10 +189,10 @@ export function pickerChoices(
   return [...(cont ? [cont] : []), ...arcChoices(variant, entries)];
 }
 
+export type ResumeTarget = "life" | "battle" | "skin" | "summary" | "nextWeek";
+
 /** Which screen picks a held summer up: the campaign's own mode decides. */
-export function resumeTarget(
-  c: Campaign,
-): "life" | "battle" | "skin" | "summary" | "nextWeek" {
+export function resumeTarget(c: Campaign): ResumeTarget {
   if (c.mode === "life") return "life";
   if (c.mode === "skin") return "skin";
   if (c.mode === "battle") return "battle";

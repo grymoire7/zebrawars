@@ -149,9 +149,9 @@
   - function lifeAction: (c, step) => void
   - function endWeek: (c) => CampaignStep
   - function startSkin: (c) => CampaignStep
+  - function restartSkin: (c) => CampaignStep
   - function resolveSkin: (c, grade, moves) => CampaignStep
-  - function battleTurn: (c, orders, chargeOrder) => CampaignStep
-  - _...14 more_
+  - _...15 more_
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign

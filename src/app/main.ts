@@ -106,7 +106,7 @@ function mount(req: ScreenRequest) {
     // Effects on the run cannot be planned: record the Continue, then move the week on (the
     // skirmish was played and resolved; Next on its card is what is left). What follows depends
     // on the run after that, so it is planned now, once; screenAfterWeek never asks to advance.
-    plan.run.ui("continue", plan.target);
+    plan.run.resume(plan.target);
     plan.run.next();
     plan = planRoute(
       screenAfterWeek(plan.run),
@@ -115,8 +115,8 @@ function mount(req: ScreenRequest) {
     );
     if (plan.kind !== "mount") throw new Error("a week cannot advance twice");
   } else if (plan.continueUi) {
-    // Logged on the run, so it is an effect and stays here.
-    plan.continueUi.run.ui("continue", plan.continueUi.target);
+    // Logged on the run (a skin game left mid-play restarts), so it is an effect and stays here.
+    plan.continueUi.run.resume(plan.continueUi.target);
   }
   arcFightInPlay = plan.arcFightInPlay;
   if (plan.clearPartA) partA = undefined;

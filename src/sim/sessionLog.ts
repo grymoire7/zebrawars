@@ -118,7 +118,11 @@ export type SessionEntry =
       readonly type: "outcome";
       readonly battleKind: BattleKind;
       readonly game?: SkirmishGame;
-      readonly result: BattleGrade | "notCleared";
+      /**
+       * "abandoned" closes a skin game left mid-play and restarted on Continue: it pairs the
+       * battleStarted, but it is not a result, so a reader counting results skips it.
+       */
+      readonly result: BattleGrade | "notCleared" | "abandoned";
       readonly tissueLost: number;
       readonly reservoirs: number;
     })
@@ -280,20 +284,22 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
           hiddenGerms: e.hiddenGerms,
         });
         break;
-      case "BattleEnded":
+      case "BattleEnded": {
+        // A skin skirmish left mid-play was never graded and cost no tissue.
+        const outcome = "abandoned" in e ? null : e.outcome;
         out.push({
           t,
           cycle,
           type: "outcome",
           battleKind: e.battleKind,
           ...(e.battleKind === "skirmish" ? { game: e.game } : {}),
-          result: e.outcome.grade,
-          tissueLost: e.outcome.tissue.lost,
+          result: outcome?.grade ?? "abandoned",
+          tissueLost: outcome?.tissue.lost ?? 0,
           // A skirmish's board never holds a reservoir.
-          reservoirs:
-            e.battleKind === "skirmish" ? 0 : e.outcome.reservoirs.length,
+          reservoirs: e.battleKind === "full" ? e.outcome.reservoirs.length : 0,
         });
         break;
+      }
       case "Carried":
         out.push({
           t,

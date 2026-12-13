@@ -123,12 +123,32 @@ describe("createRun skin skirmish", () => {
     expect(entry).toBeDefined();
   });
 
+  it("continuing a skin game left mid-play closes the abandoned game in the log", () => {
+    const run = skirmishRun();
+    run.startSkin();
+    const skin = run.campaign().skin;
+    run.resume("skin");
+    expect(run.campaign().mode).toBe("skin");
+    expect(run.campaign().skin).toEqual(skin);
+    run.resolveSkin("cleared", 4);
+    const battle = parseSessionLog(run.exportJson()).entries.filter(
+      (e) => e.type === "battleStarted" || e.type === "outcome",
+    );
+    expect(battle.map((e) => [e.type, "result" in e ? e.result : ""])).toEqual([
+      ["battleStarted", ""],
+      ["outcome", "abandoned"],
+      ["battleStarted", ""],
+      ["outcome", "cleared"],
+    ]);
+  });
+
   it("leaves the run alone when a step fails", () => {
     const run = createRun({ seed: 1 });
     const entries = run.log().entries.length;
     const campaign = run.campaign();
     expect(() => run.resolveSkin("cleared", 4)).toThrow();
     expect(() => run.startSkin()).toThrow();
+    expect(() => run.resume("skin")).toThrow();
     expect(run.log().entries).toHaveLength(entries);
     expect(run.campaign()).toEqual(campaign);
   });

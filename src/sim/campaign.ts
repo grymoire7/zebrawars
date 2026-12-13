@@ -157,6 +157,13 @@ export type CampaignEvent =
       readonly outcome: SkirmishOutcome;
     }
   | {
+      /** A skin game left mid-play, closed when the player continues and it restarts: not a result. */
+      readonly type: "BattleEnded";
+      readonly battleKind: "skirmish";
+      readonly game: "skin";
+      readonly abandoned: true;
+    }
+  | {
       readonly type: "Carried";
       readonly kept: readonly CarriedReservoir[];
       readonly dropped: readonly Contained[];
@@ -299,14 +306,35 @@ export function startSkin(c: Campaign): CampaignStep {
       skin,
       lastSkinBoard: skin.boardId,
     },
+    events: [skinStarted],
+  };
+}
+
+const skinStarted: CampaignEvent = {
+  type: "BattleStarted",
+  battleKind: "skirmish",
+  game: "skin",
+  reasons: [],
+  hiddenGerms: 0,
+};
+
+/**
+ * Continuing a skin game left mid-play, from skin mode. The campaign holds no skin state, so the
+ * game starts over on the same board, tier and seed; the events close the abandoned game and open
+ * the new one, so every BattleStarted in the log has its BattleEnded.
+ */
+export function restartSkin(c: Campaign): CampaignStep {
+  expectMode(c, "skin");
+  return {
+    state: c,
     events: [
       {
-        type: "BattleStarted",
+        type: "BattleEnded",
         battleKind: "skirmish",
         game: "skin",
-        reasons: [],
-        hiddenGerms: 0,
+        abandoned: true,
       },
+      skinStarted,
     ],
   };
 }

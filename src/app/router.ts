@@ -1,7 +1,7 @@
 import type { SkinTier } from "../sim/skin/bots";
 import type { BattleState } from "../sim/types";
 import type { ScenarioName } from "../sim/scenarios";
-import { resumeTarget } from "./arcModel";
+import { resumeTarget, type ResumeTarget } from "./arcModel";
 import type { ArcDef, ArcId, VariantId } from "./arcs";
 import type { Run, RunOptions } from "./run";
 import { runOptionsFromQuery } from "./runOptions";
@@ -61,10 +61,10 @@ export interface RoutePlan {
   /** Where Zoreo looks, from the final screen. */
   gaze: Gaze | null;
   /**
-   * Continue only: the executor first records `run.ui("continue", target)`. That writes to the
-   * run's log, so it is an effect and cannot be planned away.
+   * Continue only: the executor first records `run.resume(target)`. That writes to the run's log
+   * (and restarts a skin game left mid-play), so it is an effect and cannot be planned away.
    */
-  continueUi?: { run: Run; target: ReturnType<typeof resumeTarget> };
+  continueUi?: { run: Run; target: ResumeTarget };
 }
 
 /**
