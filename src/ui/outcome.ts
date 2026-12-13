@@ -305,7 +305,8 @@ export function createOutcomeOverlay(
     const b = document.createElement("button");
     b.type = "button";
     b.className =
-      "zw-btn zw-out-btn" + (primary ? " zw-btn--go zw-out-btn--go" : "");
+      "zw-btn zw-btn--touch zw-out-btn" +
+      (primary ? " zw-btn--go zw-out-btn--go" : "");
     b.textContent = text;
     b.addEventListener("click", onClick);
     return b;

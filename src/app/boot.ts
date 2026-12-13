@@ -20,7 +20,7 @@ function showNoWebgl() {
   p.textContent = NO_WEBGL.body;
   const b = document.createElement("button");
   b.type = "button";
-  b.className = "zw-btn zw-btn--go zw-nogl-btn";
+  b.className = "zw-btn zw-btn--go zw-btn--touch zw-nogl-btn";
   b.textContent = NO_WEBGL.reload;
   b.addEventListener("click", () => window.location.reload());
   card.append(h, p, b);

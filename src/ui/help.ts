@@ -161,7 +161,7 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
   }
   const close = document.createElement("button");
   close.type = "button";
-  close.className = "zw-btn zw-btn--go zw-help-close";
+  close.className = "zw-btn zw-btn--go zw-btn--touch zw-help-close";
   close.textContent = "Got it";
   card.append(close);
   backdrop.append(card);

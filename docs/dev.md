@@ -51,6 +51,8 @@ by area. Colours come from the `--zw-*` custom properties, which
   `--dialog-w` and `--dialog-pad`. A tab that brings it back adds `.zw-tab`.
   The over-the-board menu card is the exception: it sits on `.zw-menu--over`,
   and `.zw-menu-card`, which follows, sets its width and gap.
+- A `.zw-btn` with the standard 16px side padding adds `.zw-btn--touch` for the
+  44px touch target. Its own class sets only what differs.
 - Write a new translucent colour as
   `color-mix(in srgb, var(--zw-…) 60%, transparent)`, adding a token to
   `palette.ts` if none fits, not as an `rgba()` literal.

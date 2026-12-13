@@ -80,7 +80,7 @@ function checkRow(label: string, on: boolean, change: (v: boolean) => void) {
 function button(label: string, className: string, onClick: () => void) {
   const b = document.createElement("button");
   b.type = "button";
-  b.className = `zw-btn zw-gm-btn ${className}`.trim();
+  b.className = `zw-btn zw-btn--touch zw-gm-btn ${className}`.trim();
   b.textContent = label;
   b.addEventListener("click", onClick);
   return b;
