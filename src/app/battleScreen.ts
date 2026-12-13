@@ -373,15 +373,13 @@ export function mountBattle(
   /**
    * Start this fight over: the controller reloads the battle as the Campaign holds it (its start;
    * the Campaign only takes a fight's result when it ends, so the week and its score are
-   * untouched). The turns already played stay in the session log, closed off by a "reset" note.
+   * untouched). The turns already played stay in the session log. After a "reset" note the run
+   * closes them with an abandoned outcome and opens the fight again, as a Continue does.
    */
   function restartFight() {
     if (controller.over() || (run && run.campaign().mode !== "battle")) return;
     flushTurn();
-    run?.ui(
-      "reset",
-      `fight restarted from turn 1 (was turn ${controller.state().turn})`,
-    );
+    run?.restartFight(controller.state().turn);
     probed.clear();
     planStart = run?.elapsed() ?? 0;
     strip.hide();

@@ -99,6 +99,11 @@ export interface Run {
    * battle) starts over, so the log closes the abandoned game and opens the new one.
    */
   resume(target: ResumeTarget): void;
+  /**
+   * Starts the fight in play over from turn 1 (the game menu's Start this fight over). The log
+   * notes the reset, then closes the abandoned game and opens the new one, as a Continue does.
+   */
+  restartFight(wasTurn: number): void;
   turn(info: TurnInfo): void;
   probe(turn: number, note: string): void;
   ui(action: string, detail: string): void;
@@ -182,6 +187,18 @@ export function createRun(opts: RunOptions): Run {
           : null;
       add({ t: elapsed(), type: "ui", action: "continue", detail: target });
       if (restart) take(restart);
+    },
+    restartFight(wasTurn) {
+      if (campaign.mode !== "battle")
+        throw new Error(`no fight in play (${campaign.mode} mode)`);
+      const restart = restartBattle(campaign);
+      add({
+        t: elapsed(),
+        type: "ui",
+        action: "reset",
+        detail: `fight restarted from turn 1 (was turn ${wasTurn})`,
+      });
+      take(restart);
     },
     turn(info) {
       add({ t: elapsed(), cycle: campaign.cycle, type: "turn", ...info });

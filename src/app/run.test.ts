@@ -91,6 +91,17 @@ describe("createRun skirmish", () => {
     }
     throw new Error("no skirmish week found");
   };
+  /** A first turn played with no orders, as the battle screen logs it. */
+  const turn1 = {
+    turn: 1,
+    orders: [],
+    chargeOrder: null,
+    planningMs: 900,
+    playbackMs: 600,
+    skipped: false,
+    replays: 0,
+    speed: 1,
+  };
 
   it("remembers the pick, lungs by default", () => {
     const run = createRun({ seed: 1 });
@@ -148,16 +159,6 @@ describe("createRun skirmish", () => {
     const run = skirmishRun();
     run.endWeek();
     const start = run.campaign().battle as BattleState;
-    const turn1 = {
-      turn: 1,
-      orders: [],
-      chargeOrder: null,
-      planningMs: 900,
-      playbackMs: 600,
-      skipped: false,
-      replays: 0,
-      speed: 1,
-    };
     // The player plays a turn, then leaves; the controller only hands the battle back once over.
     run.turn(turn1);
     run.resume("battle");
@@ -187,6 +188,33 @@ describe("createRun skirmish", () => {
     ]);
   });
 
+  it("starting a lung skirmish over from the game menu closes the abandoned game, as Continue does", () => {
+    const run = skirmishRun();
+    run.endWeek();
+    const start = run.campaign().battle as BattleState;
+    run.turn(turn1);
+    run.restartFight(2);
+    expect(run.campaign().mode).toBe("battle");
+    expect(run.campaign().battle).toEqual(start);
+    run.turn(turn1);
+    const battle = parseSessionLog(run.exportJson()).entries.filter((e) =>
+      ["battleStarted", "outcome", "turn", "ui"].includes(e.type),
+    );
+    expect(
+      battle.map((e) => [
+        e.type,
+        "result" in e ? e.result : "detail" in e ? e.detail : "",
+      ]),
+    ).toEqual([
+      ["battleStarted", ""],
+      ["turn", ""],
+      ["ui", "fight restarted from turn 1 (was turn 2)"],
+      ["outcome", "abandoned"],
+      ["battleStarted", ""],
+      ["turn", ""],
+    ]);
+  });
+
   it("continuing a finished lung skirmish from its outcome card restarts nothing", () => {
     const run = skirmishRun();
     run.endWeek();
@@ -210,6 +238,7 @@ describe("createRun skirmish", () => {
     expect(() => run.startSkin()).toThrow();
     expect(() => run.resume("skin")).toThrow();
     expect(() => run.resume("battle")).toThrow();
+    expect(() => run.restartFight(1)).toThrow();
     expect(run.log().entries).toHaveLength(entries);
     expect(run.campaign()).toEqual(campaign);
   });
