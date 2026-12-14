@@ -69,6 +69,11 @@ function toward(t: BotTurn, goal: Coord, avoidCrowd = false): Order | null {
   return best ? { type: "move", swarmId: t.swarm.id, to: best } : null;
 }
 
+/** toward `goal`, keeping off the tiles around the other swarms while that still gets closer. */
+function towardSpaced(t: BotTurn, goal: Germ | null): Order | null {
+  return goal ? (toward(t, goal.at, true) ?? toward(t, goal.at)) : null;
+}
+
 function nearest(from: Coord, ps: readonly Germ[]): Germ | null {
   return (
     [...ps].sort((a, b) => distance(from, a.at) - distance(from, b.at))[0] ??
@@ -156,7 +161,7 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
     !visible(t.battle).some((p) => wallOf(p) === "leaky")
   )
     return wallOff(t);
-  return goal ? (toward(t, goal.at, true) ?? toward(t, goal.at)) : null;
+  return towardSpaced(t, goal);
 }
 
 export const BOTS: Record<string, Bot> = {
@@ -170,6 +175,18 @@ export const BOTS: Record<string, Bot> = {
       t,
       nearest(t.swarm.at, visible(t.battle).filter(canTake(t.swarm)))?.at ??
         t.swarm.at,
+    ),
+
+  /**
+   * The obvious strategy, spread out and attack (#84): engulfAll, but a swarm that walks keeps off
+   * the tiles around the others (when it can still get closer). Pair it with the eager charge bot.
+   * It never stands in a germ's spread and never walls off.
+   */
+  spacedAttack: (t) =>
+    engulfIf(t, canTake(t.swarm)) ??
+    towardSpaced(
+      t,
+      nearest(t.swarm.at, visible(t.battle).filter(canTake(t.swarm))),
     ),
 
   /** Engulfs sealed germs before leaky ones, so carried loads get longer to die. */

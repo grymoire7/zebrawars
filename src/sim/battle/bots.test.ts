@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { firstBoardLoadout } from "../scenarios";
-import type { BattleOutcome } from "../types";
+import { rngFromSeed } from "../rng";
+import type { BattleOutcome, BattleState, Coord } from "../types";
 import {
   BOTS,
+  type Bot,
   CHARGE_BOTS,
   planFromBots,
   playBattle,
@@ -63,10 +65,11 @@ const BEFORE_PLANNER: Record<number, Record<string, string>> = {
 
 describe("turn planners", () => {
   it.each([1, 0.3])(
-    "every per-swarm bot played as a planner keeps its first-board outcomes at medication level %s",
+    "every recorded per-swarm bot played as a planner keeps its first-board outcomes at medication level %s",
     (level) => {
+      // Bots added after the planner (spacedAttack) have no recording from before it.
       const played = Object.fromEntries(
-        Object.keys(BOTS).map((name) => [
+        Object.keys(BEFORE_PLANNER[level]).map((name) => [
           name,
           SEEDS.map((seed) =>
             outcomeKey(
@@ -94,5 +97,48 @@ describe("turn planners", () => {
       }),
     };
     expect(() => playBattle(offBoard, start, 1)).toThrow(/invalid orders/);
+  });
+});
+
+describe("spacedAttack (spread out and attack)", () => {
+  // Two swarms side by side on the start row and one strep far up the board, out of reach this
+  // turn: both swarms walk toward it.
+  function farStrep(): BattleState {
+    const base = battleFromLoadout(firstBoardLoadout(1));
+    return {
+      ...base,
+      swarms: [
+        { id: "s1", at: { x: 1, y: 6 }, load: [], busyTurns: 0 },
+        { id: "s2", at: { x: 2, y: 6 }, load: [], busyTurns: 0 },
+      ],
+      germs: [
+        { id: "p1", kind: "strep", size: 1, at: { x: 1, y: 0 }, hidden: false },
+      ],
+      arrivals: [],
+      intents: [],
+    };
+  }
+  const touching = (a: Coord, b: Coord) =>
+    Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+  const endOf = (bot: Bot, battle: BattleState) => {
+    const { orders } = planFromBots(bot).planTurn(battle, {
+      state: rngFromSeed(1),
+    });
+    const at = (id: string) => {
+      const o = orders.find((q) => q.swarmId === id);
+      if (o?.type === "move") return o.to;
+      return battle.swarms.find((s) => s.id === id)?.at as Coord;
+    };
+    return { s1: at("s1"), s2: at("s2") };
+  };
+
+  it("keeps a walking swarm off the tiles around another swarm, where engulfAll crowds in", () => {
+    const battle = farStrep();
+    const crowd = endOf(BOTS.engulfAll, battle);
+    expect(touching(crowd.s1, crowd.s2)).toBe(true);
+    const spread = endOf(BOTS.spacedAttack, battle);
+    expect(touching(spread.s1, spread.s2)).toBe(false);
+    // Still walking toward the strep, not standing still.
+    expect(spread.s2.y).toBeLessThan(6);
   });
 });
