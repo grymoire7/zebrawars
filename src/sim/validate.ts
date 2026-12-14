@@ -6,7 +6,6 @@ import { medLevelOf } from "./life/meds";
 import type { LifeState } from "./life/types";
 import { isGermKindId, germKind, wallOf } from "./germs";
 import { battleSettings, PARAMS } from "./params";
-import { skirmishEnergy } from "./skirmish";
 import type { BattleKind, BattleState, Contained, Coord } from "./types";
 
 /** The most turns a battle of this kind plays; a loadout may only shorten it. */
@@ -226,8 +225,8 @@ function skinProblems(c: Campaign): string[] {
     problems.push("a skin skirmish with the wrong tissue");
   if (!Number.isInteger(o.turnsPlayed) || o.turnsPlayed < 1)
     problems.push("a skin skirmish with no moves");
-  if (o.energy !== skirmishEnergy(o.grade))
-    problems.push("a skin skirmish with the wrong energy");
+  const want = PARAMS.campaign.skirmish.energy[o.grade];
+  if (o.energy !== want) problems.push("a skin skirmish with the wrong energy");
   return problems;
 }
 

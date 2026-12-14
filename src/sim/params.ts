@@ -1,5 +1,12 @@
 import type { BattleKind, BattleSettings } from "./types";
 
+/**
+ * What a skirmish pays the next week, in either game (PARAMS.campaign.skirmish.energy): below a
+ * full clear's 3 when cleared, 1 when germs are still loose. Hoisted so the lung skirmish's
+ * battle settings can read it without the skin game depending on the lung battle.
+ */
+const SKIRMISH_ENERGY = { cleared: 2, notCleared: 1 } as const;
+
 /** Every tunable number in one place. Values marked placeholder are unused until their task lands. */
 export const PARAMS = {
   boardWidth: 7,
@@ -224,9 +231,8 @@ export const PARAMS = {
    * - reservoirs: whether the week's carried reservoirs start on the board. A skirmish leaves
    *   them off, so it never creates or touches a reservoir; they carry on as they are.
    * - doctorVisit: whether the week's doctor visit reveals hidden germs and adds strong charges.
-   * - energy: handed to the life phase per grade (T13). A skirmish pays below a full clear's 3
-   *   when cleared (2), and 1 when germs are loose (a skirmish is cleared or not: its contained and
-   *   neededBackup pay the same).
+   * - energy: handed to the life phase per grade (T13). A skirmish is cleared or not, so its
+   *   battle pays PARAMS.campaign.skirmish.energy, contained and neededBackup both as notCleared.
    */
   battle: {
     full: {
@@ -262,7 +268,11 @@ export const PARAMS = {
       missedDoseGrowth: "oneGermPerDose",
       reservoirs: false,
       doctorVisit: false,
-      energy: { cleared: 2, contained: 1, neededBackup: 1 },
+      energy: {
+        cleared: SKIRMISH_ENERGY.cleared,
+        contained: SKIRMISH_ENERGY.notCleared,
+        neededBackup: SKIRMISH_ENERGY.notCleared,
+      },
     },
   } satisfies Record<BattleKind, BattleSettings>,
   maxTissueHealth: 20,
@@ -520,7 +530,8 @@ export const PARAMS = {
    * - skirmish: the body is always on patrol. A week with no exposure, no reservoir turning active and no doctor
    *   finding still ends in a short battle, set by PARAMS.battle.skirmish. Loose germs at the end
    *   open the next week with a flavor aftermath (worn out, or a spot flaring up) that takes
-   *   `aftermathEnergy` energy. The aftermath is not a symptom: it never brings the doctor.
+   *   `aftermathEnergy` energy. `energy` is what a skirmish pays in either game, cleared or
+   *   notCleared; the lung skirmish's battle settings read it. The aftermath is not a symptom: it never brings the doctor.
    * - symptoms: each carried reservoir surfaces on the morning of day `earlyDay` if its size is at
    *   least `earlySize`, else on day `lateDay`, as a low fever (mold) or a sore spot (bacteria).
    *   Carrying a total size of `tiredTotal`+ also starts the week tired: `tiredEnergy` less energy.
@@ -548,6 +559,7 @@ export const PARAMS = {
     carry: { maxReservoirs: 2, maxSize: 2 },
     weekRecovery: 4,
     skirmish: {
+      energy: SKIRMISH_ENERGY,
       aftermathEnergy: 1,
       /**
        * The lung skirmish's median tissue loss per grade for players who try (#81). The skin game

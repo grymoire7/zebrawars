@@ -19,15 +19,6 @@ export interface SkirmishOutcome {
 
 const S = PARAMS.campaign.skirmish;
 
-/**
- * A skirmish's energy by its grade: the lung skirmish's (PARAMS.battle.skirmish), loose germs
- * paying as backup does. The skin game pays the same.
- */
-export const skirmishEnergy = (grade: SkirmishOutcome["grade"]): number =>
-  PARAMS.battle.skirmish.energy[
-    grade === "cleared" ? "cleared" : "neededBackup"
-  ];
-
 /** A finished lung skirmish's battle outcome, as the campaign records it. */
 export function skirmishFromBattle(outcome: BattleOutcome): SkirmishOutcome {
   return {
@@ -52,7 +43,7 @@ export function skinSkirmish(
     game: "skin",
     grade,
     tissue: { health: max - lost, max, lost },
-    energy: skirmishEnergy(grade),
+    energy: S.energy[grade],
     turnsPlayed: moves,
   };
 }

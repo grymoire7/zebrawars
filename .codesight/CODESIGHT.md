@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 78 lib files | 1 env vars | 2 middleware | 0% test coverage
 > **Token savings:** this file is ~5,900 tokens. Without it, AI exploration would cost ~30,000 tokens. **Saves ~24,100 tokens per conversation.**
-> **Last scanned:** 2026-12-14 20:20 — re-run after significant changes
+> **Last scanned:** 2026-12-14 20:26 — re-run after significant changes
 
 ---
 
@@ -315,11 +315,11 @@
 - `src/sim/skirmish.ts`
   - function skirmishFromBattle: (outcome) => SkirmishOutcome
   - function skinSkirmish: (grade, moves) => SkirmishOutcome
-  - function skirmishEnergy
   - function canReplay
   - function hasBattleToShow
   - function showsTissue
-  - _...2 more_
+  - interface SkirmishOutcome
+  - _...1 more_
 - `src/sim/validate.ts`
   - function validateBattle: (battle) => string[]
   - function validateLife: (life) => string[]

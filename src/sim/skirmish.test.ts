@@ -10,7 +10,6 @@ import {
 import type { BattleOutcome } from "./types";
 
 const C = PARAMS.campaign.skirmish;
-const E = PARAMS.battle.skirmish.energy;
 const MAX = PARAMS.maxTissueHealth;
 
 const lung = (grade: BattleOutcome["grade"], lost: number): BattleOutcome => ({
@@ -19,7 +18,7 @@ const lung = (grade: BattleOutcome["grade"], lost: number): BattleOutcome => ({
   freeGerms: grade === "neededBackup" ? 2 : 0,
   reservoirs: [],
   tissue: { health: MAX - lost, max: MAX, lost },
-  energy: E[grade],
+  energy: C.energy[grade === "cleared" ? "cleared" : "notCleared"],
   turnsPlayed: 7,
 });
 
@@ -30,7 +29,7 @@ describe("skirmishFromBattle", () => {
       game: "lung",
       grade: "cleared",
       tissue: { health: MAX, max: MAX, lost: 0 },
-      energy: E.cleared,
+      energy: C.energy.cleared,
       turnsPlayed: 7,
     });
   });
@@ -47,20 +46,13 @@ describe("skirmishFromBattle", () => {
   );
 });
 
-describe("skirmish energy", () => {
-  it("pays the same for any grade but cleared, since a skirmish is cleared or not", () => {
-    expect(E.contained).toBe(E.neededBackup);
-    expect(E.neededBackup).toBeLessThan(E.cleared);
-  });
-});
-
 describe("skinSkirmish", () => {
   it("records a clear with no tissue lost", () => {
     expect(skinSkirmish("cleared", 9)).toEqual({
       game: "skin",
       grade: "cleared",
       tissue: { health: MAX, max: MAX, lost: C.skinTissueStandIn.cleared },
-      energy: E.cleared,
+      energy: C.energy.cleared,
       turnsPlayed: 9,
     });
   });
@@ -73,7 +65,7 @@ describe("skinSkirmish", () => {
       max: MAX,
       lost: C.skinTissueStandIn.notCleared,
     });
-    expect(o.energy).toBe(E.neededBackup);
+    expect(o.energy).toBe(C.energy.notCleared);
   });
 
   it.each([0, -1, 2.5, Number.NaN])("throws on moves = %s", (moves) => {

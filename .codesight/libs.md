@@ -305,11 +305,11 @@
 - `src/sim/skirmish.ts`
   - function skirmishFromBattle: (outcome) => SkirmishOutcome
   - function skinSkirmish: (grade, moves) => SkirmishOutcome
-  - function skirmishEnergy
   - function canReplay
   - function hasBattleToShow
   - function showsTissue
-  - _...2 more_
+  - interface SkirmishOutcome
+  - _...1 more_
 - `src/sim/validate.ts`
   - function validateBattle: (battle) => string[]
   - function validateLife: (life) => string[]
