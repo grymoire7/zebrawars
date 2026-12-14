@@ -131,12 +131,13 @@
   - function reservoirs: (battle) => Reservoir[]
   - function gradeOutcome: (battle) => BattleOutcome
 - `src/sim/battle/resolve.ts`
-  - function applyOrders: (battle, orders, chargeOrder, reveal) => void
+  - function applyOrders: (battle, orders, chargeOrder, {...}, killRolls) => void
   - function turnProblems: (battle, orders, chargeOrder) => string[]
   - function resolveTurn: (battle, orders, chargeOrder) => TurnResult
+  - function foreseeTurn: (battle, orders, chargeOrder) => BattleState
   - function inflammationPreview: (battle, orders, chargeOrder) => InflammationPreview
   - interface TurnResult
-  - interface InflammationPreview
+  - _...1 more_
 - `src/sim/battle/setup.ts`
   - function chargesFor: (medLevel, doctorVisit) => MedCharges
   - function medStateFor: (medLevel, doctorVisit) => MedState

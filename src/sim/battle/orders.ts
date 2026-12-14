@@ -79,13 +79,14 @@ function moveProblem(
   if (other) return fail(`${other.id} stands on ${key(to)}`);
   const claimer = claimed.get(key(to));
   if (claimer) return fail(`${claimer} is already moving to ${key(to)}`);
-  const path = shortestPath(board, swarm.at, to, blockers);
-  if (!path) return fail(`no path to ${key(to)}`);
+  // Search only as far as the swarm can go (planners check many moves); a breadth-first search
+  // finds the same path either way. The whole-board search only words a rejection.
   const range = swarmMoveRange(battle, swarm);
-  if (path.length - 1 > range) {
-    return fail(`${key(to)} is ${path.length - 1} steps away, max ${range}`);
-  }
-  return { reason: null, path };
+  const path = shortestPath(board, swarm.at, to, blockers, range);
+  if (path) return { reason: null, path };
+  const far = shortestPath(board, swarm.at, to, blockers);
+  if (!far) return fail(`no path to ${key(to)}`);
+  return fail(`${key(to)} is ${far.length - 1} steps away, max ${range}`);
 }
 
 /**
