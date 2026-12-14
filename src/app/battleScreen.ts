@@ -19,6 +19,7 @@ import {
 } from "../sim/scenarios";
 import { battleStatus } from "../sim/battle/outcome";
 import { GERM_KINDS, type GermKindId } from "../sim/germs";
+import { setItalicText } from "../ui/italics";
 
 const GERM_ORDER = Object.keys(GERM_KINDS) as GermKindId[];
 import type { BattleState, ChargeKind, Coord } from "../sim/types";
@@ -421,7 +422,7 @@ export function mountBattle(
   let selected: Coord | null = null;
   const fmt = (c: Coord | null) => (c ? `${c.x},${c.y}` : "-");
   const updateReadout = () => {
-    readout.textContent = `hover ${fmt(hovered)}  selected ${fmt(selected)}`;
+    setItalicText(readout, `hover ${fmt(hovered)}  selected ${fmt(selected)}`);
   };
   updateReadout();
   // The playback the scene is animating, and the last one seen (to spot a new or finished one).

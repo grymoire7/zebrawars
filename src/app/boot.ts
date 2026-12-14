@@ -1,5 +1,6 @@
 import { applyCssTokens } from "../theme/palette";
 import { NO_WEBGL, webglAvailable } from "./webglModel";
+import { setItalicText } from "../ui/italics";
 
 /** Replaces the page with a calm message and a Reload button; nothing of the game is left behind. */
 function showNoWebgl() {
@@ -14,14 +15,14 @@ function showNoWebgl() {
   card.className = "zw-nogl-card";
   const h = document.createElement("h1");
   h.className = "zw-nogl-title";
-  h.textContent = NO_WEBGL.title;
+  setItalicText(h, NO_WEBGL.title);
   const p = document.createElement("p");
   p.className = "zw-nogl-p";
-  p.textContent = NO_WEBGL.body;
+  setItalicText(p, NO_WEBGL.body);
   const b = document.createElement("button");
   b.type = "button";
   b.className = "zw-btn zw-btn--go zw-btn--touch zw-nogl-btn";
-  b.textContent = NO_WEBGL.reload;
+  setItalicText(b, NO_WEBGL.reload);
   b.addEventListener("click", () => window.location.reload());
   card.append(h, p, b);
   wrap.append(card);

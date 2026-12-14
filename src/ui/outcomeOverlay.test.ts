@@ -126,7 +126,12 @@ const emptyShown = () =>
 const carryRows = () =>
   [...card().querySelectorAll("ul li")]
     .filter((li) => shown(li) && li.querySelector("div"))
-    .map((li) => li.firstChild?.textContent);
+    .map((li) =>
+      [...li.childNodes]
+        .filter((n) => n.nodeName !== "DIV")
+        .map((n) => n.textContent)
+        .join(""),
+    );
 
 /** Every meaning-box line these fixtures can produce (they keep and drop at most 3). */
 const MEANING_LINES = new Set<string>([

@@ -1,3 +1,5 @@
+import { setItalicText } from "./italics";
+
 /** The campaign score: a card per week, a total line, the best lines and a framing line. */
 export interface ScoreCardModel {
   /** "Goals met: 2 of 2. You lived it fully." */
@@ -45,7 +47,7 @@ function scoreView(s: ScoreCardModel): HTMLElement[] {
   const line = (text: string, css = "") => {
     const d = document.createElement("div");
     d.style.cssText = css;
-    d.textContent = text;
+    setItalicText(d, text);
     return d;
   };
   const box = (css: string, ...kids: HTMLElement[]) => {
@@ -98,21 +100,21 @@ export function createInterlude(root: HTMLElement): Interlude {
       const title = document.createElement("h2");
       title.id = "interlude-title";
       title.style.cssText = "margin:0;font:600 24px sans-serif;";
-      title.textContent = m.title;
+      setItalicText(title, m.title);
       const tag = m.tag ? [document.createElement("div")] : [];
       if (m.tag && tag[0]) {
         tag[0].style.cssText =
           "align-self:flex-start;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;border:1px dashed var(--zw-line-strong);";
-        tag[0].textContent = m.tag;
+        setItalicText(tag[0], m.tag);
       }
       const lead = document.createElement("p");
       lead.style.cssText = "margin:0;";
-      lead.textContent = m.lead;
+      setItalicText(lead, m.lead);
       const scoreBlock = m.score ? scoreView(m.score) : [];
       const notes = m.notes.map((t) => {
         const p = document.createElement("p");
         p.style.cssText = "margin:0;opacity:0.9;";
-        p.textContent = t;
+        setItalicText(p, t);
         return p;
       });
       const groups = m.groups.map((g) => {
@@ -121,11 +123,11 @@ export function createInterlude(root: HTMLElement): Interlude {
           "padding:8px 10px;border-radius:6px;background:var(--zw-control);display:flex;flex-direction:column;gap:2px;font-size:14px;";
         const h = document.createElement("div");
         h.style.fontWeight = "600";
-        h.textContent = g.head;
+        setItalicText(h, g.head);
         box.append(h);
         for (const l of g.lines) {
           const d = document.createElement("div");
-          d.textContent = l;
+          setItalicText(d, l);
           box.append(d);
         }
         return box;
@@ -133,7 +135,7 @@ export function createInterlude(root: HTMLElement): Interlude {
       const closing = (m.closing ?? []).map((t) => {
         const p = document.createElement("p");
         p.style.cssText = "margin:0;";
-        p.textContent = t;
+        setItalicText(p, t);
         return p;
       });
       const row = document.createElement("div");
@@ -142,7 +144,7 @@ export function createInterlude(root: HTMLElement): Interlude {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "zw-btn" + (b.primary ? " zw-btn--go" : "");
-        btn.textContent = b.label;
+        setItalicText(btn, b.label);
         btn.style.cssText =
           "min-height:44px;min-width:44px;padding:0 16px;font:inherit;flex:1 1 auto;" +
           (b.primary ? "font-weight:700;" : "");

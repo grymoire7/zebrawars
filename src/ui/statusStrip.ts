@@ -1,4 +1,5 @@
 import type { PaletteName } from "../theme/palette";
+import { setItalicText } from "./italics";
 
 // The pinned status strip (B1a design, section 2). A pure render from a StatusModel: every cell
 // has a word label, a value and a state word, so colour is never the only signal. Tapping a cell
@@ -108,19 +109,19 @@ function fillCell(btn: HTMLButtonElement, c: StatusCell, open: boolean): void {
   if (c.short) {
     const full = document.createElement("span");
     full.className = "zw-label-full";
-    full.textContent = c.label;
+    setItalicText(full, c.label);
     const short = document.createElement("span");
     short.className = "zw-label-short";
-    short.textContent = c.short;
+    setItalicText(short, c.short);
     label.append(full, short);
-  } else label.textContent = c.label;
+  } else setItalicText(label, c.label);
   const value = document.createElement("span");
   value.className = "zw-cell-value";
   value.append(c.value);
   if (c.showState !== false) {
     const state = document.createElement("span");
     state.className = "zw-cell-state";
-    state.textContent = c.state;
+    setItalicText(state, c.state);
     value.append(" ", state);
   }
   btn.replaceChildren(label, value);
@@ -147,7 +148,7 @@ export function createStatusStrip(mount: HTMLElement): StatusStrip {
   const showInfo = () => {
     const c = model?.cells.find((x) => x.id === openId);
     info.hidden = !c;
-    info.textContent = c ? c.explain : "";
+    setItalicText(info, c ? c.explain : "");
   };
 
   const toggle = (id: string) => {

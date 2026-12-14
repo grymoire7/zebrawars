@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**76 library files** across 6 modules
+**77 library files** across 6 modules
 
 ## Sim (34 files)
 
@@ -33,7 +33,7 @@
 - `src/sim/skin/bots.ts` — chooseMove, playGame, playWeekGame, SkinTier, SKIN_TIERS
 - _…and 9 more files_
 
-## Render (20 files)
+## Render (21 files)
 
 - `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, ResolveStepSpan, Timeline, Playback, …
 - `src/render/pieces.ts` — addBead, dotRadius, dotHalfExtent, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, …
@@ -42,6 +42,7 @@
 - `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, LabelOptions
 - `src/render/boardView.ts` — createBoardView, BoardView, BoardSource, ORDER_COLOR
 - `src/render/germView.ts` — createGermView, GermView, KIND_COLOR
+- `src/render/labelText.ts` — labelTextWidth, drawLabelText, TextPen
 - `src/render/launch.ts` — clientToNdc, hitPlane, Vec3
 - `src/render/orderView.ts` — createOrderView, DoseMarks, OrderView
 - `src/render/swarmView.ts` — createSwarmView, SwarmPose, SwarmView
@@ -67,10 +68,10 @@
 - `src/ui/statusStrip.ts` — createStatusStrip, cellLabel, StatusCell, StatusModel, StatusStrip, StatusBar
 - `src/ui/gameMenu.ts` — createGameMenu, GameMenuOptions, FacilitatorMenu, GameMenu
 - `src/ui/interlude.ts` — createInterlude, ScoreCardModel, InterludeModel, Interlude
+- `src/ui/italics.ts` — italicRuns, italicNodes, setItalicText, TextRun
 - `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, createTitleScene, TitleScene
 - `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
 - `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
-- `src/ui/italics.ts` — italicRuns, setItalicText, TextRun
 - `src/ui/coachStrip.ts` — createCoachStrip, CoachStrip
 - `src/ui/download.ts` — downloadText, copyText
 - `src/ui/index.ts` — getUiRoot, getPanels

@@ -1,4 +1,5 @@
 import type { CoachMark } from "../app/coachModel";
+import { setItalicText } from "./italics";
 
 // The coach strip (arc1-tutorial-design.md, section 4.1): one line of text and a "Got it" button in
 // #coach, the live region at the top of the side panel. It never takes focus. An empty #coach is
@@ -19,7 +20,7 @@ export function createCoachStrip(
   const got = document.createElement("button");
   got.type = "button";
   got.className = "zw-btn zw-coach-got";
-  got.textContent = "Got it";
+  setItalicText(got, "Got it");
   let shown: CoachMark | null = null;
   got.addEventListener("click", () => {
     if (shown) onDismiss(shown.id);
@@ -31,7 +32,7 @@ export function createCoachStrip(
         root.replaceChildren();
         return;
       }
-      text.textContent = mark.text;
+      setItalicText(text, mark.text);
       // Rebuilt only when empty, so the live region announces a change of text, not each refresh.
       if (!root.firstChild) root.append(text, got);
     },

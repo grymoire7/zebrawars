@@ -2,6 +2,8 @@
 // aria-expanded and aria-controls and a 44px tap target; the circle you see is smaller than the
 // target. Open state lives in the factory, so a panel that rebuilds its rows keeps tips open.
 
+import { setItalicText } from "./italics";
+
 export interface InfoTip {
   /** The (?) button. */
   readonly button: HTMLButtonElement;
@@ -34,7 +36,7 @@ export function createInfoTips(): InfoTipFactory {
     const dot = document.createElement("span");
     dot.className = "zw-tip-dot";
     dot.setAttribute("aria-hidden", "true");
-    dot.textContent = "?";
+    setItalicText(dot, "?");
     button.append(dot);
     const note = document.createElement("div");
     note.id = id;
@@ -45,7 +47,7 @@ export function createInfoTips(): InfoTipFactory {
       button.setAttribute("aria-expanded", String(shown));
       button.style.display = body === "" ? "none" : "";
       note.hidden = !shown;
-      note.textContent = body;
+      setItalicText(note, body);
     };
     button.addEventListener("click", () => {
       open.set(key, open.get(key) !== true);

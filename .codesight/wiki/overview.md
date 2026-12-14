@@ -6,9 +6,9 @@
 
 ## Scale
 
-76 library files · 1 middleware layers · 1 environment variables
+77 library files · 1 middleware layers · 1 environment variables
 
-**Libraries:** 76 files — see [libraries.md](./libraries.md)
+**Libraries:** 77 files — see [libraries.md](./libraries.md)
 
 ## High-Impact Files
 
@@ -26,4 +26,4 @@ Changes to these files have the widest blast radius across the codebase:
 - `CI` — `playwright.config.ts`
 
 ---
-_Back to [index.md](./index.md) · Generated 2026-12-13_
+_Back to [index.md](./index.md) · Generated 2026-12-14_

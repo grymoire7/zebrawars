@@ -23,7 +23,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(
 ) => {
   const e = document.createElement(tag);
   if (className) e.className = className;
-  if (text !== undefined) e.textContent = text;
+  if (text !== undefined) setItalicText(e, text);
   return e;
 };
 
@@ -112,7 +112,7 @@ export function createMenu(root: HTMLElement): Menu {
       const run = it.onClick;
       b.addEventListener("click", () => {
         const line = run();
-        if (typeof line === "string") note.textContent = line;
+        if (typeof line === "string") setItalicText(note, line);
       });
       box.append(b, note);
     } else {
@@ -153,7 +153,7 @@ export function createMenu(root: HTMLElement): Menu {
         // The logo is a picture; the heading keeps the words for screen readers.
         title.className = "zs-wm";
         title.innerHTML = `<span class="zs-sr"></span>${wordmarkMarkup()}`;
-        (title.firstElementChild as HTMLElement).textContent = m.title;
+        setItalicText(title.firstElementChild as HTMLElement, m.title);
       } else if (sceneOn) {
         title.className = "zs-title";
       }
@@ -185,7 +185,7 @@ export function createMenu(root: HTMLElement): Menu {
             "primary" in b && !!b.primary,
             b.onClick,
             (line) => {
-              report.textContent = line;
+              setItalicText(report, line);
             },
           );
           firstButton ??= btn;
@@ -194,7 +194,7 @@ export function createMenu(root: HTMLElement): Menu {
         row.append(report);
         kids.push(row);
       }
-      tab.textContent = m.overBoard?.show ?? "";
+      setItalicText(tab, m.overBoard?.show ?? "");
       card.replaceChildren(...kids);
       tab.style.display = "none";
       backdrop.style.display = "flex";

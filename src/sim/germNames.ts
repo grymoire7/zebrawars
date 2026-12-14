@@ -112,7 +112,13 @@ export const acnesShort = () => ACNES.short;
 export const acnesDescription = () => ACNES.description;
 
 /**
- * The germ names the UI sets in italics, as scientific names are. Only the skin bacterium so
- * far; the lung germs' names are not italicised yet.
+ * The germ names the UI sets in italics, as scientific names are: every genus and species name.
+ * The colloquial short forms Strep and Staph are not scientific names and stay roman.
  */
-export const italicNames = (): readonly string[] => [ACNES.name, ACNES.short];
+export const italicNames = (): readonly string[] => [
+  ...new Set([
+    ...Object.values(GERM_TEXT).flatMap((t) => [t.name, t.scientific]),
+    ACNES.name,
+    ACNES.short,
+  ]),
+];

@@ -23,6 +23,7 @@ import {
   type MenuItem,
   type StartOverConfirm,
 } from "../app/gameMenuModel";
+import { setItalicText } from "./italics";
 
 export interface GameMenuOptions {
   /** Under the title; `line` also describes the dialog. */
@@ -59,7 +60,7 @@ export interface GameMenu {
 function text(tag: "div" | "p" | "h2", className: string, content: string) {
   const e = document.createElement(tag);
   if (className) e.className = className;
-  e.textContent = content;
+  setItalicText(e, content);
   return e;
 }
 
@@ -80,7 +81,7 @@ function button(label: string, className: string, onClick: () => void) {
   const b = document.createElement("button");
   b.type = "button";
   b.className = `zw-btn zw-btn--touch zw-gm-btn ${className}`.trim();
-  b.textContent = label;
+  setItalicText(b, label);
   b.addEventListener("click", onClick);
   return b;
 }
@@ -165,7 +166,7 @@ export function createGameMenu(
   const facilitatorRows = (): HTMLElement[] => {
     const f = opts.facilitator;
     if (!f) return [];
-    status.textContent = "";
+    setItalicText(status, "");
     const rows: HTMLElement[] = [
       text("div", "zw-gm-fachead", FACILITATOR_HEADING),
     ];
@@ -175,11 +176,11 @@ export function createGameMenu(
       logRow.className = "zw-gm-logrow";
       const exp = button(EXPORT_LABEL, "zw-gm-btn--grow", () => {
         downloadText(s.fileName, s.exportJson());
-        status.textContent = SAVED_LINE;
+        setItalicText(status, SAVED_LINE);
       });
       const copy = button(COPY_LABEL, "zw-gm-btn--grow", () => {
         void copyText(s.exportJson()).then((ok) => {
-          status.textContent = ok ? COPIED_LINE : COPY_BLOCKED_LINE;
+          setItalicText(status, ok ? COPIED_LINE : COPY_BLOCKED_LINE);
         });
       });
       logRow.append(exp, copy);
@@ -212,12 +213,12 @@ export function createGameMenu(
     const first = exportFirst(true, canExport);
     const s = opts.facilitator?.session;
     if (first && s) {
-      status.textContent = "";
+      setItalicText(status, "");
       rows.push(
         text("p", "zw-gm-p", first.line),
         button(first.button, "", () => {
           downloadText(s.fileName, s.exportJson());
-          status.textContent = SAVED_LINE;
+          setItalicText(status, SAVED_LINE);
         }),
         status,
       );

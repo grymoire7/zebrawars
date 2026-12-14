@@ -1,6 +1,7 @@
 import { germName, germSub } from "../sim/germNames";
 import { canReplay, type SkirmishOutcome } from "../sim/skirmish";
 import type { BattleGrade, BattleOutcome, BattleStatus } from "../sim/types";
+import { setItalicText } from "./italics";
 
 export interface OutcomeHandlers {
   onPlayAgain(): void;
@@ -297,7 +298,7 @@ export function createOutcomeOverlay(
   const stats = el("p", "zw-out-p");
   const luck = el("p", "zw-out-p");
   const weekHead = el("div", "zw-out-weekhead");
-  weekHead.textContent = WEEK_HEAD;
+  setItalicText(weekHead, WEEK_HEAD);
   const week = el("div", "zw-out-box");
 
   const buttons = el("div", "zw-out-buttons");
@@ -307,7 +308,7 @@ export function createOutcomeOverlay(
     b.className =
       "zw-btn zw-btn--touch zw-out-btn" +
       (primary ? " zw-btn--go zw-out-btn--go" : "");
-    b.textContent = text;
+    setItalicText(b, text);
     b.addEventListener("click", onClick);
     return b;
   };
@@ -370,7 +371,10 @@ export function createOutcomeOverlay(
   const meaning = (extra: OutcomeExtra) => {
     const box = el("div", "zw-out-box zw-out-meaning");
     if (extra.kept === 0) {
-      box.textContent = extra.lastWeek ? MEANING.clearLast : MEANING.clearNext;
+      setItalicText(
+        box,
+        extra.lastWeek ? MEANING.clearLast : MEANING.clearNext,
+      );
       return box;
     }
     const lines = [
@@ -381,7 +385,7 @@ export function createOutcomeOverlay(
     box.replaceChildren(
       ...lines.map((t) => {
         const p = document.createElement("div");
-        p.textContent = t;
+        setItalicText(p, t);
         return p;
       }),
     );
@@ -391,16 +395,19 @@ export function createOutcomeOverlay(
   const rows = (outcome: BattleOutcome) => {
     const head = el("div", "zw-out-carryhead");
     if (outcome.reservoirs.length === 0) {
-      head.textContent = CARRY.none;
+      setItalicText(head, CARRY.none);
       return [head];
     }
-    head.textContent = CARRY.head;
+    setItalicText(head, CARRY.head);
     const list = el("ul", "zw-out-list");
     for (const r of outcome.reservoirs) {
       const li = document.createElement("li");
-      li.textContent = `${germName(r.kind)}, size ${r.size}: ${CARRY.where[r.source]}`;
+      setItalicText(
+        li,
+        `${germName(r.kind)}, size ${r.size}: ${CARRY.where[r.source]}`,
+      );
       const sub = el("div", "zw-out-sub");
-      sub.textContent = germSub(r.kind);
+      setItalicText(sub, germSub(r.kind));
       li.append(sub);
       list.append(li);
     }
@@ -410,13 +417,13 @@ export function createOutcomeOverlay(
   const table = (card: ArcCard) => {
     if (card.rows.length === 0) {
       const p = el("p", "zw-out-p");
-      p.textContent = card.note ?? "";
+      setItalicText(p, card.note ?? "");
       return [p];
     }
     const t = el("table", "zw-out-table");
     const cell = (tag: "th" | "td", text: string) => {
       const c = document.createElement(tag);
-      c.textContent = text;
+      setItalicText(c, text);
       return c;
     };
     const head = document.createElement("tr");
@@ -437,9 +444,10 @@ export function createOutcomeOverlay(
   };
 
   const fill = (extra?: OutcomeExtra) => {
-    luck.textContent = [extra?.luck, extra?.stillHard]
-      .filter(Boolean)
-      .join(" ");
+    setItalicText(
+      luck,
+      [extra?.luck, extra?.stillHard].filter(Boolean).join(" "),
+    );
     luck.style.display = luck.textContent ? "" : "none";
     week.replaceChildren(
       ...(extra?.week
@@ -448,9 +456,9 @@ export function createOutcomeOverlay(
             ...extra.week.map((r) => {
               const row = el("div", "zw-out-row");
               const label = el("span", "zw-out-label");
-              label.textContent = r.label;
+              setItalicText(label, r.label);
               const text = el("span", "zw-out-text");
-              text.textContent = r.text;
+              setItalicText(text, r.text);
               row.append(label, text);
               return row;
             }),
@@ -467,14 +475,14 @@ export function createOutcomeOverlay(
       const v = outcomeCardView(outcome, status, card);
       const extra = card.kind === "week" ? card.extra : undefined;
       const arcCard = card.kind === "arc" ? card.card : undefined;
-      title.textContent = v.title;
-      summary.textContent = v.summary;
+      setItalicText(title, v.title);
+      setItalicText(summary, v.summary);
       section(compare, v.showCompare && arcCard ? table(arcCard) : []);
       section(
         reasons,
         v.reasons.map((t) => {
           const li = document.createElement("li");
-          li.textContent = t;
+          setItalicText(li, t);
           return li;
         }),
       );
@@ -486,15 +494,15 @@ export function createOutcomeOverlay(
       again.style.display = v.again ? "" : "none";
       fresh.style.display = v.fresh ? "" : "none";
       replay.style.display = v.replay ? "" : "none";
-      if (v.next !== undefined) next.textContent = v.next;
+      if (v.next !== undefined) setItalicText(next, v.next);
       stats.style.display = v.stats.visible ? "" : "none";
-      stats.textContent = v.stats.text;
+      setItalicText(stats, v.stats.text);
       fill(extra);
     },
     showSkirmish(outcome, extra) {
       const c = skirmishCard(outcome, extra);
-      title.textContent = c.title;
-      summary.textContent = c.summary;
+      setItalicText(title, c.title);
+      setItalicText(summary, c.summary);
       section(compare);
       section(reasons);
       section(carry);
@@ -502,9 +510,9 @@ export function createOutcomeOverlay(
       again.style.display = extra ? "none" : "";
       fresh.style.display = extra ? "none" : "";
       replay.style.display = c.replay ? "" : "none";
-      if (c.next !== undefined) next.textContent = c.next;
+      if (c.next !== undefined) setItalicText(next, c.next);
       stats.style.display = "";
-      stats.textContent = c.stats;
+      setItalicText(stats, c.stats);
       fill(extra);
     },
     hide() {

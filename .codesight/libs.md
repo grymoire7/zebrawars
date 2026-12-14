@@ -31,6 +31,10 @@
 - `src/render/glowView.ts` — function createGlowView: (scene, extent) => GlowView, interface GlowView
 - `src/render/granulomaView.ts` — function createGranulomaView: (scene, tilePosition) => void, interface GranulomaView
 - `src/render/insetView.ts` — function createInsetView: (root, state) => InsetView, interface InsetView
+- `src/render/labelText.ts`
+  - function labelTextWidth: (g, text) => number
+  - function drawLabelText: (g, text, x, y) => void
+  - type TextPen
 - `src/render/labels.ts`
   - function setLabelBoost: (width, height) => void
   - function labelMaterial: (text, {...}, background, 28, 34, 0.9) => void
@@ -366,6 +370,7 @@
   - interface Interlude
 - `src/ui/italics.ts`
   - function italicRuns: (text) => TextRun[]
+  - function italicNodes: (text) => Node[]
   - function setItalicText: (el, text) => void
   - interface TextRun
 - `src/ui/lifePanel.ts`

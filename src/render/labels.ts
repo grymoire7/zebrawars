@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { PALETTE } from "../theme/palette";
+import { drawLabelText, labelTextWidth } from "./labelText";
 
 const materials = new Map<string, THREE.SpriteMaterial>();
 let boost = 1;
@@ -28,13 +29,11 @@ export function labelMaterial(
   const key = `${text}|${color}|${background}|${round}`;
   const hit = materials.get(key);
   if (hit) return hit;
-  const font = "bold 40px sans-serif";
   const canvas = document.createElement("canvas");
   const g = canvas.getContext("2d");
   let aspect = 1;
   if (g) {
-    g.font = font;
-    const w = round ? 64 : Math.ceil(g.measureText(text).width) + 28;
+    const w = round ? 64 : Math.ceil(labelTextWidth(g, text)) + 28;
     canvas.width = w;
     canvas.height = 64;
     aspect = w / 64;
@@ -48,10 +47,8 @@ export function labelMaterial(
     g.stroke();
     g.globalAlpha = 1;
     g.fillStyle = color;
-    g.font = font;
-    g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(text, w / 2, 34);
+    drawLabelText(g, text, w / 2, 34);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

@@ -4,6 +4,7 @@ import { MED_LABEL } from "../app/lifeOdds";
 import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
+import { italicNodes, setItalicText } from "./italics";
 export interface HudOrder {
   readonly swarmId: string;
   /** Status chip text: "no order", "move", "engulf", "wall off", "busy". */
@@ -189,14 +190,14 @@ export function createHud(
   const el = (tag: string, className = "", text = "") => {
     const e = document.createElement(tag);
     if (className) e.className = className;
-    if (text) e.textContent = text;
+    if (text) setItalicText(e, text);
     return e;
   };
   const button = (text: string, onClick: () => void, className = "") => {
     const b = document.createElement("button");
     b.type = "button";
     b.className = `zw-btn zw-hud-btn ${className}`.trim();
-    b.textContent = text;
+    setItalicText(b, text);
     b.addEventListener("click", onClick);
     return b;
   };
@@ -299,7 +300,7 @@ export function createHud(
   };
   const keyRow = (mark: HTMLElement, text: string) => {
     const r = el("div", "zw-key-row");
-    r.append(mark, text);
+    r.append(mark, ...italicNodes(text));
     return r;
   };
   const HEAT_TEXT: Record<number, string> = {
@@ -486,27 +487,33 @@ export function createHud(
     update(m) {
       const pb = m.playback;
       if (pb.playing) {
-        turn.textContent = `Playing turn ${pb.turn}`;
+        setItalicText(turn, `Playing turn ${pb.turn}`);
         turn.classList.add("zw-hud-turn--live");
         turn.removeAttribute("aria-label");
         next.style.display = "none";
       } else {
         const line = turnText(m);
-        turn.textContent = m.over
-          ? `${m.kind === "skirmish" ? "Skirmish over" : "Finished"} after ${Math.min(m.turn - 1, m.maxTurns)} turns`
-          : line.text;
+        setItalicText(
+          turn,
+          m.over
+            ? `${m.kind === "skirmish" ? "Skirmish over" : "Finished"} after ${Math.min(m.turn - 1, m.maxTurns)} turns`
+            : line.text,
+        );
         if (m.over) turn.removeAttribute("aria-label");
         else turn.setAttribute("aria-label", line.aria);
         turn.classList.remove("zw-hud-turn--live");
         next.style.display = m.over ? "none" : "";
-        next.textContent = m.next.text;
+        setItalicText(next, m.next.text);
         next.setAttribute("aria-label", m.next.aria);
         progress.style.width = "0";
       }
 
       ordersBox.style.display = pb.playing ? "none" : "";
       const ordered = m.orders.filter((o) => o.hasOrder).length;
-      ordersHead.textContent = `Swarm orders: ${ordered} of ${m.orders.length}`;
+      setItalicText(
+        ordersHead,
+        `Swarm orders: ${ordered} of ${m.orders.length}`,
+      );
       ordersList.replaceChildren(
         ...m.orders.map(orderRow),
         ...(m.chargeOrder ? [chargeOrderRow(m.chargeOrder)] : []),
@@ -562,7 +569,7 @@ export function createHud(
               : m.orders.some((o) => o.selected)
                 ? "Tap a tile to move, or a germ to engulf."
                 : "Tap a swarm to give it an order.";
-      if (prompt.textContent !== promptText) prompt.textContent = promptText;
+      if (prompt.textContent !== promptText) setItalicText(prompt, promptText);
       prompt.classList.toggle("zw-hud-prompt--warn", picked && m.noTargets);
       problems.style.display = m.problems.length > 0 ? "" : "none";
       problems.replaceChildren(...m.problems.map((t) => line(t)));
@@ -610,12 +617,15 @@ export function createHud(
       updateKey(m.key);
 
       wallOff.style.display = w && !pb.playing ? "" : "none";
-      wallOff.textContent = w?.queued ? "Cancel wall off (W)" : "Wall off (W)";
+      setItalicText(
+        wallOff,
+        w?.queued ? "Cancel wall off (W)" : "Wall off (W)",
+      );
       wallOff.disabled = !w || (!w.queued && w.reason !== null);
       endTurn.disabled = !m.canEndTurn;
       endTurn.classList.toggle("zw-coach-pulse", m.coachTarget === "endTurn");
       endTurn.style.display = pb.playing ? "none" : "";
-      endHint.textContent = m.hint;
+      setItalicText(endHint, m.hint);
       endHint.style.display = m.hint ? "" : "none";
       for (const [b, s] of [
         [x1, 1],

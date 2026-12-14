@@ -1,3 +1,5 @@
+import { setItalicText } from "./italics";
+
 export interface Probe {
   /** Asks the question; `done` gets the answer text, or null if skipped. */
   ask(turn: number, done: (answer: string | null) => void): void;
@@ -26,7 +28,7 @@ export function createProbe(root: HTMLElement): Probe {
   const title = document.createElement("h2");
   title.id = "probe-title";
   title.className = "zw-probe-title";
-  title.textContent = "What will happen when you play the turn?";
+  setItalicText(title, "What will happen when you play the turn?");
   const text = document.createElement("input");
   text.type = "text";
   text.placeholder = "A few words, if you like";
@@ -45,7 +47,7 @@ export function createProbe(root: HTMLElement): Probe {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "zw-btn zw-probe-btn zw-probe-choice";
-    b.textContent = c;
+    setItalicText(b, c);
     b.addEventListener("click", () => {
       const extra = text.value.trim();
       finish(extra ? `${c} | ${extra}` : c);
@@ -55,7 +57,7 @@ export function createProbe(root: HTMLElement): Probe {
   const skip = document.createElement("button");
   skip.type = "button";
   skip.className = "zw-btn zw-btn--quiet zw-probe-btn zw-probe-skip";
-  skip.textContent = "Skip";
+  setItalicText(skip, "Skip");
   skip.addEventListener("click", () => finish(null));
   card.append(...choiceBtns, text, skip);
   backdrop.append(card);
@@ -64,7 +66,10 @@ export function createProbe(root: HTMLElement): Probe {
   return {
     ask(turn, cb) {
       done = cb;
-      title.textContent = `Turn ${turn}: what will happen when you play the turn?`;
+      setItalicText(
+        title,
+        `Turn ${turn}: what will happen when you play the turn?`,
+      );
       text.value = "";
       backdrop.style.display = "flex";
       choiceBtns[0].focus();

@@ -1,5 +1,6 @@
 import { shapeNoun, germDescription, germName } from "../sim/germNames";
 import { MED_LABEL } from "../app/lifeOdds";
+import { italicNodes, setItalicText } from "./italics";
 
 export interface Help {
   open(): void;
@@ -149,21 +150,21 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
 
   const title = document.createElement("h2");
   title.id = "help-title";
-  title.textContent = "How to play";
+  setItalicText(title, "How to play");
   title.className = "zw-help-title";
   card.append(title);
   for (const [head, body] of lines) {
     const p = document.createElement("p");
     p.className = "zw-help-p";
     const b = document.createElement("strong");
-    b.textContent = `${head}. `;
-    p.append(b, body);
+    setItalicText(b, `${head}. `);
+    p.append(b, ...italicNodes(body));
     card.append(p);
   }
   const close = document.createElement("button");
   close.type = "button";
   close.className = "zw-btn zw-btn--go zw-btn--touch zw-help-close";
-  close.textContent = "Got it";
+  setItalicText(close, "Got it");
   card.append(close);
   backdrop.append(card);
   root.append(backdrop);

@@ -1,3 +1,5 @@
+import { setItalicText } from "./italics";
+
 export interface BroughtView {
   readonly icon: string;
   readonly title: string;
@@ -29,7 +31,7 @@ export function createBroughtStrip(
   const close = document.createElement("button");
   close.type = "button";
   close.className = "zw-btn zw-brought-close";
-  close.textContent = "Got it";
+  setItalicText(close, "Got it");
   close.addEventListener("click", onDismiss);
   // Any tap dismisses, on the strip or off it (the tap still reaches whatever is under it), so
   // a thumb anywhere on the screen will do. The listener is only live while the strip shows.
@@ -46,24 +48,25 @@ export function createBroughtStrip(
 
   return {
     show(heading, items, soft = false) {
-      title.textContent = soft
-        ? heading.charAt(0).toUpperCase() + heading.slice(1)
-        : heading;
+      setItalicText(
+        title,
+        soft ? heading.charAt(0).toUpperCase() + heading.slice(1) : heading,
+      );
       box.classList.toggle("zw-brought--soft", soft);
       chips.replaceChildren(
         ...items.map((it) => {
           const c = document.createElement("div");
           c.className = "zw-brought-chip";
           const icon = document.createElement("span");
-          icon.textContent = it.icon;
+          setItalicText(icon, it.icon);
           icon.setAttribute("aria-hidden", "true");
           icon.className = "zw-brought-icon";
           const text = document.createElement("span");
           const t = document.createElement("div");
-          t.textContent = it.title;
+          setItalicText(t, it.title);
           t.className = "zw-brought-chiptitle";
           const d = document.createElement("div");
-          d.textContent = it.detail;
+          setItalicText(d, it.detail);
           d.className = "zw-brought-detail";
           text.append(t, d);
           c.append(icon, text);

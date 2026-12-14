@@ -72,7 +72,7 @@ export function mountSkin(
   const el = (tag: string, className: string, text = "") => {
     const e = document.createElement(tag);
     e.className = className;
-    e.textContent = text;
+    setItalicText(e, text);
     return e;
   };
   const status = el("p", "zw-skin-status");
@@ -85,7 +85,7 @@ export function mountSkin(
     const b = document.createElement("button");
     b.type = "button";
     b.className = primary ? "zw-btn zw-btn--go" : "zw-btn";
-    b.textContent = label;
+    setItalicText(b, label);
     b.addEventListener("click", onClick);
     return b;
   };
@@ -144,9 +144,10 @@ export function mountSkin(
     const playable = tile !== null && canPlay(state, tile, busy);
     view.setHover(playable ? coordOf(board, tile) : null);
     if (announce)
-      tileNote.textContent = playable
-        ? tileLabel(tileView(state, tile), tile)
-        : "";
+      setItalicText(
+        tileNote,
+        playable ? tileLabel(tileView(state, tile), tile) : "",
+      );
   };
 
   /** Escape's own reaction: clear the highlight, unless focus is in a form field. */
@@ -160,7 +161,7 @@ export function mountSkin(
     if (!started || tile === null || !canPlay(state, tile, busy)) return;
     moves++;
     // The note's line (the Start cue, or the tile it named) no longer holds once a dot is placed.
-    tileNote.textContent = "";
+    setItalicText(tileNote, "");
     animate(playMove(state, tile));
   };
 
@@ -320,7 +321,7 @@ export function mountSkin(
             document.activeElement.blur();
           started = true;
           // Tab's first highlight replaces this line, and a move clears it.
-          tileNote.textContent = SKIN_START_CUE;
+          setItalicText(tileNote, SKIN_START_CUE);
         },
       },
     ],

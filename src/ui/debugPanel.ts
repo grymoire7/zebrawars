@@ -1,5 +1,6 @@
 import { SCENARIO_NAMES } from "../sim/scenarios";
 import { copyText, downloadText } from "./download";
+import { setItalicText } from "./italics";
 
 /** The loadout levers (see app/loadoutOptions). */
 export interface DebugLoadout {
@@ -78,7 +79,7 @@ export function createDebugPanel(
   for (const name of SCENARIO_NAMES) {
     const o = document.createElement("option");
     o.value = name;
-    o.textContent = name;
+    setItalicText(o, name);
     select.appendChild(o);
   }
   select.value = opts.scenario;
@@ -95,12 +96,14 @@ export function createDebugPanel(
   for (const m of ["campaign", "life", "battle"] as const) {
     const o = document.createElement("option");
     o.value = m;
-    o.textContent =
+    setItalicText(
+      o,
       m === "campaign"
         ? "Campaign"
         : m === "life"
           ? "Life phase only (calendar)"
-          : "Battle only";
+          : "Battle only",
+    );
     modeSelect.appendChild(o);
   }
   modeSelect.value = mode;
@@ -141,7 +144,7 @@ export function createDebugPanel(
   };
   const sliderRow = (text: string, r: HTMLInputElement) => {
     const out = document.createElement("span");
-    const show = () => (out.textContent = `${r.value}%`);
+    const show = () => setItalicText(out, `${r.value}%`);
     show();
     r.addEventListener("input", show);
     const l = document.createElement("label");
@@ -165,7 +168,7 @@ export function createDebugPanel(
   doctorRow.append(doctor, "Doctor visit (strong charge, reveals hidden)");
   const restart = document.createElement("button");
   restart.type = "button";
-  restart.textContent = "Restart battle with this loadout";
+  setItalicText(restart, "Restart battle with this loadout");
   restart.style.cssText = control;
   restart.addEventListener("click", () =>
     opts.onRestart?.({
@@ -195,19 +198,19 @@ export function createDebugPanel(
     status.style.cssText = "font-size:12px;min-height:1.2em;";
     const exportBtn = document.createElement("button");
     exportBtn.type = "button";
-    exportBtn.textContent = "Export session JSON";
+    setItalicText(exportBtn, "Export session JSON");
     exportBtn.style.cssText = control;
     exportBtn.addEventListener("click", () => {
       downloadText(session.fileName, session.exportJson());
-      status.textContent = "Saved a file.";
+      setItalicText(status, "Saved a file.");
     });
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.textContent = "Copy session JSON";
+    setItalicText(copyBtn, "Copy session JSON");
     copyBtn.style.cssText = control;
     copyBtn.addEventListener("click", () => {
       void copyText(session.exportJson()).then((ok) => {
-        status.textContent = ok ? "Copied." : "Copy was blocked. Use Export.";
+        setItalicText(status, ok ? "Copied." : "Copy was blocked. Use Export.");
       });
     });
     sessionRows.push(
@@ -240,7 +243,7 @@ export function createDebugPanel(
     for (let day = 0; day < fm.days; day++) {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = `Day ${day + 1}`;
+      setItalicText(b, `Day ${day + 1}`);
       b.dataset.key = `debug-miss-${day}`;
       b.style.cssText = control + "flex:1 1 0;";
       b.setAttribute("aria-label", `Force a missed dose on day ${day + 1}`);
@@ -274,7 +277,7 @@ export function createDebugPanel(
   let open = false;
   const sync = () => {
     body.style.display = open ? "flex" : "none";
-    toggle.textContent = open ? "Debug ▴" : "Debug ▾";
+    setItalicText(toggle, open ? "Debug ▴" : "Debug ▾");
     toggle.setAttribute("aria-expanded", String(open));
   };
   toggle.style.cssText = control + "opacity:0.8;";
@@ -289,7 +292,7 @@ export function createDebugPanel(
   return {
     element: panel,
     setStats(text) {
-      stats.textContent = text;
+      setItalicText(stats, text);
     },
     setSeed(n) {
       seed.value = String(n);

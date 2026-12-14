@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 76 lib files | 1 env vars | 1 middleware | 0% test coverage
-> **Token savings:** this file is ~5,800 tokens. Without it, AI exploration would cost ~29,300 tokens. **Saves ~23,500 tokens per conversation.**
-> **Last scanned:** 2026-12-13 23:04 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 77 lib files | 1 env vars | 1 middleware | 0% test coverage
+> **Token savings:** this file is ~5,800 tokens. Without it, AI exploration would cost ~29,500 tokens. **Saves ~23,700 tokens per conversation.**
+> **Last scanned:** 2026-12-14 01:58 — re-run after significant changes
 
 ---
 
@@ -41,6 +41,10 @@
 - `src/render/glowView.ts` — function createGlowView: (scene, extent) => GlowView, interface GlowView
 - `src/render/granulomaView.ts` — function createGranulomaView: (scene, tilePosition) => void, interface GranulomaView
 - `src/render/insetView.ts` — function createInsetView: (root, state) => InsetView, interface InsetView
+- `src/render/labelText.ts`
+  - function labelTextWidth: (g, text) => number
+  - function drawLabelText: (g, text, x, y) => void
+  - type TextPen
 - `src/render/labels.ts`
   - function setLabelBoost: (width, height) => void
   - function labelMaterial: (text, {...}, background, 28, 34, 0.9) => void
@@ -376,6 +380,7 @@
   - interface Interlude
 - `src/ui/italics.ts`
   - function italicRuns: (text) => TextRun[]
+  - function italicNodes: (text) => Node[]
   - function setItalicText: (el, text) => void
   - interface TextRun
 - `src/ui/lifePanel.ts`
@@ -453,9 +458,9 @@
 - `src/sim/campaign.ts` — imported by **19** files
 - `src/sim/life/loadout.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
+- `src/ui/italics.ts` — imported by **18** files
 - `src/sim/validate.ts` — imported by **17** files
 - `src/sim/battle/outcome.ts` — imported by **16** files
-- `src/sim/battle/resolve.ts` — imported by **16** files
 
 ## Import Map (who imports what)
 
@@ -475,7 +480,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 98 test files found
+> 99 test files found
 
 ---
 

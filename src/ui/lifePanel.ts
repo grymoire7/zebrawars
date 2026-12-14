@@ -6,6 +6,7 @@ import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import type { PickedActivity } from "../app/lifePlan";
 import type { SkirmishPick, WeekEndText } from "../app/lifeWeek";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
+import { italicNodes, setItalicText } from "./italics";
 
 // The calendar screen's side panel. Views are read-only: the app builds a LifePanelModel from the
 // life state and passes handlers back; the panel never touches sim state.
@@ -177,7 +178,7 @@ export function createLifePanel(
   const el = (tag: string, className = "", text = "") => {
     const e = document.createElement(tag);
     if (className) e.className = className;
-    if (text) e.textContent = text;
+    if (text) setItalicText(e, text);
     return e;
   };
   const tip = createInfoTips();
@@ -192,7 +193,7 @@ export function createLifePanel(
   ): HTMLButtonElement => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = text;
+    setItalicText(b, text);
     b.className = `zw-life-btn ${className}`.trim();
     if (key) b.dataset.key = key;
     b.addEventListener("click", onClick);
@@ -227,7 +228,7 @@ export function createLifePanel(
   };
   const keyRow = (mark: HTMLElement, text: string) => {
     const r = el("div", "zw-life-keyrow");
-    r.append(mark, text);
+    r.append(mark, ...italicNodes(text));
     return r;
   };
   const keyTip = tip(
@@ -584,12 +585,12 @@ export function createLifePanel(
         for (const l of b.lines) beatsBody.append(el("div", "", l));
       }
       playBtn.style.display = m.over ? "none" : "";
-      playBtn.textContent = m.playLabel;
+      setItalicText(playBtn, m.playLabel);
       playDayBtn.style.display = m.over || !m.playDayLabel ? "none" : "";
-      playDayBtn.textContent = m.playDayLabel ?? "";
+      setItalicText(playDayBtn, m.playDayLabel ?? "");
       const sk = m.over ? m.skirmish : null;
       battleBtn.style.display = m.over && m.endLabel && !sk ? "" : "none";
-      battleBtn.textContent = m.endLabel;
+      setItalicText(battleBtn, m.endLabel);
       choiceBox.style.display = sk ? "flex" : "none";
       if (!sk) choiceSig = "";
       else {
