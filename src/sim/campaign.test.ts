@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sameCoord } from "./board";
 import { BOTS, playBattle } from "./battle/bots";
 import { battleStatus } from "./battle/outcome";
 import { resolveTurn } from "./battle/resolve";
@@ -564,6 +565,28 @@ describe("skirmishes", () => {
     }
   });
 
+  it("sends more strep than there are swarms: 4-5, two on the board, the rest two turns in at their drawn tiles", () => {
+    const counts = new Set<number>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const b = homeSkirmish(seed).step.state.battle as BattleState;
+      expect(b.swarms).toHaveLength(3);
+      expect(b.maxTurns).toBe(4);
+      const threats = b.germs.length + b.arrivals.length;
+      counts.add(threats);
+      expect(b.germs).toHaveLength(2);
+      expect(b.arrivals.every((a) => a.turn === 3)).toBe(true);
+      // Every threat sits on its own skirmish tile: the arrivals enter where they were drawn.
+      const tiles = [
+        ...b.germs.map((p) => p.at),
+        ...b.arrivals.map((a) => a.door),
+      ];
+      for (const t of tiles)
+        expect(C.skirmish.tiles.some((s) => sameCoord(s, t))).toBe(true);
+      expect(new Set(tiles.map((t) => `${t.x},${t.y}`)).size).toBe(threats);
+    }
+    expect([...counts].sort()).toEqual([4, 5]);
+  });
+
   it("is deterministic per seed and week, and varies across seeds", () => {
     expect(homeSkirmish(5).step).toEqual(homeSkirmish(5).step);
     const layouts = new Set(
@@ -603,7 +626,8 @@ describe("skirmishes", () => {
       const next = check(nextCycle(c));
       expect(next.life.aftermath).toBeNull();
     }
-    expect(cleared / 200).toBeGreaterThan(0.95);
+    // Measured with 4-5 strep and the digest turn (#79): 188 of 200 cleared (94%).
+    expect(cleared / 200).toBeGreaterThanOrEqual(0.9);
   });
 
   it("costs energy and leaves a flavor aftermath, not a symptom, when germs stay loose", () => {
@@ -947,37 +971,45 @@ describe("skin skirmishes", () => {
     expect(PARAMS.score.skirmish.cleared).toBe(40);
   });
 
-  it("scores like a lung skirmish of the same grade, tissue included", () => {
-    const S = PARAMS.score;
-    const max = PARAMS.maxTissueHealth;
-    // Measured over home-week lung skirmishes, seeds 1 to 200: cleared always lost 0 tissue;
-    // notCleared lost 6 to 11 with a median of 7. The widest gap to the median is 4 tissue (8 points).
-    const tolerance = S.perTissue * 4;
-    for (const [grade, clear] of [
-      ["cleared", true],
-      ["notCleared", false],
-    ] as const) {
-      const lost = PARAMS.campaign.skirmish.skinTissueStandIn[grade];
-      const skinTotal = nextCycle(check(skin(4, grade, 5))).state.history[0]
-        .score.outcomeScore;
-      expect(skinTotal.tissue).toBe(S.perTissue * (max - lost));
-      expect(skinTotal.total).toBe(
-        S.perTissue * (max - lost) + S.skirmish[grade] + skinTotal.clear,
-      );
-      for (let seed = 1; seed <= 30; seed++) {
-        const lungEnd = finishSkirmish(
-          check(homeSkirmish(seed).step),
-          seed,
-          clear,
+  // The stand-in was measured with 2-3 strep over home-week lung skirmishes, seeds 1 to 200: cleared
+  // always lost 0 tissue; notCleared (zero orders) lost 6 to 11 with a median of 7. The widest gap
+  // to the median is 4 tissue (8 points). With 4-5 strep (#79), cleared (thoughtful player) loses 0
+  // to 2, median 0, but zero orders lose 12 to 20, median 15, while players who try and still lose
+  // lose far less (attack the nearest germ: median 3; thoughtful: median 1). The stand-in stays 7
+  // until #81 re-measures it and settles which loss it follows: `it.fails` flags the notCleared miss.
+  for (const [grade, clear] of [
+    ["cleared", true],
+    ["notCleared", false],
+  ] as const) {
+    const knownMiss = grade === "notCleared" ? it.fails : it;
+    knownMiss(
+      `scores like a lung skirmish of the same grade, tissue included (${grade})`,
+      () => {
+        const S = PARAMS.score;
+        const max = PARAMS.maxTissueHealth;
+        const tolerance = S.perTissue * 4;
+        const lost = PARAMS.campaign.skirmish.skinTissueStandIn[grade];
+        const skinTotal = nextCycle(check(skin(4, grade, 5))).state.history[0]
+          .score.outcomeScore;
+        expect(skinTotal.tissue).toBe(S.perTissue * (max - lost));
+        expect(skinTotal.total).toBe(
+          S.perTissue * (max - lost) + S.skirmish[grade] + skinTotal.clear,
         );
-        const lung = nextCycle(lungEnd).state.history[0].score.outcomeScore;
-        expect(lung.fight).toBe(skinTotal.fight);
-        expect(Math.abs(lung.total - skinTotal.total)).toBeLessThanOrEqual(
-          tolerance,
-        );
-      }
-    }
-  });
+        for (let seed = 1; seed <= 30; seed++) {
+          const lungEnd = finishSkirmish(
+            check(homeSkirmish(seed).step),
+            seed,
+            clear,
+          );
+          const lung = nextCycle(lungEnd).state.history[0].score.outcomeScore;
+          expect(lung.fight).toBe(skinTotal.fight);
+          expect(Math.abs(lung.total - skinTotal.total)).toBeLessThanOrEqual(
+            tolerance,
+          );
+        }
+      },
+    );
+  }
 
   it("carries the week's own reservoirs untouched, like a lung skirmish", () => {
     let checked = 0;

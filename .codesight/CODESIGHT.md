@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 77 lib files | 1 env vars | 2 middleware | 0% test coverage
 > **Token savings:** this file is ~5,900 tokens. Without it, AI exploration would cost ~29,800 tokens. **Saves ~23,900 tokens per conversation.**
-> **Last scanned:** 2026-12-14 16:32 — re-run after significant changes
+> **Last scanned:** 2026-12-14 16:58 — re-run after significant changes
 
 ---
 
@@ -451,9 +451,9 @@
 - `src/sim/life/types.ts` — imported by **26** files
 - `src/sim/rng.ts` — imported by **25** files
 - `src/sim/germNames.ts` — imported by **23** files
+- `src/sim/board.ts` — imported by **23** files
 - `src/sim/battle/setup.ts` — imported by **22** files
 - `src/sim/life/activities.ts` — imported by **22** files
-- `src/sim/board.ts` — imported by **22** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/app/arcs.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
@@ -474,9 +474,9 @@
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +21 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +20 more
 - `src/sim/germNames.ts` ← `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.ts` +18 more
+- `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.test.ts` +18 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/interludeScreen.ts`, `src/app/lifeScreen.ts`, `src/app/loadoutOptions.test.ts` +17 more
 - `src/sim/life/activities.ts` ← `src/app/campaignModel.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePanelModel.ts`, `src/app/lifePlan.test.ts` +17 more
-- `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts`, `src/render/boardView.test.ts` +17 more
 
 ---
 

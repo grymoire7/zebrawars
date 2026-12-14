@@ -87,7 +87,7 @@ describe("duel", () => {
 });
 
 describe("skirmish", () => {
-  it("is a short battle of 2-3 size-1 leaky threats at the doors, none reachable on turn 1", () => {
+  it("is a short battle of the skirmish's size-1 leaky threats at the doors, none reachable on turn 1", () => {
     const S = PARAMS.campaign.skirmish;
     for (let seed = 1; seed <= 200; seed++) {
       const battle = loadScenario("skirmish", seed) as BattleState;

@@ -214,7 +214,7 @@ export const PARAMS = {
     sizeDrop: 1,
     maxSecondGroups: 4,
     skirmishDelay: 2,
-    skirmishFirst: 1,
+    skirmishFirst: 2,
   },
   maxTissueHealth: 20,
   /**
@@ -512,7 +512,8 @@ export const PARAMS = {
     weekRecovery: 4,
     skirmish: {
       maxTurns: 4,
-      threats: { min: 2, max: 3, kind: "strep", size: 1 },
+      /** 4-5 strep, more than the three swarms can answer at once (#79; was 2-3). */
+      threats: { min: 4, max: 5, kind: "strep", size: 1 },
       tiles: [
         { x: 1, y: 0 },
         { x: 5, y: 0 },
@@ -524,9 +525,11 @@ export const PARAMS = {
       energy: { cleared: 2, notCleared: 1 },
       aftermathEnergy: 1,
       /**
-       * The lung skirmish's median tissue loss per grade (home-week campaigns, seeds 1 to 200:
-       * cleared 0, notCleared 6 to 11 with a median of 7). The skin game has no tissue, so a skin
-       * skirmish records these as a stand-in and scores like a lung one.
+       * The lung skirmish's median tissue loss per grade (home-week campaigns, seeds 1 to 200,
+       * measured with 2-3 strep: cleared 0, notCleared 6 to 11 with a median of 7). The skin game
+       * has no tissue, so a skin skirmish records these as a stand-in and scores like a lung one.
+       * With 4-5 strep (#79) zero orders lose a median of 15, while players who try and still
+       * lose lose far less; #81 re-measures it and settles which loss it follows.
        */
       skinTissueStandIn: { cleared: 0, notCleared: 7 },
     },

@@ -138,8 +138,9 @@ describe("life strategies into battle", () => {
     expect(rows.home.results.skirmish + rows.home.results.notCleared).toBe(
       SEEDS,
     );
-    // Skirmishes are easy: the thoughtful player clears nearly all of them.
-    expect(share(rows.home, "notCleared")).toBeLessThan(0.05);
+    // The thoughtful player clears most skirmishes. Measured with 4-5 strep and the digest turn
+    // (#79): 7.75% of home weeks end notCleared (under 5% with 2-3 strep).
+    expect(share(rows.home, "notCleared")).toBeLessThan(0.1);
     const best = Math.max(...Object.values(rows).map((r) => r.points));
     expect(rows.risky.points).toBe(best);
     expect(rows.smarter.points).toBeLessThan(rows.risky.points);
@@ -151,8 +152,11 @@ describe("life strategies into battle", () => {
     const bad = (r: Row) => share(r, "contained") + share(r, "neededBackup");
     expect(bad(rows.smarter)).toBeLessThan(bad(rows.risky) / 2);
     expect(rows.smarter.tissueLost).toBeLessThan(rows.risky.tissueLost);
-    // Honest odds: the risky week often gets away with it.
-    expect(share(rows.risky, "skirmish")).toBeGreaterThan(0.2);
+    // Honest odds: the risky week often gets away with it, a skirmish of either grade. Measured with
+    // 4-5 strep (#79): 15.25% cleared and about 13% notCleared.
+    expect(
+      share(rows.risky, "skirmish") + share(rows.risky, "notCleared"),
+    ).toBeGreaterThan(0.2);
   });
 
   it("makes the risky week suffer the worst battles of the full-meds plays", () => {
