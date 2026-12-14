@@ -25,6 +25,12 @@ export const LIFE_SEEN_KEY = "zebrawars.help.life.seen";
 /** Every first-time-help flag in localStorage (Reset for a new player clears them). */
 export const HELP_SEEN_KEYS: readonly string[] = [SEEN_KEY, LIFE_SEEN_KEY];
 
+/** The battle help's line for the digest turn, beside Engulfing and Wall off. */
+export const DIGEST_HELP: readonly [string, string] = [
+  "Digest turn",
+  "In a skirmish, a swarm that engulfs a germ is busy the next turn: swallowing takes time.",
+];
+
 export const BATTLE_LINES: readonly (readonly [string, string])[] = [
   ["Your aim", "Clear the germs from the board before the tissue wears out."],
   [
@@ -67,6 +73,7 @@ export const BATTLE_LINES: readonly (readonly [string, string])[] = [
     "Wall off",
     "A loaded swarm can wall off, which turns its load into a granuloma: a blocked tile that keeps the germ sealed in. The swarm is busy for a turn.",
   ],
+  DIGEST_HELP,
   [
     "Heat",
     "Heated tiles (dots and stripes) cost tissue every turn. A swarm that starts its turn on an inflamed tile moves 1 less. A warm glow with a small flame in a tile corner means it will heat up next turn.",

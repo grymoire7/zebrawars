@@ -25,6 +25,7 @@ import {
   applyMoves,
   applyWallOffs,
   orderProblems,
+  settleBusyTurns,
   validateOrders,
 } from "./orders";
 import { battleStatus } from "./outcome";
@@ -57,7 +58,7 @@ interface PlayOptions {
 /**
  * Moves (engulf `from` moves included, revealing hidden germs unless `reveal` is false), the
  * charge, engulfs, wall-offs, then carried-load kill rolls (none without `killRolls`, when every
- * swallowed sealed germ is kept). Invalid orders are skipped.
+ * swallowed sealed germ is kept), then busy turns are settled. Invalid orders are skipped.
  */
 export function applyOrders(
   battle: BattleState,
@@ -74,16 +75,14 @@ export function applyOrders(
     walled.state,
     killRolls,
   );
-  return {
-    state: carried.state,
-    events: [
-      ...moved.events,
-      ...charged.events,
-      ...engulfed.events,
-      ...walled.events,
-      ...carried.events,
-    ],
-  };
+  const events = [
+    ...moved.events,
+    ...charged.events,
+    ...engulfed.events,
+    ...walled.events,
+    ...carried.events,
+  ];
+  return { state: settleBusyTurns(carried.state, events), events };
 }
 
 /**

@@ -26,6 +26,7 @@ import {
 } from "../sim/battle/resolve";
 import { shapeNoun, germName, germSub } from "../sim/germNames";
 import {
+  DIGEST_AHEAD_LINE,
   entityAt,
   infoFor,
   sameRef,
@@ -363,6 +364,7 @@ export function oddsFor(
   } else {
     text = `Loads ${swarmId} unless the residual kill succeeds. Residual kill chance ${pct(pv.killChance)}. ${range}`;
   }
+  if (pv.reason === null && pv.busyTurns > 0) text += ` ${DIGEST_AHEAD_LINE}`;
   return {
     swarmId,
     title: `${germName(p.kind)} ${p.id}`,

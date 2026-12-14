@@ -1,5 +1,9 @@
 import type { TelegraphMark } from "../sim/battle/intents";
-import { carriedKillChance, swarmMoveRange } from "../sim/battle/orders";
+import {
+  carriedKillChance,
+  digestTurns,
+  swarmMoveRange,
+} from "../sim/battle/orders";
 import { PARAMS } from "../sim/params";
 import { germName, germSub } from "../sim/germNames";
 import { germKind } from "../sim/germs";
@@ -39,6 +43,14 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   wallOff: "wall off",
   busy: "busy",
 };
+
+/** On a busy swarm's card: how many turns it still cannot act. */
+export const busyLine = (turns: number): string =>
+  `Busy for ${turns} more turn`;
+/** On a digesting swarm's card, beside how long it stays busy: why it is busy. */
+export const DIGESTING_LINE = "Digesting: swallowing a germ takes time.";
+/** On a swarm's card once it has an engulf order in a fight with the digest turn. */
+export const DIGEST_AHEAD_LINE = "Busy next turn, digesting what it engulfs.";
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
 
@@ -172,7 +184,11 @@ export function infoFor(
     `Moves up to ${swarmMoveRange(battle, s)} tiles`,
     order ? `Order: ${STATUS_LABEL[order.type]}` : "No order: it will hold",
   ];
-  if (s.busyTurns > 0) lines.push(`Busy for ${s.busyTurns} more turn`);
+  if (order?.type === "engulf" && digestTurns(battle.kind) > 0)
+    lines.push(DIGEST_AHEAD_LINE);
+  if (s.busyTurns > 0) lines.push(busyLine(s.busyTurns));
+  if (s.busyTurns > 0 && s.busyReason === "digesting")
+    lines.push(DIGESTING_LINE);
   return { title: `Swarm ${s.id}`, sub: "Neutrophils", lines };
 }
 

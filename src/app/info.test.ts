@@ -3,6 +3,9 @@ import { telegraph } from "../sim/battle/intents";
 import { loadScenario } from "../sim/scenarios";
 import type { BattleState, Order } from "../sim/types";
 import {
+  busyLine,
+  DIGEST_AHEAD_LINE,
+  DIGESTING_LINE,
   endTurnHint,
   waitingHint,
   entityAt,
@@ -182,6 +185,50 @@ describe("infoFor with medication", () => {
     );
     expect(card?.lines.join(" ")).toContain(
       "antibacterial charge kills it first",
+    );
+  });
+});
+
+describe("the digest turn on the swarm card", () => {
+  const lines = (b: BattleState, orders: Order[] = []) =>
+    infoFor(b, [], { kind: "swarm", id: "s1" }, orders)?.lines ?? [];
+
+  it("says a digesting swarm is busy, and why", () => {
+    const digesting: BattleState = {
+      ...battle,
+      kind: "skirmish",
+      swarms: battle.swarms.map((s, i) =>
+        i === 0 ? { ...s, busyTurns: 1, busyReason: "digesting" } : s,
+      ),
+    };
+    expect(swarmStatuses(digesting, [], null)[0]?.status).toBe("busy");
+    expect(lines(digesting)).toContain(busyLine(1));
+    expect(lines(digesting)).toContain(DIGESTING_LINE);
+  });
+
+  it("does not call a walled swarm digesting", () => {
+    const walled: BattleState = {
+      ...battle,
+      swarms: battle.swarms.map((s, i) =>
+        i === 0 ? { ...s, busyTurns: 1, busyReason: "walledOff" } : s,
+      ),
+    };
+    expect(lines(walled)).not.toContain(DIGESTING_LINE);
+  });
+
+  it("warns before the turn ends that an engulf will keep the swarm busy, in a skirmish only", () => {
+    const p = battle.germs[0]!;
+    const orders: Order[] = [
+      { type: "engulf", swarmId: "s1", germId: p.id, from: null },
+    ];
+    expect(lines({ ...battle, kind: "skirmish" }, orders)).toContain(
+      DIGEST_AHEAD_LINE,
+    );
+    expect(lines({ ...battle, kind: "full" }, orders)).not.toContain(
+      DIGEST_AHEAD_LINE,
+    );
+    expect(lines({ ...battle, kind: "skirmish" })).not.toContain(
+      DIGEST_AHEAD_LINE,
     );
   });
 });

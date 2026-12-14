@@ -430,6 +430,7 @@ describe("engulfTargets and engulfPreview", () => {
         { x: 1, y: 4 },
         { x: 1, y: 3 },
       ],
+      busyTurns: 0,
       loadIfLoaded: [],
       moveRangeIfLoaded: 3,
       moveRangeIfKilled: 3,

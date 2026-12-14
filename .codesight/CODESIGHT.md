@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 77 lib files | 1 env vars | 2 middleware | 0% test coverage
 > **Token savings:** this file is ~5,900 tokens. Without it, AI exploration would cost ~29,800 tokens. **Saves ~23,900 tokens per conversation.**
-> **Last scanned:** 2026-12-14 16:12 — re-run after significant changes
+> **Last scanned:** 2026-12-14 16:32 — re-run after significant changes
 
 ---
 
@@ -133,7 +133,7 @@
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
   - function moveOptions: (battle, swarmId, orders) => Reach[]
-  - _...16 more_
+  - _...18 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
@@ -360,8 +360,8 @@
   - interface HelpOptions
   - const LIFE_SEEN_KEY
   - const HELP_SEEN_KEYS: readonly string[]
-  - const BATTLE_LINES: readonly (readonly [string, string])[]
-  - _...2 more_
+  - const DIGEST_HELP: readonly [string, string]
+  - _...3 more_
 - `src/ui/hud.ts`
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
@@ -445,9 +445,9 @@
 ## Most Imported Files (change these carefully)
 
 - `src/sim/params.ts` — imported by **73** files
-- `src/sim/types.ts` — imported by **69** files
+- `src/sim/types.ts` — imported by **70** files
 - `src/sim/germs.ts` — imported by **31** files
-- `src/sim/scenarios.ts` — imported by **27** files
+- `src/sim/scenarios.ts` — imported by **28** files
 - `src/sim/life/types.ts` — imported by **26** files
 - `src/sim/rng.ts` — imported by **25** files
 - `src/sim/germNames.ts` — imported by **23** files
@@ -460,17 +460,17 @@
 - `src/sim/life/loadout.ts` — imported by **20** files
 - `src/app/run.ts` — imported by **19** files
 - `src/sim/campaign.ts` — imported by **19** files
+- `src/sim/battle/resolve.ts` — imported by **19** files
 - `src/sim/battle/intents.ts` — imported by **18** files
 - `src/ui/italics.ts` — imported by **18** files
-- `src/sim/battle/resolve.ts` — imported by **18** files
-- `src/sim/battle/outcome.ts` — imported by **17** files
+- `src/sim/validate.ts` — imported by **18** files
 
 ## Import Map (who imports what)
 
 - `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/battleModel.test.ts`, `src/app/battleModel.ts` +68 more
-- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +64 more
+- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +65 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
-- `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +22 more
+- `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +23 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +21 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts`, `src/sim/battle/hidden.test.ts` +20 more
 - `src/sim/germNames.ts` ← `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.ts` +18 more
@@ -483,7 +483,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 101 test files found
+> 102 test files found
 
 ---
 

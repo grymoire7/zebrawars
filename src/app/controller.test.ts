@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { loadScenario } from "../sim/scenarios";
+import { engulfTargets } from "../sim/battle/orders";
 import type { BattleState } from "../sim/types";
+import { DIGEST_AHEAD_LINE } from "./info";
 import {
   createController,
   describeEvent,
+  oddsFor,
   chargeOrderCardFor,
   tapTile,
   toggleWallOff,
@@ -182,5 +185,17 @@ describe("charge orders", () => {
         swarmId: "s1",
       }),
     ).toContain("revealed");
+  });
+});
+
+describe("engulf odds and the digest turn", () => {
+  const text = (b: BattleState) => {
+    const t = engulfTargets(b, "s1")[0]!;
+    return oddsFor(b, [], "s1", t.germId, t.from, false)?.text ?? "";
+  };
+
+  it("says a skirmish engulf keeps the swarm busy next turn", () => {
+    expect(text({ ...base, kind: "skirmish" })).toContain(DIGEST_AHEAD_LINE);
+    expect(text({ ...base, kind: "full" })).not.toContain(DIGEST_AHEAD_LINE);
   });
 });

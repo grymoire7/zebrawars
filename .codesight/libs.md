@@ -123,7 +123,7 @@
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
   - function moveOptions: (battle, swarmId, orders) => Reach[]
-  - _...16 more_
+  - _...18 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
@@ -350,8 +350,8 @@
   - interface HelpOptions
   - const LIFE_SEEN_KEY
   - const HELP_SEEN_KEYS: readonly string[]
-  - const BATTLE_LINES: readonly (readonly [string, string])[]
-  - _...2 more_
+  - const DIGEST_HELP: readonly [string, string]
+  - _...3 more_
 - `src/ui/hud.ts`
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText

@@ -212,9 +212,10 @@ describe("battle depth survey", () => {
     expect(lost("riskyNoDoctor")).toBeGreaterThan(lost("risky") + 1);
     expect(lost("risky")).toBeGreaterThan(lost("forgetful") + 1);
     expect(lost("mixed")).toBeGreaterThan(lost("forgetful"));
-    // Measured with the event deck: forgetful 0.61, smarter 0.43 (the thoughtful week takes a late
-    // game night too; forgetful's sleepover stays home in family dinner weeks).
-    expect(lost("forgetful")).toBeGreaterThan(lost("smarter") + 0.1);
+    // Forgetful against smarter is no longer checked here, unmatched. Measured with the digest
+    // turn, both lose 0.61 a full battle: the digest turn changes some week-1 skirmishes and so
+    // some week-2 paths, and smarter now plays 169 full battles (was 166 at 0.43). On matched
+    // seeds forgetful still loses +0.21 more; "lets a broken routine reach the battle" checks it.
     expect(lost("planner")).toBeLessThanOrEqual(lost("smarter") + 0.1);
     // Within a battle's worth of noise: no bot needs more backup than the no-doctor risky week.
     for (const n of ["mixed", "forgetful", "smarter", "planner"])

@@ -88,6 +88,16 @@ export const PARAMS = {
    */
   wallOffBusyTurns: 1,
   /**
+   * The digest turn: a swarm that engulfs a germ (leaky or sealed) stays busy for `busyTurns`
+   * after the engulf turn, in the battle kinds listed, as it does after walling off. Skirmishes
+   * only, so three swarms cannot sweep three germs in one pass and each kill is a commitment; full
+   * battles keep engulfing free. Blocking a spread by standing on its target stays free.
+   */
+  digest: {
+    busyTurns: 1,
+    kinds: ["skirmish"],
+  },
+  /**
    * Per-tile inflammation, an integer 0..maxInflammation, ticked once a turn after the germs
    * act. A tile rises by the sum of its causes, otherwise it decays:
    * - crowding: each swarm adds `crowdRise` to its tile per other swarm touching it (8

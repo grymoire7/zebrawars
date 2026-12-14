@@ -43,9 +43,14 @@ export interface Swarm {
   readonly id: SwarmId;
   readonly at: Coord;
   readonly load: readonly Contained[];
-  /** Turns left before the swarm can act again (walling off, T7). 0 = free. */
+  /** Turns left before the swarm can act again (walling off, T7, or the digest turn). 0 = free. */
   readonly busyTurns: number;
+  /** Why the swarm is busy, while busyTurns > 0. Omitted when free. */
+  readonly busyReason?: BusyReason;
 }
+
+/** What keeps a swarm busy: walling off its load, or digesting a germ it engulfed. */
+export type BusyReason = "walledOff" | "digesting";
 
 export interface Germ {
   readonly id: GermId;

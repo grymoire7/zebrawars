@@ -92,6 +92,10 @@ export function validateBattle(battle: BattleState): string[] {
     for (const c of s.load) checkContained(s.id, c);
     if (!Number.isInteger(s.busyTurns) || s.busyTurns < 0)
       problems.push(`${s.id} has invalid busyTurns ${s.busyTurns}`);
+    if (s.busyTurns > 0 !== (s.busyReason !== undefined))
+      problems.push(
+        `${s.id} has busyReason ${s.busyReason} for busyTurns ${s.busyTurns}`,
+      );
   }
   for (const g of battle.granulomas) {
     place(g.id, g.at, "granuloma");

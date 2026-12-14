@@ -14,7 +14,9 @@ import { wallOf, type Wall } from "../germs";
 import { rngNext } from "../rng";
 import { inflammationAt } from "./inflammation";
 import type {
+  BattleKind,
   BattleState,
+  BusyReason,
   Contained,
   Coord,
   Granuloma,
@@ -421,8 +423,7 @@ export function applyEngulfs(
 
 /**
  * Applies the valid wall-offs among `orders` in swarm order: each swarm's whole load becomes a
- * granuloma on its tile (Walled), its load empties and it is busy for `wallOffBusyTurns`. Every
- * other swarm that started the turn busy counts down by one.
+ * granuloma on its tile (Walled) and its load empties. settleBusyTurns makes it busy.
  */
 export function applyWallOffs(
   before: BattleState,
@@ -438,15 +439,53 @@ export function applyWallOffs(
   const granulomas: Granuloma[] = [...after.granulomas];
   let nextId = after.nextId;
   const swarms = after.swarms.map((s): Swarm => {
-    if (!walling.has(s.id)) {
-      return s.busyTurns > 0 ? { ...s, busyTurns: s.busyTurns - 1 } : s;
-    }
+    if (!walling.has(s.id)) return s;
     const granulomaId = `g${nextId++}`;
     granulomas.push({ id: granulomaId, at: s.at, contents: s.load });
     events.push({ type: "Walled", swarmId: s.id, granulomaId, at: s.at });
-    return { ...s, load: [], busyTurns: PARAMS.wallOffBusyTurns };
+    return { ...s, load: [] };
   });
   return { state: { ...after, swarms, granulomas, nextId }, events };
+}
+
+/** Turns after an engulf turn the swarm stays busy in a battle of this kind (the digest turn). */
+export function digestTurns(kind: BattleKind): number {
+  const { busyTurns, kinds } = PARAMS.digest;
+  return (kinds as readonly BattleKind[]).includes(kind) ? busyTurns : 0;
+}
+
+/**
+ * The one place busy turns change, once the turn's orders are played (`events` are theirs): a swarm
+ * that walled off is busy for `wallOffBusyTurns`, one that engulfed for `digestTurns` (Engulfed;
+ * an engulf that fizzled costs nothing), and every other busy swarm counts down by one. A busy
+ * swarm cannot wall off or engulf, so it only counts down. busyReason follows busyTurns.
+ */
+export function settleBusyTurns(
+  after: BattleState,
+  events: readonly SimEvent[],
+): BattleState {
+  const walled = new Set<SwarmId>();
+  const engulfed = new Set<SwarmId>();
+  for (const e of events) {
+    if (e.type === "Walled") walled.add(e.swarmId);
+    if (e.type === "Engulfed") engulfed.add(e.swarmId);
+  }
+  // The reason is kept while the swarm stays busy and dropped once it is free.
+  const busy = (s: Swarm, busyTurns: number, reason?: BusyReason): Swarm => {
+    const { busyReason: was, ...rest } = s;
+    const why = busyTurns > 0 ? (reason ?? was) : undefined;
+    return why
+      ? { ...rest, busyTurns, busyReason: why }
+      : { ...rest, busyTurns };
+  };
+  const digest = digestTurns(after.kind);
+  const swarms = after.swarms.map((s): Swarm => {
+    if (walled.has(s.id)) return busy(s, PARAMS.wallOffBusyTurns, "walledOff");
+    if (engulfed.has(s.id)) return busy(s, digest, "digesting");
+    if (s.busyTurns === 0) return s;
+    return busy(s, s.busyTurns - 1);
+  });
+  return { ...after, swarms };
 }
 
 /** The chance a carried sealed germ dies this turn: residual plus the medicine bonus, capped at 1. */
@@ -554,9 +593,11 @@ export interface EngulfPreview {
   readonly killChance: number;
   /** The `from` move's path, or null when engulfing in place. */
   readonly path: readonly Coord[] | null;
+  /** Turns after this one the swarm cannot act: the digest turn, 0 where it does not apply. */
+  readonly busyTurns: number;
   /**
    * The swarm's load and next-turn move range if the germ is loaded (unchanged if it dies),
-   * counting the current inflammation of the tile it engulfs from.
+   * counting the current inflammation of the tile it engulfs from (0 while digesting).
    */
   readonly loadIfLoaded: readonly Contained[];
   readonly moveRangeIfLoaded: number;
@@ -595,7 +636,8 @@ export function engulfPreview(
     wall === "sealed"
       ? [...swarm.load, { kind: p.kind, size: p.size }]
       : swarm.load;
-  const free = { busyTurns: 0, load: swarm.load };
+  const busyTurns = digestTurns(battle.kind);
+  const after = { busyTurns, load: swarm.load };
   const heat = inflammationAt(battle, order.from ?? swarm.at);
   return {
     reason: check.reason,
@@ -604,9 +646,10 @@ export function engulfPreview(
     outcome: engulfOutcome(wall, battle.residualKillChance),
     killChance: wall === "leaky" ? 1 : battle.residualKillChance,
     path: check.path,
+    busyTurns,
     loadIfLoaded,
-    moveRangeIfLoaded: moveRange({ ...free, load: loadIfLoaded }, heat),
-    moveRangeIfKilled: moveRange(free, heat),
+    moveRangeIfLoaded: moveRange({ ...after, load: loadIfLoaded }, heat),
+    moveRangeIfKilled: moveRange(after, heat),
   };
 }
 

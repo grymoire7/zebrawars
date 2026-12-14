@@ -114,6 +114,10 @@ _Avoid_: pathogen, organism
 One round of orders and resolution inside a battle, full or skirmish. A turn is never a week.
 _Avoid_: round
 
+**Digest turn**:
+The turn after an engulf in a skirmish, when the swarm that engulfed is busy.
+_Avoid_: rest (that is an activity), cooldown
+
 **Cell**:
 One piece on a skin skirmish tile, the player's neutrophil or a C. acnes. Everywhere else, the player's cells are their immune cells.
 _Avoid_: dot (for a skin piece in player-facing text; it survives only as an internal term in code)
