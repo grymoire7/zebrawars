@@ -338,8 +338,19 @@ thoughtful play, as today. Add two players inside the test file only (not in `CA
 
 Since #77 the survey also replays the same openings with the lookahead player
 (`src/sim/battle/lookahead.ts`), a stand-in for a strong player, and prints its tissue lost, backup
-and cleared rates. That column is a report only: its targets, the full-battle backup rate included,
-are a later decision.
+and cleared rates. Its full-battle numbers are a report only: their targets, the full-battle backup
+rate included, are a later decision.
+
+**Lung skirmish targets (#75, asserted since #81).** Lung skirmish clears, 300 seeds:
+
+| Week | Attack the nearest germ (`engulfAll`) | Careful (thoughtful) | Lookahead |
+| --- | --- | --- | --- |
+| full meds (home, smarter, forgetful) | 45-65% | 85-95% | at least 95% |
+| skipMeds | report only | report only | 70-90% |
+
+Plus: on full-meds weeks the lookahead player clears at least 30 points more often than attacking
+the nearest germ. Measured in #81 (attack / careful / lookahead): home 54% / 93% / 100%, smarter
+53% / 88% / 97%, forgetful 54% / 89% / 97%, skipMeds 47% / 68% / 80%.
 
 **Targets (thoughtful play unless stated):**
 

@@ -6,8 +6,9 @@ import type { CycleRecord } from "./campaign";
 // Re-measures the ranges in docs/specs/b1a-design.md section 1.3 with the existing bots over a few
 // hundred seeds. See the table with
 // `npx vitest run src/sim/score.balance.test.ts --silent=false`. Lung skirmishes only: the bands
-// are measured lung values, and skin skirmishes, lost far more often, drop home under its floor
-// until both games are re-measured (#67).
+// are measured lung values. With skin skirmishes (stand-in tissue 3 when lost, #81) every bot
+// scores within 16 of its lung total (skin against lung: home 371 and 387, smarter 783 and 791, skipMeds 538 and 537), but home's skin weeks
+// are lost far more often, which drops it under its floor.
 
 const SEEDS = 200;
 const PART_MAX: Record<string, number> = {};
@@ -125,8 +126,8 @@ describe("score ranges", () => {
 
   const t = (n: string) => rows[n].total;
 
-  // Measured at 200 seeds (Score v5, odds pushed 0.7, goal 13, meds left behind by a 30% roll, the
-  // event deck, 4-5 skirmish strep, the digest turn and one bigger strep per missed dose, #80):
+  // Measured at 200 seeds (Score v6, odds pushed 0.7, goal 13, meds left behind by a 30% roll, the
+  // event deck, 4-5 skirmish strep, the digest turn and one bigger strep per missed dose; re-measured in #81):
   // home 387, skipMeds 537, risky 630, mixed 718, forgetful 756, smarter 791, planner 791. Bands
   // are about +-30.
   it("keeps each bot near its measured range", () => {

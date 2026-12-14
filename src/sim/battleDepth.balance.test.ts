@@ -8,8 +8,9 @@ import type { BattleKind, BattleOutcome, BattleState } from "./types";
 // Battle-depth survey (docs/specs/battle-depth-design.md section 5): 300 seeded two-week
 // campaigns per bot, every battle played by the thoughtful player. `hold` (does nothing) and
 // `engulfAll` (no charges, no thought) replay the same opening states for the relations, and the
-// lookahead player (a strong player, report only: no targets yet) replays them too. See the
-// table with `npx vitest run src/sim/battleDepth.balance.test.ts --silent=false`.
+// lookahead player (a strong player) replays them too. The lung skirmish has targets for all
+// three players (#75); the lookahead player's full battles are report only. See the table with
+// `npx vitest run src/sim/battleDepth.balance.test.ts --silent=false`.
 
 const SEEDS = 300;
 
@@ -202,11 +203,43 @@ describe("battle depth survey", () => {
 
   // With 4-5 strep (#79) these missed (smarter 78%, risky 74%): a missed dose grew every strep of
   // that week's skirmish to size 2, where strep spreads on its first turn. Since a missed dose
-  // grows one strep (#80), smarter clears 88% and risky 87%; #81 re-measures the skirmish.
+  // grows one strep (#80), smarter clears 88% and risky 87% (re-measured in #81).
   for (const n of ["smarter", "risky"])
     it(`keeps ${n}'s skirmishes 85%+ cleared`, () => {
       expect(mean(rows[n].skirmish, "cleared")).toBeGreaterThanOrEqual(0.85);
     });
+
+  // The lung skirmish's skill gradient (#75). Measured (#81), engulfAll / thoughtful / lookahead
+  // cleared: home 54% / 93% / 100%, smarter 53% / 88% / 97%, forgetful 54% / 89% / 97%; skipMeds
+  // (every dose skipped) 47% / 68% / 80%. The careful target is met by the thoughtful player, the
+  // campaign's own.
+  const FULL_MEDS = ["home", "smarter", "forgetful"];
+  const skirmishClears = (n: string) => {
+    const a = rows[n].skirmish;
+    return {
+      attack: per(a.allCleared, a.n),
+      careful: mean(a, "cleared"),
+      lookahead: per(a.lookCleared, a.n),
+    };
+  };
+
+  it("makes the lung skirmish ask for thought on full-meds weeks", () => {
+    for (const n of FULL_MEDS) {
+      const c = skirmishClears(n);
+      expect(c.attack, `${n} attack`).toBeGreaterThanOrEqual(0.45);
+      expect(c.attack, `${n} attack`).toBeLessThanOrEqual(0.65);
+      expect(c.careful, `${n} careful`).toBeGreaterThanOrEqual(0.85);
+      expect(c.careful, `${n} careful`).toBeLessThanOrEqual(0.95);
+      expect(c.lookahead, `${n} lookahead`).toBeGreaterThanOrEqual(0.95);
+      expect(c.lookahead - c.attack, n).toBeGreaterThanOrEqual(0.3);
+    }
+  });
+
+  it("keeps the lung skirmish winnable with every dose skipped, for a strong player", () => {
+    const c = skirmishClears("skipMeds");
+    expect(c.lookahead).toBeGreaterThanOrEqual(0.7);
+    expect(c.lookahead).toBeLessThanOrEqual(0.9);
+  });
 
   it("keeps the risky weeks off the cliff, the no-doctor one included (loosely)", () => {
     expect(mean(rows.risky.full, "backup")).toBeLessThanOrEqual(0.26);

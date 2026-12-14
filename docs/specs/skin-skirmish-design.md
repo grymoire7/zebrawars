@@ -300,6 +300,9 @@ Decided by Tracy (plan 3 will build on these):
   skirmishes, seeds 1 to 200), so it scores like a lung one, tissue included. No `scoreVersion`
   bump: the lung scoring is unchanged and skin totals now match it. The tissue numbers are a
   stand-in, since the skin game has no tissue; the Fight row shows the words without a tissue count.
+  **Update (#81):** with the harder lung skirmish (#75) the loose stand-in is 3, the median loss of
+  players who try and still lose (the thoughtful player and attacking the nearest germ both lose a
+  median of 3; only zero orders lose 15). Score version 6.
 - The weak boards (`scatter`, `inner-corners`) are deferred to curation; they can wait until plan 3.
 
 0. Does a 5x5 board look right inside the lung board's camera framing, or does it need its own?

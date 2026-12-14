@@ -536,13 +536,15 @@ export const PARAMS = {
       energy: { cleared: 2, notCleared: 1 },
       aftermathEnergy: 1,
       /**
-       * The lung skirmish's median tissue loss per grade (home-week campaigns, seeds 1 to 200,
-       * measured with 2-3 strep: cleared 0, notCleared 6 to 11 with a median of 7). The skin game
+       * The lung skirmish's median tissue loss per grade for players who try (#81). The skin game
        * has no tissue, so a skin skirmish records these as a stand-in and scores like a lung one.
-       * With 4-5 strep (#79) zero orders lose a median of 15, while players who try and still
-       * lose lose far less; #81 re-measures it and settles which loss it follows.
+       * Measured with 4-5 strep, the digest turn and one bigger strep per missed dose (seeds 1 to
+       * 400, home, smarter and skipMeds weeks): the thoughtful player loses a median of 0 in a
+       * cleared skirmish and 3 in a lost one; attacking the nearest germ also loses a median of 3
+       * when it loses. Zero orders lose a median of 15, but a skin skirmish takes at least one move.
+       * (With 2-3 strep it was 7, measured with zero orders, when trying players never lost.)
        */
-      skinTissueStandIn: { cleared: 0, notCleared: 7 },
+      skinTissueStandIn: { cleared: 0, notCleared: 3 },
     },
     symptoms: {
       earlySize: 2,
@@ -575,7 +577,7 @@ export const PARAMS = {
    * weight or tuning that moves the measured ranges changes, so best scores stay comparable.
    */
   score: {
-    version: 5,
+    version: 6,
     perPoint: 10,
     perDodgedPercent: 0.7,
     goal: 40,
