@@ -175,7 +175,7 @@ describe("battle depth survey", () => {
     for (const n of FULL_PLAYERS) {
       expect(mean(rows[n].full, "turns"), n).toBeGreaterThanOrEqual(3.5);
       expect(mean(rows[n].full, "turns"), n).toBeLessThanOrEqual(
-        PARAMS.maxTurns,
+        PARAMS.battle.full.maxTurns,
       );
     }
     for (const n of [

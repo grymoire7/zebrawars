@@ -23,6 +23,8 @@ Most of the engine is shared already: one `BattleState` with a `kind`, one `batt
 - **Skirmish settings live in the campaign.** `PARAMS.campaign.skirmish` holds the skirmish's turns, threats, tiles and energy, apart from the battle settings they scale.
 - **Mechanics a skirmish never meets.** Skirmish threats are leaky strep only, and a skirmish leaves reservoirs and the doctor visit off the board, so walling off, charges against sealed germs and hidden germs never come up. That is allowed (a skirmish may leave a mechanic unused), but it should be a choice in its settings.
 
+Update (#86): these are gathered into one set of battle settings per kind, `PARAMS.battle.full` and `PARAMS.battle.skirmish` (`BattleSettings` in `src/sim/types.ts`). One `loadoutFromLife` builds either kind from them with `battleWaves`, and the skirmish's leaky-strep threats and its board without reservoirs or the doctor visit are values in its settings.
+
 ## Consequences
 
 - New battle mechanics (#84) are designed for both kinds. The design says what each kind's setting is, even when the skirmish's is "off".

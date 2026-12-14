@@ -334,7 +334,7 @@ describe("battle length", () => {
       expect(r.n, name).toBeGreaterThan(0);
       expect(r.mean, name).toBeGreaterThan(1.6);
       expect(r.maxTurns, name).toBeLessThanOrEqual(
-        PARAMS.campaign.skirmish.maxTurns,
+        PARAMS.battle.skirmish.maxTurns,
       );
     }
   });
@@ -343,7 +343,7 @@ describe("battle length", () => {
     for (const name of ["risky", "mixed", "skipMeds", "riskyNoDoctor"]) {
       const r = lengths(name, "full");
       expect(r.mean, name).toBeGreaterThan(1.5);
-      expect(r.maxTurns, name).toBeLessThanOrEqual(PARAMS.maxTurns);
+      expect(r.maxTurns, name).toBeLessThanOrEqual(PARAMS.battle.full.maxTurns);
     }
     expect(lengths("riskyNoDoctor", "full").mean).toBeGreaterThan(2.2);
   });

@@ -269,7 +269,7 @@ export function endWeek(c: Campaign): CampaignStep {
     residualKillChance: c.residualKillChance,
     ...(base.kind === "skirmish" || fullTurnsLess === 0
       ? {}
-      : { maxTurns: PARAMS.maxTurns - fullTurnsLess }),
+      : { maxTurns: PARAMS.battle.full.maxTurns - fullTurnsLess }),
   };
   const battle = battleFromLoadout(loadout);
   return {

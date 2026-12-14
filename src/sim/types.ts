@@ -182,13 +182,59 @@ export interface Arrival {
   readonly door: Coord;
   /**
    * Size this group gained from missed doses, after the cap (battleFromLoadout sets it; omitted =
-   * 0). Carried per group because a skirmish grows only some of them (PARAMS.setup.missedDoseGrowth).
+   * 0). Carried per group because `oneGermPerDose` grows only some of them (PARAMS.battle).
    */
   readonly bonus?: number;
 }
 
 /** A full battle (an exposure, a reservoir turning active or was found), or the always-on patrol's skirmish. */
 export type BattleKind = "full" | "skirmish";
+
+/** How missed doses grow a battle's germs (see PARAMS.battle). */
+export type MissedDoseGrowth = "everyGerm" | "oneGermPerDose";
+
+/** The patrol's threats: `min`..`max` of one kind and size, drawn onto distinct `tiles`. */
+export interface PatrolThreats {
+  readonly from: "patrol";
+  readonly min: number;
+  readonly max: number;
+  readonly kind: GermKindId;
+  readonly size: number;
+  readonly tiles: readonly Coord[];
+}
+
+/** Where a battle's threats come from: the week's exposures, or the patrol's drawn threats. */
+export type ThreatSource = { readonly from: "week" } | PatrolThreats;
+
+/** How a battle's threats split into the opening board and later arrivals (see PARAMS.battle). */
+export interface WaveSettings {
+  /** Threats that start on the board; the rest arrive `delay` turns in at their own tile. */
+  readonly onBoard: number;
+  readonly delay: number;
+  /** Threats on the board that also send a second group `delay` turns in. */
+  readonly secondGroups: number;
+  /** How much smaller a second group is than its threat (at least size 1). */
+  readonly sizeDrop: number;
+}
+
+/**
+ * One battle kind's settings (PARAMS.battle). The two kinds share every rule; a difference between
+ * them is a value here (docs/adr/0001-lung-skirmish-is-a-scaled-full-battle.md).
+ */
+export interface BattleSettings {
+  readonly maxTurns: number;
+  readonly threats: ThreatSource;
+  readonly waves: WaveSettings;
+  /** Turns a swarm stays busy after the turn it engulfs (the digest turn); 0 = none. */
+  readonly digestTurns: number;
+  readonly missedDoseGrowth: MissedDoseGrowth;
+  /** Whether the week's carried reservoirs start on the board. */
+  readonly reservoirs: boolean;
+  /** Whether the week's doctor visit reaches the board (reveals, strong charges). */
+  readonly doctorVisit: boolean;
+  /** Energy handed to the life phase, per grade. */
+  readonly energy: Readonly<Record<BattleGrade, number>>;
+}
 
 export interface BattleState {
   readonly scenario: string;
@@ -203,9 +249,9 @@ export interface BattleState {
   /** Groups still to arrive, in turn order. The battle is not over while any are pending. */
   readonly arrivals: readonly Arrival[];
   /**
-   * Full battles only: the doses missed in the med window, each of which made every exposure and
-   * arrival one size bigger (already in their sizes). Omitted = 0, and always omitted in a
-   * skirmish, which grows one germ per dose. What explains an arrival's size is its own
+   * `everyGerm` battles only (PARAMS.battle): the doses missed in the med window, each of which
+   * made every exposure and arrival one size bigger (already in their sizes). Omitted = 0, and
+   * always omitted under `oneGermPerDose`. What explains an arrival's size is its own
    * Arrival.bonus.
    */
   readonly missedDoses?: number;

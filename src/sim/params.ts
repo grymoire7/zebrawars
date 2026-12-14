@@ -1,3 +1,5 @@
+import type { BattleKind, BattleSettings } from "./types";
+
 /** Every tunable number in one place. Values marked placeholder are unused until their task lands. */
 export const PARAMS = {
   boardWidth: 7,
@@ -87,16 +89,6 @@ export const PARAMS = {
    * The wall-off turn itself is spent too, so walling costs the swarm two turns of action.
    */
   wallOffBusyTurns: 1,
-  /**
-   * The digest turn: a swarm that engulfs a germ (leaky or sealed) stays busy for `busyTurns`
-   * after the engulf turn, in the battle kinds listed, as it does after walling off. Skirmishes
-   * only, so three swarms cannot sweep three germs in one pass and each kill is a commitment; full
-   * battles keep engulfing free. Blocking a spread by standing on its target stays free.
-   */
-  digest: {
-    busyTurns: 1,
-    kinds: ["skirmish"],
-  },
   /**
    * Per-tile inflammation, an integer 0..maxInflammation, ticked once a turn after the germs
    * act. A tile rises by the sum of its causes, otherwise it decays:
@@ -200,39 +192,80 @@ export const PARAMS = {
       { x: 6, y: 2 },
     ],
     maxReservoirs: 2,
-    /**
-     * How the doses missed in the med window (Loadout.load) grow a battle's germs, by battle kind.
-     * Reservoirs never grow, and no germ grows past maxGermSize.
-     * - `everyGerm`: each missed dose makes every exposure and arrival one size bigger.
-     * - `oneGermPerDose`: each missed dose makes one germ one size bigger, arrivals first (in turn
-     *   order), then the germs on the board at the start. A skirmish's threats are all size-1
-     *   strep, and size 2 is where strep spreads on its first turn, so growing them all made a
-     *   single missed dose a cliff (#80). With 2 arrivals only a third missed dose (the med window's
-     *   most) reaches a starting strep; with 3, none does.
-     */
-    missedDoseGrowth: { full: "everyGerm", skirmish: "oneGermPerDose" },
   },
   /**
-   * Arrivals (battle-depth slice 2). A full battle's exposures each send a second group `delay`
-   * turns in (turn 1 + delay), for at most `maxSecondGroups` of them, of size exposure size -
-   * `sizeDrop` (at least 1), to a free door from setup.doors. A skirmish puts `skirmishFirst` of
-   * its threats on the board at the start; the rest arrive `skirmishDelay` turns in, at the tile
-   * they were drawn on, early enough to be fought inside its 4 turns. Tuned with the survey in
-   * sim/battleDepth.balance.test.ts.
+   * Battle settings per kind (BattleSettings, docs/adr/0001-lung-skirmish-is-a-scaled-full-battle.md).
+   * Both kinds play the same rules; what differs is a setting here, never a code path. Read them
+   * with battleSettings(kind).
+   * - maxTurns: the battle ends after this many turns, or sooner on "all clear" (no visible germ
+   *   left) or at the backup line (outcome.backupTissueHealth). A loadout may only shorten it.
+   * - threats: where the germs come from. A full battle fights the week's exposures. A skirmish
+   *   is the always-on patrol: `min`..`max` leaky `kind` of `size` on distinct `tiles` (count and
+   *   tiles rolled from the week-end life rng). No sealed threat (it could only load or carry).
+   * - waves (arrivals, battle-depth slice 2): the first `onBoard` threats start on the board and
+   *   the rest arrive `delay` turns in (turn 1 + delay) at their own tile; the first
+   *   `secondGroups` threats on the board each also send a second group `delay` turns in, of
+   *   size threat size - `sizeDrop` (at least 1), to a free door from setup.doors. A full battle
+   *   starts every exposure on the board and sends up to 4 second groups; a skirmish starts 2
+   *   strep and the rest arrive early enough to be fought inside its 4 turns. Tuned with the
+   *   survey in sim/battleDepth.balance.test.ts.
+   * - digestTurns: a swarm that engulfs a germ (leaky or sealed) stays busy this many turns after
+   *   the engulf turn, as it does after walling off. 1 in a skirmish, so three swarms cannot sweep
+   *   three germs in one pass and each kill is a commitment; 0 in a full battle, which keeps
+   *   engulfing free. Blocking a spread by standing on its target stays free.
+   * - missedDoseGrowth: how the doses missed in the med window (Loadout.load) grow the germs.
+   *   Reservoirs never grow, and no germ grows past maxGermSize. `everyGerm`: each missed dose
+   *   makes every exposure and arrival one size bigger (the battle carries the count on
+   *   `missedDoses`). `oneGermPerDose`: each missed dose makes one germ one size bigger, arrivals
+   *   first (in turn order), then the germs on the board at the start. A skirmish's threats are
+   *   all size-1 strep, and size 2 is where strep spreads on its first turn, so growing them all
+   *   made a single missed dose a cliff (#80). With 2 arrivals only a third missed dose (the med
+   *   window's most) reaches a starting strep; with 3, none does.
+   * - reservoirs: whether the week's carried reservoirs start on the board. A skirmish leaves
+   *   them off, so it never creates or touches a reservoir; they carry on as they are.
+   * - doctorVisit: whether the week's doctor visit reveals hidden germs and adds strong charges.
+   * - energy: handed to the life phase per grade (T13). A skirmish pays below a full clear's 3
+   *   when cleared (2), and 1 when germs are loose (a skirmish is cleared or not: its contained and
+   *   neededBackup pay the same).
    */
-  waves: {
-    delay: 3,
-    sizeDrop: 1,
-    maxSecondGroups: 4,
-    skirmishDelay: 2,
-    skirmishFirst: 2,
-  },
+  battle: {
+    full: {
+      maxTurns: 6,
+      threats: { from: "week" },
+      waves: { onBoard: Infinity, delay: 3, secondGroups: 4, sizeDrop: 1 },
+      digestTurns: 0,
+      missedDoseGrowth: "everyGerm",
+      reservoirs: true,
+      doctorVisit: true,
+      energy: { cleared: 3, contained: 2, neededBackup: 1 },
+    },
+    skirmish: {
+      maxTurns: 4,
+      /** 4-5 strep, more than the three swarms can answer at once (#79; was 2-3). */
+      threats: {
+        from: "patrol",
+        min: 4,
+        max: 5,
+        kind: "strep",
+        size: 1,
+        tiles: [
+          { x: 1, y: 0 },
+          { x: 5, y: 0 },
+          { x: 3, y: 1 },
+          { x: 0, y: 2 },
+          { x: 6, y: 2 },
+          { x: 3, y: 0 },
+        ],
+      },
+      waves: { onBoard: 2, delay: 2, secondGroups: 0, sizeDrop: 1 },
+      digestTurns: 1,
+      missedDoseGrowth: "oneGermPerDose",
+      reservoirs: false,
+      doctorVisit: false,
+      energy: { cleared: 2, contained: 1, neededBackup: 1 },
+    },
+  } satisfies Record<BattleKind, BattleSettings>,
   maxTissueHealth: 20,
-  /**
-   * A full battle ends after this many turns, or sooner on "all clear" (no visible germ left)
-   * or at the backup line (outcome.backupTissueHealth).
-   */
-  maxTurns: 6,
   outcome: {
     /**
      * At or below this tissue health backup arrives at once: the battle ends and the grade is
@@ -240,8 +273,6 @@ export const PARAMS = {
      * a do-nothing battle loses all 20; careful play typically ends at 16-17.
      */
     backupTissueHealth: 10,
-    /** Energy handed to the life phase per grade (T13). */
-    energy: { cleared: 3, contained: 2, neededBackup: 1 },
   },
   /**
    * The life phase (T11): three days of two slots (day, evening) and four offered activities, each
@@ -485,15 +516,10 @@ export const PARAMS = {
    *   is cut to `maxSize`: a reservoir is a smouldering remnant, not a full infection. Free
    *   germs never carry: "needed backup" means help arrived and dealt with them.
    * - energy: next week starts with what was left + `weekRecovery` + the outcome's energy
-   *   (PARAMS.outcome.energy or skirmish.energy), capped at
-   *   life.maxEnergy.
+   *   (the battle kind's PARAMS.battle energy), capped at life.maxEnergy.
    * - skirmish: the body is always on patrol. A week with no exposure, no reservoir turning active and no doctor
-   *   finding still ends in a short battle: `threats.min`..`threats.max` leaky `threats.kind` of
-   *   `threats.size` on distinct `tiles` (count and tiles rolled from the week-end life rng),
-   *   over `maxTurns` turns. No sealed threat (it could only load or carry) and carried reservoirs
-   *   stay off its board, so a skirmish never creates or touches a reservoir. Clearing it pays
-   *   `energy.cleared` (below a full clear's 3); loose germs at the end pay `energy.notCleared` and
-   *   the next week opens with a flavor aftermath (worn out, or a spot flaring up) that takes
+   *   finding still ends in a short battle, set by PARAMS.battle.skirmish. Loose germs at the end
+   *   open the next week with a flavor aftermath (worn out, or a spot flaring up) that takes
    *   `aftermathEnergy` energy. The aftermath is not a symptom: it never brings the doctor.
    * - symptoms: each carried reservoir surfaces on the morning of day `earlyDay` if its size is at
    *   least `earlySize`, else on day `lateDay`, as a low fever (mold) or a sore spot (bacteria).
@@ -522,18 +548,6 @@ export const PARAMS = {
     carry: { maxReservoirs: 2, maxSize: 2 },
     weekRecovery: 4,
     skirmish: {
-      maxTurns: 4,
-      /** 4-5 strep, more than the three swarms can answer at once (#79; was 2-3). */
-      threats: { min: 4, max: 5, kind: "strep", size: 1 },
-      tiles: [
-        { x: 1, y: 0 },
-        { x: 5, y: 0 },
-        { x: 3, y: 1 },
-        { x: 0, y: 2 },
-        { x: 6, y: 2 },
-        { x: 3, y: 0 },
-      ],
-      energy: { cleared: 2, notCleared: 1 },
       aftermathEnergy: 1,
       /**
        * The lung skirmish's median tissue loss per grade for players who try (#81). The skin game
@@ -606,3 +620,7 @@ export const PARAMS = {
   },
   defaultSeed: 1,
 } as const;
+
+/** A battle kind's settings (PARAMS.battle): the battle code reads these, never the kind. */
+export const battleSettings = (kind: BattleKind): BattleSettings =>
+  PARAMS.battle[kind];

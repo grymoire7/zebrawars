@@ -531,7 +531,7 @@ describe("skirmishes", () => {
   });
 
   it("starts a short, small, leaky battle and says it is a skirmish", () => {
-    const S = C.skirmish;
+    const S = PARAMS.battle.skirmish;
     for (let seed = 1; seed <= 200; seed++) {
       const { step } = homeSkirmish(seed);
       const c = check(step);
@@ -551,10 +551,10 @@ describe("skirmishes", () => {
       const threats = b.germs.length + b.arrivals.length;
       expect(threats).toBeGreaterThanOrEqual(S.threats.min);
       expect(threats).toBeLessThanOrEqual(S.threats.max);
-      expect(b.germs).toHaveLength(PARAMS.waves.skirmishFirst);
+      expect(b.germs).toHaveLength(PARAMS.battle.skirmish.waves.onBoard);
       for (const a of b.arrivals) {
         expect(a).toMatchObject({
-          turn: 1 + PARAMS.waves.skirmishDelay,
+          turn: 1 + PARAMS.battle.skirmish.waves.delay,
           kind: S.threats.kind,
           size: S.threats.size,
         });
@@ -586,7 +586,9 @@ describe("skirmishes", () => {
         ...b.arrivals.map((a) => a.door),
       ];
       for (const t of tiles)
-        expect(C.skirmish.tiles.some((s) => sameCoord(s, t))).toBe(true);
+        expect(
+          PARAMS.battle.skirmish.threats.tiles.some((s) => sameCoord(s, t)),
+        ).toBe(true);
       expect(new Set(tiles.map((t) => `${t.x},${t.y}`)).size).toBe(threats);
     }
     expect([...counts].sort()).toEqual([4, 5]);
@@ -620,12 +622,14 @@ describe("skirmishes", () => {
       if (c.result?.kind !== "skirmish" || c.result.outcome.grade !== "cleared")
         continue;
       cleared++;
-      expect(c.result.outcome.energy).toBe(C.skirmish.energy.cleared);
+      expect(c.result.outcome.energy).toBe(
+        PARAMS.battle.skirmish.energy.cleared,
+      );
       const left = c.life.energy;
       expect(weekEndPreview(c).energy.next).toBe(
         Math.min(
           PARAMS.life.maxEnergy,
-          left + C.weekRecovery + C.skirmish.energy.cleared,
+          left + C.weekRecovery + PARAMS.battle.skirmish.energy.cleared,
         ),
       );
       const next = check(nextCycle(c));
@@ -644,9 +648,11 @@ describe("skirmishes", () => {
       if (c.result?.kind !== "skirmish" || c.result.outcome.grade === "cleared")
         continue;
       notCleared++;
-      expect(c.result.outcome.energy).toBe(C.skirmish.energy.notCleared);
-      expect(C.skirmish.energy.notCleared).toBeLessThan(
-        C.skirmish.energy.cleared,
+      expect(c.result.outcome.energy).toBe(
+        PARAMS.battle.skirmish.energy.neededBackup,
+      );
+      expect(PARAMS.battle.skirmish.energy.neededBackup).toBeLessThan(
+        PARAMS.battle.skirmish.energy.cleared,
       );
       const carry = weekEndPreview(c);
       const step = nextCycle(c);
@@ -902,10 +908,14 @@ describe("difficulty", () => {
   it("shortens the full battle only", () => {
     const full = endWeek(fullWeek("harder")).state;
     expect(full.loadout?.kind).toBe("full");
-    expect(full.loadout?.maxTurns).toBe(PARAMS.maxTurns - H.fullTurnsLess);
-    expect(full.battle?.maxTurns).toBe(PARAMS.maxTurns - H.fullTurnsLess);
+    expect(full.loadout?.maxTurns).toBe(
+      PARAMS.battle.full.maxTurns - H.fullTurnsLess,
+    );
+    expect(full.battle?.maxTurns).toBe(
+      PARAMS.battle.full.maxTurns - H.fullTurnsLess,
+    );
     const skirmish = homeSkirmish(1, { difficulty: "harder" }).step.state;
-    expect(skirmish.battle?.maxTurns).toBe(C.skirmish.maxTurns);
+    expect(skirmish.battle?.maxTurns).toBe(PARAMS.battle.skirmish.maxTurns);
     const std = endWeek(fullWeek("standard")).state;
     expect(std.loadout?.maxTurns).toBeUndefined();
   });

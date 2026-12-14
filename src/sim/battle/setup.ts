@@ -1,23 +1,20 @@
 import { createBoard, isAdjacent, sameCoord } from "../board";
 import type { Loadout } from "../life/loadout";
-import { PARAMS } from "../params";
+import { battleSettings, PARAMS } from "../params";
 import { rngFromSeed } from "../rng";
 import type {
   Arrival,
-  BattleKind,
   BattleState,
   Coord,
   MedCharges,
   MedState,
+  MissedDoseGrowth,
   Germ,
 } from "../types";
-import { maxTurnsOf, validateBattle } from "../validate";
+import { validateBattle } from "../validate";
 import { initBattle } from "./intents";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-
-/** A battle kind's rule for growing germs by missed doses (see PARAMS.setup.missedDoseGrowth). */
-type MissedDoseGrowth = (typeof PARAMS.setup.missedDoseGrowth)[BattleKind];
 
 /** Charges for a med level (the first PARAMS.meds.chargeTiers tier it reaches), plus the doctor's. */
 export function chargesFor(medLevel: number, doctorVisit = false): MedCharges {
@@ -59,8 +56,8 @@ function doseGrowth(
  * Builds the opening BattleState, first telegraph included. Swarms start on
  * PARAMS.setup.swarmStarts (always all of them: neutrophil count is not a lever). Germ ids run
  * p1.. over exposures, then reservoirs. Exposures and arrivals grow by the missed doses (`load`)
- * by the kind's PARAMS.setup.missedDoseGrowth rule, each arrival recording its own `bonus` (a full
- * battle also carries the count on `missedDoses`); the first `maxReservoirs`
+ * by the kind's `missedDoseGrowth` (PARAMS.battle), each arrival recording its own `bonus` (under
+ * `everyGerm` the battle also carries the count on `missedDoses`); the first `maxReservoirs`
  * reservoirs become tokens, hidden unless the doctor visit reveals them. Tiles left unset take
  * the first free tile of their list, skipping tiles next to a swarm; a token placed next to a
  * swarm anyway starts visible, so no swarm ever starts a turn next to a hidden germ (applyMoves
@@ -82,12 +79,13 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
   };
 
   const kind = loadout.kind ?? "full";
+  const settings = battleSettings(kind);
   const load = Math.max(0, loadout.load);
-  // Arrivals first, in turn order, then the exposures: the order a skirmish's doses go in.
+  // Arrivals first, in turn order, then the exposures: the order `oneGermPerDose` grows them in.
   const incoming = [...(loadout.arrivals ?? [])].sort(
     (a, b) => a.turn - b.turn,
   );
-  const grow = doseGrowth(PARAMS.setup.missedDoseGrowth[kind], load);
+  const grow = doseGrowth(settings.missedDoseGrowth, load);
   const arrivals: Arrival[] = incoming.map((a) => {
     const { size, bonus } = grow(a.size);
     return {
@@ -123,13 +121,15 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
     scenario: loadout.scenario,
     kind,
     turn: 1,
-    maxTurns: loadout.maxTurns ?? maxTurnsOf(kind),
+    maxTurns: loadout.maxTurns ?? settings.maxTurns,
     board: createBoard(PARAMS.boardWidth, PARAMS.boardHeight),
     swarms,
     germs,
     granulomas: [],
     arrivals,
-    ...(kind === "full" && load > 0 ? { missedDoses: load } : {}),
+    ...(settings.missedDoseGrowth === "everyGerm" && load > 0
+      ? { missedDoses: load }
+      : {}),
     intents: [],
     meds: medStateFor(loadout.medLevel, loadout.doctorVisit),
     tissueHealth: PARAMS.maxTissueHealth,

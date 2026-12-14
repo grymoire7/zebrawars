@@ -296,7 +296,7 @@ describe("doors", () => {
   it("keeps every door out of turn-1 reach, so first contact is on turn 2", () => {
     expect(PARAMS.setup.doors.length).toBeGreaterThanOrEqual(6);
     for (const d of PARAMS.setup.doors) expect(farFromSwarms(d)).toBe(true);
-    for (const t of PARAMS.campaign.skirmish.tiles)
+    for (const t of PARAMS.battle.skirmish.threats.tiles)
       expect(PARAMS.setup.doors.some((d) => sameCoord(d, t))).toBe(true);
     for (const card of Object.values(PARAMS.life.activities))
       for (const at of card.at)

@@ -227,12 +227,12 @@
   - const EVENT_IDS: readonly EventId[]
 - `src/sim/life/loadout.ts`
   - function battleSeed: (life) => number
-  - function skirmishExposures: (rng) => Exposure[]
-  - function skirmishWaves: (threats) => Pick<Loadout, "exposures" | "arrivals">
-  - function fullWaves: (exposures) => Arrival[]
+  - function patrolThreats: (rng, t) => Exposure[]
+  - function battleWaves: (threats, w) => Pick<Loadout, "exposures" | "arrivals">
   - function loadoutFromLife: (life) => Loadout
   - function battleDue: (life) => BattleDue
-  - _...4 more_
+  - interface Exposure
+  - _...3 more_
 - `src/sim/life/meds.ts`
   - function medLevelOf: (doses) => number
   - function missedDosesOf: (doses) => number
@@ -243,6 +243,7 @@
   - function exposurePreview: (life) => WeekPreview
   - interface ActivityPreview
   - interface WeekPreview
+- `src/sim/params.ts` — function battleSettings, const PARAMS
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState
   - function rngNext: (rng) => void
@@ -304,16 +305,16 @@
 - `src/sim/skirmish.ts`
   - function skirmishFromBattle: (outcome) => SkirmishOutcome
   - function skinSkirmish: (grade, moves) => SkirmishOutcome
+  - function skirmishEnergy
   - function canReplay
   - function hasBattleToShow
   - function showsTissue
-  - interface SkirmishOutcome
-  - _...1 more_
+  - _...2 more_
 - `src/sim/validate.ts`
-  - function maxTurnsOf: (kind) => number
   - function validateBattle: (battle) => string[]
   - function validateLife: (life) => string[]
   - function validateCampaign: (c) => string[]
+  - function maxTurnsOf
 - `src/theme/palette.ts`
   - function hex: (name) => number
   - function applyCssTokens: (root) => void

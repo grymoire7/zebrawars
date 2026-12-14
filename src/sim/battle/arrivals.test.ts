@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sameCoord } from "../board";
 import { duelLoadout } from "../scenarios";
-import { fullWaves, skirmishWaves } from "../life/loadout";
+import { battleWaves } from "../life/loadout";
 import { PARAMS } from "../params";
 import type { Arrival, BattleState, Coord, SimEvent } from "../types";
 import { validateBattle } from "../validate";
@@ -54,45 +54,75 @@ describe("the schedule", () => {
     ).toEqual([expect.stringContaining("invalid size")]);
   });
 
-  it("splits a skirmish: skirmishFirst on the board, the rest at their own tile later", () => {
-    const threats = [
-      { kind: "strep" as const, size: 1, at: { x: 1, y: 0 } },
-      { kind: "strep" as const, size: 1, at: { x: 5, y: 0 } },
-      { kind: "strep" as const, size: 1, at: { x: 3, y: 1 } },
-    ];
-    const w = skirmishWaves(threats);
-    expect(w.exposures).toEqual(threats.slice(0, PARAMS.waves.skirmishFirst));
-    expect(w.arrivals).toEqual(
-      threats.slice(PARAMS.waves.skirmishFirst).map((t) => ({
-        turn: 1 + PARAMS.waves.skirmishDelay,
-        kind: "strep",
-        size: 1,
-        door: t.at,
-      })),
-    );
+  const strepAt = (x: number, y: number, size = 1) => ({
+    kind: "strep" as const,
+    size,
+    at: { x, y },
   });
 
-  it("gives a full battle smaller second groups on doors no exposure starts on", () => {
-    const exposures = [
-      { kind: "strep" as const, size: 2, at: { x: 1, y: 0 } },
-      { kind: "aspergillus" as const, size: 1, at: { x: 5, y: 0 } },
+  it("holds back the threats past onBoard, to arrive delay turns in at their own tile", () => {
+    const threats = [
+      strepAt(1, 0),
+      strepAt(5, 0),
+      strepAt(3, 1),
+      strepAt(0, 2),
     ];
-    const arrivals = fullWaves(exposures);
-    expect(arrivals).toHaveLength(
-      Math.min(exposures.length, PARAMS.waves.maxSecondGroups),
-    );
-    arrivals.forEach((a, i) => {
-      expect(a.turn).toBe(1 + PARAMS.waves.delay);
-      expect(a.kind).toBe(exposures[i].kind);
-      expect(a.size).toBe(
-        Math.max(1, exposures[i].size - PARAMS.waves.sizeDrop),
-      );
-      expect(PARAMS.setup.doors.some((d) => sameCoord(d, a.door))).toBe(true);
-      expect(exposures.some((e) => sameCoord(e.at, a.door))).toBe(false);
+    const w = battleWaves(threats, {
+      onBoard: 2,
+      delay: 2,
+      secondGroups: 0,
+      sizeDrop: 1,
     });
-    expect(new Set(arrivals.map((a) => `${a.door.x},${a.door.y}`)).size).toBe(
-      arrivals.length,
-    );
+    expect(w.exposures).toEqual(threats.slice(0, 2));
+    expect(w.arrivals).toEqual([
+      { turn: 3, kind: "strep", size: 1, door: { x: 3, y: 1 } },
+      { turn: 3, kind: "strep", size: 1, door: { x: 0, y: 2 } },
+    ]);
+  });
+
+  it("sends smaller second groups, delay turns in, on doors no exposure starts on", () => {
+    const exposures = [
+      strepAt(1, 0, 2),
+      { kind: "aspergillus" as const, size: 1, at: { x: 5, y: 0 } },
+      strepAt(3, 0, 3),
+    ];
+    const w = battleWaves(exposures, {
+      onBoard: Infinity,
+      delay: 3,
+      secondGroups: 2,
+      sizeDrop: 1,
+    });
+    expect(w.exposures).toEqual(exposures);
+    // Doors in PARAMS.setup.doors order, skipping the three the exposures start on.
+    expect(w.arrivals).toEqual([
+      { turn: 4, kind: "strep", size: 1, door: { x: 6, y: 2 } },
+      { turn: 4, kind: "aspergillus", size: 1, door: { x: 0, y: 2 } },
+    ]);
+  });
+
+  it("keeps a second group off the tiles held-back threats arrive at", () => {
+    const w = battleWaves([strepAt(1, 0, 2), strepAt(6, 2)], {
+      onBoard: 1,
+      delay: 2,
+      secondGroups: 1,
+      sizeDrop: 1,
+    });
+    expect(w.arrivals).toEqual([
+      { turn: 3, kind: "strep", size: 1, door: { x: 6, y: 2 } },
+      { turn: 3, kind: "strep", size: 1, door: { x: 5, y: 0 } },
+    ]);
+  });
+
+  it("builds each kind's battle from its own wave settings", () => {
+    const threats = [strepAt(1, 0, 2), strepAt(5, 0), strepAt(3, 1)];
+    const full = battleWaves(threats, PARAMS.battle.full.waves);
+    expect(full.exposures).toHaveLength(3);
+    expect(full.arrivals?.map((a) => a.turn)).toEqual([4, 4, 4]);
+    const skirmish = battleWaves(threats, PARAMS.battle.skirmish.waves);
+    expect(skirmish.exposures).toHaveLength(2);
+    expect(skirmish.arrivals).toEqual([
+      { turn: 3, kind: "strep", size: 1, door: { x: 3, y: 1 } },
+    ]);
   });
 });
 
@@ -240,8 +270,10 @@ describe("the battle stays open", () => {
   });
 
   it("is over at the clock whatever is still due", () => {
-    const b = withArrivals([strep(PARAMS.maxTurns + 2)]);
-    expect(battleStatus({ ...b, turn: PARAMS.maxTurns + 1 })).toMatchObject({
+    const b = withArrivals([strep(PARAMS.battle.full.maxTurns + 2)]);
+    expect(
+      battleStatus({ ...b, turn: PARAMS.battle.full.maxTurns + 1 }),
+    ).toMatchObject({
       over: true,
       reason: "maxTurns",
     });

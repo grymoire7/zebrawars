@@ -19,6 +19,10 @@ _Avoid_: mini-battle
 **Lung skirmish**:
 A skirmish played on the lung board, with a battle state behind it. It is the full battle scaled down for length and difficulty: the same rules, with smaller settings (docs/adr/0001).
 
+**Battle settings**:
+One battle kind's values for the rules both kinds share: turns, threats, arrivals, the digest turn, missed-dose growth, whether reservoirs and the doctor visit reach the board, and energy by grade. The full battle and the lung skirmish each have one set (`PARAMS.battle`); the battle code reads the settings, never the kind.
+_Avoid_: skirmish rules, full-battle rules (there is one set of rules)
+
 **Skin skirmish**:
 A skirmish played on the skin board against C. acnes. It has no tissue health of its own, so it scores like a lung skirmish.
 _Avoid_: acne game

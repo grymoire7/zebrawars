@@ -50,7 +50,10 @@ describe("the scenarios", () => {
       glow: 0,
       charges: { antibacterial: 0, antifungal: 0, strong: 0 },
     });
-    expect(B()).toMatchObject({ kind: "full", maxTurns: PARAMS.maxTurns });
+    expect(B()).toMatchObject({
+      kind: "full",
+      maxTurns: PARAMS.battle.full.maxTurns,
+    });
     expect(B().meds).toMatchObject({
       level: 1,
       charges: { antibacterial: 1, antifungal: 2 },
@@ -68,9 +71,9 @@ describe("the scenarios", () => {
     const l = tutorialALoadout(1);
     expect(battleFromLoadout({ ...l, maxTurns: 1 }).maxTurns).toBe(1);
     const b = battleFromLoadout(l);
-    expect(validateBattle({ ...b, maxTurns: PARAMS.maxTurns + 1 })).toEqual([
-      expect.stringContaining("turns"),
-    ]);
+    expect(
+      validateBattle({ ...b, maxTurns: PARAMS.battle.full.maxTurns + 1 }),
+    ).toEqual([expect.stringContaining("turns")]);
     expect(validateBattle({ ...b, maxTurns: 0 })).toEqual([
       expect.stringContaining("turns"),
     ]);

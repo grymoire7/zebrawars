@@ -9,7 +9,7 @@ import {
   tileId,
   type Reach,
 } from "../board";
-import { PARAMS } from "../params";
+import { battleSettings, PARAMS } from "../params";
 import { wallOf, type Wall } from "../germs";
 import { rngNext } from "../rng";
 import { inflammationAt } from "./inflammation";
@@ -449,10 +449,8 @@ export function applyWallOffs(
 }
 
 /** Turns after an engulf turn the swarm stays busy in a battle of this kind (the digest turn). */
-export function digestTurns(kind: BattleKind): number {
-  const { busyTurns, kinds } = PARAMS.digest;
-  return (kinds as readonly BattleKind[]).includes(kind) ? busyTurns : 0;
-}
+export const digestTurns = (kind: BattleKind): number =>
+  battleSettings(kind).digestTurns;
 
 /**
  * The one place busy turns change, once the turn's orders are played (`events` are theirs): a swarm

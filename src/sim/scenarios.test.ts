@@ -88,14 +88,14 @@ describe("duel", () => {
 
 describe("skirmish", () => {
   it("is a short battle of the skirmish's size-1 leaky threats at the doors, none reachable on turn 1", () => {
-    const S = PARAMS.campaign.skirmish;
+    const S = PARAMS.battle.skirmish;
     for (let seed = 1; seed <= 200; seed++) {
       const battle = loadScenario("skirmish", seed) as BattleState;
       expect(battle).toMatchObject({ kind: "skirmish", maxTurns: S.maxTurns });
       const threats = battle.germs.length + battle.arrivals.length;
       expect(threats).toBeGreaterThanOrEqual(S.threats.min);
       expect(threats).toBeLessThanOrEqual(S.threats.max);
-      expect(battle.germs).toHaveLength(PARAMS.waves.skirmishFirst);
+      expect(battle.germs).toHaveLength(PARAMS.battle.skirmish.waves.onBoard);
       expect(battle.germs.every((p) => wallOf(p) === "leaky")).toBe(true);
       expect(battle.arrivals.every((a) => wallOf(a) === "leaky")).toBe(true);
       expect(turnOneTargets(battle)).toEqual([]);
@@ -109,7 +109,7 @@ describe("skirmish", () => {
     for (const name of SCENARIO_NAMES.filter((n) => n !== "skirmish"))
       expect(loadScenario(name)).toMatchObject({
         kind: "full",
-        maxTurns: name === "tutorial-a" ? 3 : PARAMS.maxTurns,
+        maxTurns: name === "tutorial-a" ? 3 : PARAMS.battle.full.maxTurns,
       });
   });
 });

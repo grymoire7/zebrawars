@@ -5,15 +5,13 @@ import { DIFFICULTIES } from "./difficulty";
 import { medLevelOf } from "./life/meds";
 import type { LifeState } from "./life/types";
 import { isGermKindId, germKind, wallOf } from "./germs";
-import { PARAMS } from "./params";
+import { battleSettings, PARAMS } from "./params";
+import { skirmishEnergy } from "./skirmish";
 import type { BattleKind, BattleState, Contained, Coord } from "./types";
 
 /** The most turns a battle of this kind plays; a loadout may only shorten it. */
-export function maxTurnsOf(kind: BattleKind): number {
-  return kind === "skirmish"
-    ? PARAMS.campaign.skirmish.maxTurns
-    : PARAMS.maxTurns;
-}
+export const maxTurnsOf = (kind: BattleKind): number =>
+  battleSettings(kind).maxTurns;
 
 /**
  * Structural checks on a BattleState (for fixtures, setup and anything loaded from JSON).
@@ -228,8 +226,8 @@ function skinProblems(c: Campaign): string[] {
     problems.push("a skin skirmish with the wrong tissue");
   if (!Number.isInteger(o.turnsPlayed) || o.turnsPlayed < 1)
     problems.push("a skin skirmish with no moves");
-  const want = PARAMS.campaign.skirmish.energy[o.grade];
-  if (o.energy !== want) problems.push("a skin skirmish with the wrong energy");
+  if (o.energy !== skirmishEnergy(o.grade))
+    problems.push("a skin skirmish with the wrong energy");
   return problems;
 }
 
@@ -255,8 +253,12 @@ export function validateCampaign(c: Campaign): string[] {
     (c.result.kind === "battle" ? "full" : "skirmish") !== c.battleKind
   )
     problems.push("result and battleKind disagree");
-  if (c.battle?.kind === "skirmish" && c.loadout?.reservoirs.length)
-    problems.push("a skirmish with reservoirs on its board");
+  if (
+    c.battle &&
+    !battleSettings(c.battle.kind).reservoirs &&
+    c.loadout?.reservoirs.length
+  )
+    problems.push(`a ${c.battle.kind} with reservoirs on its board`);
   if (!inSkin && c.skin !== null)
     problems.push(`${c.mode} mode keeps a skin week`);
   switch (c.mode) {

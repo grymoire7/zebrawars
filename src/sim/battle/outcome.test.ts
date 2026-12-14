@@ -37,14 +37,20 @@ describe("battleStatus", () => {
     expect(battleStatus(battle)).toEqual({
       over: false,
       reason: null,
-      turnsLeft: PARAMS.maxTurns,
+      turnsLeft: PARAMS.battle.full.maxTurns,
     });
     // Do-nothing play drains tissue to the backup line first, so start the last turns fresh:
     // full tissue on the board, the clock is the only thing that can end it.
     const start = { ...battle, tissueHealth: PARAMS.maxTissueHealth };
-    const before = resolveTurn({ ...start, turn: PARAMS.maxTurns - 1 }, []);
+    const before = resolveTurn(
+      { ...start, turn: PARAMS.battle.full.maxTurns - 1 },
+      [],
+    );
     expect(before.status).toEqual({ over: false, reason: null, turnsLeft: 1 });
-    battle = resolveTurn({ ...start, turn: PARAMS.maxTurns }, []).state;
+    battle = resolveTurn(
+      { ...start, turn: PARAMS.battle.full.maxTurns },
+      [],
+    ).state;
     expect(battleStatus(battle)).toEqual({
       over: true,
       reason: "maxTurns",
@@ -89,7 +95,7 @@ describe("battleStatus", () => {
       expect(aliveInside(state) > 0 || r.status.over).toBe(true);
     }
     expect(battleStatus(state).reason).toBe("maxTurns");
-    expect(turns).toBe(PARAMS.maxTurns);
+    expect(turns).toBe(PARAMS.battle.full.maxTurns);
     expect(gradeOutcome(state).grade).toBe("contained");
   });
 
@@ -114,7 +120,9 @@ describe("battleStatus", () => {
     };
     expect(battleStatus(base)).toMatchObject({ over: true });
     expect(battleStatus(due)).toMatchObject({ over: false });
-    expect(battleStatus({ ...due, turn: PARAMS.maxTurns + 1 })).toMatchObject({
+    expect(
+      battleStatus({ ...due, turn: PARAMS.battle.full.maxTurns + 1 }),
+    ).toMatchObject({
       over: true,
       reason: "maxTurns",
     });
@@ -151,7 +159,7 @@ describe("backup stop", () => {
       let battle = load(seed);
       while (!battleStatus(battle).over) battle = resolveTurn(battle, []).state;
       expect(battleStatus(battle).reason).toBe("backup");
-      expect(battle.turn - 1).toBeLessThan(PARAMS.maxTurns);
+      expect(battle.turn - 1).toBeLessThan(PARAMS.battle.full.maxTurns);
       expect(battle.tissueHealth).toBeGreaterThan(0);
     }
   });
@@ -171,7 +179,7 @@ describe("gradeOutcome", () => {
         max: PARAMS.maxTissueHealth,
         lost: PARAMS.maxTissueHealth - state.tissueHealth,
       },
-      energy: PARAMS.outcome.energy.cleared,
+      energy: PARAMS.battle.full.energy.cleared,
       turnsPlayed: 1,
     });
   });
@@ -181,7 +189,7 @@ describe("gradeOutcome", () => {
     const { state } = resolveTurn(battle, orders);
     const outcome = gradeOutcome(state);
     expect(outcome.grade).toBe("contained");
-    expect(outcome.energy).toBe(PARAMS.outcome.energy.contained);
+    expect(outcome.energy).toBe(PARAMS.battle.full.energy.contained);
     expect(outcome.reservoirs).toEqual([
       { kind: "aspergillus", size: 2, source: "swarm", sourceId: "s3" },
     ]);
@@ -210,21 +218,21 @@ describe("gradeOutcome", () => {
     expect(idle.grade).toBe("neededBackup");
     expect(idle.backupReasons).toContain("freeGerms");
     expect(idle.freeGerms).toBe(battle.germs.filter((p) => !p.hidden).length);
-    expect(idle.energy).toBe(PARAMS.outcome.energy.neededBackup);
+    expect(idle.energy).toBe(PARAMS.battle.full.energy.neededBackup);
 
     // Out of time with germs still loose is backup too, for that one reason.
     const slow = resolveTurn(
       {
         ...load(),
         tissueHealth: PARAMS.maxTissueHealth,
-        turn: PARAMS.maxTurns,
+        turn: PARAMS.battle.full.maxTurns,
       },
       [],
     );
     expect(slow.status.reason).toBe("maxTurns");
     const late = gradeOutcome(slow.state);
     expect(late.backupReasons).toEqual(["freeGerms"]);
-    expect(late.turnsPlayed).toBe(PARAMS.maxTurns);
+    expect(late.turnsPlayed).toBe(PARAMS.battle.full.maxTurns);
 
     const hurt: BattleState = {
       ...load(),

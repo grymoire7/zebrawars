@@ -1,8 +1,14 @@
 import { sameCoord } from "../board";
-import { PARAMS } from "../params";
+import { battleSettings, PARAMS } from "../params";
 import type { GermKindId } from "../germs";
 import { rngInt, type RngState } from "../rng";
-import type { Arrival, BattleKind, Coord } from "../types";
+import type {
+  Arrival,
+  BattleKind,
+  Coord,
+  PatrolThreats,
+  WaveSettings,
+} from "../types";
 import { missedDosesOf } from "./meds";
 import { battleDueReasons, battleKindOf, weekOver } from "./calendar";
 import { activityDef } from "./activities";
@@ -34,7 +40,7 @@ export interface Loadout {
   readonly schema: 1;
   /** Label carried into BattleState.scenario. */
   readonly scenario: string;
-  /** Omitted = "full". A skirmish plays PARAMS.campaign.skirmish.maxTurns turns. */
+  /** Omitted = "full". Sets the battle's PARAMS.battle settings. */
   readonly kind?: BattleKind;
   readonly seed: number;
   /** 0..1 adherence over the last days; sets the glow and the charges. */
@@ -43,9 +49,8 @@ export interface Loadout {
   /** Later groups (see Arrival); omitted = none, so the battle is just its exposures. */
   readonly arrivals?: readonly Arrival[];
   /**
-   * Doses missed in the med window before the battle (loadoutFromLife sets it). A full battle adds
-   * it to the size of every exposure and arrival, first and second groups alike; a skirmish adds 1
-   * to one germ per dose, arrivals first (PARAMS.setup.missedDoseGrowth). Capped at
+   * Doses missed in the med window before the battle (loadoutFromLife sets it). They grow the
+   * exposures and arrivals by the kind's `missedDoseGrowth` (PARAMS.battle). Capped at
    * PARAMS.maxGermSize; reservoirs are not affected. 0 = as listed.
    */
   readonly load: number;
@@ -58,8 +63,8 @@ export interface Loadout {
   /** Per-disease residual oxidase activity; omitted = PARAMS.residualKillChance. */
   readonly residualKillChance?: number;
   /**
-   * Turns before the battle ends on the clock; omitted = the kind's own (PARAMS.maxTurns, or the
-   * skirmish's). Can only shorten it: a tutorial fight ends earlier than a full battle.
+   * Turns before the battle ends on the clock; omitted = the kind's own (PARAMS.battle). Can
+   * only shorten it: a tutorial fight ends earlier than a full battle.
    */
   readonly maxTurns?: number;
 }
@@ -74,93 +79,27 @@ export function battleSeed(life: LifeState): number {
 }
 
 /**
- * A skirmish's threats: PARAMS.campaign.skirmish.threats, count and distinct tiles drawn from
- * `rng` (the week-end life rng in a campaign, the seed in the named scenario).
+ * A patrol's threats (ThreatSource "patrol"): count and distinct tiles drawn from `rng` (the
+ * week-end life rng in a campaign, the seed in the named scenario).
  */
-export function skirmishExposures(rng: RngState): Exposure[] {
-  const S = PARAMS.campaign.skirmish;
-  let r = rngInt(rng, S.threats.max - S.threats.min + 1);
-  const count = S.threats.min + r.value;
-  const tiles: Coord[] = [...S.tiles];
+export function patrolThreats(rng: RngState, t: PatrolThreats): Exposure[] {
+  let r = rngInt(rng, t.max - t.min + 1);
+  const count = t.min + r.value;
+  const tiles: Coord[] = [...t.tiles];
   const out: Exposure[] = [];
   for (let i = 0; i < count; i++) {
     r = rngInt(r.rng, tiles.length);
     const [at] = tiles.splice(r.value, 1);
-    out.push({ kind: S.threats.kind, size: S.threats.size, at });
+    out.push({ kind: t.kind, size: t.size, at });
   }
   return out;
 }
 
 /**
- * A skirmish's threats in two groups: the first PARAMS.waves.skirmishFirst start on the board, the
- * rest arrive PARAMS.waves.skirmishDelay turns later at the tile they were drawn on.
+ * The week's exposures, each on the first tile of its activity's `at` list not yet taken, else
+ * the first door of PARAMS.setup.doors no activity tile took.
  */
-export function skirmishWaves(
-  threats: readonly Exposure[],
-): Pick<Loadout, "exposures" | "arrivals"> {
-  const W = PARAMS.waves;
-  return {
-    exposures: threats.slice(0, W.skirmishFirst),
-    arrivals: threats.slice(W.skirmishFirst).map((e) => ({
-      turn: 1 + W.skirmishDelay,
-      kind: e.kind,
-      size: e.size,
-      door: e.at as Coord,
-    })),
-  };
-}
-
-/**
- * A full battle's second groups: one per exposure (at most PARAMS.waves.maxSecondGroups), `PARAMS.waves.delay` turns in, a size smaller
- * (at least 1), each at the first door of PARAMS.setup.doors that no earlier arrival uses,
- * preferring doors no exposure starts on. A group with no door left is dropped.
- */
-export function fullWaves(exposures: readonly Exposure[]): Arrival[] {
-  const W = PARAMS.waves;
-  const starts: Coord[] = exposures.flatMap((e) => (e.at ? [e.at] : []));
-  const used: Coord[] = [];
-  const free = (d: Coord, list: readonly Coord[]) =>
-    !list.some((u) => sameCoord(u, d));
-  return exposures.slice(0, W.maxSecondGroups).flatMap((e): Arrival[] => {
-    const door =
-      PARAMS.setup.doors.find((d) => free(d, used) && free(d, starts)) ??
-      PARAMS.setup.doors.find((d) => free(d, used));
-    if (!door) return [];
-    used.push(door);
-    return [
-      {
-        turn: 1 + W.delay,
-        kind: e.kind,
-        size: Math.max(1, e.size - W.sizeDrop),
-        door,
-      },
-    ];
-  });
-}
-
-/**
- * Builds the battle's loadout from the life phase as it stands (normally once the week is over):
- * the week-end med level, every germ the player was exposed to, the carried reservoirs, the doctor flag and
- * the energy left. Active reservoirs start visible. Each exposure takes the first tile of its
- * activity's `at` list not yet taken, else the setup default. `load` is the doses missed in the med window. Once the week is over
- * with a skirmish due, it is the skirmish's instead: its threats only, carried reservoirs left off
- * the board (they carry on as they are).
- */
-export function loadoutFromLife(life: LifeState): Loadout {
-  if (weekOver(life) && battleKindOf(life) === "skirmish") {
-    return {
-      schema: 1,
-      scenario: `life-week-${life.week}-skirmish`,
-      kind: "skirmish",
-      seed: battleSeed(life),
-      medLevel: life.medLevel,
-      ...skirmishWaves(skirmishExposures(life.rng)),
-      load: missedDosesOf(life.doses),
-      reservoirs: [],
-      doctorVisit: false,
-      energy: life.energy,
-    };
-  }
+function weekThreats(life: LifeState): Exposure[] {
   const taken: Coord[] = [];
   const exposures = life.exposures.map((e): Exposure => {
     const at = activityDef(e.activity).exposure.at.find(
@@ -171,32 +110,88 @@ export function loadoutFromLife(life: LifeState): Loadout {
       ? { kind: e.kind, size: e.size, at }
       : { kind: e.kind, size: e.size };
   });
-  // Exposures without a tile fall back to setup's list; keep it from reusing an activity tile.
   const fallback = PARAMS.setup.doors.filter(
     (c) => !taken.some((t) => sameCoord(t, c)),
   );
-  const placed = exposures.map((e) =>
+  return exposures.map((e) =>
     e.at ? e : { ...e, at: fallback.shift() as Coord },
   );
+}
+
+/**
+ * Splits a battle's threats by its WaveSettings: the first `onBoard` start on the board and the
+ * rest arrive `delay` turns in at their own tile. The first `secondGroups` on the board each also
+ * send a second group `delay` turns in, `sizeDrop` smaller (at least 1), each at the first door of
+ * PARAMS.setup.doors no earlier arrival uses, preferring doors no threat starts on. A second
+ * group with no door left is dropped. Arrivals list the held-back threats first.
+ */
+export function battleWaves(
+  threats: readonly Exposure[],
+  w: WaveSettings,
+): Pick<Loadout, "exposures" | "arrivals"> {
+  const exposures = threats.slice(0, w.onBoard);
+  const turn = 1 + w.delay;
+  const heldBack = threats.slice(w.onBoard).map((e): Arrival => ({
+    turn,
+    kind: e.kind,
+    size: e.size,
+    door: e.at as Coord,
+  }));
+  const starts: Coord[] = exposures.flatMap((e) => (e.at ? [e.at] : []));
+  const used: Coord[] = heldBack.map((a) => a.door);
+  const free = (d: Coord, list: readonly Coord[]) =>
+    !list.some((u) => sameCoord(u, d));
+  const second = exposures.slice(0, w.secondGroups).flatMap((e): Arrival[] => {
+    const door =
+      PARAMS.setup.doors.find((d) => free(d, used) && free(d, starts)) ??
+      PARAMS.setup.doors.find((d) => free(d, used));
+    if (!door) return [];
+    used.push(door);
+    return [
+      { turn, kind: e.kind, size: Math.max(1, e.size - w.sizeDrop), door },
+    ];
+  });
+  return { exposures, arrivals: [...heldBack, ...second] };
+}
+
+/**
+ * Builds the battle's loadout from the life phase as it stands (normally once the week is over),
+ * for the kind due (a skirmish only once the week is over) and by that kind's PARAMS.battle
+ * settings: its threats split into waves, the week-end med level, the carried reservoirs (active
+ * ones start visible) and the doctor flag where the settings let them on the board, and the
+ * energy left. `load` is the doses missed in the med window.
+ */
+export function loadoutFromLife(life: LifeState): Loadout {
+  const kind: BattleKind =
+    weekOver(life) && battleKindOf(life) === "skirmish" ? "skirmish" : "full";
+  const settings = battleSettings(kind);
+  const threats =
+    settings.threats.from === "patrol"
+      ? patrolThreats(life.rng, settings.threats)
+      : weekThreats(life);
   return {
     schema: 1,
-    scenario: `life-week-${life.week}`,
-    kind: "full",
+    scenario:
+      kind === "full"
+        ? `life-week-${life.week}`
+        : `life-week-${life.week}-${kind}`,
+    kind,
     seed: battleSeed(life),
     medLevel: life.medLevel,
-    exposures: placed,
-    arrivals: fullWaves(placed),
+    ...battleWaves(threats, settings.waves),
     load: missedDosesOf(life.doses),
-    // A active reservoir is an active infection now, so it starts visible.
-    reservoirs: life.reservoirs.map((r) => {
-      const c: CarriedReservoir = {
-        kind: r.kind,
-        size: r.size,
-        hidden: r.hidden && !r.active,
-      };
-      return r.at ? { ...c, at: r.at } : c;
-    }),
-    doctorVisit: life.flags.doctorVisit,
+    // An active reservoir is an active infection now, so it starts visible.
+    reservoirs: settings.reservoirs
+      ? life.reservoirs.map((r) => {
+          const c: CarriedReservoir = {
+            kind: r.kind,
+            size: r.size,
+            hidden: r.hidden && !r.active,
+          };
+          return r.at ? { ...c, at: r.at } : c;
+        })
+      : [],
+    doctorVisit: settings.doctorVisit && life.flags.doctorVisit,
     energy: life.energy,
   };
 }
