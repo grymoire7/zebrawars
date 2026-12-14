@@ -333,6 +333,11 @@ thoughtful play, as today. Add two players inside the test file only (not in `CA
 - `engulfAll` with no charges, as a stand-in for a new human who has not read anything;
 - `hold`, to confirm that doing nothing still fails.
 
+Since #77 the survey also replays the same openings with the lookahead player
+(`src/sim/battle/lookahead.ts`), a stand-in for a strong player, and prints its tissue lost, backup
+and cleared rates. That column is a report only: its targets, the full-battle backup rate included,
+are a later decision.
+
 **Targets (thoughtful play unless stated):**
 
 | Measure | home | smarter | risky | mixed | skipMeds | careless |

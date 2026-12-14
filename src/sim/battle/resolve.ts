@@ -46,23 +46,33 @@ type ResolveStep = (battle: BattleState) => {
   events: SimEvent[];
 };
 
+/** How a turn is played out: resolveTurn reveals and rolls; previews and foreseen turns do not. */
+interface PlayOptions {
+  /** Moves reveal the hidden germs they come next to. */
+  readonly reveal?: boolean;
+  /** Swallowed sealed germs, new or carried, get their kill rolls. */
+  readonly killRolls?: boolean;
+}
+
 /**
  * Moves (engulf `from` moves included, revealing hidden germs unless `reveal` is false), the
- * charge, engulfs, wall-offs, then carried-load kill rolls. Invalid orders are skipped.
+ * charge, engulfs, wall-offs, then carried-load kill rolls (none without `killRolls`, when every
+ * swallowed sealed germ is kept). Invalid orders are skipped.
  */
 export function applyOrders(
   battle: BattleState,
   orders: readonly Order[],
   chargeOrder: ChargeOrder | null = null,
-  reveal = true,
+  { reveal = true, killRolls = true }: PlayOptions = {},
 ): { state: BattleState; events: SimEvent[] } {
   const moved = applyMoves(battle, orders, reveal);
   const charged = applyChargeOrder(battle, moved.state, orders, chargeOrder);
-  const engulfed = applyEngulfs(battle, charged.state, orders);
+  const engulfed = applyEngulfs(battle, charged.state, orders, killRolls);
   const walled = applyWallOffs(battle, engulfed.state, orders);
   const carried = applyCarriedKills(
     withoutClearedLoad(battle, chargeOrder),
     walled.state,
+    killRolls,
   );
   return {
     state: carried.state,
@@ -243,11 +253,12 @@ function runSteps(
   battle: BattleState,
   orders: readonly Order[],
   chargeOrder: ChargeOrder | null,
+  options: PlayOptions = {},
 ): { state: BattleState; events: SimEvent[] } {
   const events: SimEvent[] = [];
   let state = battle;
   const steps: ResolveStep[] = [
-    (s) => applyOrders(s, orders, chargeOrder),
+    (s) => applyOrders(s, orders, chargeOrder, options),
     runIntents,
     (s) => applyInflammation(s, battle),
   ];
@@ -270,6 +281,19 @@ export function turnProblems(
   return s ? [...problems, s] : problems;
 }
 
+/** Throws, listing every reason, unless the battle is still on and the turn is legal. */
+function assertPlayable(
+  battle: BattleState,
+  orders: readonly Order[],
+  chargeOrder: ChargeOrder | null,
+): void {
+  if (battleStatus(battle).over) throw new Error("the battle is over");
+  const problems = turnProblems(battle, orders, chargeOrder);
+  if (problems.length > 0) {
+    throw new Error(`invalid orders: ${problems.join("; ")}`);
+  }
+}
+
 /**
  * One turn, in the plan's order: player orders (moves, the charge, engulfs, wall-offs,
  * carried-load kill rolls; holds do nothing), germ intents, inflammation and damage, then
@@ -282,16 +306,30 @@ export function resolveTurn(
   orders: readonly Order[] = [],
   chargeOrder: ChargeOrder | null = null,
 ): TurnResult {
-  if (battleStatus(battle).over) throw new Error("the battle is over");
-  const problems = turnProblems(battle, orders, chargeOrder);
-  if (problems.length > 0) {
-    throw new Error(`invalid orders: ${problems.join("; ")}`);
-  }
+  assertPlayable(battle, orders, chargeOrder);
   const r = runSteps(battle, orders, chargeOrder);
   const next = { ...r.state, turn: r.state.turn + 1 };
   const status = battleStatus(next);
   const state = status.over ? next : generateIntents(next);
   return { state, events: r.events, status };
+}
+
+/**
+ * The state after one turn as the player can foresee it, for planners weighing orders: resolveTurn
+ * without anything the player cannot know. Hidden germs are left out (so none is found, stops a
+ * move or blocks an arrival), a swallowed sealed germ is always kept (no kill roll, new or
+ * carried), and the next telegraph is not rolled (the state has no intents). Throws as resolveTurn
+ * does.
+ */
+export function foreseeTurn(
+  battle: BattleState,
+  orders: readonly Order[] = [],
+  chargeOrder: ChargeOrder | null = null,
+): BattleState {
+  assertPlayable(battle, orders, chargeOrder);
+  const seen = { ...battle, germs: battle.germs.filter((p) => !p.hidden) };
+  const r = runSteps(seen, orders, chargeOrder, { killRolls: false });
+  return { ...r.state, turn: r.state.turn + 1 };
 }
 
 export interface InflammationPreview {
@@ -321,7 +359,9 @@ export function inflammationPreview(
   const valid = validateOrders(battle, orders).flatMap((c) =>
     c.reason === null ? [c.order] : [],
   );
-  const moved = applyOrders(battle, valid, chargeOrder, false).state;
+  const moved = applyOrders(battle, valid, chargeOrder, {
+    reveal: false,
+  }).state;
   const before = runIntents(moved).state;
   const changes = inflammationChanges(before, battle);
   const tiles = [...before.board.tiles];

@@ -1,0 +1,119 @@
+import { distance } from "../board";
+import type { BattleState, ChargeOrder, Coord, Order, Swarm } from "../types";
+import { CHARGE_BOTS, type PlannedTurn, type TurnPlanner } from "./bots";
+import { engulfTargets, moveOptions, orderProblems } from "./orders";
+import { chargeOrderProblem } from "./chargeOrder";
+import { foreseeTurn } from "./resolve";
+
+// The lookahead player: a turn planner that picks every swarm's order together, one turn ahead,
+// so the balance suites can measure what a strong player can do. It must not peek: it scores the
+// foreseen turn (foreseeTurn), never the real one, so no hidden roll or hidden germ can steer it.
+
+/**
+ * How good the state after a turn looks; higher is better. The weights come from the spike (#67):
+ * a point of tissue outweighs any one germ, and a germ outweighs the distance to it.
+ */
+function score(after: BattleState, before: BattleState): number {
+  const visible = after.germs.filter((g) => !g.hidden);
+  const free = after.swarms.filter((s) => s.busyTurns === 0);
+  // How far the nearest swarm free next turn is; far when none is.
+  const reach = (at: Coord) =>
+    free.length === 0 ? 12 : Math.min(...free.map((s) => distance(s.at, at)));
+  let v = -30 * (before.tissueHealth - after.tissueHealth);
+  for (const g of visible) {
+    v -= 12 + 4 * g.size;
+    // A germ of size 2 or more can act next turn.
+    v -= (g.size >= 2 ? 1.5 : 1) * reach(g.at);
+  }
+  for (const a of after.arrivals) {
+    if (a.turn <= after.turn + 2) v -= 0.5 * reach(a.door);
+  }
+  for (const s of after.swarms) v -= 3 * s.load.length;
+  if (visible.length === 0 && after.arrivals.length === 0) v += 50;
+  return v;
+}
+
+/** The eager charge bot's charge for these legal orders, or none if it would be illegal. */
+function chargeFor(
+  battle: BattleState,
+  orders: readonly Order[],
+): ChargeOrder | null {
+  const charge = CHARGE_BOTS.eager(battle, orders);
+  return charge && chargeOrderProblem(battle, orders, charge) === null
+    ? charge
+    : null;
+}
+
+function evaluate(battle: BattleState, orders: readonly Order[]): number {
+  if (orderProblems(battle, orders).length > 0) return -Infinity;
+  return score(foreseeTurn(battle, orders, chargeFor(battle, orders)), battle);
+}
+
+/** Every legal order for `swarm` with `others` fixed: each engulf, each move, and wall off when loaded. */
+function candidates(
+  battle: BattleState,
+  swarm: Swarm,
+  others: readonly Order[],
+): Order[] {
+  const out: Order[] = [
+    ...engulfTargets(battle, swarm.id, others).map((e): Order => ({
+      type: "engulf",
+      swarmId: swarm.id,
+      germId: e.germId,
+      from: e.from,
+    })),
+    ...moveOptions(battle, swarm.id, others).map((r): Order => ({
+      type: "move",
+      swarmId: swarm.id,
+      to: r.at,
+    })),
+  ];
+  if (swarm.load.length > 0) out.push({ type: "wallOff", swarmId: swarm.id });
+  return out;
+}
+
+const PASSES = 2;
+
+/**
+ * Coordinate descent: each free swarm in turn tries holding and every legal order with the others
+ * fixed, and keeps the best-scoring turn; two passes.
+ */
+function planTurn(battle: BattleState): PlannedTurn {
+  const chosen = new Map<string, Order>();
+  // The chosen orders in swarm order, with `swarmId`'s replaced by `o` (none for null).
+  const turnWith = (swarmId: string | null, o: Order | null = null) =>
+    battle.swarms.flatMap((s) => {
+      const q = s.id === swarmId ? o : chosen.get(s.id);
+      return q ? [q] : [];
+    });
+  // Trials list their orders in swarm order, so a repeated trial is scored once.
+  const scores = new Map<string, number>();
+  const scoreOf = (orders: readonly Order[]) => {
+    const key = JSON.stringify(orders);
+    let v = scores.get(key);
+    if (v === undefined) {
+      v = evaluate(battle, orders);
+      scores.set(key, v);
+    }
+    return v;
+  };
+  let best = scoreOf([]);
+  for (let pass = 0; pass < PASSES; pass++) {
+    for (const swarm of battle.swarms) {
+      if (swarm.busyTurns > 0) continue;
+      const others = turnWith(swarm.id);
+      for (const o of [null, ...candidates(battle, swarm, others)]) {
+        const v = scoreOf(turnWith(swarm.id, o));
+        if (v <= best) continue;
+        best = v;
+        if (o) chosen.set(swarm.id, o);
+        else chosen.delete(swarm.id);
+      }
+    }
+  }
+  const orders = turnWith(null); // just the chosen orders
+  return { orders, charge: chargeFor(battle, orders) };
+}
+
+/** The lookahead player. It ignores the players' random stream. */
+export const lookahead: TurnPlanner = { planTurn };

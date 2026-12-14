@@ -351,12 +351,14 @@ const bySwarm = (a: { order: Order }, b: { order: Order }) =>
  * - Sealed: Engulfed, then one roll on `rng.resolution` against residualKillChance (always made,
  *   so the stream advances the same way whatever the chance): ResidualKill, then Killed on a
  *   success or Loaded on a failure. The germ leaves the board either way, so its intent is
- *   cancelled.
+ *   cancelled. Without `killRolls` (a foreseen turn) no roll is made and a sealed germ is always
+ *   Loaded.
  */
 export function applyEngulfs(
   before: BattleState,
   after: BattleState,
   orders: readonly Order[],
+  killRolls = true,
 ): { state: BattleState; events: SimEvent[] } {
   const engulfs = validEngulfs(before, orders).sort(bySwarm);
   if (engulfs.length === 0) return { state: after, events: [] };
@@ -377,7 +379,7 @@ export function applyEngulfs(
     });
     gone.add(p.id);
     let killed = wall === "leaky";
-    if (!killed) {
+    if (!killed && killRolls) {
       const roll = rngNext(rng);
       rng = roll.rng;
       killed = roll.value < after.residualKillChance;
@@ -460,13 +462,16 @@ export function carriedKillChance(battle: BattleState): number {
  * Carried loads (held since an earlier turn and not walled off this turn) each get the residual
  * roll again at `carriedKillChance` (residual plus the medicine bonus), in swarm then load order. Each roll emits
  * ResidualKill; a swarm that lost any load then emits Loaded with what is left. Rolls are always
- * made, so the stream advances the same way whatever the chance.
+ * made, so the stream advances the same way whatever the chance. Without `killRolls` (a foreseen
+ * turn) none is made and every load is kept.
  */
 export function applyCarriedKills(
   before: BattleState,
   after: BattleState,
+  killRolls = true,
 ): { state: BattleState; events: SimEvent[] } {
-  if (PARAMS.carriedKillScale <= 0) return { state: after, events: [] };
+  if (!killRolls || PARAMS.carriedKillScale <= 0)
+    return { state: after, events: [] };
   const chance = carriedKillChance(after);
   const events: SimEvent[] = [];
   let rng = after.rng.resolution;

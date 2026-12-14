@@ -23,7 +23,8 @@ import {
 
 // Headless players for balance checks. Each bot picks one order per swarm, in swarm order,
 // seeing the orders already picked this turn. They are deliberately simple. A turn planner picks
-// the whole turn at once; planFromBots makes one from a bot.
+// the whole turn at once; planFromBots makes one from a bot, and the lookahead player
+// (lookahead.ts) is one.
 
 export interface BotTurn {
   readonly battle: BattleState;

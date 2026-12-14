@@ -1,15 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { BOTS, playBattle } from "./battle/bots";
+import { lookahead } from "./battle/lookahead";
 import { CAMPAIGN_BOTS, playCampaign, type CampaignBot } from "./campaignBots";
 import { PARAMS } from "./params";
-import type { BattleKind } from "./types";
+import type { BattleKind, BattleOutcome, BattleState } from "./types";
 
 // Battle-depth survey (docs/specs/battle-depth-design.md section 5): 300 seeded two-week
 // campaigns per bot, every battle played by the thoughtful player. `hold` (does nothing) and
-// `engulfAll` (no charges, no thought) replay the same opening states for the relations. See the
+// `engulfAll` (no charges, no thought) replay the same opening states for the relations, and the
+// lookahead player (a strong player, report only: no targets yet) replays them too. See the
 // table with `npx vitest run src/sim/battleDepth.balance.test.ts --silent=false`.
 
 const SEEDS = 300;
+
+// The lookahead player is slow and many bots meet the same opening: play each opening once. It
+// ignores the random stream, so the opening alone fixes its outcome.
+const lookaheadOutcomes = new Map<string, BattleOutcome>();
+function playLookahead(start: BattleState): BattleOutcome {
+  const key = JSON.stringify(start);
+  let outcome = lookaheadOutcomes.get(key);
+  if (!outcome) {
+    outcome = playBattle(lookahead, start, 0).outcome;
+    lookaheadOutcomes.set(key, outcome);
+  }
+  return outcome;
+}
 
 const PLAYERS: Record<string, CampaignBot> = { ...CAMPAIGN_BOTS };
 
@@ -24,6 +39,9 @@ interface Acc {
   holdLoose: number;
   allLost: number;
   allCleared: number;
+  lookLost: number;
+  lookBackup: number;
+  lookCleared: number;
   /** Full battles by "seed:week", for matched comparisons across players. */
   byKey: Map<string, { lost: number; cleared: boolean }>;
 }
@@ -37,6 +55,9 @@ const acc = (): Acc => ({
   holdLoose: 0,
   allLost: 0,
   allCleared: 0,
+  lookLost: 0,
+  lookBackup: 0,
+  lookCleared: 0,
   byKey: new Map(),
 });
 
@@ -50,10 +71,14 @@ function survey(name: string): Record<BattleKind, Acc> {
       const a = out[start.kind];
       const hold = playBattle(BOTS.hold, start, seed).outcome;
       const all = playBattle(BOTS.engulfAll, start, seed).outcome;
+      const look = playLookahead(start);
       a.holdBackup += hold.grade === "neededBackup" ? 1 : 0;
       a.holdLoose += hold.freeGerms > 0 ? 1 : 0;
       a.allLost += all.tissue.lost;
       a.allCleared += all.grade === "cleared" ? 1 : 0;
+      a.lookLost += look.tissue.lost;
+      a.lookBackup += look.grade === "neededBackup" ? 1 : 0;
+      a.lookCleared += look.grade === "cleared" ? 1 : 0;
     });
     for (const h of c.history) {
       const o = h.result.outcome;
@@ -103,7 +128,7 @@ function matched(name = "skipMeds", week?: number) {
 describe("battle depth survey", () => {
   it("prints the section 5 table", () => {
     const lines = [
-      "bot        kind      n   turns  lost backup clear | hold: backup loose | engulfAll: lost clear",
+      "bot        kind      n   turns  lost backup clear | hold: backup loose | engulfAll: lost clear | lookahead: lost backup clear",
     ];
     for (const [name, r] of Object.entries(rows)) {
       for (const kind of ["full", "skirmish"] as const) {
@@ -113,7 +138,8 @@ describe("battle depth survey", () => {
             `${num(per(a.turns, a.n))}${num(per(a.lost, a.n))}` +
             `${pct(per(a.backup, a.n))}${pct(per(a.cleared, a.n))} |` +
             `${pct(per(a.holdBackup, a.n))}${pct(per(a.holdLoose, a.n))} |` +
-            `${num(per(a.allLost, a.n))}${pct(per(a.allCleared, a.n))}`,
+            `${num(per(a.allLost, a.n))}${pct(per(a.allCleared, a.n))} |` +
+            `${num(per(a.lookLost, a.n))}${pct(per(a.lookBackup, a.n))}${pct(per(a.lookCleared, a.n))}`,
         );
       }
     }
