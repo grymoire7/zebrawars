@@ -126,17 +126,18 @@ describe("score ranges", () => {
   const t = (n: string) => rows[n].total;
 
   // Measured at 200 seeds (Score v5, odds pushed 0.7, goal 13, meds left behind by a 30% roll, the
-  // event deck, 4-5 skirmish strep and the digest turn, #79): home 387, skipMeds 479, risky 625,
-  // mixed 709, forgetful 742, smarter 772, planner 772. Bands are about +-30.
+  // event deck, 4-5 skirmish strep, the digest turn and one bigger strep per missed dose, #80):
+  // home 387, skipMeds 537, risky 630, mixed 718, forgetful 756, smarter 791, planner 791. Bands
+  // are about +-30.
   it("keeps each bot near its measured range", () => {
     const bands: Record<string, [number, number]> = {
       home: [375, 400],
-      skipMeds: [450, 510],
-      risky: [595, 655],
-      mixed: [680, 740],
-      forgetful: [715, 775],
-      smarter: [745, 805],
-      planner: [745, 805],
+      skipMeds: [507, 567],
+      risky: [600, 660],
+      mixed: [688, 748],
+      forgetful: [726, 786],
+      smarter: [761, 821],
+      planner: [761, 821],
     };
     for (const [n, [lo, hi]] of Object.entries(bands)) {
       expect(t(n), n).toBeGreaterThanOrEqual(lo);
@@ -146,7 +147,7 @@ describe("score ranges", () => {
   });
 
   it("spreads the strategies: home, risky, mixed, smarter, planner", () => {
-    // Measured gaps (#79): 238 (risky over home), 84, 63, 0 (smarter plays the planner's plan).
+    // Measured gaps (#80): 243 (risky over home), 88, 73, 0 (smarter plays the planner's plan).
     expect(t("risky") - t("home")).toBeGreaterThanOrEqual(200);
     expect(t("mixed") - t("risky")).toBeGreaterThanOrEqual(40);
     expect(t("smarter") - t("mixed")).toBeGreaterThanOrEqual(40);

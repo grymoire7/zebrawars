@@ -122,6 +122,9 @@ choices that should shape it (doses above all) do not reach it.
   every arriving germ (cap 4). This uses the existing `Loadout.load` field. Full meds: the yard's mold
   arrives at size 2, inside the charge limit. One miss: size 3, it can spore on its first turn and is
   too big for a normal charge. The aura's stall chance stays as it is.
+  A skirmish grows one germ per missed dose instead, arrivals first (#80): its threats are all
+  size-1 strep, and growing every one to size 2 made a single miss a cliff
+  (`PARAMS.setup.missedDoseGrowth`).
 - **Backup ends the fight.** When tissue health reaches the backup line (10), backup arrives at once
   and the battle ends as "needed backup". The player never watches tissue drain to 0.
 - **Pacing curve.** Turn 1 shows one or two germs and one incoming mark (calm), turns 2-4 hold the

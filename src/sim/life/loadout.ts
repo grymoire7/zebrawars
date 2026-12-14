@@ -43,9 +43,10 @@ export interface Loadout {
   /** Later groups (see Arrival); omitted = none, so the battle is just its exposures. */
   readonly arrivals?: readonly Arrival[];
   /**
-   * Doses missed in the med window before the battle (loadoutFromLife sets it): added to the size
-   * of every exposure and arrival, first and second groups alike (capped at PARAMS.maxGermSize;
-   * reservoirs are not affected). 0 = as listed.
+   * Doses missed in the med window before the battle (loadoutFromLife sets it). A full battle adds
+   * it to the size of every exposure and arrival, first and second groups alike; a skirmish adds 1
+   * to one germ per dose, arrivals first (PARAMS.setup.missedDoseGrowth). Capped at
+   * PARAMS.maxGermSize; reservoirs are not affected. 0 = as listed.
    */
   readonly load: number;
   /** At most PARAMS.setup.maxReservoirs are used, in list order. */

@@ -150,6 +150,24 @@ describe("landing", () => {
     expect(validateBattle(r.state)).toEqual([]);
   });
 
+  it("reports each group's own missed-dose bonus as it lands", () => {
+    const other: Coord = { x: 1, y: 0 };
+    const b = battleFromLoadout({
+      ...duelLoadout(1),
+      kind: "skirmish",
+      arrivals: [strep(3), strep(3, other)],
+      load: 1,
+    });
+    const r = resolveTurn(atTurn(b, 3), []);
+    const arrived = r.events.flatMap((e) =>
+      e.type === "Arrived" ? [[e.at, e.size, e.bonus ?? 0]] : [],
+    );
+    expect(arrived).toEqual([
+      [DOOR, 2, 1],
+      [other, 1, 0],
+    ]);
+  });
+
   it("is killed by a swarm standing on the door when it is leaky", () => {
     const b = atTurn(withArrivals([strep(3)]), 3, DOOR);
     const r = resolveTurn(b, []);

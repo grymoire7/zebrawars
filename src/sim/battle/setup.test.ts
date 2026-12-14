@@ -97,6 +97,72 @@ describe("battleFromLoadout", () => {
     ]);
   });
 
+  describe("a skirmish's missed doses", () => {
+    const strep = (x: number) => ({
+      kind: "strep" as const,
+      size: 1,
+      at: { x, y: 0 },
+    });
+    const skirmish = (load: number) =>
+      battleFromLoadout(
+        base({
+          kind: "skirmish",
+          exposures: [strep(1), strep(5)],
+          arrivals: [
+            { turn: 3, kind: "strep", size: 1, door: { x: 3, y: 1 } },
+            { turn: 3, kind: "strep", size: 1, door: { x: 0, y: 2 } },
+          ],
+          load,
+        }),
+      );
+    const sizes = (b: ReturnType<typeof skirmish>) => ({
+      starting: b.germs.map((g) => g.size),
+      arriving: b.arrivals.map((a) => a.size),
+    });
+
+    it("grows one strep by 1 per missed dose, arrivals first", () => {
+      expect(sizes(skirmish(0))).toEqual({
+        starting: [1, 1],
+        arriving: [1, 1],
+      });
+      expect(sizes(skirmish(1))).toEqual({
+        starting: [1, 1],
+        arriving: [2, 1],
+      });
+      expect(sizes(skirmish(2))).toEqual({
+        starting: [1, 1],
+        arriving: [2, 2],
+      });
+      expect(sizes(skirmish(3))).toEqual({
+        starting: [2, 1],
+        arriving: [2, 2],
+      });
+    });
+
+    it("gives each arrival its own bonus", () => {
+      expect(skirmish(1).arrivals.map((a) => a.bonus ?? 0)).toEqual([1, 0]);
+    });
+  });
+
+  it("grows every full-battle arrival by the load, capped, and records it", () => {
+    const b = battleFromLoadout(
+      base({
+        exposures: [{ kind: "strep", size: 1 }],
+        arrivals: [
+          { turn: 3, kind: "strep", size: 1, door: { x: 3, y: 1 } },
+          { turn: 3, kind: "staph", size: 3, door: { x: 0, y: 2 } },
+        ],
+        load: 2,
+      }),
+    );
+    expect(b.germs.map((g) => g.size)).toEqual([3]);
+    expect(b.arrivals.map((a) => [a.size, a.bonus])).toEqual([
+      [3, 2],
+      [PARAMS.maxGermSize, 1],
+    ]);
+    expect(b.missedDoses).toBe(2);
+  });
+
   it("skips taken tiles when placing exposures", () => {
     const b = battleFromLoadout(
       base({

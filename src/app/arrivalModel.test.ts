@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { telegraph } from "../sim/battle/intents";
 import { battleFromLoadout } from "../sim/battle/setup";
 import { duelLoadout } from "../sim/scenarios";
-import type { Arrival, BattleState, Coord } from "../sim/types";
+import { PARAMS } from "../sim/params";
+import type { Arrival, BattleKind, BattleState, Coord } from "../sim/types";
 import {
   arrivalBonus,
   arrivalCard,
   arrivalMarkModel,
+  MISSED_DOSE_LINE,
   incomingKey,
   nextArrival,
   turnText,
@@ -21,9 +23,20 @@ const arr = (
   door: Coord = DOOR,
 ): Arrival => ({ turn, kind, size, door });
 
-function make(arrivals: Arrival[], turn = 1, missed = 0): BattleState {
-  const b = battleFromLoadout({ ...duelLoadout(1), arrivals });
-  return { ...b, turn, missedDoses: missed };
+/** A duel with these arrivals on turn `turn`, built with `missed` doses missed (`kind`'s rule). */
+function make(
+  arrivals: Arrival[],
+  turn = 1,
+  missed = 0,
+  kind: BattleKind = "full",
+): BattleState {
+  const b = battleFromLoadout({
+    ...duelLoadout(1),
+    kind,
+    arrivals,
+    load: missed,
+  });
+  return { ...b, turn };
 }
 
 describe("nextArrival", () => {
@@ -73,12 +86,12 @@ describe("the incoming mark", () => {
   });
 
   it("flags missed-dose growth and a blocked door", () => {
-    const b = make([arr(1, "strep", 3)], 1, 1);
+    const b = make([arr(1, "strep", 2)], 1, 1);
     const onDoor = {
       ...b,
       swarms: b.swarms.map((s, i) => (i === 0 ? { ...s, at: DOOR } : s)),
     };
-    expect(arrivalBonus(b, b.arrivals[0]!)).toBe(1);
+    expect(arrivalBonus(b.arrivals[0]!)).toBe(1);
     const model = arrivalMarkModel(onDoor, marks(onDoor)[0]!)!;
     expect(model.badge).toBe("Strep 3 +1");
     expect(model.blocked).toBe(true);
@@ -87,17 +100,36 @@ describe("the incoming mark", () => {
   });
 
   it("caps the bonus at what the size can hold", () => {
-    const b = make([arr(1, "strep", 1)], 1, 3);
-    expect(arrivalBonus(b, b.arrivals[0]!)).toBe(0);
+    const b = make([arr(1, "staph", 3)], 1, 3);
+    expect(b.arrivals[0]!.size).toBe(PARAMS.maxGermSize);
+    expect(arrivalBonus(b.arrivals[0]!)).toBe(1);
+  });
+
+  it("explains only the missed-dose size a skirmish group was given", () => {
+    const other: Coord = { x: 1, y: 0 };
+    const b = make(
+      [arr(1, "strep", 1), arr(1, "strep", 1, other)],
+      1,
+      1,
+      "skirmish",
+    );
+    const lines = (door: Coord) => {
+      const m = marks(b).find(
+        (k) => k.from.x === door.x && k.from.y === door.y,
+      )!;
+      return arrivalCard(b, m)!.lines.join(" ");
+    };
+    expect(lines(DOOR)).toContain(MISSED_DOSE_LINE(1));
+    expect(lines(other)).not.toContain(MISSED_DOSE_LINE(1));
   });
 
   it("is tappable and explained in plain, non-blaming words", () => {
-    const b = make([arr(1, "staph", 3)], 1, 1);
+    const b = make([arr(1, "staph", 2)], 1, 1);
     expect(entityAt(b, DOOR)).toEqual({ kind: "arrival", id: "arrive:0" });
     const card = infoFor(b, telegraph(b), { kind: "arrival", id: "arrive:0" })!;
     expect(card.title).toBe("Incoming Staphylococcus");
     expect(card.lines).toContain("Size 3");
-    expect(card.lines.join(" ")).toContain("+1 size from missed doses");
+    expect(card.lines).toContain(MISSED_DOSE_LINE(1));
     expect(card.lines.join(" ")).not.toMatch(/fault|should have|mistake/i);
     expect(arrivalCard(b, marks(b)[0]!)?.sub).toContain("Staphylococcus");
   });

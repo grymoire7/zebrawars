@@ -177,8 +177,14 @@ export interface BattleRng {
 export interface Arrival {
   readonly turn: number;
   readonly kind: GermKindId;
+  /** Includes the missed-dose bonus. */
   readonly size: number;
   readonly door: Coord;
+  /**
+   * Size this group gained from missed doses, after the cap (battleFromLoadout sets it; omitted =
+   * 0). Carried per group because a skirmish grows only some of them (PARAMS.setup.missedDoseGrowth).
+   */
+  readonly bonus?: number;
 }
 
 /** A full battle (an exposure, a reservoir turning active or was found), or the always-on patrol's skirmish. */
@@ -197,8 +203,10 @@ export interface BattleState {
   /** Groups still to arrive, in turn order. The battle is not over while any are pending. */
   readonly arrivals: readonly Arrival[];
   /**
-   * Doses missed in the med window: each made every exposure and arrival one size bigger (already
-   * in their sizes). Omitted = 0. Carried so the UI can say why germs came bigger.
+   * Full battles only: the doses missed in the med window, each of which made every exposure and
+   * arrival one size bigger (already in their sizes). Omitted = 0, and always omitted in a
+   * skirmish, which grows one germ per dose. What explains an arrival's size is its own
+   * Arrival.bonus.
    */
   readonly missedDoses?: number;
   /** Telegraphed intents for the coming resolve, at most one per germ. */
@@ -328,7 +336,7 @@ export type SimEvent =
       readonly kind: GermKindId;
       /** Includes the missed-dose bonus. */
       readonly size: number;
-      /** Size added by missed doses (0 when none), after the cap. */
+      /** The group's own missed-dose bonus (Arrival.bonus), after the cap; omitted = 0. */
       readonly bonus?: number;
       readonly at: Coord;
     }

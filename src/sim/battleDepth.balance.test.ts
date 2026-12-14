@@ -195,16 +195,16 @@ describe("battle depth survey", () => {
     expect(mean(f, "lost")).toBeLessThanOrEqual(3);
     expect(mean(f, "backup")).toBeLessThanOrEqual(0.03);
     expect(mean(f, "cleared")).toBeGreaterThanOrEqual(0.6);
-    // Measured with 4-5 strep and the digest turn (#79): home clears 92% of its skirmishes.
+    // Measured with 4-5 strep, the digest turn and one bigger strep per missed dose (#80): home
+    // clears 93% of its skirmishes (92% before #80).
     expect(mean(rows.home.skirmish, "cleared")).toBeGreaterThanOrEqual(0.85);
   });
 
-  // Since #79 these miss: smarter clears 78% of its skirmishes, risky 74%. Likely the missed doses
-  // (not measured on its own): a missed dose still grows every strep of that week's skirmish to
-  // size 2 or more. `it.fails` keeps measuring, and flags
-  // the day each passes; #80 (one bigger strep per missed dose) and #81 re-measure.
+  // With 4-5 strep (#79) these missed (smarter 78%, risky 74%): a missed dose grew every strep of
+  // that week's skirmish to size 2, where strep spreads on its first turn. Since a missed dose
+  // grows one strep (#80), smarter clears 88% and risky 87%; #81 re-measures the skirmish.
   for (const n of ["smarter", "risky"])
-    it.fails(`keeps ${n}'s skirmishes 85%+ cleared`, () => {
+    it(`keeps ${n}'s skirmishes 85%+ cleared`, () => {
       expect(mean(rows[n].skirmish, "cleared")).toBeGreaterThanOrEqual(0.85);
     });
 

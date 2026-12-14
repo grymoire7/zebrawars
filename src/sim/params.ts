@@ -200,6 +200,17 @@ export const PARAMS = {
       { x: 6, y: 2 },
     ],
     maxReservoirs: 2,
+    /**
+     * How the doses missed in the med window (Loadout.load) grow a battle's germs, by battle kind.
+     * Reservoirs never grow, and no germ grows past maxGermSize.
+     * - `everyGerm`: each missed dose makes every exposure and arrival one size bigger.
+     * - `oneGermPerDose`: each missed dose makes one germ one size bigger, arrivals first (in turn
+     *   order), then the germs on the board at the start. A skirmish's threats are all size-1
+     *   strep, and size 2 is where strep spreads on its first turn, so growing them all made a
+     *   single missed dose a cliff (#80). With 2 arrivals only a third missed dose (the med window's
+     *   most) reaches a starting strep; with 3, none does.
+     */
+    missedDoseGrowth: { full: "everyGerm", skirmish: "oneGermPerDose" },
   },
   /**
    * Arrivals (battle-depth slice 2). A full battle's exposures each send a second group `delay`

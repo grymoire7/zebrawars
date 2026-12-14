@@ -14,6 +14,10 @@ import type { Arrival, BattleState, Coord } from "../sim/types";
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
 
+/** The info card's line for an arrival's own missed-dose size. Says what medication does, never blames. */
+export const MISSED_DOSE_LINE = (bonus: number) =>
+  `+${bonus} size from missed doses. Medication keeps new germs smaller.`;
+
 /** Marks of type arrive are named "arrive:<index into BattleState.arrivals>". */
 export const arrivalId = (index: number) => `arrive:${index}`;
 
@@ -21,11 +25,11 @@ export const arrivalId = (index: number) => `arrive:${index}`;
 export const isDue = (a: Arrival, battle: BattleState) => a.turn <= battle.turn;
 
 /**
- * How many of an arrival's size points came from missed doses. Arrival sizes already include the
- * bonus (capped), so this is the missed-dose count limited to what the size can hold.
+ * How many of an arrival's size points came from missed doses: its own bonus, already in its size
+ * (capped). A skirmish grows only some groups, so this is per arrival, never the battle's count.
  */
-export function arrivalBonus(battle: BattleState, a: Arrival): number {
-  return Math.max(0, Math.min(battle.missedDoses ?? 0, a.size - 1));
+export function arrivalBonus(a: Arrival): number {
+  return a.bonus ?? 0;
 }
 
 export interface NextArrival {
@@ -89,7 +93,7 @@ export function arrivalMarkModel(
   if (mark.type !== "arrive" || !mark.kind) return null;
   const index = Number(mark.germId.slice("arrive:".length));
   const a = battle.arrivals[index];
-  const bonus = a ? arrivalBonus(battle, a) : 0;
+  const bonus = a ? arrivalBonus(a) : 0;
   const blocked = mark.blockedBy !== null;
   return {
     kind: mark.kind,
@@ -119,9 +123,7 @@ export function arrivalCard(
       : `Arrives on turn ${turn}.`,
   ];
   if (m.bonus > 0) {
-    lines.push(
-      `+${m.bonus} size from missed doses. Medication keeps new germs smaller.`,
-    );
+    lines.push(MISSED_DOSE_LINE(m.bonus));
   }
   if (m.blocked) {
     lines.push(

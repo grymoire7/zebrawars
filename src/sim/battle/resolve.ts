@@ -219,7 +219,7 @@ function runArrivals(
         germId: id,
         kind: a.kind,
         size: a.size,
-        ...(battle.missedDoses ? { bonus: battle.missedDoses } : {}),
+        ...(a.bonus ? { bonus: a.bonus } : {}),
         at: a.door,
       });
       continue;
