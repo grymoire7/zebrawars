@@ -6,7 +6,7 @@
 
 ## Scale
 
-77 library files · 1 middleware layers · 1 environment variables
+77 library files · 2 middleware layers · 1 environment variables
 
 **Libraries:** 77 files — see [libraries.md](./libraries.md)
 
@@ -15,10 +15,10 @@
 Changes to these files have the widest blast radius across the codebase:
 
 - `src/sim/params.ts` — imported by **73** files
-- `src/sim/types.ts` — imported by **66** files
+- `src/sim/types.ts` — imported by **67** files
 - `src/sim/germs.ts` — imported by **31** files
+- `src/sim/scenarios.ts` — imported by **27** files
 - `src/sim/life/types.ts` — imported by **26** files
-- `src/sim/scenarios.ts` — imported by **26** files
 - `src/sim/rng.ts` — imported by **24** files
 
 ## Required Environment Variables

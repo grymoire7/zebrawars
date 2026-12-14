@@ -87,12 +87,13 @@
   - interface Disposable
   - _...2 more_
 - `src/sim/battle/bots.ts`
-  - function playBattle: (bot, start, seed, chargeOrder) => void
+  - function planFromBots: (bot, chargeBot) => TurnPlanner
+  - function playBattle: (planner, start, seed) => void
+  - function playBattle: (bot, start, seed, chargeBot?) => void
+  - function playBattle: (player, start, seed, chargeBot) => void
   - interface BotTurn
-  - type Bot
-  - type ChargeBot
-  - const BOTS: Record<string, Bot>
-  - const CHARGE_BOTS: Record<string, ChargeBot>
+  - interface PlannedTurn
+  - _...5 more_
 - `src/sim/battle/chargeOrder.ts`
   - function chargeCovers: (charge, kind) => boolean
   - function chargeMaxSize: (charge) => number

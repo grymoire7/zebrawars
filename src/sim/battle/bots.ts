@@ -21,8 +21,9 @@ import {
   chargeOrderTargets,
 } from "./chargeOrder";
 
-// Headless players for balance checks. Each one picks one order per swarm, in swarm order,
-// seeing the orders already picked this turn. They are deliberately simple.
+// Headless players for balance checks. Each bot picks one order per swarm, in swarm order,
+// seeing the orders already picked this turn. They are deliberately simple. A turn planner picks
+// the whole turn at once; planFromBots makes one from a bot.
 
 export interface BotTurn {
   readonly battle: BattleState;
@@ -298,32 +299,82 @@ export const CHARGE_BOTS: Record<string, ChargeBot> = {
   eager: bestChargeOrder,
 };
 
+/** A whole turn's choices: every swarm's order and the charge order (or none). */
+export interface PlannedTurn {
+  readonly orders: readonly Order[];
+  readonly charge: ChargeOrder | null;
+}
+
 /**
- * Plays a battle to the end with `bot` for the swarms and `chargeOrder` for the charge orders, and grades
- * it. `seed` drives the random bot only.
+ * Chooses a whole turn at once, so a planner can weigh the swarms' orders together. The turn it
+ * returns must be legal: playBattle resolves it as given and throws on an illegal one. `rng` is the
+ * players' own random stream, seeded by playBattle and separate from the battle's rolls.
  */
+export interface TurnPlanner {
+  readonly planTurn: (
+    battle: BattleState,
+    rng: { state: RngState },
+  ) => PlannedTurn;
+}
+
+/**
+ * A per-swarm bot and a charge bot as a planner: each swarm in swarm order, seeing the orders
+ * already kept, with any order that would make the turn illegal dropped; then the charge bot,
+ * whose order is dropped if illegal.
+ */
+export function planFromBots(
+  bot: Bot,
+  chargeBot: ChargeBot = CHARGE_BOTS.none,
+): TurnPlanner {
+  return {
+    planTurn: (battle, rng) => {
+      let orders: Order[] = [];
+      for (const swarm of battle.swarms) {
+        const order = bot({ battle, swarm, orders, rng });
+        if (!order) continue;
+        const next = [...orders, order];
+        if (orderProblems(battle, next).length === 0) orders = next;
+      }
+      const charge = chargeBot(battle, orders);
+      return {
+        orders,
+        charge:
+          charge && turnProblems(battle, orders, charge).length === 0
+            ? charge
+            : null,
+      };
+    },
+  };
+}
+
+/**
+ * Plays a battle to the end and grades it, with either a planner or a per-swarm `bot` plus a
+ * `chargeBot` (none by default). `seed` drives the random stream only.
+ */
+export function playBattle(
+  planner: TurnPlanner,
+  start: BattleState,
+  seed: number,
+): { outcome: BattleOutcome; final: BattleState };
 export function playBattle(
   bot: Bot,
   start: BattleState,
   seed: number,
-  chargeOrder: ChargeBot = CHARGE_BOTS.none,
+  chargeBot?: ChargeBot,
+): { outcome: BattleOutcome; final: BattleState };
+export function playBattle(
+  player: Bot | TurnPlanner,
+  start: BattleState,
+  seed: number,
+  chargeBot: ChargeBot = CHARGE_BOTS.none,
 ): { outcome: BattleOutcome; final: BattleState } {
+  const planner =
+    typeof player === "function" ? planFromBots(player, chargeBot) : player;
   let battle = start;
   const rng = { state: rngFromSeed(seed * 7919 + 1) };
   while (!battleStatus(battle).over) {
-    let orders: Order[] = [];
-    for (const swarm of battle.swarms) {
-      const order = bot({ battle, swarm, orders, rng });
-      if (!order) continue;
-      const next = [...orders, order];
-      if (orderProblems(battle, next).length === 0) orders = next;
-    }
-    const charge = chargeOrder(battle, orders);
-    const used =
-      charge && turnProblems(battle, orders, charge).length === 0
-        ? charge
-        : null;
-    battle = resolveTurn(battle, orders, used).state;
+    const { orders, charge } = planner.planTurn(battle, rng);
+    battle = resolveTurn(battle, orders, charge).state;
   }
   return { outcome: gradeOutcome(battle), final: battle };
 }
