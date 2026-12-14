@@ -17,7 +17,7 @@ The small battle a week ends in when there was no serious exposure. It comes in 
 _Avoid_: mini-battle
 
 **Lung skirmish**:
-A skirmish played on the lung board, with a battle state behind it.
+A skirmish played on the lung board, with a battle state behind it. It is the full battle scaled down for length and difficulty: the same rules, with smaller settings (docs/adr/0001).
 
 **Skin skirmish**:
 A skirmish played on the skin board against C. acnes. It has no tissue health of its own, so it scores like a lung skirmish.
