@@ -35,7 +35,6 @@ function loadout(over: Partial<Loadout> = {}): Loadout {
 describe("the placement stage", () => {
   it("opens with the germs and their telegraph on the board and no swarm", () => {
     const b = battleFromLoadout(loadout());
-    expect(b.placing).toBe(true);
     expect(b.swarms).toEqual([]);
     expect(b.germs.map((p) => p.at)).toEqual([at(3, 0), at(6, 3)]);
     expect(b.intents.map((i) => i.germId)).toEqual(["p1", "p2"]);
@@ -95,7 +94,6 @@ describe("the placement stage", () => {
   it("puts each swarm on its vessel, unloaded and free, and turn 1 can start", () => {
     const b = battleFromLoadout(loadout());
     const { state, events } = placeSwarms(b, [at(5, 5), at(1, 1), at(3, 3)]);
-    expect(state).not.toHaveProperty("placing");
     expect(state.swarms).toEqual([
       { id: "s1", at: at(5, 5), load: [], busyTurns: 0 },
       { id: "s2", at: at(1, 1), load: [], busyTurns: 0 },
@@ -114,14 +112,17 @@ describe("the placement stage", () => {
     );
   });
 
-  it("rolls nothing: every placement leaves the same dice and telegraph", () => {
+  it("rolls nothing: every placement meets the same germs on the same dice", () => {
+    // Neither placement stands in the germs' way, so only the dice could tell them apart.
     const b = battleFromLoadout(loadout());
     const one = placeSwarms(b, [at(1, 5), at(3, 3), at(5, 5)]).state;
     const two = placeSwarms(b, [at(1, 1), at(5, 1), at(5, 5)]).state;
-    expect(one.rng).toEqual(b.rng);
-    expect(two.rng).toEqual(b.rng);
     expect(one.intents).toEqual(b.intents);
     expect(two.intents).toEqual(b.intents);
+    const next = (s: typeof b) => resolveTurn(s, []).state;
+    expect(next(one).germs).toEqual(next(two).germs);
+    expect(next(one).intents).toEqual(next(two).intents);
+    expect(next(one).intents.length).toBeGreaterThan(0);
   });
 
   it("reveals a hidden germ next to a placed swarm, as a step beside it does", () => {
@@ -158,7 +159,7 @@ describe("the placement stage", () => {
 
   it("starts as today with placement off", () => {
     const b = battleFromLoadout(loadout({ newRules: false }));
-    expect(b).not.toHaveProperty("placing");
+    expect(turnProblems(b, [])).toEqual([]);
     expect(b.swarms.map((s) => s.at)).toEqual([at(1, 6), at(3, 6), at(5, 6)]);
   });
 });

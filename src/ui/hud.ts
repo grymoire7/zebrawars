@@ -7,15 +7,16 @@ import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import { italicNodes, setItalicText } from "./italics";
 import { UNPLACED_LABEL } from "../app/info";
 import {
-  PLACE_PLAY_LABEL,
+  PLACE_LABEL,
   PLACEMENT_PROMPT,
   VESSEL_KEY_TEXT,
 } from "../app/placementModel";
 export interface HudOrder {
   readonly swarmId: string;
-  /** Status chip text: "no order", "move", "engulf", "wall off", "busy". */
+  /** Status chip text: "no order", "move", "engulf", "wall off", "busy", "not placed", "placed". */
   readonly label: string;
-  readonly hasOrder: boolean;
+  /** The swarm is set for Play: it has an order, or while placing it is on a vessel. */
+  readonly ready: boolean;
   readonly idle: boolean;
   readonly selected: boolean;
 }
@@ -93,18 +94,6 @@ export interface HudWall {
   readonly lines: readonly string[];
 }
 
-/** One vessel while the swarms are placed: its tile, the swarm on it, and its spoken label. */
-export interface HudVessel {
-  readonly at: { readonly x: number; readonly y: number };
-  readonly by: string | null;
-  readonly label: string;
-}
-
-/** The placement stage (#89): the vessels to list beside the swarms. */
-export interface HudPlacement {
-  readonly vessels: readonly HudVessel[];
-}
-
 export interface HudForecast {
   /** Tissue health the turn's inflammation tick will cost. */
   readonly tissueDamage: number;
@@ -140,8 +129,8 @@ export interface HudModel {
   readonly playback: HudPlayback;
   /** The control the coach strip points at (Play Turn or a charge), outlined and pulsing. */
   readonly coachTarget?: string | null;
-  /** While the swarms are placed before turn 1; null once the fight is on. */
-  readonly placement?: HudPlacement | null;
+  /** The swarms are being placed before turn 1 (#89): the bar asks for vessels and Place. */
+  readonly placing?: boolean;
   /** The last placement change, spoken to screen readers ("" for none). */
   readonly announcement?: string;
 }
@@ -166,8 +155,6 @@ export interface HudHandlers {
   onPickCharge(charge: string): void;
   onClearChargeOrder(): void;
   onHelp(): void;
-  /** A vessel picked in the side panel's list: the same as tapping its tile. */
-  onVessel?(at: { readonly x: number; readonly y: number }): void;
 }
 
 /** Side-panel regions: a scrolling column and a pinned control bar. */
@@ -194,7 +181,7 @@ export const GERM_COLOR_WORD: Record<GermKindId, string> = {
   burkholderia: "Rose",
 };
 
-/** The main button's label once the fight is on (PLACE_PLAY_LABEL while the swarms are placed). */
+/** The main button's label once the fight is on (PLACE_LABEL while the swarms are placed). */
 export const PLAY_TURN_LABEL = "Play Turn";
 /** The side panel's swarm list heading, while placing and once the fight is on. */
 export const swarmsPlacedHeading = (placed: number, total: number): string =>
@@ -210,7 +197,7 @@ export function dockPrompt(
     HudModel,
     "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
-    Pick<HudModel, "placement">,
+    Pick<HudModel, "placing">,
 ): string {
   const w = m.wall;
   const wallBlocked = w && !w.queued && w.reason !== null ? w.reason : "";
@@ -221,7 +208,7 @@ export function dockPrompt(
       : "Tap a green diamond on the board.";
   if (wallBlocked) return `Cannot wall off: ${wallBlocked}.`;
   if (m.over) return "";
-  if (m.placement) return PLACEMENT_PROMPT;
+  if (m.placing) return PLACEMENT_PROMPT;
   return m.orders.some((o) => o.selected)
     ? "Tap a tile to move, or a germ to engulf."
     : "Tap a swarm to give it an order.";
@@ -492,10 +479,10 @@ export function createHud(
     );
   };
 
-  const chip = (label: string, hasOrder: boolean) => {
+  const chip = (label: string, ready: boolean) => {
     const c = el("span", "zw-hud-chip", label);
     c.classList.toggle("zw-hud-chip--idle", IDLE_LABELS.has(label));
-    c.classList.toggle("zw-hud-chip--set", hasOrder);
+    c.classList.toggle("zw-hud-chip--set", ready);
     return c;
   };
 
@@ -505,17 +492,9 @@ export function createHud(
     const pick = el("button", "zw-btn zw-hud-pick") as HTMLButtonElement;
     pick.type = "button";
     pick.setAttribute("aria-pressed", String(o.selected));
-    pick.append(el("strong", "", o.swarmId), chip(o.label, o.hasOrder));
+    pick.append(el("strong", "", o.swarmId), chip(o.label, o.ready));
     pick.addEventListener("click", () => handlers.onSelect(o.swarmId));
     r.append(pick);
-    return r;
-  };
-
-  const vesselRow = (v: HudVessel) => {
-    const r = el("div", "zw-hud-orderrow");
-    const b = button(v.label, () => handlers.onVessel?.(v.at), "zw-hud-pick");
-    b.setAttribute("aria-pressed", String(v.by !== null));
-    r.append(b);
     return r;
   };
 
@@ -598,20 +577,16 @@ export function createHud(
       }
 
       ordersBox.style.display = pb.playing ? "none" : "";
-      const placing = m.placement ?? null;
-      const ordered = m.orders.filter((o) => o.hasOrder).length;
-      const placed = placing
-        ? placing.vessels.filter((v) => v.by !== null).length
-        : 0;
+      const placing = m.placing ?? false;
+      const ready = m.orders.filter((o) => o.ready).length;
       setItalicText(
         ordersHead,
         placing
-          ? swarmsPlacedHeading(placed, m.orders.length)
-          : swarmOrdersHeading(ordered, m.orders.length),
+          ? swarmsPlacedHeading(ready, m.orders.length)
+          : swarmOrdersHeading(ready, m.orders.length),
       );
       ordersList.replaceChildren(
         ...m.orders.map(orderRow),
-        ...(placing ? placing.vessels.map(vesselRow) : []),
         ...(m.chargeOrder ? [chargeOrderRow(m.chargeOrder)] : []),
       );
       const say = m.announcement ?? "";
@@ -712,7 +687,7 @@ export function createHud(
       );
       wallOff.disabled = !w || (!w.queued && w.reason !== null);
       endTurn.disabled = !m.canEndTurn;
-      const endText = placing ? PLACE_PLAY_LABEL : PLAY_TURN_LABEL;
+      const endText = placing ? PLACE_LABEL : PLAY_TURN_LABEL;
       if (endLabel.textContent !== endText) setItalicText(endLabel, endText);
       endTurn.classList.toggle("zw-coach-pulse", m.coachTarget === "endTurn");
       endTurn.style.display = pb.playing ? "none" : "";

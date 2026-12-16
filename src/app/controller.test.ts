@@ -323,7 +323,6 @@ describe("placing the swarms (#89)", () => {
     c.endTurn();
     expect(c.mode()).toBe("plan");
     expect(c.state().turn).toBe(1);
-    expect(c.state().placing).toBeUndefined();
     expect(c.state().swarms.map((s) => [s.id, s.at])).toEqual([
       ["s1", V.a],
       ["s2", V.c],

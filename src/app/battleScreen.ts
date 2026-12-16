@@ -74,12 +74,7 @@ import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay } from "../ui/outcome";
 import { createController, describeChargeOrder, logLines } from "./controller";
 import { endTurnHint, heatKey, orderCount, waitingHint } from "./info";
-import {
-  placedAt,
-  placementHint,
-  unplacedCount,
-  vesselLabel,
-} from "./placementModel";
+import { placementHint, unplacedCount } from "./placementModel";
 import {
   loadoutFor,
   parseLoadoutParams,
@@ -306,7 +301,6 @@ export function mountBattle(
       onWallOff: () => controller.wallOff(),
       onPickCharge: (charge) => controller.pickCharge(charge as ChargeKind),
       onClearChargeOrder: () => controller.clearChargeOrder(),
-      onVessel: (at) => controller.tap(at),
     },
     { tutorial },
   );
@@ -381,7 +375,7 @@ export function mountBattle(
     strip.hide();
     controller.reset();
   }
-  /** Play during placement: the swarms go on their vessels and turn 1 is planned next. */
+  /** Place: the swarms go on their vessels and turn 1 is planned next. */
   function play() {
     const swarms = controller.placement();
     const now = run?.elapsed() ?? 0;
@@ -647,7 +641,7 @@ export function mountBattle(
         return {
           swarmId: w.swarmId,
           label: w.label,
-          hasOrder: o !== undefined || w.status === "placed",
+          ready: o !== undefined || w.status === "placed",
           idle: w.status === "none",
           selected: w.selected,
         };
@@ -658,14 +652,7 @@ export function mountBattle(
         : placing
           ? placementHint(unplacedCount(controller.placement()))
           : waitingHint(s) || endTurnHint(orderCount(statuses).holding),
-      placement: placing
-        ? {
-            vessels: controller.vessels().map((at) => {
-              const by = placedAt(controller.placement(), at);
-              return { at, by, label: vesselLabel(at, by) };
-            }),
-          }
-        : null,
+      placing,
       announcement: controller.announcement(),
       info: controller.info(),
       charges: playing ? [] : controller.charges(),

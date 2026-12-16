@@ -8,7 +8,7 @@ import type {
   Swarm,
   SwarmId,
 } from "../types";
-import { swarmIdAt } from "./setup";
+import { freshSwarm, swarmIdAt } from "./setup";
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
 
@@ -60,9 +60,7 @@ export function placementProblems(
 
 /** The swarms a placement puts on the board, unplaced ones left out (previews show these). */
 export function placedSwarms(placement: Placement): Swarm[] {
-  return placement.flatMap((at, i) =>
-    at ? [{ id: swarmIdAt(i), at, load: [], busyTurns: 0 }] : [],
-  );
+  return placement.flatMap((at, i) => (at ? [freshSwarm(i, at)] : []));
 }
 
 /**

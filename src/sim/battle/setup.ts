@@ -22,6 +22,14 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 /** The id of the swarm at `index` in swarm order: s1, s2, s3. */
 export const swarmIdAt = (index: number): SwarmId => `s${index + 1}`;
 
+/** The swarm at `index` in swarm order as it enters a battle on `at`: free and unloaded. */
+export const freshSwarm = (index: number, at: Coord): Swarm => ({
+  id: swarmIdAt(index),
+  at,
+  load: [],
+  busyTurns: 0,
+});
+
 /** Charges for a med level (the first PARAMS.meds.chargeTiers tier it reaches), plus the doctor's. */
 export function chargesFor(medLevel: number, doctorVisit = false): MedCharges {
   const level = clamp01(medLevel);
@@ -83,12 +91,7 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
   // With placement on, the swarms wait off the board until placeSwarms puts them on vessels.
   const swarms: Swarm[] = settings.vessels
     ? []
-    : starts.map((at, i) => ({
-        id: swarmIdAt(i),
-        at,
-        load: [],
-        busyTurns: 0,
-      }));
+    : starts.map((at, i) => freshSwarm(i, at));
   const taken: Coord[] = [...starts, ...(settings.vessels ?? [])];
   const nearStart = (c: Coord) => starts.some((s) => isAdjacent(s, c));
   const nearSwarm = (c: Coord) => swarms.some((s) => isAdjacent(s.at, c));

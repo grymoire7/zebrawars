@@ -3,8 +3,8 @@
 > **Stack:** raw-http | none | unknown | typescript
 
 > 0 routes | 0 models | 0 components | 79 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,000 tokens. Without it, AI exploration would cost ~30,600 tokens. **Saves ~24,500 tokens per conversation.**
-> **Last scanned:** 2026-12-16 07:07 — re-run after significant changes
+> **Token savings:** this file is ~6,100 tokens. Without it, AI exploration would cost ~30,600 tokens. **Saves ~24,500 tokens per conversation.**
+> **Last scanned:** 2026-12-16 07:30 — re-run after significant changes
 
 ---
 
@@ -159,6 +159,7 @@
   - function medStateFor: (medLevel, doctorVisit) => MedState
   - function battleFromLoadout: (loadout) => BattleState
   - function swarmIdAt
+  - function freshSwarm
 - `src/sim/board.ts`
   - function createBoard: (width, height) => Board
   - function inBounds: (board, c) => boolean
@@ -376,13 +377,13 @@
 - `src/ui/hud.ts`
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
-    Pick<HudModel, "placement">) => string
+    Pick<HudModel, "placing">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function swarmsPlacedHeading
   - function swarmOrdersHeading
   - interface HudOrder
-  - _...21 more_
+  - _...19 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory
@@ -468,9 +469,9 @@
 - `src/sim/board.ts` — imported by **25** files
 - `src/sim/germNames.ts` — imported by **23** files
 - `src/sim/life/activities.ts` — imported by **22** files
+- `src/sim/battle/resolve.ts` — imported by **22** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/sim/life/loadout.ts` — imported by **21** files
-- `src/sim/battle/resolve.ts` — imported by **21** files
 - `src/app/arcs.ts` — imported by **20** files
 - `src/sim/campaign.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files

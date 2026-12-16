@@ -7,15 +7,21 @@ import type { BattleState, Coord, Placement, SwarmId } from "../sim/types";
 // The placement stage's player-facing copy and tap rules (#89). The engine checks a placement
 // (sim/battle/placement); this decides what a tap does while the player is still choosing.
 
-/** The battle bar's instruction while the swarms are placed (Tracy's wording, #87). */
-export const PLACEMENT_PROMPT = `Place each of your ${PARAMS.swarmCount} neutrophil swarms on one of the highlighted vessel entry points, then tap Play.`;
+/**
+ * The battle bar's instruction while the swarms are placed (Tracy's wording, #87). The button it
+ * names is PLACE_LABEL.
+ */
+export const PLACEMENT_PROMPT = `Place each of your ${PARAMS.swarmCount} neutrophil swarms on one of the highlighted vessel entry points, then tap Place.`;
 
 /** The Key's line for the vessel mark. */
 export const VESSEL_KEY_TEXT =
   "Double blue ring: a vessel entry point, where a swarm can enter";
 
-/** The main button's label during placement: it starts turn 1. */
-export const PLACE_PLAY_LABEL = "Play";
+/**
+ * The main button's label during placement: it puts the swarms on their vessels, and turn 1 is
+ * then planned and played with Play Turn.
+ */
+export const PLACE_LABEL = "Place";
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
 
@@ -31,10 +37,6 @@ export function placementHint(left: number): string {
   if (left <= 0) return "";
   return `(${left} ${left === 1 ? "swarm" : "swarms"} to place)`;
 }
-
-/** A vessel, for the side panel's list and its screen-reader label. */
-export const vesselLabel = (at: Coord, by: SwarmId | null): string =>
-  by ? `Vessel ${xy(at)}: ${by}` : `Vessel ${xy(at)}: free`;
 
 /** Nothing placed yet: one empty slot per swarm. */
 export const emptyPlacement = (): (Coord | null)[] =>

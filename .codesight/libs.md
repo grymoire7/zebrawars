@@ -149,6 +149,7 @@
   - function medStateFor: (medLevel, doctorVisit) => MedState
   - function battleFromLoadout: (loadout) => BattleState
   - function swarmIdAt
+  - function freshSwarm
 - `src/sim/board.ts`
   - function createBoard: (width, height) => Board
   - function inBounds: (board, c) => boolean
@@ -366,13 +367,13 @@
 - `src/ui/hud.ts`
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
-    Pick<HudModel, "placement">) => string
+    Pick<HudModel, "placing">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function swarmsPlacedHeading
   - function swarmOrdersHeading
   - interface HudOrder
-  - _...21 more_
+  - _...19 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

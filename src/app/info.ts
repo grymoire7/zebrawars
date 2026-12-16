@@ -20,26 +20,22 @@ export interface InfoCard {
   readonly lines: readonly string[];
 }
 
-/** A swarm's order, or while the swarms are placed (#89) whether it is on a vessel yet. */
+/** A swarm's order this turn: none (it holds), the order queued, or busy. */
 export type OrderStatus =
-  | "none"
-  | "move"
-  | "hold"
-  | "engulf"
-  | "wallOff"
-  | "busy"
-  | "unplaced"
-  | "placed";
+  "none" | "move" | "hold" | "engulf" | "wallOff" | "busy";
+
+/** While the swarms are placed (#89): whether a swarm is on a vessel yet. */
+export type PlacementStatus = "unplaced" | "placed";
 
 export interface SwarmStatus {
   readonly swarmId: SwarmId;
-  readonly status: OrderStatus;
+  readonly status: OrderStatus | PlacementStatus;
   /** Plain-language chip text. */
   readonly label: string;
   readonly selected: boolean;
 }
 
-const STATUS_LABEL: Record<OrderStatus, string> = {
+const STATUS_LABEL: Record<OrderStatus | PlacementStatus, string> = {
   none: "no order",
   move: "move",
   hold: "hold",
@@ -106,7 +102,7 @@ export function placementStatuses(
   selected: SwarmId | null,
 ): SwarmStatus[] {
   return ids.map((id) => {
-    const status: OrderStatus = placed(id) ? "placed" : "unplaced";
+    const status: PlacementStatus = placed(id) ? "placed" : "unplaced";
     return {
       swarmId: id,
       status,

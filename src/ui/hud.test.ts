@@ -11,17 +11,12 @@ describe("the battle bar's prompt", () => {
     over: false,
     orders: [],
   };
-  const vessels = [{ at: { x: 1, y: 1 }, by: null, label: "Vessel 1,1: free" }];
 
   it("gives the placement instruction while the swarms are placed", () => {
-    expect(dockPrompt({ ...model, placement: { vessels } })).toBe(
-      PLACEMENT_PROMPT,
-    );
+    expect(dockPrompt({ ...model, placing: true })).toBe(PLACEMENT_PROMPT);
   });
 
   it("asks for orders once the fight is on", () => {
-    expect(dockPrompt({ ...model, placement: null })).not.toBe(
-      PLACEMENT_PROMPT,
-    );
+    expect(dockPrompt({ ...model, placing: false })).not.toBe(PLACEMENT_PROMPT);
   });
 });

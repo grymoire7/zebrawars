@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { battleFromLoadout } from "../sim/battle/setup";
+import { PLACE_FIRST, turnProblems } from "../sim/battle/resolve";
 import {
   DEFAULT_OPTIONS,
   loadoutFor,
@@ -82,14 +83,16 @@ describe("loadoutFor", () => {
     const skirmish = battleFromLoadout(loadoutFor("skirmish", 1, o));
     expect(full.settings.moveRange).toBe(2);
     expect(skirmish).toMatchObject({ maxTurns: 5, settings: { moveRange: 2 } });
-    expect([full.placing, skirmish.placing]).toEqual([true, true]);
+    // Both open with the swarms off the board, waiting to be placed.
+    expect([full.swarms, skirmish.swarms]).toEqual([[], []]);
+    expect(turnProblems(full, [])).toEqual([PLACE_FIRST]);
   });
 
   it("starts the tutorial fights on fixed tiles even with the new rules on", () => {
     const o = { ...DEFAULT_OPTIONS, newRules: true };
     for (const name of ["tutorial-a", "tutorial-b"] as const) {
       const b = battleFromLoadout(loadoutFor(name, 54, o));
-      expect(b).not.toHaveProperty("placing");
+      expect(turnProblems(b, [])).toEqual([]);
       expect(b.settings.vessels).toBeNull();
       expect(b.swarms.map((s) => s.at)).toEqual([
         { x: 1, y: 6 },
