@@ -383,6 +383,7 @@ describe("engulfTargets and engulfPreview", () => {
         germId: "p1",
         wall: "leaky",
         outcome: "kills",
+        fight: null,
         from: { x: 1, y: 3 },
         froms: [{ x: 1, y: 3 }],
       },
@@ -424,6 +425,9 @@ describe("engulfTargets and engulfPreview", () => {
       germId: "p1",
       wall: "leaky",
       outcome: "kills",
+      fight: null,
+      pair: [],
+      fightHeat: 0,
       killChance: 1,
       sizeAfter: null,
       path: [

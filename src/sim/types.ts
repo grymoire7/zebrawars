@@ -375,6 +375,18 @@ export type SimEvent =
       readonly size: number;
     }
   | {
+      /**
+       * Two or more swarms engulfed a big germ together (#93), a pair fight. `swarmIds` lists the
+       * fighters, the lead swarm first (it is Engulfed, and loads a sealed germ that survives); the
+       * rest load nothing. Each swarm beyond the first adds fight heat to `at`, and
+       * every fighter starts the digest turn.
+       */
+      readonly type: "Paired";
+      readonly germId: GermId;
+      readonly at: Coord;
+      readonly swarmIds: readonly SwarmId[];
+    }
+  | {
       readonly type: "Killed";
       readonly germId: GermId;
       readonly at: Coord;

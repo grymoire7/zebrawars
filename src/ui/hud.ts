@@ -69,6 +69,8 @@ export interface HudKey {
   readonly vessels?: boolean;
   /** The battle settings' big germ size when big germs are on (#92); omitted or null = off. */
   readonly bigGermSize?: number | null;
+  /** The battle settings' fight heat (#93), for the big-germ line; omitted = 0. */
+  readonly fightHeat?: number;
 }
 
 export interface HudOdds {
@@ -387,7 +389,7 @@ export function createHud(
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
-    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.bigGermSize ?? ""}`;
+    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.bigGermSize ?? ""}|${k.fightHeat ?? 0}`;
     if (sig === keyText) return;
     keyText = sig;
     const heat = [
@@ -420,7 +422,12 @@ export function createHud(
         ? [line("Germs", "zw-hud-strong"), ...germRows]
         : []),
       ...(k.bigGermSize
-        ? [keyRow(glyph(PAIR_MARK, "pair"), bigGermKeyText(k.bigGermSize))]
+        ? [
+            keyRow(
+              glyph(PAIR_MARK, "pair"),
+              bigGermKeyText(k.bigGermSize, k.fightHeat ?? 0),
+            ),
+          ]
         : []),
       ...(k.vessels
         ? [

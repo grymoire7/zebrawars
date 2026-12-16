@@ -70,6 +70,7 @@
   - function createPlaybackView: (v) => PlaybackView
   - interface PlaybackView
   - const BITE_LABEL
+  - const PAIR_LABEL
 - `src/render/scene.ts` — function createScene: (canvas, extent) => SceneContext, interface SceneContext
 - `src/render/skinPieceView.ts` — function createSkinPieceView: (scene, tilePosition) => void, interface SkinPieceView
 - `src/render/swarmView.ts`
@@ -112,11 +113,12 @@
   - function swarmEntries
 - `src/sim/battle/inflammation.ts`
   - function inflammationAt: (battle, at) => number
-  - function inflammationChanges: (battle, start) => TileHeat[]
+  - function fightsIn: (events) => FightHeat[]
+  - function inflammationChanges: (battle, start, fights) => TileHeat[]
   - function tissueDamageFor: (tiles) => number
-  - function applyInflammation: (battle, start) => void
-  - interface TileHeat
-  - type InflammationCause
+  - function applyInflammation: (battle, start, fights) => void
+  - function fightHeatFor
+  - _...3 more_
 - `src/sim/battle/intents.ts`
   - function landingBlockers: (battle) => Set<TileId>
   - function stallChance: (glow) => number
@@ -131,7 +133,7 @@
   - function validateOrders: (battle, orders) => OrderCheck[]
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
-  - _...21 more_
+  - _...23 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number

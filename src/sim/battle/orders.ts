@@ -12,7 +12,7 @@ import {
 import { PARAMS } from "../params";
 import { wallOf, type GermKindId, type Wall } from "../germs";
 import { rngNext } from "../rng";
-import { inflammationAt } from "./inflammation";
+import { fightHeatFor, inflammationAt } from "./inflammation";
 import type {
   BattleState,
   BusyReason,
@@ -94,7 +94,8 @@ function moveProblem(
 
 /**
  * Whether a lone engulf on the germ may leave it in the swarm's load, so the swarm needs a free
- * load slot: a sealed germ may, but a leaky one dies and a big one is only bitten.
+ * load slot: a sealed germ may, but a leaky one dies and a big one is only bitten. A pair on a big
+ * sealed germ needs one in its first swarm instead (#93).
  */
 export function needsLoadSlot(
   battle: Pick<BattleState, "settings">,
@@ -114,22 +115,57 @@ function loadSlotProblem(
     : null;
 }
 
+/** A pair's lead swarm (#93): the first of `swarmIds` in swarm order. */
+const leadOf = (swarmIds: readonly SwarmId[]): SwarmId =>
+  [...swarmIds].sort()[0];
+
+/**
+ * Why a pair of `swarmIds` (all engulfing `p`) cannot take it: a sealed germ that survives its
+ * kill roll loads into the pair's lead swarm, which needs a free load slot. Null when it has one,
+ * or the germ is leaky.
+ */
+function pairLoadProblem(
+  battle: BattleState,
+  swarmIds: readonly SwarmId[],
+  p: Germ,
+): string | null {
+  if (wallOf(p) !== "sealed") return null;
+  const lead = battle.swarms.find((s) => s.id === leadOf(swarmIds));
+  return lead && lead.load.length >= PARAMS.loadCap
+    ? `${lead.id} is full (${lead.load.length}/${PARAMS.loadCap}), so a pair can't load ${p.id}`
+    : null;
+}
+
+/**
+ * Why `swarm` may not engulf `p` alongside `others`, the swarms already engulfing it: alone, it
+ * needs a free load slot for a germ it may load; a small germ takes one engulf; a big one makes a
+ * pair, whose lead needs a free load slot for a sealed germ. Null when it may.
+ */
+function joinProblem(
+  battle: BattleState,
+  swarm: Swarm,
+  p: Germ,
+  others: readonly SwarmId[],
+): string | null {
+  if (others.length === 0) return loadSlotProblem(battle, swarm, p);
+  if (!isBigGerm(battle, p)) return `${others[0]} is already engulfing ${p.id}`;
+  return pairLoadProblem(battle, [...others, swarm.id], p);
+}
+
 function engulfProblem(
   battle: BattleState,
   swarm: Swarm,
   order: EngulfOrder,
   claimed: ReadonlyMap<string, SwarmId>,
-  targeted: ReadonlyMap<GermId, SwarmId>,
+  targeted: ReadonlyMap<GermId, readonly SwarmId[]>,
 ): { reason: string | null; path: Coord[] | null } {
   const fail = (reason: string) => ({ reason, path: null });
   if (swarm.busyTurns > 0) return fail(`${swarm.id} is busy`);
   // Hidden and missing read the same, so a rejection never leaks a hidden germ.
   const p = battle.germs.find((q) => q.id === order.germId);
   if (!p || p.hidden) return fail(`no germ ${order.germId}`);
-  const taker = targeted.get(p.id);
-  if (taker) return fail(`${taker} is already engulfing ${p.id}`);
-  const full = loadSlotProblem(battle, swarm, p);
-  if (full) return fail(full);
+  const problem = joinProblem(battle, swarm, p, targeted.get(p.id) ?? []);
+  if (problem) return fail(problem);
   let path: Coord[] | null = null;
   if (order.from && !sameCoord(order.from, swarm.at)) {
     const r = moveProblem(battle, swarm, order.from, claimed);
@@ -165,7 +201,9 @@ function wallOffProblem(battle: BattleState, swarm: Swarm): string | null {
  * - A wall-off needs a free swarm with a load, not already standing on a granuloma.
  * - An engulf needs a free swarm, a visible germ edge-adjacent to the tile it ends on (after
  *   its optional `from` move), no earlier engulf on the same germ, and a free load slot if the
- *   germ is sealed.
+ *   germ is sealed (needsLoadSlot).
+ * - A big germ may take several engulfs, a pair (#93). A sealed one loads into the pair's first
+ *   swarm in swarm order, so the order that makes the pair is rejected if that swarm is full.
  */
 export function validateOrders(
   battle: BattleState,
@@ -173,7 +211,7 @@ export function validateOrders(
 ): OrderCheck[] {
   const seen = new Set<SwarmId>();
   const claimed = new Map<string, SwarmId>();
-  const targeted = new Map<GermId, SwarmId>();
+  const targeted = new Map<GermId, SwarmId[]>();
   return orders.map((order): OrderCheck => {
     const fail = (reason: string): OrderCheck => ({
       order,
@@ -190,7 +228,10 @@ export function validateOrders(
     if (order.type === "engulf") {
       const r = engulfProblem(battle, swarm, order, claimed, targeted);
       if (r.reason === null) {
-        targeted.set(order.germId, swarm.id);
+        targeted.set(order.germId, [
+          ...(targeted.get(order.germId) ?? []),
+          swarm.id,
+        ]);
         if (r.path) claimed.set(key(r.path[r.path.length - 1]), swarm.id);
       }
       return { order, ...r };
@@ -341,7 +382,8 @@ export function applyMoves(
 
 /**
  * A big germ (#92): one at or above the battle settings' bigGermSize. A lone swarm that engulfs it
- * bites it instead. Never, with big germs off (bigGermSize null).
+ * bites it instead; two or more take it whole, a pair (#93). Never, with big germs off
+ * (bigGermSize null).
  */
 export function isBigGerm(
   battle: Pick<BattleState, "settings">,
@@ -388,22 +430,55 @@ export function validEngulfs(
   });
 }
 
-const bySwarm = (a: { order: Order }, b: { order: Order }) =>
-  a.order.swarmId < b.order.swarmId
-    ? -1
-    : a.order.swarmId > b.order.swarmId
-      ? 1
-      : 0;
+/** One germ's engulfs this turn: the swarms with a valid engulf order on it, in swarm order. */
+export interface GermEngulfs {
+  readonly germ: Germ;
+  readonly swarmIds: readonly SwarmId[];
+}
 
 /**
- * Applies the valid engulfs among `orders` in swarm order. Run on the state after moves, with the
- * pre-move state's checks (`before`), so validity is the same one the player saw.
- * - Leaky: Engulfed, Killed. The whole germ dies whatever its size.
- * - Sealed: Engulfed, then one roll on `rng.resolution` against residualKillChance (always made,
- *   so the stream advances the same way whatever the chance): ResidualKill, then Killed on a
- *   success or Loaded on a failure. The germ leaves the board either way, so its intent is
- *   cancelled. Without `killRolls` (a foreseen turn) no roll is made and a sealed germ is always
- *   Loaded.
+ * The valid engulfs among `orders`, gathered by target germ, ordered by each germ's first swarm.
+ * A small germ has one swarm; a big germ may have several (a pair).
+ */
+export function engulfsByGerm(
+  battle: BattleState,
+  orders: readonly Order[],
+): GermEngulfs[] {
+  const byGerm = new Map<GermId, { germ: Germ; swarmIds: SwarmId[] }>();
+  for (const { order, germ } of validEngulfs(battle, orders)) {
+    const g = byGerm.get(germ.id) ?? { germ, swarmIds: [] };
+    g.swarmIds.push(order.swarmId);
+    byGerm.set(germ.id, g);
+  }
+  return [...byGerm.values()]
+    .map((g) => ({ germ: g.germ, swarmIds: [...g.swarmIds].sort() }))
+    .sort((a, b) =>
+      a.swarmIds[0] < b.swarmIds[0]
+        ? -1
+        : a.swarmIds[0] > b.swarmIds[0]
+          ? 1
+          : 0,
+    );
+}
+
+/**
+ * Applies the valid engulfs among `orders`, germ by germ (engulfsByGerm). Run on the state after
+ * moves, with the pre-move state's checks (`before`), so validity is the same one the player saw.
+ * A swarm whose move was cut short by a revealed token, out of reach of its germ, drops out; a
+ * germ with nobody left beside it is left alone.
+ * - A small germ, taken by its one swarm:
+ *   - Leaky: Engulfed, Killed. The whole germ dies whatever its size.
+ *   - Sealed: Engulfed, then one roll on `rng.resolution` against residualKillChance (always made,
+ *     so the stream advances the same way whatever the chance): ResidualKill, then Killed on a
+ *     success or Loaded on a failure. The germ leaves the board either way, so its intent is
+ *     cancelled. Without `killRolls` (a foreseen turn) no roll is made and a sealed germ is always
+ *     Loaded.
+ * - A big germ with one swarm left: Bitten (#92). It shrinks by one and stays; nothing is loaded.
+ * - A big germ with two or more: a pair fight (#93). Paired, then the lead swarm takes it as one
+ *   swarm takes a small germ, and the others load nothing. The lead is the first swarm in swarm
+ *   order, or for a sealed germ the first with a free load slot. The order check makes sure the
+ *   first one ordered has one, so this only differs if it never arrived; if none left has room,
+ *   the fight is a bite.
  */
 export function applyEngulfs(
   before: BattleState,
@@ -411,36 +486,43 @@ export function applyEngulfs(
   orders: readonly Order[],
   killRolls = true,
 ): { state: BattleState; events: SimEvent[] } {
-  const engulfs = validEngulfs(before, orders).sort(bySwarm);
-  if (engulfs.length === 0) return { state: after, events: [] };
+  const targets = engulfsByGerm(before, orders);
+  if (targets.length === 0) return { state: after, events: [] };
   const events: SimEvent[] = [];
   const gone = new Set<GermId>();
   const bitten = new Map<GermId, number>();
   const loads = new Map<SwarmId, readonly Contained[]>();
   let rng = after.rng.resolution;
-  for (const { order, germ: p } of engulfs) {
-    // A move cut short by a revealed token can leave the swarm out of reach: the engulf fizzles.
-    const swarmNow = after.swarms.find((s) => s.id === order.swarmId);
-    if (!swarmNow || !isAdjacent(swarmNow.at, p.at)) continue;
+  const swarmOf = (id: SwarmId) =>
+    after.swarms.find((s) => s.id === id) as Swarm;
+  for (const { germ: p, swarmIds } of targets) {
+    const fighters = swarmIds.filter((id) => isAdjacent(swarmOf(id).at, p.at));
+    if (fighters.length === 0) continue;
+    let lead: SwarmId | undefined = fighters[0];
     if (isBigGerm(after, p)) {
-      const size = p.size - 1;
-      bitten.set(p.id, size);
+      if (wallOf(p) === "sealed")
+        lead = fighters.find((id) => swarmOf(id).load.length < PARAMS.loadCap);
+      if (fighters.length === 1 || lead === undefined) {
+        const size = p.size - 1;
+        bitten.set(p.id, size);
+        events.push({
+          type: "Bitten",
+          swarmId: fighters[0],
+          germId: p.id,
+          at: p.at,
+          size,
+        });
+        continue;
+      }
       events.push({
-        type: "Bitten",
-        swarmId: order.swarmId,
+        type: "Paired",
         germId: p.id,
         at: p.at,
-        size,
+        swarmIds: [lead, ...fighters.filter((id) => id !== lead)],
       });
-      continue;
     }
     const wall = wallOf(p);
-    events.push({
-      type: "Engulfed",
-      swarmId: order.swarmId,
-      germId: p.id,
-      wall,
-    });
+    events.push({ type: "Engulfed", swarmId: lead, germId: p.id, wall });
     gone.add(p.id);
     let killed = wall === "leaky";
     if (!killed && killRolls) {
@@ -449,7 +531,7 @@ export function applyEngulfs(
       killed = roll.value < after.residualKillChance;
       events.push({
         type: "ResidualKill",
-        swarmId: order.swarmId,
+        swarmId: lead,
         chance: after.residualKillChance,
         success: killed,
       });
@@ -463,10 +545,9 @@ export function applyEngulfs(
       });
       continue;
     }
-    const swarm = after.swarms.find((s) => s.id === order.swarmId) as Swarm;
-    const load = [...swarm.load, { kind: p.kind, size: p.size }];
-    loads.set(swarm.id, load);
-    events.push({ type: "Loaded", swarmId: swarm.id, load });
+    const load = [...swarmOf(lead).load, { kind: p.kind, size: p.size }];
+    loads.set(lead, load);
+    events.push({ type: "Loaded", swarmId: lead, load });
   }
   return {
     state: {
@@ -518,8 +599,9 @@ export function applyWallOffs(
 
 /**
  * The one place busy turns change, once the turn's orders are played (`events` are theirs): a swarm
- * that walled off is busy for `wallOffBusyTurns`, one that engulfed for `digestTurns` (Engulfed;
- * an engulf that fizzled costs nothing; the battle settings' digest turn), and every other busy swarm counts down by one. A busy
+ * that walled off is busy for `wallOffBusyTurns`, one that engulfed for `digestTurns` (Engulfed,
+ * or any swarm in a pair fight, Paired; an engulf that fizzled or a bite costs nothing; the battle
+ * settings' digest turn), and every other busy swarm counts down by one. A busy
  * swarm cannot wall off or engulf, so it only counts down. busyReason follows busyTurns.
  */
 export function settleBusyTurns(
@@ -531,6 +613,7 @@ export function settleBusyTurns(
   for (const e of events) {
     if (e.type === "Walled") walled.add(e.swarmId);
     if (e.type === "Engulfed") engulfed.add(e.swarmId);
+    if (e.type === "Paired") for (const id of e.swarmIds) engulfed.add(id);
   }
   // The reason is kept while the swarm stays busy and dropped once it is free.
   const busy = (s: Swarm, busyTurns: number, reason?: BusyReason): Swarm => {
@@ -642,9 +725,18 @@ export function wallOffPreview(
 /**
  * What an engulf will do: "kills" (leaky, or a sealed one at 100% residual), "loads" (sealed at
  * 0%), "residualRoll" (sealed, kills with `killChance`, otherwise loads), or "bites" (a lone
- * engulf on a big germ, #92: it shrinks by one and nothing is loaded).
+ * engulf on a big germ, #92: it shrinks by one and nothing is loaded). A pair fight (#93) on a big
+ * germ ends as an engulf would: it kills, loads or rolls.
  */
 export type EngulfOutcome = "kills" | "loads" | "residualRoll" | "bites";
+
+/**
+ * How an engulf order on a big germ stands, given the other orders (#93): "pair", another swarm
+ * engulfs it too, so the two take it whole; "waitingForPair", this swarm's own order is the only
+ * one on it, so it bites unless a second swarm joins; "bite", nobody has ordered it yet, so one
+ * swarm alone bites it.
+ */
+export type BigGermFight = "pair" | "waitingForPair" | "bite";
 
 export interface EngulfPreview {
   /** null = valid. When set, the other fields still describe the would-be result. */
@@ -652,6 +744,15 @@ export interface EngulfPreview {
   readonly germId: GermId;
   readonly wall: Wall;
   readonly outcome: EngulfOutcome;
+  /** How the order stands on a big germ (see BigGermFight); null on a small one. */
+  readonly fight: BigGermFight | null;
+  /**
+   * In a pair fight, the swarms in it, its lead swarm first (it loads a sealed germ that
+   * survives); empty otherwise.
+   */
+  readonly pair: readonly SwarmId[];
+  /** Heat the fight adds to the germ's tile (fight heat, #93): 0 unless it is a pair fight. */
+  readonly fightHeat: number;
   /** Chance the germ dies: 1 for leaky, residualKillChance for sealed, 0 for a bite. */
   readonly killChance: number;
   /** The germ's size after a bite; null when the engulf is not a bite. */
@@ -661,8 +762,9 @@ export interface EngulfPreview {
   /** Turns after this one the swarm cannot act: the digest turn, 0 where it does not apply. */
   readonly busyTurns: number;
   /**
-   * The swarm's load and next-turn move range if the germ is loaded (unchanged if it dies),
-   * counting the current inflammation of the tile it engulfs from (0 while digesting).
+   * The swarm's load and next-turn move range if the germ is loaded (unchanged if it dies, or if
+   * another swarm in a pair loads it), counting the current inflammation of the tile it engulfs
+   * from (0 while digesting).
    */
   readonly loadIfLoaded: readonly Contained[];
   readonly moveRangeIfLoaded: number;
@@ -670,15 +772,42 @@ export interface EngulfPreview {
   readonly moveRangeIfKilled: number;
 }
 
-/** What engulfing `germ` alone will do in `battle` (see EngulfOutcome). */
-export function engulfOutcome(
-  battle: Pick<BattleState, "settings" | "residualKillChance">,
+/**
+ * What engulfing `germ` will do in `battle` (see EngulfOutcome): a bite on a big germ unless the
+ * order is in a pair fight (`fight`, from bigGermFightFor).
+ */
+function engulfOutcome(
+  battle: Pick<BattleState, "residualKillChance">,
   germ: Germ,
+  fight: BigGermFight | null,
 ): EngulfOutcome {
-  if (isBigGerm(battle, germ)) return "bites";
+  if (fight !== null && fight !== "pair") return "bites";
   const chance = battle.residualKillChance;
   if (wallOf(germ) === "leaky" || chance >= 1) return "kills";
   return chance <= 0 ? "loads" : "residualRoll";
+}
+
+/**
+ * The swarms whose valid engulfs among `orders` (this swarm's own left out) target `p`, and how
+ * an engulf by `swarmId` on it stands (BigGermFight; null for a small germ). Its own order counts
+ * when it is an engulf on `p`.
+ */
+function bigGermFightFor(
+  battle: BattleState,
+  p: Germ,
+  swarmId: SwarmId,
+  orders: readonly Order[],
+): { others: SwarmId[]; fight: BigGermFight | null } {
+  const others = validEngulfs(
+    battle,
+    orders.filter((o) => o.swarmId !== swarmId),
+  ).flatMap((e) => (e.germ.id === p.id ? [e.order.swarmId] : []));
+  if (!isBigGerm(battle, p)) return { others, fight: null };
+  const own = orders.some(
+    (o) => o.swarmId === swarmId && o.type === "engulf" && o.germId === p.id,
+  );
+  const fight = others.length > 0 ? "pair" : own ? "waitingForPair" : "bite";
+  return { others, fight };
 }
 
 /**
@@ -700,12 +829,17 @@ export function engulfPreview(
   ]);
   const check = checks[checks.length - 1];
   const wall = wallOf(p);
-  const outcome = engulfOutcome(battle, p);
+  const { others, fight } = bigGermFightFor(battle, p, swarm.id, orders);
+  const outcome = engulfOutcome(battle, p, fight);
   const bites = outcome === "bites";
-  const loadIfLoaded =
-    wall === "sealed" && !bites
-      ? [...swarm.load, { kind: p.kind, size: p.size }]
-      : swarm.load;
+  // In swarm order, so the lead swarm (leadOf) comes first.
+  const pair = fight === "pair" ? [...others, swarm.id].sort() : [];
+  const lead = pair[0] ?? swarm.id;
+  // A pair loads a sealed germ into its lead swarm only.
+  const loads = wall === "sealed" && !bites && lead === swarm.id;
+  const loadIfLoaded = loads
+    ? [...swarm.load, { kind: p.kind, size: p.size }]
+    : swarm.load;
   // A bite swallows nothing, so it starts no digest turn.
   const busyTurns = bites ? 0 : battle.settings.digestTurns;
   const after = { busyTurns, load: swarm.load };
@@ -715,6 +849,9 @@ export function engulfPreview(
     germId: p.id,
     wall,
     outcome,
+    fight,
+    pair,
+    fightHeat: fightHeatFor(battle.settings, pair.length),
     killChance: bites ? 0 : wall === "leaky" ? 1 : battle.residualKillChance,
     sizeAfter: bites ? p.size - 1 : null,
     path: check.path,
@@ -733,6 +870,8 @@ export interface EngulfTarget {
   readonly germId: GermId;
   readonly wall: Wall;
   readonly outcome: EngulfOutcome;
+  /** How an engulf on a big germ stands (see BigGermFight); null on a small one. */
+  readonly fight: BigGermFight | null;
   /** The tile to use as `from`: null if already adjacent, else the nearest legal approach tile. */
   readonly from: Coord | null;
   /** Every legal approach tile (null = in place first), nearest first, then row-major. */
@@ -740,8 +879,10 @@ export interface EngulfTarget {
 }
 
 /**
- * Germs the swarm can legally engulf this turn given the other swarms' pending orders, in
- * germ order, each with the `from` tile to use. Empty if the swarm is busy or missing.
+ * Germs the swarm can legally engulf this turn given the other swarms' pending orders, in germ
+ * order, each with the `from` tile to use. A small germ another swarm engulfs is left out; a big
+ * one stays, as joining makes a pair fight (#93), unless the pair's lead swarm has no free load
+ * slot for a sealed germ. Empty if the swarm is busy or missing.
  */
 export function engulfTargets(
   battle: BattleState,
@@ -750,8 +891,6 @@ export function engulfTargets(
 ): EngulfTarget[] {
   const swarm = battle.swarms.find((s) => s.id === swarmId);
   if (!swarm || swarm.busyTurns > 0) return [];
-  const others = orders.filter((o) => o.swarmId !== swarmId);
-  const taken = new Set(validEngulfs(battle, others).map((e) => e.germ.id));
   const approaches: { at: Coord | null; steps: number }[] = [
     { at: null, steps: 0 },
     ...moveOptions(battle, swarmId, orders)
@@ -762,18 +901,19 @@ export function engulfTargets(
       ),
   ];
   return battle.germs.flatMap((p): EngulfTarget[] => {
-    if (p.hidden || taken.has(p.id) || loadSlotProblem(battle, swarm, p))
-      return [];
+    if (p.hidden) return [];
     const froms = approaches
       .filter((a) => isAdjacent(a.at ?? swarm.at, p.at))
       .map((a) => a.at);
     if (froms.length === 0) return [];
-    const wall = wallOf(p);
+    const { others, fight } = bigGermFightFor(battle, p, swarmId, orders);
+    if (joinProblem(battle, swarm, p, others)) return [];
     return [
       {
         germId: p.id,
-        wall,
-        outcome: engulfOutcome(battle, p),
+        wall: wallOf(p),
+        outcome: engulfOutcome(battle, p, fight),
+        fight,
         from: froms[0],
         froms,
       },

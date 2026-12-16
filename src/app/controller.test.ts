@@ -9,7 +9,11 @@ import {
   biteOddsText,
   bitLine,
   DIGEST_AHEAD_LINE,
+  fightHeatLine,
   NEEDS_PAIR,
+  pairedLine,
+  pairOddsLine,
+  waitingForPairText,
   UNPLACED_LABEL,
 } from "./info";
 import { pickedUpLine, placedLine } from "./placementModel";
@@ -259,6 +263,79 @@ describe("a bite in the engulf odds and the log (#92)", () => {
         size: 2,
       }),
     ).toBe(bitLine("s3", "p2", 2));
+  });
+});
+
+describe("a pair in the controller (#93)", () => {
+  // Duel with s2 at 4,2 and s3 at 5,3, both beside p2 (aspergillus, sealed, at 5,2). Size 3 makes
+  // it a big germ with big germs on; the residual kill chance is 0, so it always loads.
+  const duel = loadScenario("duel", 1) as BattleState;
+  const pairBoard = (size: number): BattleState => ({
+    ...duel,
+    settings: { ...battleSettings("full"), bigGermSize: 3, fightHeat: 1 },
+    residualKillChance: 0,
+    swarms: duel.swarms.map((s) =>
+      s.id === "s2"
+        ? { ...s, at: { x: 4, y: 2 } }
+        : s.id === "s3"
+          ? { ...s, at: { x: 5, y: 3 } }
+          : s,
+    ),
+    germs: duel.germs.map((p) => (p.id === "p2" ? { ...p, size } : p)),
+  });
+  const p2 = { x: 5, y: 2 };
+  const engulfP2 = (swarmId: string) => ({
+    type: "engulf" as const,
+    swarmId,
+    germId: "p2",
+    from: null,
+  });
+  /** Selects s2, taps p2, selects s3, taps p2. */
+  const tapBoth = (b: BattleState) => {
+    const none: OrderUi = {
+      orders: [],
+      selected: "s2",
+      charge: null,
+      chargeOrder: null,
+    };
+    let ui = tapTile(b, none, p2);
+    ui = tapTile(b, ui, { x: 5, y: 3 });
+    expect(ui.selected).toBe("s3");
+    return tapTile(b, ui, p2).orders;
+  };
+
+  it("lets a second swarm order an engulf on a big germ", () => {
+    expect(tapBoth(pairBoard(3))).toEqual([engulfP2("s2"), engulfP2("s3")]);
+  });
+
+  it("still lets only one swarm engulf a small germ", () => {
+    expect(tapBoth(pairBoard(2))).toEqual([engulfP2("s2")]);
+  });
+
+  it("words joining a pair: who loads it, and the fight heat", () => {
+    const o = oddsFor(pairBoard(3), [engulfP2("s2")], "s3", "p2", null, false);
+    expect(o?.text).toMatch(new RegExp(`^${pairOddsLine(["s2"])} Loads s2`));
+    expect(o?.text).toContain(fightHeatLine(1));
+    expect(o?.valid).toBe(true);
+  });
+
+  it("words a lone queued engulf on a big germ as waiting for a pair", () => {
+    const o = oddsFor(pairBoard(3), [engulfP2("s3")], "s3", "p2", null, true);
+    expect(o?.text).toBe(waitingForPairText(2));
+  });
+
+  it("logs and announces a pair fight", () => {
+    expect(
+      describeEvent({
+        type: "Paired",
+        germId: "p2",
+        at: p2,
+        swarmIds: ["s2", "s3"],
+      }),
+    ).toBe(pairedLine("p2", ["s2", "s3"]));
+    expect(pairedLine("p2", ["s2", "s3"])).toBe(
+      "s2 and s3 fought p2 as a pair",
+    );
   });
 });
 

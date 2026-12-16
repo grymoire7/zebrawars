@@ -46,6 +46,8 @@ interface Views {
 const TOKEN_Y = 0.2;
 /** The label over a germ as a swarm bites it (#92): it is one size smaller. */
 export const BITE_LABEL = "BITE -1";
+/** The label over a germ as a pair of swarms takes it together (#93). */
+export const PAIR_LABEL = "PAIR";
 const LIFT = 0.5;
 const LABEL_LIFE = 0.95;
 const SUMMARY_LIFE = 0.9;
@@ -237,6 +239,16 @@ export function createPlaybackView(v: Views): PlaybackView {
     const letGo = easeInOut(seg(p, 0.82, 1));
     const squeeze = easeInOut(seg(p, 0.32, 0.55));
     const out = seg(p, 0.55, 0.85);
+    // The other swarms in a pair fight (#93) pour on and let go with it; they load nothing.
+    for (const other of beat.pair) {
+      const hp = v.swarms.pose(other.swarmId);
+      if (!hp) continue;
+      hp.wrap = wrapIn * (1 - letGo);
+      hp.wrapAt.set(at.x, at.y + 0.12, at.z);
+      hp.wrapRadius = 1 - 0.25 * squeeze;
+    }
+    if (beat.pair.length > 0)
+      label(t, time(0.3), PAIR_LABEL, PALETTE.swarm, at, 1.05, 0.85);
     if (pose) {
       pose.wrap = wrapIn * (1 - letGo);
       pose.wrapAt.set(at.x, at.y + 0.12, at.z);

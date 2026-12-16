@@ -141,6 +141,44 @@ describe("buildTimeline", () => {
     expect(t.beats[2]).toMatchObject({ sizeBefore: 2, size: 3 });
   });
 
+  it("plays a pair fight as one engulf beat with every swarm in it (#93)", () => {
+    // first-board: p2 (5,2) made size 3; s2 stands at 4,2 and s3 at 5,3, both beside it.
+    const base = load();
+    const before: BattleState = {
+      ...base,
+      swarms: base.swarms.map((s) =>
+        s.id === "s2"
+          ? { ...s, at: { x: 4, y: 2 } }
+          : s.id === "s3"
+            ? { ...s, at: { x: 5, y: 3 } }
+            : s,
+      ),
+      germs: base.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
+    };
+    const t = buildTimeline(before, [
+      {
+        type: "Paired",
+        germId: "p2",
+        at: { x: 5, y: 2 },
+        swarmIds: ["s2", "s3"],
+      },
+      { type: "Engulfed", swarmId: "s2", germId: "p2", wall: "sealed" },
+      { type: "ResidualKill", swarmId: "s2", chance: 0.1, success: true },
+      { type: "Killed", germId: "p2", at: { x: 5, y: 2 }, cause: "engulf" },
+    ]);
+    expect(t.beats.map((b) => [b.kind, b.step])).toEqual([
+      ["engulf", "engulf"],
+    ]);
+    expect(t.beats[0]).toMatchObject({
+      swarmId: "s2",
+      germId: "p2",
+      from: { x: 4, y: 2 },
+      pair: [{ swarmId: "s3", from: { x: 5, y: 3 } }],
+      outcome: "residualKill",
+      events: [0, 1, 2, 3],
+    });
+  });
+
   it("clamps a busy turn to the maximum and keeps every beat inside it", () => {
     const before = load();
     const t = buildTimeline(before, spam(before));

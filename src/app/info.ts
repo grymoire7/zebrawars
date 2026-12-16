@@ -74,15 +74,42 @@ export const BIG_GERM_LINE = (bigGermSize: number) =>
  * only bites it). The Key shows the same tag, and the token's sprite carries it as its name.
  */
 export const PAIR_MARK = "pair";
-/** The Key's line for the big-germ mark (the "pair" tag on the board), with big germs on. */
-export const bigGermKeyText = (bigGermSize: number) =>
-  `Pair tag: a big germ, size ${bigGermSize} or more. It ${NEEDS_PAIR(bigGermSize)}: one swarm alone bites it 1 size smaller, which can stop it spreading or sporing.`;
+/**
+ * The Key's line for the big-germ mark (the "pair" tag on the board), with big germs on: what a
+ * pair and a bite do (#92, #93), and the fight heat a pair adds (`fightHeat`, left out at 0).
+ */
+export const bigGermKeyText = (bigGermSize: number, fightHeat: number) =>
+  `Pair tag: a big germ, size ${bigGermSize} or more. It ${NEEDS_PAIR(bigGermSize)}. ` +
+  `Two swarms that engulf it on the same turn take it whole, as one swarm takes a smaller germ` +
+  (fightHeat > 0
+    ? `, but each swarm beyond the first heats its tile ${fightHeat} more (fight heat). `
+    : ". ") +
+  `One swarm alone bites it 1 size smaller, which can stop it spreading or sporing.`;
 /** The engulf preview's text for a lone engulf on a big germ: it bites it to `sizeAfter`. */
 export const biteOddsText = (sizeAfter: number, bigGermSize: number) =>
   `Bites it to size ${sizeAfter}. Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
 /** The log line and announcement for a bite. */
 export const bitLine = (swarmId: SwarmId, germId: string, size: number) =>
   `${swarmId} bit ${germId} down to size ${size}`;
+const joinSwarms = (ids: readonly SwarmId[]) =>
+  ids.length <= 1
+    ? (ids[0] ?? "")
+    : `${ids.slice(0, -1).join(", ")} and ${ids[ids.length - 1]}`;
+/** The engulf preview's opening when the engulf joins a pair fight (#93) with `others`. */
+export const pairOddsLine = (others: readonly SwarmId[]) =>
+  `Pair fight with ${joinSwarms(others)}.`;
+/** The engulf preview's fight heat (#93): what the pair adds to the germ's tile. */
+export const fightHeatLine = (heat: number) =>
+  `Fight heat: its tile heats up ${heat} more.`;
+/**
+ * The engulf preview for a queued lone engulf on a big germ (#93): a pair still waiting for a
+ * second swarm, or a bite to `sizeAfter`.
+ */
+export const waitingForPairText = (sizeAfter: number) =>
+  `Waiting for a pair: order a second swarm to engulf it too, or this swarm bites it to size ${sizeAfter}.`;
+/** The log line and announcement for a pair fight (#93). */
+export const pairedLine = (germId: string, swarmIds: readonly SwarmId[]) =>
+  `${joinSwarms(swarmIds)} fought ${germId} as a pair`;
 /** On a germ's card: its telegraphed spread or spore will not happen, a bite leaves it too small. */
 export const biteCancelsLine = (swarmId: SwarmId, act: "spread" | "spore") =>
   `nothing, ${swarmId} bites it too small to ${act}`;

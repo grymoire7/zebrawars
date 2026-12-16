@@ -36,6 +36,10 @@ import {
   infoFor,
   biteOddsText,
   bitLine,
+  fightHeatLine,
+  pairedLine,
+  pairOddsLine,
+  waitingForPairText,
   placementStatuses,
   sameRef,
   swarmStatuses,
@@ -378,14 +382,24 @@ export function oddsFor(
   );
   let text: string;
   const bigSize = battle.settings.bigGermSize;
+  // In a pair fight (#93) its lead swarm loads a sealed germ; the move range is the lead's.
+  const lead = pv.pair[0] ?? swarmId;
+  const loadRange = lead === swarmId ? ` ${range}` : "";
   if (pv.reason !== null) text = `Cannot engulf: ${pv.reason}.`;
+  else if (pv.fight === "waitingForPair" && pv.sizeAfter !== null)
+    text = waitingForPairText(pv.sizeAfter);
   else if (pv.outcome === "bites" && pv.sizeAfter !== null && bigSize !== null)
     text = biteOddsText(pv.sizeAfter, bigSize);
   else if (pv.outcome === "kills") text = "Kills it.";
   else if (pv.outcome === "loads") {
-    text = `Loads ${swarmId} (can't kill it). Residual kill chance ${pct(pv.killChance)}. ${range}`;
+    text = `Loads ${lead} (can't kill it). Residual kill chance ${pct(pv.killChance)}.${loadRange}`;
   } else {
-    text = `Loads ${swarmId} unless the residual kill succeeds. Residual kill chance ${pct(pv.killChance)}. ${range}`;
+    text = `Loads ${lead} unless the residual kill succeeds. Residual kill chance ${pct(pv.killChance)}.${loadRange}`;
+  }
+  if (pv.reason === null && pv.fight === "pair") {
+    const others = pv.pair.filter((id) => id !== swarmId);
+    text = `${pairOddsLine(others)} ${text}`;
+    if (pv.fightHeat > 0) text += ` ${fightHeatLine(pv.fightHeat)}`;
   }
   if (pv.reason === null && pv.busyTurns > 0) text += ` ${DIGEST_AHEAD_LINE}`;
   return {
@@ -831,6 +845,8 @@ export function describeEvent(e: SimEvent): string {
       return `${e.swarmId} engulfed ${e.germId} (${e.wall})`;
     case "Bitten":
       return bitLine(e.swarmId, e.germId, e.size);
+    case "Paired":
+      return pairedLine(e.germId, e.swarmIds);
     case "Killed":
       return e.cause === "charge"
         ? `${e.germId} killed by a charge at ${xy(e.at)}`

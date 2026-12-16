@@ -242,10 +242,21 @@ describe("big germs and bites on the germ card", () => {
     expect(lines(big(null))).not.toContain(BIG_GERM_LINE(3));
   });
 
-  it("explains big germs and bites in the Key", () => {
-    expect(bigGermKeyText(3)).toContain("size 3 or more");
-    expect(bigGermKeyText(3)).toContain(NEEDS_PAIR(3));
-    expect(bigGermKeyText(3)).toContain("stop it spreading or sporing");
+  it("explains big germs, pairs, bites and fight heat in the Key", () => {
+    const text = bigGermKeyText(3, 1);
+    expect(text).toContain("size 3 or more");
+    expect(text).toContain(NEEDS_PAIR(3));
+    expect(text).toContain("stop it spreading or sporing");
+    expect(text).toContain(
+      "Two swarms that engulf it on the same turn take it whole",
+    );
+    expect(text).toContain(
+      "each swarm beyond the first heats its tile 1 more (fight heat)",
+    );
+  });
+
+  it("leaves fight heat out of the Key when it is off", () => {
+    expect(bigGermKeyText(3, 0)).not.toContain("fight heat");
   });
 
   it("grows a bitten germ from its bitten size", () => {

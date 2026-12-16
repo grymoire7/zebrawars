@@ -14,6 +14,7 @@ import type {
 } from "../types";
 import {
   applyInflammation,
+  fightsIn,
   inflammationChanges,
   tissueDamageFor,
   type TileHeat,
@@ -260,7 +261,7 @@ function runSteps(
   const steps: ResolveStep[] = [
     (s) => applyOrders(s, orders, chargeOrder, options),
     runIntents,
-    (s) => applyInflammation(s, battle),
+    (s) => applyInflammation(s, battle, fightsIn(events)),
   ];
   for (const step of steps) {
     const r = step(state);
@@ -368,9 +369,9 @@ export function inflammationPreview(
   );
   const moved = applyOrders(battle, valid, chargeOrder, {
     reveal: false,
-  }).state;
-  const before = runIntents(moved).state;
-  const changes = inflammationChanges(before, battle);
+  });
+  const before = runIntents(moved.state).state;
+  const changes = inflammationChanges(before, battle, fightsIn(moved.events));
   const tiles = [...before.board.tiles];
   for (const c of changes) {
     tiles[tileId(before.board, c.at)] = { inflammation: c.after };

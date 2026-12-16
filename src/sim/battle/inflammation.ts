@@ -1,10 +1,17 @@
 import { coordOf, tileId } from "../board";
 import { PARAMS } from "../params";
-import type { BattleState, Coord, SimEvent, Tile } from "../types";
+import type {
+  BattleSettings,
+  BattleState,
+  Coord,
+  SimEvent,
+  Tile,
+} from "../types";
 
 const I = PARAMS.inflammation;
 
-export type InflammationCause = "crowd" | "load" | "germ" | "granuloma";
+export type InflammationCause =
+  "crowd" | "load" | "germ" | "granuloma" | "fight";
 
 export interface TileHeat {
   readonly at: Coord;
@@ -25,12 +32,37 @@ const touching = (a: Coord, b: Coord) =>
   Math.abs(a.y - b.y) <= 1;
 
 /**
+ * A pair fight's heat this turn (#93): the germ's tile rises by the battle settings' fightHeat for
+ * each swarm beyond the first.
+ */
+export interface FightHeat {
+  readonly at: Coord;
+  /** How many swarms are in the fight. */
+  readonly swarmCount: number;
+}
+
+/** The heat a fight of `swarmCount` swarms adds to its germ's tile (#93): none for one swarm. */
+export const fightHeatFor = (
+  settings: Pick<BattleSettings, "fightHeat">,
+  swarmCount: number,
+): number => Math.max(0, swarmCount - 1) * settings.fightHeat;
+
+/** The fights among a turn's events (Paired), for the tick. */
+export function fightsIn(events: readonly SimEvent[]): FightHeat[] {
+  return events.flatMap((e) =>
+    e.type === "Paired" ? [{ at: e.at, swarmCount: e.swarmIds.length }] : [],
+  );
+}
+
+/**
  * Every tile whose inflammation the tick would change on `battle` (the state after orders and
- * germ intents), row-major. See PARAMS.inflammation for the rules.
+ * germ intents), row-major. `fights` are the turn's pair fights (fightsIn). See
+ * PARAMS.inflammation for the rules.
  */
 export function inflammationChanges(
   battle: BattleState,
   start: BattleState = battle,
+  fights: readonly FightHeat[] = [],
 ): TileHeat[] {
   const { board } = battle;
   const rise = new Map<number, number>();
@@ -49,12 +81,21 @@ export function inflammationChanges(
   for (const p of battle.germs) {
     if (!p.hidden) add(p.at, I.germRise, "germ");
   }
+  for (const f of fights) {
+    add(f.at, fightHeatFor(battle.settings, f.swarmCount), "fight");
+  }
   const old = new Set(start.granulomas.map((g) => g.id));
   for (const g of battle.granulomas) {
     if (!old.has(g.id)) add(g.at, I.granulomaRise, "granuloma");
   }
   const floors = new Set(battle.granulomas.map((g) => tileId(board, g.at)));
-  const order: InflammationCause[] = ["crowd", "load", "germ", "granuloma"];
+  const order: InflammationCause[] = [
+    "crowd",
+    "load",
+    "germ",
+    "granuloma",
+    "fight",
+  ];
 
   return board.tiles.flatMap((tile, id): TileHeat[] => {
     const before = tile.inflammation;
@@ -94,11 +135,12 @@ export function tissueDamageFor(tiles: readonly Tile[]): number {
 export function applyInflammation(
   battle: BattleState,
   start: BattleState = battle,
+  fights: readonly FightHeat[] = [],
 ): {
   state: BattleState;
   events: SimEvent[];
 } {
-  const changes = inflammationChanges(battle, start);
+  const changes = inflammationChanges(battle, start, fights);
   const tiles = [...battle.board.tiles];
   const events: SimEvent[] = changes.map((c) => {
     tiles[tileId(battle.board, c.at)] = { inflammation: c.after };

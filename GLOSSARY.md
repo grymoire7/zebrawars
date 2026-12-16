@@ -121,7 +121,7 @@ One round of orders and resolution inside a battle, full or skirmish. A turn is 
 _Avoid_: round
 
 **Digest turn**:
-The turn after an engulf in a skirmish, when the swarm that engulfed is busy.
+The turn after an engulf in a skirmish, when the swarm that engulfed is busy. After a pair fight, every swarm in the pair is busy.
 _Avoid_: rest (that is an activity), cooldown
 
 **Load**:
@@ -139,6 +139,14 @@ _Avoid_: large germ, boss
 **Bite**:
 What a lone swarm's engulf order does to a big germ: the germ shrinks by one and stays on its tile, and the swarm loads nothing. It is not an engulf: it kills nothing, starts no digest turn and adds no fight heat. A germ bitten below the size its telegraphed spread or spore needs does not carry it out.
 _Avoid_: chip, nibble, partial engulf
+
+**Pair**:
+Two or more swarms whose engulf orders take the same big germ on one turn, a pair fight. A leaky germ dies. A sealed germ gets the kill roll and, if it survives, loads into the pair's lead swarm, the first in swarm order, which needs a free load slot; the other swarms load nothing. (If the lead's move is cut short, the next swarm in the pair with a free load slot leads instead.) Every swarm in it starts a digest turn, and each one beyond the first adds fight heat. A pair whose other swarms don't arrive (a move cut short) is a bite. Three swarms are still called a pair.
+_Avoid_: team, double engulf, gang-up
+
+**Fight heat**:
+The heat a pair fight adds to its germ's tile in the turn's inflammation tick: the battle settings' fight heat (1) for each swarm beyond the first. The inflammation forecast shows it, with the cause "fight", before the turn ends. A lone engulf or a bite adds none.
+_Avoid_: pair heat, crowding (crowding heat is a different cause, on the swarms' own tiles)
 
 **Cell**:
 One piece on a skin skirmish tile, the player's neutrophil or a C. acnes. Everywhere else, the player's cells are their immune cells.

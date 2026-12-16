@@ -45,6 +45,11 @@ export type Beat = BeatBase &
         readonly chance: number | null;
         /** Load count after the beat. */
         readonly load: number;
+        /**
+         * In a pair fight (#93), the other swarms in it, each where it stands, pouring on with
+         * `swarmId` (the pair's lead swarm, which takes the germ); empty for a lone engulf.
+         */
+        readonly pair: readonly { swarmId: SwarmId; from: Coord }[];
       }
     | {
         /** A lone swarm bit a big germ (#92): it shrank by one and stayed on its tile. */
@@ -256,9 +261,18 @@ export function buildTimeline(
         swarmAt.set(e.swarmId, e.path[e.path.length - 1]!);
         break;
       }
+      case "Paired":
+        // Played by the Engulfed that always follows it, as one beat.
+        break;
       case "Engulfed": {
-        // Engulfed is followed by an optional ResidualKill and then Killed or Loaded.
-        const idx = [i];
+        // Engulfed is followed by an optional ResidualKill and then Killed or Loaded. In a pair
+        // fight (#93) a Paired comes just before it.
+        const paired = events[i - 1];
+        const pairIds =
+          paired?.type === "Paired" && paired.germId === e.germId
+            ? paired.swarmIds.filter((id) => id !== e.swarmId)
+            : [];
+        const idx = pairIds.length > 0 ? [i - 1, i] : [i];
         let chance: number | null = null;
         let outcome: EngulfOutcome = "kill";
         let j = i + 1;
@@ -287,6 +301,10 @@ export function buildTimeline(
           outcome,
           chance,
           load: loads.get(e.swarmId) ?? 0,
+          pair: pairIds.map((id) => ({
+            swarmId: id,
+            from: swarmAt.get(id) ?? { x: 0, y: 0 },
+          })),
           events: idx,
           duration:
             chance !== null && chance > 0 ? TIMING.engulfRoll : TIMING.engulf,

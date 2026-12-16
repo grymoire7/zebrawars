@@ -26,8 +26,8 @@ import {
   applyMoves,
   biteCancels,
   canActAt,
+  engulfsByGerm,
   isBigGerm,
-  validEngulfs,
 } from "./orders";
 import { chargeOrderProblem } from "./chargeOrder";
 
@@ -193,17 +193,18 @@ export function telegraph(
   chargeOrder: ChargeOrder | null = null,
 ): TelegraphMark[] {
   const battle = applyMoves(current, orders, false).state;
-  // A lone engulf on a big germ is a bite (#92): the germ stays, one size smaller.
+  // A lone engulf on a big germ is a bite (#92): the germ stays, one size smaller. A pair (#93)
+  // takes it whole, as one swarm takes a small germ; its lead swarm is the one that removes it.
   const engulfedBy = new Map<GermId, SwarmId>();
   const bittenBy = new Map<GermId, SwarmId>();
   const bitten = new Map<GermId, number>();
-  for (const e of validEngulfs(current, orders)) {
-    if (!isBigGerm(current, e.germ)) {
-      engulfedBy.set(e.germ.id, e.order.swarmId);
+  for (const { germ, swarmIds } of engulfsByGerm(current, orders)) {
+    if (!isBigGerm(current, germ) || swarmIds.length > 1) {
+      engulfedBy.set(germ.id, swarmIds[0]);
       continue;
     }
-    bittenBy.set(e.germ.id, e.order.swarmId);
-    bitten.set(e.germ.id, e.germ.size - 1);
+    bittenBy.set(germ.id, swarmIds[0]);
+    bitten.set(germ.id, germ.size - 1);
   }
   const charged =
     chargeOrder?.target === "germ" &&

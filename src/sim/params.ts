@@ -110,6 +110,8 @@ export const PARAMS = {
    *   germ costs 0, 1, then 2 tissue a turn.
    * - granuloma: adds `granulomaRise` the turn it is walled, and its tile never decays below
    *   `granulomaInflammation`. Walling a load that was heating its tile costs about 1 tissue.
+   * - fight (#93): a pair fight adds the battle settings' fightHeat to its germ's tile per swarm
+   *   beyond the first. A lone engulf or a bite adds none.
    * Effects: a swarm starting its turn on a tile at `slowThreshold`+ loses `inflammationMovePenalty`
    * moves (never below minLoadedMoveRange); every tile drains `damagePerLevel` tissue health per
    * level above `damageThreshold` each tick. Germs never read inflammation, so the telegraph
