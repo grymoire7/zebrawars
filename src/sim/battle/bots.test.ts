@@ -142,3 +142,47 @@ describe("spacedAttack (spread out and attack)", () => {
     expect(spread.s2.y).toBeLessThan(6);
   });
 });
+
+describe("bots and bites", () => {
+  // A full swarm (two germs carried) next to a big sealed mold, with big germs on: a bite loads
+  // nothing, so the swarm needs no free load slot for it.
+  function fullNextToBigMold(): BattleState {
+    const base = battleFromLoadout(firstBoardLoadout(1));
+    return {
+      ...base,
+      settings: { ...base.settings, bigGermSize: 3 },
+      swarms: [
+        {
+          id: "s1",
+          at: { x: 1, y: 6 },
+          load: [
+            { kind: "aspergillus", size: 2 },
+            { kind: "aspergillus", size: 2 },
+          ],
+          busyTurns: 0,
+        },
+      ],
+      germs: [
+        {
+          id: "p1",
+          kind: "aspergillus",
+          size: 3,
+          at: { x: 1, y: 5 },
+          hidden: false,
+        },
+      ],
+      arrivals: [],
+      intents: [],
+    };
+  }
+
+  it("lets engulfAll bite a big sealed germ with a full swarm", () => {
+    const { orders } = planFromBots(BOTS.engulfAll).planTurn(
+      fullNextToBigMold(),
+      { state: rngFromSeed(1) },
+    );
+    expect(orders).toEqual([
+      { type: "engulf", swarmId: "s1", germId: "p1", from: null },
+    ]);
+  });
+});

@@ -12,7 +12,12 @@ import type {
   Swarm,
 } from "../types";
 import { telegraph } from "./intents";
-import { engulfTargets, moveOptions, orderProblems } from "./orders";
+import {
+  engulfTargets,
+  moveOptions,
+  needsLoadSlot,
+  orderProblems,
+} from "./orders";
 import { battleStatus, gradeOutcome } from "./outcome";
 import { resolveTurn, turnProblems } from "./resolve";
 import {
@@ -105,7 +110,9 @@ function engulfIf(t: BotTurn, ok: (p: Germ) => boolean): Order | null {
 }
 
 const full = (s: Swarm) => s.load.length >= PARAMS.loadCap;
-const canTake = (s: Swarm) => (p: Germ) => wallOf(p) === "leaky" || !full(s);
+/** Whether the swarm may engulf the germ: it needs a free load slot only if the germ may load. */
+const canTake = (t: BotTurn) => (p: Germ) =>
+  !needsLoadSlot(t.battle, p) || !full(t.swarm);
 
 /**
  * Telegraphed spread or spore targets that will land with the orders picked so far, except from
@@ -157,7 +164,7 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   if (sealed) return sealed;
   const goal = nearest(
     t.swarm.at,
-    visible(t.battle).filter((p) => canTake(t.swarm)(p) && !leave(p)),
+    visible(t.battle).filter((p) => canTake(t)(p) && !leave(p)),
   );
   // With the fight kept open by what is swallowed, a loaded swarm with no leaky germ left to
   // chase would just sit heating its tile: wall the load off.
@@ -175,10 +182,10 @@ export const BOTS: Record<string, Bot> = {
 
   /** Engulfs anything it can reach, else walks to the nearest germ it could take. */
   engulfAll: (t) =>
-    engulfIf(t, canTake(t.swarm)) ??
+    engulfIf(t, canTake(t)) ??
     toward(
       t,
-      nearest(t.swarm.at, visible(t.battle).filter(canTake(t.swarm)))?.at ??
+      nearest(t.swarm.at, visible(t.battle).filter(canTake(t)))?.at ??
         t.swarm.at,
     ),
 
@@ -188,11 +195,8 @@ export const BOTS: Record<string, Bot> = {
    * It never stands in a germ's spread and never walls off.
    */
   spacedAttack: (t) =>
-    engulfIf(t, canTake(t.swarm)) ??
-    towardSpaced(
-      t,
-      nearest(t.swarm.at, visible(t.battle).filter(canTake(t.swarm))),
-    ),
+    engulfIf(t, canTake(t)) ??
+    towardSpaced(t, nearest(t.swarm.at, visible(t.battle).filter(canTake(t)))),
 
   /** Engulfs sealed germs before leaky ones, so carried loads get longer to die. */
   sealedFirst: (t) => {
@@ -231,7 +235,7 @@ export const BOTS: Record<string, Bot> = {
     if (t.swarm.load.length === 0 || t.swarm.busyTurns > 0) {
       return BOTS.engulfAll(t);
     }
-    return engulfIf(t, canTake(t.swarm)) ?? wallOff(t);
+    return engulfIf(t, canTake(t)) ?? wallOff(t);
   },
 
   /** engulfAll, but walls off a full swarm. */

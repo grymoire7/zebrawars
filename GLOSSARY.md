@@ -74,7 +74,7 @@ One of the three days of a week. Each day has two time slots.
 
 **Time slot**:
 One of a day's two places to put an activity: daytime or evening. A time slot with nothing planned is a rest.
-_Avoid_: slot (bare, in player-facing text), morning (as a name for the first slot)
+_Avoid_: slot (bare, in player-facing text, and in code that could mean either: a load slot is a different thing), morning (as a name for the first time slot)
 
 **Activity**:
 Anything the player puts in a time slot: going out, a sleepover, the doctor visit, or a rest. The side panel shows each one as an activity card.
@@ -121,6 +121,14 @@ _Avoid_: round
 **Digest turn**:
 The turn after an engulf in a skirmish, when the swarm that engulfed is busy.
 _Avoid_: rest (that is an activity), cooldown
+
+**Load**:
+The germs a swarm carries: each sealed germ it engulfed and did not kill. The swarm card shows it as "Load 1/2". Each germ in it cuts the swarm's move range by one, and a charge can clear a germ from it.
+_Avoid_: cargo
+
+**Load slot**:
+Room in a swarm for one germ of its load. A swarm has two; with both taken it is full. Only an engulf that may load the germ needs a free load slot: a leaky germ dies and a bite loads nothing, so a full swarm may still engulf a leaky germ or bite a big one.
+_Avoid_: slot (bare: a time slot is a different thing), capacity
 
 **Big germ**:
 A germ of size 3 or more, with big germs on (#87's rules; the battle settings' big germ size). It takes a pair of swarms to engulf whole; a lone swarm only bites it. The board tags it "pair".

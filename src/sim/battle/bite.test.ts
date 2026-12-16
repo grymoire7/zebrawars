@@ -213,6 +213,39 @@ describe("a bite and the germ's telegraphed intent", () => {
   });
 });
 
+// A full swarm carries two germs (PARAMS.loadCap), so it has no free load slot. Its load cuts
+// its move range, so s3 starts next to p2, at 5,3, and engulfs from there.
+const engulfP2 = engulf("s3", "p2", null);
+function fullS3(battle: BattleState): BattleState {
+  const load = [
+    { kind: "aspergillus" as const, size: 2 },
+    { kind: "aspergillus" as const, size: 2 },
+  ];
+  return {
+    ...battle,
+    swarms: battle.swarms.map((s) =>
+      s.id === "s3" ? { ...s, at: at(5, 3), load } : s,
+    ),
+  };
+}
+
+describe("a bite needs no free load slot", () => {
+  it("lets a full swarm bite a big sealed germ, and its load stays as it was", () => {
+    const battle = fullS3(quiet({ p2: 3 }));
+    expect(orderProblems(battle, [engulfP2])).toEqual([]);
+    expect(engulfTargets(battle, "s3").map((t) => t.germId)).toEqual(["p2"]);
+    const { state } = resolveTurn(battle, [engulfP2]);
+    expect(state.germs.find((p) => p.id === "p2")?.size).toBe(2);
+    expect(state.swarms[2].load).toEqual(battle.swarms[2].load);
+  });
+
+  it("still stops a full swarm engulfing a small sealed germ", () => {
+    const battle = fullS3(quiet({ p2: 2 }));
+    expect(orderProblems(battle, [engulfP2])).toEqual(["s3 is full (2/2)"]);
+    expect(engulfTargets(battle, "s3")).toEqual([]);
+  });
+});
+
 describe("previewing a bite", () => {
   it("previews a lone engulf on a big germ as a bite: no kill, no load, no digest turn", () => {
     const battle = quiet({ p2: 3 }, { kind: "skirmish" });

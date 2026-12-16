@@ -93,11 +93,23 @@ function moveProblem(
 }
 
 /**
- * A sealed engulf needs a free load slot; a leaky one kills outright, so a full swarm may still
- * take it. Null when allowed.
+ * Whether a lone engulf on the germ may leave it in the swarm's load, so the swarm needs a free
+ * load slot: a sealed germ may, but a leaky one dies and a big one is only bitten.
  */
-function capProblem(swarm: Swarm, p: Germ): string | null {
-  return wallOf(p) === "sealed" && swarm.load.length >= PARAMS.loadCap
+export function needsLoadSlot(
+  battle: Pick<BattleState, "settings">,
+  p: Germ,
+): boolean {
+  return wallOf(p) === "sealed" && !isBigGerm(battle, p);
+}
+
+/** Why the swarm has no free load slot for the germ, or null when it needs none or has one. */
+function loadSlotProblem(
+  battle: BattleState,
+  swarm: Swarm,
+  p: Germ,
+): string | null {
+  return needsLoadSlot(battle, p) && swarm.load.length >= PARAMS.loadCap
     ? `${swarm.id} is full (${swarm.load.length}/${PARAMS.loadCap})`
     : null;
 }
@@ -116,7 +128,7 @@ function engulfProblem(
   if (!p || p.hidden) return fail(`no germ ${order.germId}`);
   const taker = targeted.get(p.id);
   if (taker) return fail(`${taker} is already engulfing ${p.id}`);
-  const full = capProblem(swarm, p);
+  const full = loadSlotProblem(battle, swarm, p);
   if (full) return fail(full);
   let path: Coord[] | null = null;
   if (order.from && !sameCoord(order.from, swarm.at)) {
@@ -750,7 +762,8 @@ export function engulfTargets(
       ),
   ];
   return battle.germs.flatMap((p): EngulfTarget[] => {
-    if (p.hidden || taken.has(p.id) || capProblem(swarm, p)) return [];
+    if (p.hidden || taken.has(p.id) || loadSlotProblem(battle, swarm, p))
+      return [];
     const froms = approaches
       .filter((a) => isAdjacent(a.at ?? swarm.at, p.at))
       .map((a) => a.at);

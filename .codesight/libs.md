@@ -127,11 +127,11 @@
 - `src/sim/battle/orders.ts`
   - function moveRange: (battle, "settings">, swarm, "busyTurns" | "load">, inflammation) => number
   - function swarmMoveRange: (battle, swarm) => number
+  - function needsLoadSlot: (battle, "settings">, p) => boolean
   - function validateOrders: (battle, orders) => OrderCheck[]
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
-  - function moveOptions: (battle, swarmId, orders) => Reach[]
-  - _...20 more_
+  - _...21 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
