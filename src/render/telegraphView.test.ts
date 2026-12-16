@@ -23,11 +23,13 @@ const mark = (over: Record<string, unknown>) => ({
   type: "grow",
   from: { x: 1, y: 1 },
   to: null,
+  sizeBefore: 1,
   sizeAfter: 2,
   childSize: 0,
   blockedBy: null,
   cancelledBy: null,
   cancelledByCharge: null,
+  cancelledByBite: null,
   ...over,
 });
 

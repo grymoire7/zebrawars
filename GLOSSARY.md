@@ -122,6 +122,14 @@ _Avoid_: round
 The turn after an engulf in a skirmish, when the swarm that engulfed is busy.
 _Avoid_: rest (that is an activity), cooldown
 
+**Big germ**:
+A germ of size 3 or more, with big germs on (#87's rules; the battle settings' big germ size). It takes a pair of swarms to engulf whole; a lone swarm only bites it. The board tags it "pair".
+_Avoid_: large germ, boss
+
+**Bite**:
+What a lone swarm's engulf order does to a big germ: the germ shrinks by one and stays on its tile, and the swarm loads nothing. It is not an engulf: it kills nothing, starts no digest turn and adds no fight heat. A germ bitten below the size its telegraphed spread or spore needs does not carry it out.
+_Avoid_: chip, nibble, partial engulf
+
 **Cell**:
 One piece on a skin skirmish tile, the player's neutrophil or a C. acnes. Everywhere else, the player's cells are their immune cells.
 _Avoid_: dot (for a skin piece in player-facing text; it survives only as an internal term in code)

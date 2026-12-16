@@ -22,7 +22,13 @@ import type {
   SwarmId,
   TileId,
 } from "../types";
-import { applyMoves, validEngulfs } from "./orders";
+import {
+  applyMoves,
+  biteCancels,
+  canActAt,
+  isBigGerm,
+  validEngulfs,
+} from "./orders";
 import { chargeOrderProblem } from "./chargeOrder";
 
 /**
@@ -81,10 +87,7 @@ function rollIntent(
   }
   const b = PARAMS.intents[p.kind];
   const canGrow = p.size < PARAMS.maxGermSize;
-  const targets =
-    p.size >= b.actMinSize && p.size - b.actCost >= 1
-      ? targetsFor(battle, p, taken)
-      : [];
+  const targets = canActAt(p.kind, p.size) ? targetsFor(battle, p, taken) : [];
   let act = targets.length > 0;
   if (act && canGrow) {
     const roll = rngNext(rng);
@@ -153,6 +156,11 @@ export interface TelegraphMark {
   readonly from: Coord;
   /** Target tile for spread/spore, null for grow and stall. */
   readonly to: Coord | null;
+  /**
+   * The germ's size when the intent acts: after a pending bite (#92) that leaves the intent standing,
+   * else its size now. An arrive mark's is the group's size.
+   */
+  readonly sizeBefore: number;
   /** The germ's size after the intent lands. */
   readonly sizeAfter: number;
   /** Size of the new germ for spread/spore, 0 for grow and stall. */
@@ -166,6 +174,11 @@ export interface TelegraphMark {
   readonly cancelledBy: SwarmId | null;
   /** The charge whose pending charge order kills this germ first, so the intent will not happen. */
   readonly cancelledByCharge: ChargeKind | null;
+  /**
+   * The swarm whose pending bite (#92) leaves this germ too small for its spread or spore, so the
+   * intent will not happen. A bite that leaves it big enough only shrinks it (see sizeAfter).
+   */
+  readonly cancelledByBite: SwarmId | null;
 }
 
 /**
@@ -180,9 +193,18 @@ export function telegraph(
   chargeOrder: ChargeOrder | null = null,
 ): TelegraphMark[] {
   const battle = applyMoves(current, orders, false).state;
-  const engulfedBy = new Map(
-    validEngulfs(current, orders).map((e) => [e.germ.id, e.order.swarmId]),
-  );
+  // A lone engulf on a big germ is a bite (#92): the germ stays, one size smaller.
+  const engulfedBy = new Map<GermId, SwarmId>();
+  const bittenBy = new Map<GermId, SwarmId>();
+  const bitten = new Map<GermId, number>();
+  for (const e of validEngulfs(current, orders)) {
+    if (!isBigGerm(current, e.germ)) {
+      engulfedBy.set(e.germ.id, e.order.swarmId);
+      continue;
+    }
+    bittenBy.set(e.germ.id, e.order.swarmId);
+    bitten.set(e.germ.id, e.germ.size - 1);
+  }
   const charged =
     chargeOrder?.target === "germ" &&
     chargeOrderProblem(current, orders, chargeOrder) === null
@@ -198,19 +220,30 @@ export function telegraph(
         kind: a.kind,
         from: a.door,
         to: a.door,
+        sizeBefore: a.size,
         sizeAfter: a.size,
         childSize: a.size,
         blockedBy: swarm?.id ?? null,
         cancelledBy: null,
         cancelledByCharge: null,
+        cancelledByBite: null,
       },
     ];
   });
   const marks = battle.intents.flatMap((i): TelegraphMark[] => {
-    const p = battle.germs.find((q) => q.id === i.germId);
-    if (!p) return [];
-    const cancelledBy = engulfedBy.get(p.id) ?? null;
-    const cancelledByCharge = charged?.germId === p.id ? charged.charge : null;
+    const found = battle.germs.find((q) => q.id === i.germId);
+    if (!found) return [];
+    const cancelledBy = engulfedBy.get(found.id) ?? null;
+    const cancelledByCharge =
+      charged?.germId === found.id ? charged.charge : null;
+    const cancelledByBite = biteCancels(i, battle, bitten)
+      ? (bittenBy.get(found.id) ?? null)
+      : null;
+    // A bitten germ acts from its bitten size; a cancelled mark still shows the intent as telegraphed.
+    const size = cancelledByBite
+      ? found.size
+      : (bitten.get(found.id) ?? found.size);
+    const p = { ...found, size };
     if (i.type === "grow" || i.type === "stall") {
       return [
         {
@@ -218,11 +251,13 @@ export function telegraph(
           type: i.type,
           from: p.at,
           to: null,
+          sizeBefore: p.size,
           sizeAfter: p.size + (i.type === "grow" ? i.amount : 0),
           childSize: 0,
           blockedBy: null,
           cancelledBy,
           cancelledByCharge,
+          cancelledByBite,
         },
       ];
     }
@@ -233,11 +268,13 @@ export function telegraph(
         type: i.type,
         from: p.at,
         to: i.to,
+        sizeBefore: p.size,
         sizeAfter: swarm ? p.size : p.size - i.cost,
         childSize: i.size,
         blockedBy: swarm?.id ?? null,
         cancelledBy,
         cancelledByCharge,
+        cancelledByBite,
       },
     ];
   });

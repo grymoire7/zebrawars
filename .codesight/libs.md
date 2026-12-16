@@ -66,7 +66,10 @@
   - interface Timeline
   - interface Playback
   - _...6 more_
-- `src/render/playbackView.ts` — function createPlaybackView: (v) => PlaybackView, interface PlaybackView
+- `src/render/playbackView.ts`
+  - function createPlaybackView: (v) => PlaybackView
+  - interface PlaybackView
+  - const BITE_LABEL
 - `src/render/scene.ts` — function createScene: (canvas, extent) => SceneContext, interface SceneContext
 - `src/render/skinPieceView.ts` — function createSkinPieceView: (scene, tilePosition) => void, interface SkinPieceView
 - `src/render/swarmView.ts`
@@ -128,7 +131,7 @@
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
   - function moveOptions: (battle, swarmId, orders) => Reach[]
-  - _...17 more_
+  - _...20 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number

@@ -45,13 +45,13 @@
 - `src/render/labelText.ts` — labelTextWidth, drawLabelText, TextPen
 - `src/render/launch.ts` — clientToNdc, hitPlane, Vec3
 - `src/render/orderView.ts` — createOrderView, DoseMarks, OrderView
+- `src/render/playbackView.ts` — createPlaybackView, PlaybackView, BITE_LABEL
 - `src/render/swarmView.ts` — createSwarmView, SwarmPose, SwarmView
 - `src/render/tissueTexture.ts` — basePlaneUnits, createGlowTexture, createTissueTexture
 - `src/render/fxView.ts` — createFxView, FxView
 - `src/render/glowView.ts` — createGlowView, GlowView
 - `src/render/granulomaView.ts` — createGranulomaView, GranulomaView
 - `src/render/insetView.ts` — createInsetView, InsetView
-- `src/render/playbackView.ts` — createPlaybackView, PlaybackView
 - `src/render/scene.ts` — createScene, SceneContext
 - `src/render/skinPieceView.ts` — createSkinPieceView, SkinPieceView
 - `src/render/telegraphView.ts` — createTelegraphView, TelegraphView

@@ -397,13 +397,11 @@ export function createTelegraphView(
     update(state, marks = telegraph(state)) {
       group.clear();
       for (const m of marks) {
-        if (m.cancelledBy || m.cancelledByCharge) continue;
+        if (m.cancelledBy || m.cancelledByCharge || m.cancelledByBite) continue;
         if (m.type === "arrive") drawArrive(state, m);
         else if (m.type === "stall") drawStall(m);
-        else if (m.type === "grow" || !m.to) {
-          const size = state.germs.find((p) => p.id === m.germId)?.size;
-          drawGrow(m, size ?? m.sizeAfter);
-        } else if (m.type === "spread") drawSpread(m, m.to);
+        else if (m.type === "grow" || !m.to) drawGrow(m, m.sizeBefore);
+        else if (m.type === "spread") drawSpread(m, m.to);
         else drawSpore(m, m.to);
       }
     },

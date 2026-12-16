@@ -1,5 +1,9 @@
 import type { TelegraphMark } from "../sim/battle/intents";
-import { carriedKillChance, swarmMoveRange } from "../sim/battle/orders";
+import {
+  carriedKillChance,
+  isBigGerm,
+  swarmMoveRange,
+} from "../sim/battle/orders";
 import { PARAMS } from "../sim/params";
 import { germName, germSub } from "../sim/germNames";
 import { germKind } from "../sim/germs";
@@ -56,6 +60,32 @@ export const busyLine = (turns: number): string =>
 export const DIGESTING_LINE = "Digesting: swallowing a germ takes time.";
 /** On a swarm's card once it has an engulf order in a fight with the digest turn. */
 export const DIGEST_AHEAD_LINE = "Busy next turn, digesting what it engulfs.";
+/**
+ * How a big germ (#92) is taken: the engulf preview words a lone engulf on one with it, and the
+ * germ card names it. `bigGermSize` is the battle settings' size from which a germ is big.
+ */
+export const NEEDS_PAIR = (bigGermSize: number) =>
+  `needs a pair, or bite it down to size ${bigGermSize - 1}`;
+/** On a big germ's card. */
+export const BIG_GERM_LINE = (bigGermSize: number) =>
+  `Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
+/**
+ * The big-germ mark's text (#92): the tag on a big germ's token, saying it takes two swarms (one
+ * only bites it). The Key shows the same tag, and the token's sprite carries it as its name.
+ */
+export const PAIR_MARK = "pair";
+/** The Key's line for the big-germ mark (the "pair" tag on the board), with big germs on. */
+export const bigGermKeyText = (bigGermSize: number) =>
+  `Pair tag: a big germ, size ${bigGermSize} or more. It ${NEEDS_PAIR(bigGermSize)}: one swarm alone bites it 1 size smaller, which can stop it spreading or sporing.`;
+/** The engulf preview's text for a lone engulf on a big germ: it bites it to `sizeAfter`. */
+export const biteOddsText = (sizeAfter: number, bigGermSize: number) =>
+  `Bites it to size ${sizeAfter}. Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
+/** The log line and announcement for a bite. */
+export const bitLine = (swarmId: SwarmId, germId: string, size: number) =>
+  `${swarmId} bit ${germId} down to size ${size}`;
+/** On a germ's card: its telegraphed spread or spore will not happen, a bite leaves it too small. */
+export const biteCancelsLine = (swarmId: SwarmId, act: "spread" | "spore") =>
+  `nothing, ${swarmId} bites it too small to ${act}`;
 /** On a swarm's card: how far it can move this turn. */
 export const movesUpToLine = (tiles: number) => `Moves up to ${tiles} tiles`;
 
@@ -144,14 +174,20 @@ export function waitingHint(battle: BattleState): string {
   return "";
 }
 
-const nextTurn = (m: TelegraphMark | undefined, size: number): string => {
+const nextTurn = (m: TelegraphMark | undefined): string => {
   if (!m) return "nothing planned";
   if (m.cancelledBy) return `nothing, ${m.cancelledBy} engulfs it first`;
+  if (m.cancelledByBite)
+    return biteCancelsLine(
+      m.cancelledByBite,
+      m.type === "spore" ? "spore" : "spread",
+    );
   if (m.cancelledByCharge) {
     return `nothing, the ${m.cancelledByCharge} charge kills it first (its arrow disappears)`;
   }
   if (m.type === "stall") return "nothing, held back by medication";
-  if (m.type === "grow" || !m.to) return `grow from ${size} to ${m.sizeAfter}`;
+  if (m.type === "grow" || !m.to)
+    return `grow from ${m.sizeBefore} to ${m.sizeAfter}`;
   const dest = xy(m.to);
   if (m.blockedBy) {
     const verb = m.type === "spore" ? "send a spore" : "spread";
@@ -178,14 +214,18 @@ export function infoFor(
     if (!p || p.hidden) return null;
     const kind = germKind(p.kind);
     const mark = marks.find((m) => m.germId === p.id);
+    const bigSize = battle.settings.bigGermSize;
     return {
       title: `${germName(p.kind)} ${p.id}`,
       sub: germSub(p.kind),
       lines: [
         `Size ${p.size}`,
+        ...(bigSize !== null && isBigGerm(battle, p)
+          ? [BIG_GERM_LINE(bigSize)]
+          : []),
         mark?.type === "stall" && !mark.cancelledBy && !mark.cancelledByCharge
           ? "Held back by medication: it skips its action this turn."
-          : `Next turn: ${nextTurn(mark, p.size)}.`,
+          : `Next turn: ${nextTurn(mark)}.`,
         kind.wall === "leaky"
           ? "Engulfing it kills it."
           : "Sealed shell: engulfing it loads a swarm, but does not kill it.",

@@ -96,6 +96,51 @@ describe("buildTimeline", () => {
     expect(b.events).toEqual([0, 1, 2]);
   });
 
+  it("plays a bite as an engulf-step beat that shrinks the germ by one (#92)", () => {
+    // first-board: p2 (5,2) made size 3; s3 has stepped to 5,3.
+    const base = load();
+    const before: BattleState = {
+      ...base,
+      germs: base.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
+    };
+    const t = buildTimeline(before, [
+      {
+        type: "SwarmMoved",
+        swarmId: "s3",
+        path: [
+          { x: 5, y: 6 },
+          { x: 5, y: 5 },
+          { x: 5, y: 4 },
+          { x: 5, y: 3 },
+        ],
+      },
+      {
+        type: "Bitten",
+        swarmId: "s3",
+        germId: "p2",
+        at: { x: 5, y: 2 },
+        size: 2,
+      },
+      { type: "Grew", germId: "p2", size: 3 },
+    ]);
+    expect(t.beats.map((b) => [b.kind, b.step])).toEqual([
+      ["move", "move"],
+      ["bite", "engulf"],
+      ["grow", "germ"],
+    ]);
+    expect(t.beats[1]).toMatchObject({
+      swarmId: "s3",
+      germId: "p2",
+      from: { x: 5, y: 3 },
+      at: { x: 5, y: 2 },
+      sizeBefore: 3,
+      size: 2,
+      events: [1],
+    });
+    // The germ grows from its bitten size.
+    expect(t.beats[2]).toMatchObject({ sizeBefore: 2, size: 3 });
+  });
+
   it("clamps a busy turn to the maximum and keeps every beat inside it", () => {
     const before = load();
     const t = buildTimeline(before, spam(before));

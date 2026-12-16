@@ -127,7 +127,12 @@ function landingTargets(
             hidden: false,
           }
         : t.battle.germs.find((q) => q.id === m.germId);
-    return m.to && !m.blockedBy && !m.cancelledBy && p && !skip(p)
+    return m.to &&
+      !m.blockedBy &&
+      !m.cancelledBy &&
+      !m.cancelledByBite &&
+      p &&
+      !skip(p)
       ? [m.to]
       : [];
   });
@@ -296,7 +301,8 @@ function bestChargeOrder(
     }
     const p = battle.germs.find((q) => q.id === order.germId) as Germ;
     const m = marks.find((q) => q.germId === p.id);
-    const landing = m?.to && !m.blockedBy && !m.cancelledBy ? 2 : 0;
+    const landing =
+      m?.to && !m.blockedBy && !m.cancelledBy && !m.cancelledByBite ? 2 : 0;
     const sealed = wallOf(p) === "sealed" ? 2 : 0;
     const waste = order.charge === "strong" && !sealed ? -1 : 0;
     return p.size + sealed + landing + waste;

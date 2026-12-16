@@ -674,6 +674,7 @@ export function mountBattle(
         incoming: incomingKey(s).incoming,
         incomingBlocked: incomingKey(s).blocked,
         vessels: placing,
+        bigGermSize: s.settings.bigGermSize,
       },
       odds: controller.odds(),
       problems: controller.problems(),

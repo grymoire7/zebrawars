@@ -44,6 +44,8 @@ interface Views {
 }
 
 const TOKEN_Y = 0.2;
+/** The label over a germ as a swarm bites it (#92): it is one size smaller. */
+export const BITE_LABEL = "BITE -1";
 const LIFT = 0.5;
 const LABEL_LIFE = 0.95;
 const SUMMARY_LIFE = 0.9;
@@ -119,6 +121,7 @@ export function createPlaybackView(v: Views): PlaybackView {
         b = path[path.length - 1]!.clone();
         break;
       case "engulf":
+      case "bite":
         a = pos(beat.from);
         b = pos(beat.at);
         color = colorOf(before, beat.germId);
@@ -191,6 +194,33 @@ export function createPlaybackView(v: Views): PlaybackView {
       opacity,
       scale * pop,
     );
+  };
+
+  /**
+   * A bite (#92): the swarm pours on as for an engulf, takes a chunk (the token shrinks a size) and
+   * lets go, leaving the germ on its tile.
+   */
+  const bite = (c: Cache, t: number, p: number) => {
+    const beat = c.beat;
+    if (beat.kind !== "bite") return;
+    const pose = v.swarms.pose(beat.swarmId);
+    const at = c.b;
+    const time = (x: number) => beat.start + beat.duration * x;
+    const wrapIn = easeOut(seg(p, 0, 0.35));
+    const letGo = easeInOut(seg(p, 0.7, 1));
+    const squeeze = bump(seg(p, 0.35, 0.65));
+    if (pose) {
+      pose.wrap = wrapIn * (1 - letGo);
+      pose.wrapAt.set(at.x, at.y + 0.12, at.z);
+      pose.wrapRadius = 1 - 0.3 * squeeze;
+    }
+    const shake = calm() ? 0 : Math.sin(t * 45) * 0.04 * squeeze;
+    v.germs.setPose(beat.germId, 1 - 0.2 * squeeze + shake, 1, 0, 0, 0);
+    v.germs.setSize(beat.germId, p >= 0.5 ? beat.size : beat.sizeBefore);
+    const q = seg(p, 0.45, 1);
+    v.fx.ring(at.x, at.y + 0.04, at.z, 0.5 - 0.2 * q, 0.7 * bump(q), c.color);
+    v.fx.burst(c.seed, at.x, at.y + TOKEN_Y, at.z, q, 8, 0.6, c.color);
+    label(t, time(0.5), BITE_LABEL, PALETTE.kill, at, 0.8, 0.85);
   };
 
   const engulf = (c: Cache, t: number, p: number) => {
@@ -406,6 +436,8 @@ export function createPlaybackView(v: Views): PlaybackView {
       }
       case "engulf":
         return engulf(c, t, p);
+      case "bite":
+        return bite(c, t, p);
       case "killed": {
         v.germs.setPose(
           beat.germId,

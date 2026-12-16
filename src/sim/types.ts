@@ -364,6 +364,17 @@ export type SimEvent =
       readonly wall: Wall;
     }
   | {
+      /**
+       * A lone swarm engulfed a big germ (#92): the germ shrank by one to `size` and stays on its
+       * tile, and the swarm loaded nothing. Not an engulf: no digest turn, no kill.
+       */
+      readonly type: "Bitten";
+      readonly swarmId: SwarmId;
+      readonly germId: GermId;
+      readonly at: Coord;
+      readonly size: number;
+    }
+  | {
       readonly type: "Killed";
       readonly germId: GermId;
       readonly at: Coord;

@@ -10,7 +10,7 @@ import {
   type Reach,
 } from "../board";
 import { PARAMS } from "../params";
-import { wallOf, type Wall } from "../germs";
+import { wallOf, type GermKindId, type Wall } from "../germs";
 import { rngNext } from "../rng";
 import { inflammationAt } from "./inflammation";
 import type {
@@ -19,6 +19,7 @@ import type {
   Contained,
   Coord,
   Granuloma,
+  Intent,
   Order,
   Germ,
   GermId,
@@ -326,6 +327,42 @@ export function applyMoves(
   return { state: { ...battle, swarms, germs }, events };
 }
 
+/**
+ * A big germ (#92): one at or above the battle settings' bigGermSize. A lone swarm that engulfs it
+ * bites it instead. Never, with big germs off (bigGermSize null).
+ */
+export function isBigGerm(
+  battle: Pick<BattleState, "settings">,
+  germ: Pick<Germ, "size">,
+): boolean {
+  const big = battle.settings.bigGermSize;
+  return big !== null && germ.size >= big;
+}
+
+/**
+ * Whether a germ of `kind` is big enough at `size` to spread or spore: at least the kind's
+ * actMinSize, and still size 1 or more after paying actCost.
+ */
+export function canActAt(kind: GermKindId, size: number): boolean {
+  const b = PARAMS.intents[kind];
+  return size >= b.actMinSize && size - b.actCost >= 1;
+}
+
+/**
+ * Whether a bite leaves `intent`'s germ too small for it: a spread or spore whose germ, at its
+ * bitten size (`bitten`, by germ id), can no longer act (canActAt). Grow and stall go ahead.
+ */
+export function biteCancels(
+  intent: Intent,
+  battle: Pick<BattleState, "germs">,
+  bitten: ReadonlyMap<GermId, number>,
+): boolean {
+  if (intent.type !== "spread" && intent.type !== "spore") return false;
+  const size = bitten.get(intent.germId);
+  const germ = battle.germs.find((p) => p.id === intent.germId);
+  return size !== undefined && germ !== undefined && !canActAt(germ.kind, size);
+}
+
 /** Valid engulf orders among `orders`, in swarm (list) order, with each target germ. */
 export function validEngulfs(
   battle: BattleState,
@@ -366,12 +403,25 @@ export function applyEngulfs(
   if (engulfs.length === 0) return { state: after, events: [] };
   const events: SimEvent[] = [];
   const gone = new Set<GermId>();
+  const bitten = new Map<GermId, number>();
   const loads = new Map<SwarmId, readonly Contained[]>();
   let rng = after.rng.resolution;
   for (const { order, germ: p } of engulfs) {
     // A move cut short by a revealed token can leave the swarm out of reach: the engulf fizzles.
     const swarmNow = after.swarms.find((s) => s.id === order.swarmId);
     if (!swarmNow || !isAdjacent(swarmNow.at, p.at)) continue;
+    if (isBigGerm(after, p)) {
+      const size = p.size - 1;
+      bitten.set(p.id, size);
+      events.push({
+        type: "Bitten",
+        swarmId: order.swarmId,
+        germId: p.id,
+        at: p.at,
+        size,
+      });
+      continue;
+    }
     const wall = wallOf(p);
     events.push({
       type: "Engulfed",
@@ -413,8 +463,14 @@ export function applyEngulfs(
         const load = loads.get(s.id);
         return load ? { ...s, load } : s;
       }),
-      germs: after.germs.filter((p) => !gone.has(p.id)),
-      intents: after.intents.filter((i) => !gone.has(i.germId)),
+      germs: after.germs.flatMap((p) => {
+        if (gone.has(p.id)) return [];
+        const size = bitten.get(p.id);
+        return size === undefined ? [p] : [{ ...p, size }];
+      }),
+      intents: after.intents.filter(
+        (i) => !gone.has(i.germId) && !biteCancels(i, after, bitten),
+      ),
       rng: { ...after.rng, resolution: rng },
     },
     events,
@@ -573,9 +629,10 @@ export function wallOffPreview(
 
 /**
  * What an engulf will do: "kills" (leaky, or a sealed one at 100% residual), "loads" (sealed at
- * 0%), or "residualRoll" (sealed, kills with `killChance`, otherwise loads).
+ * 0%), "residualRoll" (sealed, kills with `killChance`, otherwise loads), or "bites" (a lone
+ * engulf on a big germ, #92: it shrinks by one and nothing is loaded).
  */
-export type EngulfOutcome = "kills" | "loads" | "residualRoll";
+export type EngulfOutcome = "kills" | "loads" | "residualRoll" | "bites";
 
 export interface EngulfPreview {
   /** null = valid. When set, the other fields still describe the would-be result. */
@@ -583,8 +640,10 @@ export interface EngulfPreview {
   readonly germId: GermId;
   readonly wall: Wall;
   readonly outcome: EngulfOutcome;
-  /** Chance the germ dies: 1 for leaky, residualKillChance for sealed. */
+  /** Chance the germ dies: 1 for leaky, residualKillChance for sealed, 0 for a bite. */
   readonly killChance: number;
+  /** The germ's size after a bite; null when the engulf is not a bite. */
+  readonly sizeAfter: number | null;
   /** The `from` move's path, or null when engulfing in place. */
   readonly path: readonly Coord[] | null;
   /** Turns after this one the swarm cannot act: the digest turn, 0 where it does not apply. */
@@ -599,12 +658,15 @@ export interface EngulfPreview {
   readonly moveRangeIfKilled: number;
 }
 
+/** What engulfing `germ` alone will do in `battle` (see EngulfOutcome). */
 export function engulfOutcome(
-  wall: Wall,
-  residualKillChance: number,
+  battle: Pick<BattleState, "settings" | "residualKillChance">,
+  germ: Germ,
 ): EngulfOutcome {
-  if (wall === "leaky" || residualKillChance >= 1) return "kills";
-  return residualKillChance <= 0 ? "loads" : "residualRoll";
+  if (isBigGerm(battle, germ)) return "bites";
+  const chance = battle.residualKillChance;
+  if (wallOf(germ) === "leaky" || chance >= 1) return "kills";
+  return chance <= 0 ? "loads" : "residualRoll";
 }
 
 /**
@@ -626,19 +688,23 @@ export function engulfPreview(
   ]);
   const check = checks[checks.length - 1];
   const wall = wallOf(p);
+  const outcome = engulfOutcome(battle, p);
+  const bites = outcome === "bites";
   const loadIfLoaded =
-    wall === "sealed"
+    wall === "sealed" && !bites
       ? [...swarm.load, { kind: p.kind, size: p.size }]
       : swarm.load;
-  const busyTurns = battle.settings.digestTurns;
+  // A bite swallows nothing, so it starts no digest turn.
+  const busyTurns = bites ? 0 : battle.settings.digestTurns;
   const after = { busyTurns, load: swarm.load };
   const heat = inflammationAt(battle, order.from ?? swarm.at);
   return {
     reason: check.reason,
     germId: p.id,
     wall,
-    outcome: engulfOutcome(wall, battle.residualKillChance),
-    killChance: wall === "leaky" ? 1 : battle.residualKillChance,
+    outcome,
+    killChance: bites ? 0 : wall === "leaky" ? 1 : battle.residualKillChance,
+    sizeAfter: bites ? p.size - 1 : null,
     path: check.path,
     busyTurns,
     loadIfLoaded,
@@ -694,7 +760,7 @@ export function engulfTargets(
       {
         germId: p.id,
         wall,
-        outcome: engulfOutcome(wall, battle.residualKillChance),
+        outcome: engulfOutcome(battle, p),
         from: froms[0],
         froms,
       },

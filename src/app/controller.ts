@@ -34,6 +34,8 @@ import {
   DIGEST_AHEAD_LINE,
   entityAt,
   infoFor,
+  biteOddsText,
+  bitLine,
   placementStatuses,
   sameRef,
   swarmStatuses,
@@ -375,7 +377,10 @@ export function oddsFor(
     pv.moveRangeIfLoaded,
   );
   let text: string;
+  const bigSize = battle.settings.bigGermSize;
   if (pv.reason !== null) text = `Cannot engulf: ${pv.reason}.`;
+  else if (pv.outcome === "bites" && pv.sizeAfter !== null && bigSize !== null)
+    text = biteOddsText(pv.sizeAfter, bigSize);
   else if (pv.outcome === "kills") text = "Kills it.";
   else if (pv.outcome === "loads") {
     text = `Loads ${swarmId} (can't kill it). Residual kill chance ${pct(pv.killChance)}. ${range}`;
@@ -824,6 +829,8 @@ export function describeEvent(e: SimEvent): string {
       return `${e.swarmId} moved to ${xy(e.path[e.path.length - 1]!)}`;
     case "Engulfed":
       return `${e.swarmId} engulfed ${e.germId} (${e.wall})`;
+    case "Bitten":
+      return bitLine(e.swarmId, e.germId, e.size);
     case "Killed":
       return e.cause === "charge"
         ? `${e.germId} killed by a charge at ${xy(e.at)}`

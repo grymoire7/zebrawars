@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PAIR_MARK } from "../app/info";
 import { createGermView } from "./germView";
 import {
   fakeDocument,
@@ -24,6 +25,7 @@ describe("germ view dispose", () => {
     const view = createGermView(scene as never, (c) => vec3(c.x, 0, c.y));
     // Every kind at once, so every kind material, the rim and the outline are attached.
     view.update({
+      settings: { bigGermSize: null },
       germs: KINDS.map((kind, i) => ({
         id: `p${i}`,
         kind,
@@ -46,5 +48,48 @@ describe("germ view dispose", () => {
     // Badge materials and their textures come from the shared label cache and must survive.
     for (const b of badges) expect(freed.has(b)).toBe(false);
     expect(() => view.dispose()).not.toThrow();
+  });
+});
+
+describe("the big-germ mark (#92)", () => {
+  const germ = (id: string, size: number) => ({
+    id,
+    kind: "aspergillus" as const,
+    size,
+    at: { x: 0, y: 0 },
+    hidden: false,
+  });
+  const marked = (view: ReturnType<typeof createGermView>) => {
+    const ids: string[] = [];
+    view.group.traverse((o) => {
+      if (o.name === PAIR_MARK && o.visible)
+        ids.push(o.parent!.userData.germId);
+    });
+    return ids.sort();
+  };
+
+  const setUp = (bigGermSize: number | null) => {
+    const view = createGermView(fakeScene() as never, (c) => vec3(c.x, 0, c.y));
+    view.update({
+      settings: { bigGermSize },
+      germs: [germ("p1", 2), germ("p2", 3), germ("p3", 4)],
+    } as never);
+    return view;
+  };
+
+  it("marks the germs at or above the big size", () => {
+    expect(marked(setUp(3))).toEqual(["p2", "p3"]);
+  });
+
+  it("marks nothing with big germs off", () => {
+    expect(marked(setUp(null))).toEqual([]);
+  });
+
+  it("drops the mark when a bite shrinks the germ below the big size, and restores it", () => {
+    const view = setUp(3);
+    view.setSize("p2", 2);
+    expect(marked(view)).toEqual(["p3"]);
+    view.setSize("p2", 3);
+    expect(marked(view)).toEqual(["p2", "p3"]);
   });
 });

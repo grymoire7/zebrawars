@@ -7,9 +7,10 @@ import {
   type GermKindId,
 } from "../sim/germs";
 import type { BattleState, Coord, Germ, GermId } from "../sim/types";
-import { hex } from "../theme/palette";
+import { hex, PALETTE } from "../theme/palette";
 import { calm } from "./motion";
 import { addBead } from "./pieces";
+import { PAIR_MARK } from "../app/info";
 
 export interface GermView {
   readonly group: THREE.Group;
@@ -52,6 +53,8 @@ export const KIND_COLOR: Record<GermKindId, number> = {
 };
 const RIM_COLOR = hex("sealed-rim");
 const BADGE_HEIGHT = 0.34;
+/** The big-germ mark's height (#92): a PAIR_MARK pill in the swarm colour beside the size badge. */
+const PAIR_HEIGHT = 0.3;
 
 // A rod: three beads in a straight line (drawn for kinds with look "rod").
 const ROD: readonly (readonly [number, number, number, number])[] = [
@@ -120,6 +123,7 @@ export function createGermView(
     readonly root: THREE.Group;
     readonly body: THREE.Group;
     readonly badge: THREE.Sprite;
+    readonly pair: THREE.Sprite;
     readonly home: THREE.Vector3;
     size: number;
   }
@@ -127,6 +131,8 @@ export function createGermView(
   const bodies: THREE.Object3D[] = [];
   let clock = 0;
   let growing = new Set<GermId>();
+  /** The battle settings' big germ size, from the last update; null = big germs off. */
+  let bigGermSize: number | null = null;
 
   const addSphere = (
     body: THREE.Group,
@@ -182,6 +188,7 @@ export function createGermView(
       round: true,
     });
     sizeLabel(t.badge, BADGE_HEIGHT);
+    t.pair.visible = bigGermSize !== null && size >= bigGermSize;
   };
 
   const buildToken = (p: Germ): Token => {
@@ -199,9 +206,21 @@ export function createGermView(
     badge.position.set(-0.3, 0.3, 0.32);
     badge.renderOrder = 12;
     root.add(badge);
+    const pair = new THREE.Sprite(
+      labelMaterial(PAIR_MARK, {
+        color: PALETTE.swarm,
+        background: "rgba(20,22,28,0.92)",
+      }),
+    );
+    pair.name = PAIR_MARK;
+    pair.position.set(0.32, 0.62, 0.32);
+    pair.renderOrder = 12;
+    sizeLabel(pair, PAIR_HEIGHT);
+    root.add(pair);
+    root.userData.germId = p.id;
     const home = tilePosition(p.at);
     root.position.copy(home);
-    const t: Token = { root, body, badge, home, size: p.size };
+    const t: Token = { root, body, badge, pair, home, size: p.size };
     sizeToken(t, p.size);
     return t;
   };
@@ -216,6 +235,7 @@ export function createGermView(
     group,
     update(state, germs = state.germs) {
       clear();
+      bigGermSize = state.settings.bigGermSize;
       for (const p of germs) {
         if (p.hidden) continue;
         const t = buildToken(p);

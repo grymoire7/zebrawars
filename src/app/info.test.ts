@@ -7,6 +7,10 @@ import { battleSettings } from "../sim/params";
 import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
 import type { BattleState, Order } from "../sim/types";
 import {
+  BIG_GERM_LINE,
+  bigGermKeyText,
+  biteCancelsLine,
+  NEEDS_PAIR,
   busyLine,
   DIGEST_AHEAD_LINE,
   DIGESTING_LINE,
@@ -175,11 +179,13 @@ describe("infoFor with medication", () => {
       type: "grow" as const,
       from: strep.at,
       to: null,
+      sizeBefore: strep.size,
       sizeAfter: strep.size,
       childSize: 0,
       blockedBy: null,
       cancelledBy: null,
       cancelledByCharge: null,
+      cancelledByBite: null,
       ...over,
     },
   ];
@@ -205,6 +211,54 @@ describe("infoFor with medication", () => {
     );
     expect(card?.lines.join(" ")).toContain(
       "antibacterial charge kills it first",
+    );
+  });
+});
+
+describe("big germs and bites on the germ card", () => {
+  const duel = loadScenario("duel", 1) as BattleState;
+  // p2: aspergillus at 5,2, size 3, about to spore; s3 bites it from 5,3.
+  const big = (bigGermSize: number | null): BattleState => ({
+    ...duel,
+    settings: { ...battleSettings("full"), bigGermSize },
+    germs: duel.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
+    intents: [
+      { type: "spore", germId: "p2", to: { x: 2, y: 2 }, size: 1, cost: 1 },
+    ],
+  });
+  const bite: Order[] = [
+    { type: "engulf", swarmId: "s3", germId: "p2", from: { x: 5, y: 3 } },
+  ];
+  const lines = (b: BattleState, orders: Order[] = []) =>
+    infoFor(b, telegraph(b, orders), { kind: "germ", id: "p2" }, orders)
+      ?.lines ?? [];
+
+  it("marks a big germ as needing a pair, or biting down", () => {
+    expect(lines(big(3))).toContain(BIG_GERM_LINE(3));
+    expect(BIG_GERM_LINE(3)).toContain(NEEDS_PAIR(3));
+  });
+
+  it("says nothing of big germs when they are off", () => {
+    expect(lines(big(null))).not.toContain(BIG_GERM_LINE(3));
+  });
+
+  it("explains big germs and bites in the Key", () => {
+    expect(bigGermKeyText(3)).toContain("size 3 or more");
+    expect(bigGermKeyText(3)).toContain(NEEDS_PAIR(3));
+    expect(bigGermKeyText(3)).toContain("stop it spreading or sporing");
+  });
+
+  it("grows a bitten germ from its bitten size", () => {
+    const growing: BattleState = {
+      ...big(3),
+      intents: [{ type: "grow", germId: "p2", amount: 1 }],
+    };
+    expect(lines(growing, bite)).toContain("Next turn: grow from 2 to 3.");
+  });
+
+  it("says a bite cancels the spore", () => {
+    expect(lines(big(3), bite)).toContain(
+      `Next turn: ${biteCancelsLine("s3", "spore")}.`,
     );
   });
 });

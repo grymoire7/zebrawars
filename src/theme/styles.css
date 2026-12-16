@@ -916,6 +916,16 @@ summary:focus-visible {
 .zw-key-glyph--stall {
   color: var(--zw-stall);
 }
+/* The big-germ mark (#92): the board's "pair" tag, a small pill in the swarm colour. */
+.zw-key-glyph--pair {
+  padding: 0 5px;
+  border: 1px solid var(--zw-swarm);
+  border-radius: 8px;
+  color: var(--zw-swarm);
+  font-size: 11px;
+  line-height: 15px;
+  background: color-mix(in srgb, var(--zw-bg) 92%, transparent);
+}
 .zw-key-glyph--vessel {
   color: var(--zw-vessel);
 }

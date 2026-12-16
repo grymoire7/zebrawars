@@ -5,7 +5,7 @@ import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import { italicNodes, setItalicText } from "./italics";
-import { UNPLACED_LABEL } from "../app/info";
+import { bigGermKeyText, PAIR_MARK, UNPLACED_LABEL } from "../app/info";
 import {
   PLACE_LABEL,
   PLACEMENT_PROMPT,
@@ -67,6 +67,8 @@ export interface HudKey {
   readonly incomingBlocked: boolean;
   /** The vessels are highlighted (the swarms are being placed). */
   readonly vessels?: boolean;
+  /** The battle settings' big germ size when big germs are on (#92); omitted or null = off. */
+  readonly bigGermSize?: number | null;
 }
 
 export interface HudOdds {
@@ -230,6 +232,7 @@ type GlyphInk =
   | "stall"
   | "incoming"
   | "vessel"
+  | "pair"
   | "white"
   | "med";
 
@@ -384,7 +387,7 @@ export function createHud(
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
-    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}`;
+    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.bigGermSize ?? ""}`;
     if (sig === keyText) return;
     keyText = sig;
     const heat = [
@@ -415,6 +418,9 @@ export function createHud(
       keyTip.note,
       ...(germRows.length > 0
         ? [line("Germs", "zw-hud-strong"), ...germRows]
+        : []),
+      ...(k.bigGermSize
+        ? [keyRow(glyph(PAIR_MARK, "pair"), bigGermKeyText(k.bigGermSize))]
         : []),
       ...(k.vessels
         ? [

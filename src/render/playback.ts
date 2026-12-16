@@ -47,6 +47,17 @@ export type Beat = BeatBase &
         readonly load: number;
       }
     | {
+        /** A lone swarm bit a big germ (#92): it shrank by one and stayed on its tile. */
+        readonly kind: "bite";
+        readonly swarmId: SwarmId;
+        readonly germId: GermId;
+        /** Where the swarm stands when it bites (after its move). */
+        readonly from: Coord;
+        readonly at: Coord;
+        readonly sizeBefore: number;
+        readonly size: number;
+      }
+    | {
         readonly kind: "killed";
         readonly germId: GermId;
         readonly at: Coord;
@@ -171,6 +182,7 @@ export const TIMING = {
   engulf: 1.05,
   engulfRoll: 1.3,
   engulfStagger: 0.28,
+  bite: 0.85,
   grow: 0.5,
   reveal: 0.6,
   dose: 1.9,
@@ -283,6 +295,22 @@ export function buildTimeline(
         i = j - 1;
         break;
       }
+      case "Bitten":
+        drafts.engulf.push({
+          kind: "bite",
+          step: "engulf",
+          swarmId: e.swarmId,
+          germId: e.germId,
+          from: swarmAt.get(e.swarmId) ?? e.at,
+          at: e.at,
+          sizeBefore: sizes.get(e.germId) ?? e.size + 1,
+          size: e.size,
+          events: [i],
+          duration: TIMING.bite,
+          revealAt: 0.55,
+        });
+        sizes.set(e.germId, e.size);
+        break;
       case "Revealed":
         drafts.engulf.push({
           kind: "reveal",

@@ -5,7 +5,13 @@ import { placeSwarms } from "../sim/battle/placement";
 import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
 import { engulfTargets } from "../sim/battle/orders";
 import type { BattleState } from "../sim/types";
-import { DIGEST_AHEAD_LINE, UNPLACED_LABEL } from "./info";
+import {
+  biteOddsText,
+  bitLine,
+  DIGEST_AHEAD_LINE,
+  NEEDS_PAIR,
+  UNPLACED_LABEL,
+} from "./info";
 import { pickedUpLine, placedLine } from "./placementModel";
 import {
   createController,
@@ -195,7 +201,8 @@ describe("charge orders", () => {
 
 describe("engulf odds with the new rules", () => {
   it("words the move range from 2, less the load", () => {
-    // s3 beside the sealed mold p2 (5,2): engulfing it would load s3 and cut its range to 1.
+    // s3 beside the sealed mold p2 (5,2), made size 2 so it is not a big germ: engulfing it would
+    // load s3 and cut its range to 1.
     const b = placeSwarms(
       battleFromLoadout({ ...firstBoardLoadout(1), newRules: true }),
       [
@@ -209,10 +216,49 @@ describe("engulf odds with the new rules", () => {
       swarms: b.swarms.map((s) =>
         s.id === "s3" ? { ...s, at: { x: 5, y: 3 } } : s,
       ),
+      germs: b.germs.map((p) => (p.id === "p2" ? { ...p, size: 2 } : p)),
     };
     expect(oddsFor(beside, [], "s3", "p2", null, false)?.text).toContain(
       moveRangeLine(2, 1),
     );
+  });
+});
+
+describe("a bite in the engulf odds and the log (#92)", () => {
+  // Duel: s3 at 5,6; p2 aspergillus at 5,2, made size 3, a big germ with big germs on.
+  const duel = loadScenario("duel", 1) as BattleState;
+  const big: BattleState = {
+    ...duel,
+    settings: { ...battleSettings("skirmish"), bigGermSize: 3 },
+    germs: duel.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
+  };
+  const odds = (b: BattleState) =>
+    oddsFor(b, [], "s3", "p2", { x: 5, y: 3 }, false);
+
+  it("words a lone engulf on a big germ as a bite", () => {
+    const o = odds(big);
+    expect(o?.text).toBe(biteOddsText(2, 3));
+    expect(o?.text).toContain(NEEDS_PAIR(3));
+    expect(NEEDS_PAIR(3)).toBe("needs a pair, or bite it down to size 2");
+    expect(o?.killChance).toBe(0);
+    expect(o?.text).not.toContain(DIGEST_AHEAD_LINE);
+  });
+
+  it("words a small germ as today", () => {
+    const small = { ...big, settings: { ...big.settings, bigGermSize: null } };
+    expect(odds(small)?.text).toMatch(/^Loads s3/);
+  });
+
+  it("logs and announces a bite", () => {
+    expect(
+      describeEvent({
+        type: "Bitten",
+        swarmId: "s3",
+        germId: "p2",
+        at: { x: 5, y: 2 },
+        size: 2,
+      }),
+    ).toBe(bitLine("s3", "p2", 2));
   });
 });
 

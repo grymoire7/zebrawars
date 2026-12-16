@@ -425,6 +425,7 @@ describe("engulfTargets and engulfPreview", () => {
       wall: "leaky",
       outcome: "kills",
       killChance: 1,
+      sizeAfter: null,
       path: [
         { x: 1, y: 6 },
         { x: 1, y: 5 },
