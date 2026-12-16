@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sameCoord } from "../board";
 import { duelLoadout } from "../scenarios";
 import { battleWaves } from "../life/loadout";
-import { PARAMS } from "../params";
+import { battleSettings, PARAMS } from "../params";
 import type { Arrival, BattleState, Coord, SimEvent } from "../types";
 import { validateBattle } from "../validate";
 import { BOTS, playBattle } from "./bots";
@@ -231,6 +231,24 @@ describe("landing", () => {
     expect(telegraph(r.state).find((m) => m.type === "arrive")?.from).toEqual(
       back.door,
     );
+  });
+
+  it("comes back at the nearest door on any edge with varied germ placement", () => {
+    // s2 stands on 3,6, a bottom-edge door with the dice vessels; 2,6 and 4,6 are the nearest
+    // doors (2 steps from 1,5 and 5,5), and ties go row-major.
+    const door: Coord = { x: 3, y: 6 };
+    const staph: Arrival = { turn: 3, kind: "staph", size: 2, door };
+    const duel = withArrivals([staph]);
+    const b = atTurn(
+      { ...duel, settings: battleSettings("full", true) },
+      3,
+      door,
+    );
+    const r = resolveTurn(b, []);
+    expect(r.state.arrivals).toEqual([
+      { ...staph, turn: 4, door: { x: 2, y: 6 } },
+    ]);
+    expect(validateBattle(r.state)).toEqual([]);
   });
 
   it("tries again next turn when something else sits on the door", () => {

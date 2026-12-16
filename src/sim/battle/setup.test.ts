@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { distance, isAdjacent, sameCoord } from "../board";
 import type { Loadout } from "../life/loadout";
-import { PARAMS } from "../params";
+import { battleSettings, PARAMS } from "../params";
 import {
   duelLoadout,
   firstBoardLoadout,
@@ -9,6 +9,7 @@ import {
   SCENARIO_LOADOUTS,
   SCENARIO_NAMES,
 } from "../scenarios";
+import { battleWaves } from "../life/loadout";
 import { validateBattle } from "../validate";
 import { placeSwarms } from "./placement";
 import { resolveTurn } from "./resolve";
@@ -382,5 +383,117 @@ describe("doors", () => {
     const turn1 = resolveTurn(b, []).state;
     // Nothing was engulfed or killed on turn 1; the germs are still all there.
     expect(turn1.germs.length).toBeGreaterThanOrEqual(b.germs.length);
+  });
+});
+
+describe("varied germ placement (#87)", () => {
+  const VESSELS = [
+    { x: 1, y: 1 },
+    { x: 5, y: 1 },
+    { x: 3, y: 3 },
+    { x: 1, y: 5 },
+    { x: 5, y: 5 },
+  ];
+  const farFromVessels = (c: { x: number; y: number }) =>
+    VESSELS.every((v) => distance(v, c) >= 2);
+  // Three exposures on the board, each sending a second group (a full battle's waves).
+  const week = (seed: number): Loadout =>
+    base({
+      seed,
+      newRules: true,
+      ...battleWaves(
+        [
+          { kind: "strep", size: 2, at: PARAMS.setup.doors[0] },
+          { kind: "staph", size: 2, at: PARAMS.setup.doors[1] },
+          { kind: "aspergillus", size: 2, at: PARAMS.setup.doors[2] },
+        ],
+        PARAMS.battle.full.waves,
+      ),
+      reservoirs: [
+        { kind: "aspergillus", size: 2, hidden: true },
+        { kind: "staph", size: 1, hidden: false },
+      ],
+    });
+
+  it("starts every exposure, reservoir and hidden germ 2+ steps from every vessel", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const b = battleFromLoadout(week(seed));
+      expect(b.germs).toHaveLength(5);
+      expect(b.germs.filter((p) => p.hidden)).toHaveLength(1);
+      for (const p of b.germs) expect(farFromVessels(p.at)).toBe(true);
+      expect(validateBattle(b)).toEqual([]);
+    }
+  });
+
+  it("gives the same germ tiles and doors for the same seed, and varied ones across seeds", () => {
+    const tiles = (seed: number) =>
+      battleFromLoadout(week(seed)).germs.map((p) => `${p.at.x},${p.at.y}`);
+    expect(tiles(7)).toEqual(tiles(7));
+    const doors = (seed: number) =>
+      battleFromLoadout(week(seed)).arrivals.map((a) => a.door);
+    expect(doors(7)).toEqual(doors(7));
+    expect(doors(7)).not.toEqual(doors(8));
+    const openings = new Set(
+      Array.from({ length: 20 }, (_, i) => tiles(i + 1).join(" ")),
+    );
+    expect(openings.size).toBeGreaterThan(15);
+    const firstTiles = new Set(
+      Array.from({ length: 20 }, (_, i) => tiles(i + 1)[0]),
+    );
+    expect(firstTiles.size).toBeGreaterThan(5);
+  });
+
+  const W = PARAMS.boardWidth - 1;
+  const H = PARAMS.boardHeight - 1;
+  const edgesOf = (c: { x: number; y: number }) =>
+    [
+      c.y === 0 && "top",
+      c.x === W && "right",
+      c.y === H && "bottom",
+      c.x === 0 && "left",
+    ].filter(Boolean);
+
+  it("sends second groups to doors on every edge, never within 2 steps of a vessel", () => {
+    const edges = new Set<string | false>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const b = battleFromLoadout(week(seed));
+      expect(b.arrivals).toHaveLength(3);
+      for (const a of b.arrivals) {
+        expect(edgesOf(a.door)).not.toEqual([]);
+        expect(farFromVessels(a.door)).toBe(true);
+        expect(b.germs.some((p) => sameCoord(p.at, a.door))).toBe(false);
+        for (const e of edgesOf(a.door)) edges.add(e);
+      }
+      expect(validateBattle(b)).toEqual([]);
+    }
+    expect([...edges].sort()).toEqual(["bottom", "left", "right", "top"]);
+  });
+
+  it("keeps the loadout's doors with fixed germ placement", () => {
+    const b = battleFromLoadout(week(3), {
+      ...battleSettings("full"),
+      germPlacement: { mode: "fixed" },
+    });
+    expect(b.arrivals.map((a) => a.door)).toEqual(
+      week(3).arrivals?.map((a) => a.door),
+    );
+  });
+
+  it("moves none of the battle's other rolls when it is turned on", () => {
+    const fixed = battleSettings("full");
+    const varied = {
+      ...fixed,
+      germPlacement: { mode: "varied", minVesselDistance: 2 },
+    } as const;
+    for (let seed = 1; seed <= 20; seed++) {
+      const off = battleFromLoadout(week(seed), fixed);
+      const on = battleFromLoadout(week(seed), varied);
+      expect(on.germs.map((p) => p.at)).not.toEqual(off.germs.map((p) => p.at));
+      // The same stall, act and grow rolls on the telegraph, and the same dice left for the turn.
+      expect(on.intents.map((i) => [i.germId, i.type])).toEqual(
+        off.intents.map((i) => [i.germId, i.type]),
+      );
+      expect(on.rng).toEqual(off.rng);
+    }
   });
 });

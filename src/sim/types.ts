@@ -256,8 +256,8 @@ export interface BattleSettings {
 
 /**
  * Where a battle's germs start: `fixed` on the loadout's tiles (today), or `varied`, drawn from
- * the battle's seed onto tiles at least `minVesselDistance` steps from every vessel, with second
- * groups at doors on every edge (#87).
+ * the battle's seed onto tiles at least `minVesselDistance` steps from every vessel (from the
+ * swarm starts when placement is off), with second groups at doors on every edge (#87).
  */
 export type GermPlacement =
   | { readonly mode: "fixed" }

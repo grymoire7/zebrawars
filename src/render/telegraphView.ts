@@ -329,9 +329,11 @@ export function createTelegraphView(
       model.blocked ? BLOCKED_COLOR : INCOMING_COLOR,
       0.36,
     );
+    // The caption sits on the ring's near rim, not under the pill: on the rows nearest the camera
+    // (doors on the bottom edge) the steeper view would stack it behind the pill.
     label(
       model.caption,
-      tileY(m.from, 0.62),
+      tileY(m.from, 0.12).add(new THREE.Vector3(0, 0, 0.5)),
       model.blocked ? BLOCKED_COLOR : INCOMING_COLOR,
       0.22,
     );

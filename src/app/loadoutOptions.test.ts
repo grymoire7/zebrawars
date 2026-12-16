@@ -99,6 +99,12 @@ describe("loadoutFor", () => {
         { x: 3, y: 6 },
         { x: 5, y: 6 },
       ]);
+      // Its germs and its second mold keep the tiles the tutorial teaches with.
+      expect(b.germs.map((p) => p.at)).toEqual([
+        { x: 4, y: 1 },
+        { x: 1, y: 3 },
+      ]);
+      expect(b.arrivals.map((a) => a.door)).toEqual([{ x: 5, y: 0 }]);
     }
   });
 

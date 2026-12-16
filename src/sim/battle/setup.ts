@@ -15,6 +15,12 @@ import type {
   SwarmId,
 } from "../types";
 import { validateBattle } from "../validate";
+import {
+  doorTiles,
+  swarmEntries,
+  variedDraws,
+  variedStartTiles,
+} from "./germStarts";
 import { initBattle } from "./intents";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -67,38 +73,65 @@ function doseGrowth(
 }
 
 /**
- * Builds the opening BattleState, first telegraph included, carrying the kind's battle settings
- * (with #87's rules over them when the loadout asks for the new rules, and placement off when it
- * keeps fixed swarm starts). Swarms start on PARAMS.setup.swarmStarts (always all of them:
- * neutrophil count is not a lever), or, with placement on, the battle opens in its placement stage
- * with no swarm on the board (placeSwarms puts them on vessels); germs never start on a vessel and
- * keep today's tiles. Germ ids run
- * p1.. over exposures, then reservoirs. Exposures and arrivals grow by the missed doses (`load`)
- * by the kind's `missedDoseGrowth` (PARAMS.battle), each arrival recording its own `bonus` (under
- * `everyGerm` the battle also carries the count on `missedDoses`); the first `maxReservoirs`
- * reservoirs become tokens, hidden unless the doctor visit reveals them. Tiles left unset take
- * the first free tile of their list, skipping tiles next to a swarm; a token placed next to a
- * swarm anyway starts visible, so no swarm ever starts a turn next to a hidden germ (applyMoves
- * relies on it). Throws if a placement fails or the result is not a valid battle.
+ * The settings a loadout's battle is built with: its kind's (PARAMS.battle), with #87's rules
+ * over them when it asks for the new rules, and placement and varied germ placement off when it
+ * keeps fixed starts.
  */
-export function battleFromLoadout(loadout: Loadout): BattleState {
-  const kind = loadout.kind ?? "full";
-  const settings: BattleSettings = {
-    ...battleSettings(kind, loadout.newRules),
-    ...(loadout.fixedSwarmStarts ? { vessels: null } : {}),
+export function loadoutSettings(loadout: Loadout): BattleSettings {
+  return {
+    ...battleSettings(loadout.kind ?? "full", loadout.newRules),
+    ...(loadout.fixedStarts
+      ? { vessels: null, germPlacement: { mode: "fixed" } as const }
+      : {}),
   };
+}
+
+/**
+ * Builds the opening BattleState, first telegraph included, carrying `settings`: the loadout's
+ * (loadoutSettings) unless a test passes others to try one setting alone. Swarms start on PARAMS.setup.swarmStarts (always all of them:
+ * neutrophil count is not a lever), or, with placement on, the battle opens in its placement stage
+ * with no swarm on the board (placeSwarms puts them on vessels); germs never start on a vessel.
+ * Germ ids run p1.. over exposures, then reservoirs. Exposures and arrivals grow by the missed
+ * doses (`load`) by the settings' `missedDoseGrowth`, each arrival recording its own `bonus`
+ * (under `everyGerm` the battle also carries the count on `missedDoses`); the first
+ * `maxReservoirs` reservoirs become tokens, hidden unless the doctor visit reveals them.
+ *
+ * Fixed germ placement: tiles left unset take the first free tile of their list, skipping tiles
+ * next to a swarm; a token placed next to a swarm anyway starts visible, so no swarm ever starts
+ * a turn next to a hidden germ (applyMoves relies on it). Arrivals keep their doors.
+ *
+ * Varied germ placement (#87): every exposure and reservoir, whatever its tile, lands on a tile
+ * drawn at random at least `minVesselDistance` steps from every swarm entry (germStarts.ts), and
+ * every group comes in at a door drawn from every edge (doorTiles), never one a germ starts on or
+ * another group due the same turn takes. The draws use their own stream, so the battle's rolls
+ * are the same as with the setting off.
+ *
+ * Throws if a placement fails or the result is not a valid battle.
+ */
+export function battleFromLoadout(
+  loadout: Loadout,
+  settings: BattleSettings = loadoutSettings(loadout),
+): BattleState {
+  const kind = loadout.kind ?? "full";
   const starts = PARAMS.setup.swarmStarts.slice(0, PARAMS.swarmCount);
   // With placement on, the swarms wait off the board until placeSwarms puts them on vessels.
   const swarms: Swarm[] = settings.vessels
     ? []
     : starts.map((at, i) => freshSwarm(i, at));
-  const taken: Coord[] = [...starts, ...(settings.vessels ?? [])];
+  const varied =
+    settings.germPlacement.mode === "varied" ? settings.germPlacement : null;
+  // Varied tiles keep their distance from where the swarms enter, so only those are taken.
+  const taken: Coord[] = varied
+    ? [...swarmEntries(settings)]
+    : [...starts, ...(settings.vessels ?? [])];
   const nearStart = (c: Coord) => starts.some((s) => isAdjacent(s, c));
   const nearSwarm = (c: Coord) => swarms.some((s) => isAdjacent(s.at, c));
+  const draw = variedDraws(loadout.seed);
   const place = (at: Coord | undefined, list: readonly Coord[]): Coord => {
-    const c =
-      at ??
-      list.find((t) => !taken.some((u) => sameCoord(u, t)) && !nearStart(t));
+    const c = varied
+      ? draw(variedStartTiles(settings, varied.minVesselDistance, taken))
+      : (at ??
+        list.find((t) => !taken.some((u) => sameCoord(u, t)) && !nearStart(t)));
     if (!c) throw new Error("no free tile left for a germ");
     taken.push(c);
     return c;
@@ -140,6 +173,21 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
       hidden: r.hidden && !loadout.doctorVisit && !nearSwarm(at),
     });
   }
+  // Varied: every group comes in at a door drawn from every edge, clear of the germs on the board
+  // and of the groups due the same turn.
+  const landing = varied
+    ? arrivals.reduce<Arrival[]>((done, a) => {
+        const door = draw(
+          doorTiles(settings).filter(
+            (d) =>
+              !germs.some((p) => sameCoord(p.at, d)) &&
+              !done.some((b) => b.turn === a.turn && sameCoord(b.door, d)),
+          ),
+        );
+        if (!door) throw new Error("no free door left for a group");
+        return [...done, { ...a, door }];
+      }, [])
+    : arrivals;
 
   const battle: BattleState = {
     scenario: loadout.scenario,
@@ -151,7 +199,7 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
     swarms,
     germs,
     granulomas: [],
-    arrivals,
+    arrivals: landing,
     ...(settings.missedDoseGrowth === "everyGerm" && load > 0
       ? { missedDoses: load }
       : {}),

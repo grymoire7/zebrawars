@@ -122,7 +122,7 @@ export function tutorialALoadout(seed: number): Loadout {
  */
 function tutorialBoard(seed: number): Loadout {
   return {
-    fixedSwarmStarts: true,
+    fixedStarts: true,
     schema: 1,
     scenario: "tutorial",
     seed,

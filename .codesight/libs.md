@@ -102,6 +102,11 @@
   - function withoutClearedLoad: (battle, chargeOrder) => BattleState
   - function applyChargeOrder: (before, after, orders, chargeOrder) => void
   - _...4 more_
+- `src/sim/battle/germStarts.ts`
+  - function doorTiles: (settings) => readonly Coord[]
+  - function variedDraws: (seed) => (candidates: readonly Coord[]) => Coord | null
+  - function variedStartTiles: (settings, min, taken) => Coord[]
+  - function swarmEntries
 - `src/sim/battle/inflammation.ts`
   - function inflammationAt: (battle, at) => number
   - function inflammationChanges: (battle, start) => TileHeat[]
@@ -147,7 +152,8 @@
 - `src/sim/battle/setup.ts`
   - function chargesFor: (medLevel, doctorVisit) => MedCharges
   - function medStateFor: (medLevel, doctorVisit) => MedState
-  - function battleFromLoadout: (loadout) => BattleState
+  - function loadoutSettings: (loadout) => BattleSettings
+  - function battleFromLoadout: (loadout, settings) => void
   - function swarmIdAt
   - function freshSwarm
 - `src/sim/board.ts`

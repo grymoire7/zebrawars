@@ -182,7 +182,8 @@ export const PARAMS = {
      * Doors: where exposures and skirmish threats enter, on the far edge (row 0 or the side
      * columns, rows 0-2). Each is 5+ steps from every swarm start, one more than a swarm can
      * move (3) and engulf (1) in a turn, so nothing can be touched on turn 1 and first contact is
-     * on turn 2. Exposures without a card tile take the first free door.
+     * on turn 2. Exposures without a card tile take the first free door. With varied germ
+     * placement (#87) the battle uses doors on every edge instead (battle/germStarts.ts).
      */
     doors: [
       { x: 1, y: 0 },
@@ -201,6 +202,11 @@ export const PARAMS = {
       { x: 6, y: 2 },
     ],
     maxReservoirs: 2,
+    /**
+     * Mixed with the battle's seed into the stream varied germ placement (#87) draws from, so
+     * the battle's own rolls (telegraph, kill rolls) are the same with it on or off.
+     */
+    variedPlacementSalt: 0x2545f491,
   },
   /**
    * Battle settings per kind (BattleSettings, docs/adr/0001-lung-skirmish-is-a-scaled-full-battle.md).
@@ -651,7 +657,8 @@ export const PARAMS = {
    * kind's settings (ADR 0001: both kinds get every rule).
    * - vessels: the five on a die. Every tile is within 3 steps of one, no two touch, and the
    *   symmetric pattern is easy to learn.
-   * - germPlacement: at least 2 steps from every vessel (3 left only 4 free tiles).
+   * - germPlacement: germs at least 2 steps from every vessel (3 left only 4 free tiles), and
+   *   second groups at any edge tile as far (16 doors with these vessels).
    * - moveRange: 2, so where the swarms enter matters (placement decides about twice as often).
    * - bigGermSize: 3 (at 4, big germs only showed up after skipped doses).
    * - fightHeat: 1, the biology hook; 0, 1 and 2 measured the same.

@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**79 library files** across 6 modules
+**80 library files** across 6 modules
 
-## Sim (36 files)
+## Sim (37 files)
 
 - `src/sim/life/calendar.ts` — lifeRngSeed, activityRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, validateOrders, orderProblems, withOrder, moveOptions, …
@@ -28,10 +28,10 @@
 - `src/sim/skirmish.ts` — skirmishFromBattle, skinSkirmish, canReplay, hasBattleToShow, showsTissue, SkirmishOutcome, …
 - `src/sim/battle/inflammation.ts` — inflammationAt, inflammationChanges, tissueDamageFor, applyInflammation, TileHeat, InflammationCause
 - `src/sim/battle/intents.ts` — landingBlockers, stallChance, generateIntents, initBattle, telegraph, TelegraphMark
+- `src/sim/battle/setup.ts` — chargesFor, medStateFor, loadoutSettings, battleFromLoadout, swarmIdAt, freshSwarm
 - `src/sim/battle/outcome.ts` — freeGerms, aliveInside, battleStatus, reservoirs, gradeOutcome
 - `src/sim/battle/placement.ts` — vesselTaken, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
-- `src/sim/battle/setup.ts` — chargesFor, medStateFor, battleFromLoadout, swarmIdAt, freshSwarm
-- _…and 11 more files_
+- _…and 12 more files_
 
 ## Render (21 files)
 

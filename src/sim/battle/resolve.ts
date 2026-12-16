@@ -28,6 +28,7 @@ import {
   settleBusyTurns,
   validateOrders,
 } from "./orders";
+import { doorTiles } from "./germStarts";
 import { battleStatus } from "./outcome";
 import {
   applyChargeOrder,
@@ -164,8 +165,8 @@ const runIntents: ResolveStep = (battle) => {
 };
 
 /**
- * The nearest door of PARAMS.setup.doors (ties in list order) with nobody on it and no arrival
- * already headed there on `turn`; `from` itself if every door is taken.
+ * The nearest of the battle's doors (doorTiles, ties in list order) with nobody on it and no
+ * arrival already headed there on `turn`; `from` itself if every door is taken.
  */
 function freeDoor(
   battle: BattleState,
@@ -179,7 +180,7 @@ function freeDoor(
     germs.some((p) => sameCoord(p.at, c)) ||
     battle.granulomas.some((g) => sameCoord(g.at, c)) ||
     pending.some((a) => a.turn === turn && sameCoord(a.door, c));
-  const free = PARAMS.setup.doors.filter((d) => !taken(d));
+  const free = doorTiles(battle.settings).filter((d) => !taken(d));
   return (
     [...free].sort((a, b) => distance(from, a) - distance(from, b))[0] ?? from
   );

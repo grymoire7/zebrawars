@@ -73,10 +73,11 @@ export interface Loadout {
    */
   readonly newRules?: boolean;
   /**
-   * Keeps placement off even with the new rules: the swarms start on PARAMS.setup.swarmStarts.
-   * The Arc 1 tutorial sets it until it is updated for placement. Omitted = the settings decide.
+   * Keeps placement and varied germ placement off even with the new rules: the swarms start on
+   * PARAMS.setup.swarmStarts and the germs on their own tiles. The Arc 1 tutorial sets it until
+   * it is updated for placement. Omitted = the settings decide.
    */
-  readonly fixedSwarmStarts?: true;
+  readonly fixedStarts?: true;
 }
 
 /** The battle's seed: fixed by the life seed and week, whatever was played. */
