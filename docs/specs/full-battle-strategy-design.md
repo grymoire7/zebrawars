@@ -1,6 +1,6 @@
 # Full battle strategy depth
 
-> Status: measured (step 1 of #84). The design pass (step 2) has not started. It brainstorms new full-battle mechanics with Tracy, and this issue doesn't pick them.
+> Status: measured (step 1 of #84). The design (step 2) is the spec in #87: big germs that need a pair or a bite, fight heat, and swarm placement at fixed vessels. A sim spike sets its starting values next.
 
 Tracy's playtest read: in the full battle, the obvious strategy (spread out and attack) is enough, and losing more often to the dice wouldn't fix that. This file starts with the numbers behind that read. The design pass will add its sections below.
 
