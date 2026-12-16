@@ -4,6 +4,8 @@ A game that teaches how an immune system fights a disease over a run of weeks. T
 
 ## Language
 
+These terms apply in code and schemas as well as in player-facing text: name identifiers and fields after them, and keep clear of what an entry says to avoid. Reasonable exceptions are fine, such as a bare word in code that can only mean one thing where it is used. Some entries note the exceptions they already allow.
+
 **Week**:
 One cycle of the campaign: a life phase, then a battle (full or a skirmish), then an outcome.
 _Avoid_: turn (a turn is one move inside a battle), round
@@ -74,7 +76,7 @@ One of the three days of a week. Each day has two time slots.
 
 **Time slot**:
 One of a day's two places to put an activity: daytime or evening. A time slot with nothing planned is a rest.
-_Avoid_: slot (bare, in player-facing text, and in code that could mean either: a load slot is a different thing), morning (as a name for the first time slot)
+_Avoid_: slot (bare: a load slot is a different thing), morning (as a name for the first time slot)
 
 **Activity**:
 Anything the player puts in a time slot: going out, a sleepover, the doctor visit, or a rest. The side panel shows each one as an activity card.
