@@ -8,7 +8,9 @@ import {
 } from "../sim/battle/chargeOrder";
 import {
   engulfPreview,
+  engulfsByGerm,
   engulfTargets,
+  isBigGerm,
   moveOptions,
   swarmMoveRange,
   wallOffPreview,
@@ -54,6 +56,7 @@ import type {
   BattleState,
   ChargeKind,
   Coord,
+  GermId,
   Order,
   Placement,
   SimEvent,
@@ -187,6 +190,21 @@ export function orderOptions(
   return moveOptions(battle, ui.selected, ui.orders)
     .map((r) => r.at)
     .filter((c) => !battle.swarms.some((s) => sameCoord(s.at, c)));
+}
+
+/**
+ * How many swarms the valid `orders` send onto each big germ (#93), for its tag on the board
+ * (pairMarkText). Big germs nobody is ordered onto, and small germs, are left out.
+ */
+export function pairProgress(
+  battle: BattleState,
+  orders: readonly Order[],
+): Map<GermId, number> {
+  return new Map(
+    engulfsByGerm(battle, orders).flatMap(({ germ, swarmIds }) =>
+      isBigGerm(battle, germ) ? [[germ.id, swarmIds.length] as const] : [],
+    ),
+  );
 }
 
 /** Engulf targets for the selected swarm, given the other swarms' pending orders. */
@@ -470,6 +488,8 @@ export interface Controller {
   options(): readonly Coord[];
   /** Germs the selected swarm can engulf, with the tile to engulf from. */
   targets(): readonly EngulfTarget[];
+  /** Swarms the pending orders send onto each big germ (pairProgress). */
+  pairs(): ReadonlyMap<GermId, number>;
   /** Odds for the hovered target, else the selected swarm's engulf order, else all engulf orders. */
   odds(): OddsEntry[];
   /** One status per swarm, for the order list. */
@@ -624,6 +644,7 @@ export function createController(
     selected: () => ui.selected,
     options: () => orderOptions(state, ui),
     targets: () => orderTargets(state, ui),
+    pairs: () => pairProgress(state, ui.orders),
     odds() {
       const sel = ui.selected;
       const ht = hoverTarget();

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PAIR_MARK } from "../app/info";
+import { PAIR_MARK, pairMarkText } from "../app/info";
 import { createGermView } from "./germView";
 import {
   fakeDocument,
@@ -91,5 +91,29 @@ describe("the big-germ mark (#92)", () => {
     expect(marked(view)).toEqual(["p3"]);
     view.setSize("p2", 3);
     expect(marked(view)).toEqual(["p2", "p3"]);
+  });
+
+  const tagText = (view: ReturnType<typeof createGermView>, id: string) => {
+    let text: string | undefined;
+    view.group.traverse((o) => {
+      if (o.name === PAIR_MARK && o.parent!.userData.germId === id)
+        text = o.userData.text;
+    });
+    return text;
+  };
+
+  it("counts the swarms ordered onto a big germ on its tag (#93), through a redraw", () => {
+    const view = setUp(3);
+    expect(tagText(view, "p2")).toBe(pairMarkText(0));
+    view.setPairs(new Map([["p2", 1]]));
+    expect(tagText(view, "p2")).toBe(pairMarkText(1));
+    expect(tagText(view, "p3")).toBe(pairMarkText(0));
+    view.update({
+      settings: { bigGermSize: 3 },
+      germs: [germ("p1", 2), germ("p2", 3), germ("p3", 4)],
+    } as never);
+    expect(tagText(view, "p2")).toBe(pairMarkText(1));
+    view.setPairs(new Map([["p2", 2]]));
+    expect(tagText(view, "p2")).toBe(pairMarkText(2));
   });
 });

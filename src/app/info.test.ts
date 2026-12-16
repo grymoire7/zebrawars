@@ -9,6 +9,8 @@ import type { BattleState, Order } from "../sim/types";
 import {
   BIG_GERM_LINE,
   bigGermKeyText,
+  PAIR_MARK,
+  pairMarkText,
   biteCancelsLine,
   NEEDS_PAIR,
   busyLine,
@@ -252,6 +254,16 @@ describe("big germs and bites on the germ card", () => {
     );
     expect(text).toContain(
       "each swarm beyond the first heats its tile 1 more (fight heat)",
+    );
+  });
+
+  it("words the pair tag by how many swarms are ordered onto the germ", () => {
+    expect(pairMarkText(0)).toBe(PAIR_MARK);
+    expect(pairMarkText(1)).toBe("pair 1/2");
+    expect(pairMarkText(2)).toBe("pair ready");
+    expect(pairMarkText(3)).toBe("pair ready");
+    expect(bigGermKeyText(3, 1)).toContain(
+      `"${pairMarkText(1)}": one swarm is ordered onto it`,
     );
   });
 

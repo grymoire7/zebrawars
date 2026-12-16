@@ -10,7 +10,7 @@ import type { BattleState, Coord, Germ, GermId } from "../sim/types";
 import { hex, PALETTE } from "../theme/palette";
 import { calm } from "./motion";
 import { addBead } from "./pieces";
-import { PAIR_MARK } from "../app/info";
+import { PAIR_MARK, pairMarkText } from "../app/info";
 
 export interface GermView {
   readonly group: THREE.Group;
@@ -34,6 +34,11 @@ export interface GermView {
   clearPoses(): void;
   /** Germs that will grow next turn swell slowly (a static token under reduced motion). */
   setGrowing(ids: readonly GermId[]): void;
+  /**
+   * How many swarms the pending orders send onto each big germ (#93): its pair tag reads
+   * pairMarkText of the count. Kept through update; an empty map puts every tag back to "pair".
+   */
+  setPairs(ordered: ReadonlyMap<GermId, number>): void;
   /** Gentle idle bob so tokens read as alive. */
   tick(dtSeconds: number): void;
   /**
@@ -133,6 +138,20 @@ export function createGermView(
   let growing = new Set<GermId>();
   /** The battle settings' big germ size, from the last update; null = big germs off. */
   let bigGermSize: number | null = null;
+  /** Swarms ordered onto each big germ (setPairs). */
+  let pairs: ReadonlyMap<GermId, number> = new Map();
+
+  /** Points a token's pair tag at the text for its germ's count of ordered swarms. */
+  const tagPair = (pair: THREE.Sprite, id: GermId) => {
+    const text = pairMarkText(pairs.get(id) ?? 0);
+    if (pair.userData.text === text) return;
+    pair.userData.text = text;
+    pair.material = labelMaterial(text, {
+      color: PALETTE.swarm,
+      background: "rgba(20,22,28,0.92)",
+    });
+    sizeLabel(pair, PAIR_HEIGHT);
+  };
 
   const addSphere = (
     body: THREE.Group,
@@ -206,16 +225,11 @@ export function createGermView(
     badge.position.set(-0.3, 0.3, 0.32);
     badge.renderOrder = 12;
     root.add(badge);
-    const pair = new THREE.Sprite(
-      labelMaterial(PAIR_MARK, {
-        color: PALETTE.swarm,
-        background: "rgba(20,22,28,0.92)",
-      }),
-    );
+    const pair = new THREE.Sprite();
     pair.name = PAIR_MARK;
     pair.position.set(0.32, 0.62, 0.32);
     pair.renderOrder = 12;
-    sizeLabel(pair, PAIR_HEIGHT);
+    tagPair(pair, p.id);
     root.add(pair);
     root.userData.germId = p.id;
     const home = tilePosition(p.at);
@@ -267,6 +281,10 @@ export function createGermView(
     },
     setGrowing(ids) {
       growing = new Set(ids);
+    },
+    setPairs(ordered) {
+      pairs = ordered;
+      for (const [id, t] of tokens) tagPair(t.pair, id);
     },
     tick(dt) {
       clock += dt;

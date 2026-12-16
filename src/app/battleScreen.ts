@@ -501,6 +501,7 @@ export function mountBattle(
     // The pre-turn telegraph stays up (dimmed) while the turn plays out over it.
     if (!playing || began) telegraphView.update(s, controller.marks());
     telegraphView.setDim(playing !== null);
+    germView.setPairs(playing ? new Map() : controller.pairs());
     germView.setGrowing(
       playing
         ? []

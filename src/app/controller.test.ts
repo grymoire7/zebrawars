@@ -22,6 +22,7 @@ import {
   describeEvent,
   moveRangeLine,
   oddsFor,
+  pairProgress,
   chargeOrderCardFor,
   tapTile,
   toggleWallOff,
@@ -322,6 +323,17 @@ describe("a pair in the controller (#93)", () => {
   it("words a lone queued engulf on a big germ as waiting for a pair", () => {
     const o = oddsFor(pairBoard(3), [engulfP2("s3")], "s3", "p2", null, true);
     expect(o?.text).toBe(waitingForPairText(2));
+  });
+
+  it("counts the swarms ordered onto each big germ, for its tag on the board", () => {
+    const b = pairBoard(3);
+    expect(pairProgress(b, [])).toEqual(new Map());
+    expect(pairProgress(b, [engulfP2("s3")])).toEqual(new Map([["p2", 1]]));
+    expect(pairProgress(b, [engulfP2("s2"), engulfP2("s3")])).toEqual(
+      new Map([["p2", 2]]),
+    );
+    // A small germ's engulf is not a pair, so it gets no count.
+    expect(pairProgress(pairBoard(2), [engulfP2("s3")])).toEqual(new Map());
   });
 
   it("logs and announces a pair fight", () => {

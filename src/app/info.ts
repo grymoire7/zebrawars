@@ -75,6 +75,16 @@ export const BIG_GERM_LINE = (bigGermSize: number) =>
  */
 export const PAIR_MARK = "pair";
 /**
+ * The big-germ tag's text while orders are planned (#93): PAIR_MARK with no swarm ordered onto
+ * the germ, "pair 1/2" with one (alone it only bites), "pair ready" with two or more (a pair).
+ */
+export const pairMarkText = (ordered: number): string =>
+  ordered <= 0
+    ? PAIR_MARK
+    : ordered === 1
+      ? `${PAIR_MARK} 1/2`
+      : `${PAIR_MARK} ready`;
+/**
  * The Key's line for the big-germ mark (the "pair" tag on the board), with big germs on: what a
  * pair and a bite do (#92, #93), and the fight heat a pair adds (`fightHeat`, left out at 0).
  */
@@ -84,7 +94,9 @@ export const bigGermKeyText = (bigGermSize: number, fightHeat: number) =>
   (fightHeat > 0
     ? `, but each swarm beyond the first heats its tile ${fightHeat} more (fight heat). `
     : ". ") +
-  `One swarm alone bites it 1 size smaller, which can stop it spreading or sporing.`;
+  `One swarm alone bites it 1 size smaller, which can stop it spreading or sporing. ` +
+  `"${pairMarkText(1)}": one swarm is ordered onto it, so it bites unless a second joins. ` +
+  `"${pairMarkText(2)}": two swarms are, so they take it.`;
 /** The engulf preview's text for a lone engulf on a big germ: it bites it to `sizeAfter`. */
 export const biteOddsText = (sizeAfter: number, bigGermSize: number) =>
   `Bites it to size ${sizeAfter}. Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
