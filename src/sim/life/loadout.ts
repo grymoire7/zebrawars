@@ -78,6 +78,13 @@ export interface Loadout {
    * it is updated for placement. Omitted = the settings decide.
    */
   readonly fixedStarts?: true;
+  /**
+   * The tiles were placed by hand (a named scenario's board), so each tile it sets stays where it
+   * is under varied germ placement, which draws only the tiles left unset. Omitted = the tiles
+   * are only the fixed placement's (a campaign week's activity tiles, a patrol's draw), and varied
+   * placement draws them all again.
+   */
+  readonly handPlaced?: true;
 }
 
 /** The battle's seed: fixed by the life seed and week, whatever was played. */

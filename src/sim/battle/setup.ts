@@ -77,7 +77,7 @@ function doseGrowth(
  * over them when it asks for the new rules, and placement and varied germ placement off when it
  * keeps fixed starts.
  */
-export function loadoutSettings(loadout: Loadout): BattleSettings {
+function loadoutSettings(loadout: Loadout): BattleSettings {
   return {
     ...battleSettings(loadout.kind ?? "full", loadout.newRules),
     ...(loadout.fixedStarts
@@ -100,10 +100,12 @@ export function loadoutSettings(loadout: Loadout): BattleSettings {
  * next to a swarm; a token placed next to a swarm anyway starts visible, so no swarm ever starts
  * a turn next to a hidden germ (applyMoves relies on it). Arrivals keep their doors.
  *
- * Varied germ placement (#87): every exposure and reservoir, whatever its tile, lands on a tile
- * drawn at random at least `minVesselDistance` steps from every swarm entry (germStarts.ts), and
- * every group comes in at a door drawn from every edge (doorTiles), never one a germ starts on or
- * another group due the same turn takes. The draws use their own stream, so the battle's rolls
+ * Varied germ placement (#87): every exposure and reservoir lands on a tile drawn at random at
+ * least `minVesselDistance` steps from every swarm entry (germStarts.ts), and every group comes
+ * in at a door drawn from every edge (doorTiles), never one a germ starts on or another group due
+ * the same turn takes. The loadout's own tiles are only the fixed placement's (a campaign week's
+ * activity tiles, a patrol's draw), so they are drawn again, unless the loadout is hand-placed:
+ * then each tile it sets stays, wherever it is, and the draws avoid them. The draws use their own stream, so the battle's rolls
  * are the same as with the setting off.
  *
  * Throws if a placement fails or the result is not a valid battle.
@@ -120,16 +122,28 @@ export function battleFromLoadout(
     : starts.map((at, i) => freshSwarm(i, at));
   const varied =
     settings.germPlacement.mode === "varied" ? settings.germPlacement : null;
-  // Varied tiles keep their distance from where the swarms enter, so only those are taken.
+  const reservoirs = loadout.reservoirs.slice(0, PARAMS.setup.maxReservoirs);
+  // A hand-placed loadout's tiles win over varied placement; the rest are drawn.
+  const handPlaced = (at: Coord | undefined) =>
+    loadout.handPlaced ? at : undefined;
+  // Varied tiles keep their distance from where the swarms enter, and stay off the hand-placed
+  // tiles, so only those are taken.
   const taken: Coord[] = varied
-    ? [...swarmEntries(settings)]
+    ? [
+        ...swarmEntries(settings),
+        ...[...loadout.exposures, ...reservoirs].flatMap((g) => {
+          const at = handPlaced(g.at);
+          return at ? [at] : [];
+        }),
+      ]
     : [...starts, ...(settings.vessels ?? [])];
   const nearStart = (c: Coord) => starts.some((s) => isAdjacent(s, c));
   const nearSwarm = (c: Coord) => swarms.some((s) => isAdjacent(s.at, c));
   const draw = variedDraws(loadout.seed);
   const place = (at: Coord | undefined, list: readonly Coord[]): Coord => {
     const c = varied
-      ? draw(variedStartTiles(settings, varied.minVesselDistance, taken))
+      ? (handPlaced(at) ??
+        draw(variedStartTiles(settings, varied.minVesselDistance, taken)))
       : (at ??
         list.find((t) => !taken.some((u) => sameCoord(u, t)) && !nearStart(t)));
     if (!c) throw new Error("no free tile left for a germ");
@@ -164,7 +178,7 @@ export function battleFromLoadout(
       hidden: false,
     });
   }
-  for (const r of loadout.reservoirs.slice(0, PARAMS.setup.maxReservoirs)) {
+  for (const r of reservoirs) {
     const at = place(r.at, PARAMS.setup.reservoirTiles);
     add({
       kind: r.kind,
@@ -174,20 +188,21 @@ export function battleFromLoadout(
     });
   }
   // Varied: every group comes in at a door drawn from every edge, clear of the germs on the board
-  // and of the groups due the same turn.
-  const landing = varied
-    ? arrivals.reduce<Arrival[]>((done, a) => {
-        const door = draw(
-          doorTiles(settings).filter(
-            (d) =>
-              !germs.some((p) => sameCoord(p.at, d)) &&
-              !done.some((b) => b.turn === a.turn && sameCoord(b.door, d)),
-          ),
-        );
-        if (!door) throw new Error("no free door left for a group");
-        return [...done, { ...a, door }];
-      }, [])
-    : arrivals;
+  // and of the groups due the same turn. A hand-placed loadout keeps its doors.
+  const landing =
+    varied && !loadout.handPlaced
+      ? arrivals.reduce<Arrival[]>((done, a) => {
+          const door = draw(
+            doorTiles(settings).filter(
+              (d) =>
+                !germs.some((p) => sameCoord(p.at, d)) &&
+                !done.some((b) => b.turn === a.turn && sameCoord(b.door, d)),
+            ),
+          );
+          if (!door) throw new Error("no free door left for a group");
+          return [...done, { ...a, door }];
+        }, [])
+      : arrivals;
 
   const battle: BattleState = {
     scenario: loadout.scenario,

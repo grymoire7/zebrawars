@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { battleSettings } from "../sim/params";
-import { battleFromLoadout, loadoutSettings } from "../sim/battle/setup";
+import { battleFromLoadout } from "../sim/battle/setup";
 import { placeSwarms } from "../sim/battle/placement";
 import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
 import { engulfTargets } from "../sim/battle/orders";
-import type { Loadout } from "../sim/life/loadout";
 import type { BattleState } from "../sim/types";
 import { DIGEST_AHEAD_LINE, UNPLACED_LABEL } from "./info";
 import { pickedUpLine, placedLine } from "./placementModel";
@@ -18,16 +17,6 @@ import {
   toggleWallOff,
   type OrderUi,
 } from "./controller";
-
-/** The loadout's battle with #87's rules on and its germs on the loadout's own tiles. */
-const newRulesBattle = (l: Loadout) =>
-  battleFromLoadout(
-    { ...l, newRules: true },
-    {
-      ...loadoutSettings({ ...l, newRules: true }),
-      germPlacement: { mode: "fixed" },
-    },
-  );
 
 const base = loadScenario("first-board", 1) as BattleState;
 const loaded: BattleState = {
@@ -207,11 +196,14 @@ describe("charge orders", () => {
 describe("engulf odds with the new rules", () => {
   it("words the move range from 2, less the load", () => {
     // s3 beside the sealed mold p2 (5,2): engulfing it would load s3 and cut its range to 1.
-    const b = placeSwarms(newRulesBattle(firstBoardLoadout(1)), [
-      { x: 1, y: 5 },
-      { x: 3, y: 3 },
-      { x: 5, y: 5 },
-    ]).state;
+    const b = placeSwarms(
+      battleFromLoadout({ ...firstBoardLoadout(1), newRules: true }),
+      [
+        { x: 1, y: 5 },
+        { x: 3, y: 3 },
+        { x: 5, y: 5 },
+      ],
+    ).state;
     const beside: BattleState = {
       ...b,
       swarms: b.swarms.map((s) =>
@@ -249,7 +241,7 @@ describe("placing the swarms (#89)", () => {
   };
   const make = () =>
     createController(
-      () => newRulesBattle(firstBoardLoadout(1)),
+      () => battleFromLoadout({ ...firstBoardLoadout(1), newRules: true }),
       () => {},
       { reducedMotion: true },
     );
@@ -356,8 +348,9 @@ describe("placing the swarms (#89)", () => {
   it("announces a hidden germ that Play finds beside a vessel", () => {
     const c = createController(
       () =>
-        newRulesBattle({
+        battleFromLoadout({
           ...firstBoardLoadout(1),
+          newRules: true,
           reservoirs: [
             { kind: "staph", size: 2, hidden: true, at: { x: 1, y: 4 } },
           ],

@@ -28,9 +28,9 @@
 - `src/sim/skirmish.ts` — skirmishFromBattle, skinSkirmish, canReplay, hasBattleToShow, showsTissue, SkirmishOutcome, …
 - `src/sim/battle/inflammation.ts` — inflammationAt, inflammationChanges, tissueDamageFor, applyInflammation, TileHeat, InflammationCause
 - `src/sim/battle/intents.ts` — landingBlockers, stallChance, generateIntents, initBattle, telegraph, TelegraphMark
-- `src/sim/battle/setup.ts` — chargesFor, medStateFor, loadoutSettings, battleFromLoadout, swarmIdAt, freshSwarm
 - `src/sim/battle/outcome.ts` — freeGerms, aliveInside, battleStatus, reservoirs, gradeOutcome
 - `src/sim/battle/placement.ts` — vesselTaken, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
+- `src/sim/battle/setup.ts` — chargesFor, medStateFor, battleFromLoadout, swarmIdAt, freshSwarm
 - _…and 12 more files_
 
 ## Render (21 files)

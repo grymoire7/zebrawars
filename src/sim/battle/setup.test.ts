@@ -496,4 +496,45 @@ describe("varied germ placement (#87)", () => {
       expect(on.rng).toEqual(off.rng);
     }
   });
+
+  it("keeps the tiles a hand-placed loadout sets, and draws only the rest", () => {
+    // Next to the vessels at 1,1 and 5,5: varied placement would never pick these.
+    const strepAt = { x: 1, y: 2 };
+    const moldAt = { x: 5, y: 4 };
+    const door = { x: 5, y: 0 };
+    for (let seed = 1; seed <= 20; seed++) {
+      const b = battleFromLoadout(
+        base({
+          seed,
+          newRules: true,
+          handPlaced: true,
+          exposures: [
+            { kind: "strep", size: 2, at: strepAt },
+            { kind: "staph", size: 2 },
+          ],
+          reservoirs: [
+            { kind: "aspergillus", size: 2, hidden: true, at: moldAt },
+          ],
+          arrivals: [
+            { turn: 4, kind: "strep", size: 1, door },
+            { turn: 4, kind: "staph", size: 1, door: { x: 3, y: 0 } },
+          ],
+        }),
+      );
+      const [strep, staph, mold] = b.germs;
+      expect(strep.at).toEqual(strepAt);
+      expect(mold.at).toEqual(moldAt);
+      expect(farFromVessels(staph.at)).toBe(true);
+      expect(b.arrivals.map((a) => a.door)).toEqual([door, { x: 3, y: 0 }]);
+      expect(validateBattle(b)).toEqual([]);
+    }
+  });
+
+  it("keeps the scenarios' hand-placed boards with the new rules on", () => {
+    const b = battleFromLoadout({ ...duelLoadout(1), newRules: true });
+    expect(b.germs.map((p) => p.at)).toEqual([
+      { x: 1, y: 2 },
+      { x: 5, y: 2 },
+    ]);
+  });
 });

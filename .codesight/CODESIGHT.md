@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 80 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,100 tokens. Without it, AI exploration would cost ~30,800 tokens. **Saves ~24,700 tokens per conversation.**
-> **Last scanned:** 2026-12-16 16:51 — re-run after significant changes
+> **Last scanned:** 2026-12-16 16:59 — re-run after significant changes
 
 ---
 
@@ -162,7 +162,6 @@
 - `src/sim/battle/setup.ts`
   - function chargesFor: (medLevel, doctorVisit) => MedCharges
   - function medStateFor: (medLevel, doctorVisit) => MedState
-  - function loadoutSettings: (loadout) => BattleSettings
   - function battleFromLoadout: (loadout, settings) => void
   - function swarmIdAt
   - function freshSwarm
@@ -474,8 +473,8 @@
 - `src/sim/life/types.ts` — imported by **26** files
 - `src/sim/board.ts` — imported by **26** files
 - `src/sim/germNames.ts` — imported by **23** files
-- `src/sim/life/loadout.ts` — imported by **23** files
 - `src/sim/life/activities.ts` — imported by **22** files
+- `src/sim/life/loadout.ts` — imported by **22** files
 - `src/sim/battle/resolve.ts` — imported by **22** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/app/arcs.ts` — imported by **20** files
@@ -497,7 +496,7 @@
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +21 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/placementModel.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts` +21 more
 - `src/sim/germNames.ts` ← `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.ts` +18 more
-- `src/sim/life/loadout.ts` ← `src/app/campaignModel.ts`, `src/app/controller.test.ts`, `src/app/interludeScreen.ts`, `src/app/lifePanelModel.ts`, `src/app/lifeScreen.ts` +18 more
+- `src/sim/life/activities.ts` ← `src/app/campaignModel.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePanelModel.ts`, `src/app/lifePlan.test.ts` +17 more
 
 ---
 

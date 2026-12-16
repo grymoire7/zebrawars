@@ -16,6 +16,7 @@ export function firstBoardLoadout(seed: number, medLevel = 1): Loadout {
   return {
     schema: 1,
     scenario: "first-board",
+    handPlaced: true,
     seed,
     medLevel,
     exposures: [
@@ -60,10 +61,15 @@ export function lakeWeekLoadout(seed: number, medLevel = 1): Loadout {
   };
 }
 
-/** A patrol skirmish, its threats drawn from the seed as a campaign draws them from the week. */
+/**
+ * A patrol skirmish, its threats drawn from the seed as a campaign draws them from the week. Not
+ * hand-placed: varied germ placement draws its tiles again, as in a campaign.
+ */
 export function skirmishLoadout(seed: number, medLevel = 1): Loadout {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { handPlaced, ...board } = firstBoardLoadout(seed, medLevel);
   return {
-    ...firstBoardLoadout(seed, medLevel),
+    ...board,
     scenario: "skirmish",
     kind: "skirmish",
     ...battleWaves(
@@ -123,6 +129,7 @@ export function tutorialALoadout(seed: number): Loadout {
 function tutorialBoard(seed: number): Loadout {
   return {
     fixedStarts: true,
+    handPlaced: true,
     schema: 1,
     scenario: "tutorial",
     seed,
