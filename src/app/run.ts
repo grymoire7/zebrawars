@@ -29,8 +29,11 @@ import type { SkirmishPick } from "./lifeWeek";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 import { resumeTarget, type ResumeTarget } from "./arcModel";
 
-/** Facilitator switches, shared by every screen of a page session. */
-export const settings = { brought: true, probe: false };
+/**
+ * Facilitator switches, shared by every screen of a page session. `newRules` is the debug panel's
+ * "New battle rules (#87)": the next battle is built with #87's rules.
+ */
+export const settings = { brought: true, probe: false, newRules: false };
 
 export interface RunOptions {
   readonly seed: number;
@@ -153,7 +156,7 @@ export function createRun(opts: RunOptions): Run {
     log: () => log,
     elapsed,
     life: (step) => take(lifeAction(campaign, step)),
-    endWeek: () => take(endWeek(campaign)),
+    endWeek: () => take(endWeek(campaign, { newRules: settings.newRules })),
     finishBattle: (battle) => take(syncBattle(campaign, battle)),
     next: () => take(nextCycle(campaign)),
     skirmishPick: () => pick,

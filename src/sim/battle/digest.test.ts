@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { loadScenario } from "../scenarios";
 import type { BattleKind, BattleState, Coord, Order } from "../types";
-import { maxTurnsOf, validateBattle } from "../validate";
+import { battleSettings } from "../params";
+import { validateBattle } from "../validate";
 import { engulfPreview, orderProblems } from "./orders";
 import { resolveTurn } from "./resolve";
 
@@ -10,10 +11,12 @@ import { resolveTurn } from "./resolve";
 
 function quiet(kind: BattleKind): BattleState {
   const b = loadScenario("duel", 1) as BattleState;
+  const settings = battleSettings(kind);
   return {
     ...b,
     kind,
-    maxTurns: maxTurnsOf(kind),
+    settings,
+    maxTurns: settings.maxTurns,
     intents: [],
     residualKillChance: 0,
     meds: { ...b.meds, level: 0, glow: 0 },

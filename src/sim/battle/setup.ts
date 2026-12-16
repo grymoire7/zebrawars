@@ -1,6 +1,6 @@
 import { createBoard, isAdjacent, sameCoord } from "../board";
 import type { Loadout } from "../life/loadout";
-import { battleSettings, PARAMS } from "../params";
+import { battleSettings, PARAMS, turnLimit } from "../params";
 import { rngFromSeed } from "../rng";
 import type {
   Arrival,
@@ -53,7 +53,8 @@ function doseGrowth(
 }
 
 /**
- * Builds the opening BattleState, first telegraph included. Swarms start on
+ * Builds the opening BattleState, first telegraph included, carrying the kind's battle settings
+ * (with #87's rules over them when the loadout asks for the new rules). Swarms start on
  * PARAMS.setup.swarmStarts (always all of them: neutrophil count is not a lever). Germ ids run
  * p1.. over exposures, then reservoirs. Exposures and arrivals grow by the missed doses (`load`)
  * by the kind's `missedDoseGrowth` (PARAMS.battle), each arrival recording its own `bonus` (under
@@ -79,7 +80,7 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
   };
 
   const kind = loadout.kind ?? "full";
-  const settings = battleSettings(kind);
+  const settings = battleSettings(kind, loadout.newRules);
   const load = Math.max(0, loadout.load);
   // Arrivals first, in turn order, then the exposures: the order `oneGermPerDose` grows them in.
   const incoming = [...(loadout.arrivals ?? [])].sort(
@@ -120,8 +121,9 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
   const battle: BattleState = {
     scenario: loadout.scenario,
     kind,
+    settings,
     turn: 1,
-    maxTurns: loadout.maxTurns ?? settings.maxTurns,
+    maxTurns: loadout.maxTurns ?? turnLimit(settings),
     board: createBoard(PARAMS.boardWidth, PARAMS.boardHeight),
     swarms,
     germs,

@@ -20,7 +20,7 @@ _Avoid_: mini-battle
 A skirmish played on the lung board, with a battle state behind it. It is the full battle scaled down for length and difficulty: the same rules, with smaller settings (docs/adr/0001).
 
 **Battle settings**:
-One battle kind's values for the rules both kinds share: turns, threats, arrivals, the digest turn, missed-dose growth, whether reservoirs and the doctor visit reach the board, and energy by grade. The full battle and the lung skirmish each have one set (`PARAMS.battle`); the battle code reads the settings, never the kind.
+One battle kind's values for the rules both kinds share: turns, threats, arrivals, the digest turn, missed-dose growth, whether reservoirs and the doctor visit reach the board, energy by grade, move range, and #87's rules (vessels, germ placement, big germ size, fight heat), which are off until playtested. The full battle and the lung skirmish each have one set (`PARAMS.battle`). A battle carries the settings it was built with, and the battle code reads those, never the kind, so one battle can differ from its kind's defaults (the debug panel's new battle rules switch).
 _Avoid_: skirmish rules, full-battle rules (there is one set of rules)
 
 **Skin skirmish**:

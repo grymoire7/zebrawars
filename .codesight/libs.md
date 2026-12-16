@@ -117,13 +117,13 @@
   - function telegraph: (current, orders, chargeOrder) => TelegraphMark[]
   - interface TelegraphMark
 - `src/sim/battle/orders.ts`
-  - function moveRange: (swarm, "busyTurns" | "load">, inflammation) => number
+  - function moveRange: (battle, "settings">, swarm, "busyTurns" | "load">, inflammation) => number
   - function swarmMoveRange: (battle, swarm) => number
   - function validateOrders: (battle, orders) => OrderCheck[]
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
   - function moveOptions: (battle, swarmId, orders) => Reach[]
-  - _...18 more_
+  - _...17 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
@@ -153,11 +153,11 @@
 - `src/sim/campaign.ts`
   - function createCampaign: (opts) => CampaignStep
   - function lifeAction: (c, step) => void
-  - function endWeek: (c) => CampaignStep
+  - function endWeek: (c, {...}) => CampaignStep
   - function startSkin: (c) => CampaignStep
   - function restartBattle: (c) => CampaignStep
   - function resolveSkin: (c, grade, moves) => CampaignStep
-  - _...15 more_
+  - _...16 more_
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
@@ -243,7 +243,10 @@
   - function exposurePreview: (life) => WeekPreview
   - interface ActivityPreview
   - interface WeekPreview
-- `src/sim/params.ts` — function battleSettings, const PARAMS
+- `src/sim/params.ts`
+  - function turnLimit
+  - function battleSettings
+  - const PARAMS
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState
   - function rngNext: (rng) => void
@@ -314,7 +317,6 @@
   - function validateBattle: (battle) => string[]
   - function validateLife: (life) => string[]
   - function validateCampaign: (c) => string[]
-  - function maxTurnsOf
 - `src/theme/palette.ts`
   - function hex: (name) => number
   - function applyCssTokens: (root) => void
@@ -339,6 +341,7 @@
   - interface DebugPanelOptions
   - interface DebugPanel
   - type DebugMode
+  - _...1 more_
 - `src/ui/download.ts` — function downloadText: (name, text) => void, function copyText: (text) => Promise<boolean>
 - `src/ui/gameMenu.ts`
   - function createGameMenu: (root, opts) => GameMenu

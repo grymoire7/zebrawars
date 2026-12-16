@@ -47,6 +47,10 @@ import type {
   SwarmId,
 } from "../sim/types";
 
+/** In an order's odds: the swarm's move range now, and after the order. */
+export const moveRangeLine = (now: number, after: number | null) =>
+  `Move range ${now} -> ${after}.`;
+
 export interface OrderUi {
   readonly orders: readonly Order[];
   readonly selected: SwarmId | null;
@@ -141,10 +145,13 @@ export function chargeOrderCardFor(
     const after = pv.loadAfter?.length ?? 0;
     text =
       `Clears ${germName(pv.kills.kind)} from ${chargeOrder.swarmId}'s load, no dice. Load ${after}/${PARAMS.loadCap}. ` +
-      `Move range ${swarmMoveRange(
-        battle,
-        battle.swarms.find((s) => s.id === chargeOrder.swarmId)!,
-      )} -> ${pv.moveRangeAfter}. ${left}`;
+      `${moveRangeLine(
+        swarmMoveRange(
+          battle,
+          battle.swarms.find((s) => s.id === chargeOrder.swarmId)!,
+        ),
+        pv.moveRangeAfter,
+      )} ${left}`;
   }
   return {
     title:
@@ -355,7 +362,10 @@ export function oddsFor(
     from,
   });
   if (!pv) return null;
-  const range = `Move range ${swarmMoveRange(battle, swarm)} -> ${pv.moveRangeIfLoaded}.`;
+  const range = moveRangeLine(
+    swarmMoveRange(battle, swarm),
+    pv.moveRangeIfLoaded,
+  );
   let text: string;
   if (pv.reason !== null) text = `Cannot engulf: ${pv.reason}.`;
   else if (pv.outcome === "kills") text = "Kills it.";

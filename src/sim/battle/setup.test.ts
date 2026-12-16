@@ -286,10 +286,60 @@ describe("battleFromLoadout", () => {
   });
 });
 
+describe("a battle's settings", () => {
+  const OFF = {
+    vessels: null,
+    germPlacement: { mode: "fixed" },
+    moveRange: 3,
+    bigGermSize: null,
+    fightHeat: 0,
+  };
+  const NEW_RULES = {
+    vessels: [
+      { x: 1, y: 1 },
+      { x: 5, y: 1 },
+      { x: 3, y: 3 },
+      { x: 1, y: 5 },
+      { x: 5, y: 5 },
+    ],
+    germPlacement: { mode: "varied", minVesselDistance: 2 },
+    moveRange: 2,
+    bigGermSize: 3,
+    fightHeat: 1,
+  };
+
+  it("carries its kind's settings, with #87's rules all off", () => {
+    const full = battleFromLoadout(base());
+    const skirmish = battleFromLoadout(base({ kind: "skirmish" }));
+    expect(full.settings).toMatchObject({ ...OFF, digestTurns: 0 });
+    expect(skirmish.settings).toMatchObject({ ...OFF, digestTurns: 1 });
+    expect([full.maxTurns, skirmish.maxTurns]).toEqual([6, 4]);
+  });
+
+  it("carries #87's values with the new rules on, and a fifth turn in a skirmish", () => {
+    const full = battleFromLoadout(base({ newRules: true }));
+    const skirmish = battleFromLoadout(
+      base({ kind: "skirmish", newRules: true }),
+    );
+    expect(full.settings).toMatchObject({ ...NEW_RULES, digestTurns: 0 });
+    expect(skirmish.settings).toMatchObject({ ...NEW_RULES, digestTurns: 1 });
+    expect([full.maxTurns, skirmish.maxTurns]).toEqual([6, 5]);
+  });
+
+  it("round-trips a new-rules battle through JSON", () => {
+    const battle = battleFromLoadout(
+      base({ exposures: [{ kind: "strep", size: 2 }], newRules: true }),
+    );
+    const reloaded = JSON.parse(JSON.stringify(battle)) as typeof battle;
+    expect(reloaded).toEqual(battle);
+    expect(resolveTurn(reloaded)).toEqual(resolveTurn(battle));
+  });
+});
+
 describe("doors", () => {
-  // A swarm moves swarmMoveRange steps and engulfs one tile further, so a germ at least that far
+  // A swarm moves its moveRange steps and engulfs one tile further, so a germ at least that far
   // plus one from every swarm start cannot be touched on turn 1.
-  const REACH = PARAMS.swarmMoveRange + 1;
+  const REACH = PARAMS.battle.full.moveRange + 1;
   const farFromSwarms = (c: { x: number; y: number }) =>
     PARAMS.setup.swarmStarts.every((s) => distance(s, c) > REACH);
 

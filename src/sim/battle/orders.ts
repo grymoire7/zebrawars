@@ -9,12 +9,11 @@ import {
   tileId,
   type Reach,
 } from "../board";
-import { battleSettings, PARAMS } from "../params";
+import { PARAMS } from "../params";
 import { wallOf, type Wall } from "../germs";
 import { rngNext } from "../rng";
 import { inflammationAt } from "./inflammation";
 import type {
-  BattleKind,
   BattleState,
   BusyReason,
   Contained,
@@ -39,18 +38,19 @@ export interface OrderCheck {
 }
 
 /**
- * Steps a swarm may move this turn: 0 while busy, otherwise the base range less
- * `loadedMovePenalty` per contained germ, less `inflammationMovePenalty` if it stands on a
+ * Steps a swarm may move this turn in `battle`: 0 while busy, otherwise its settings' moveRange
+ * less `loadedMovePenalty` per contained germ, less `inflammationMovePenalty` if it stands on a
  * tile at the slow threshold, never below `minLoadedMoveRange`.
  */
 export function moveRange(
+  battle: Pick<BattleState, "settings">,
   swarm: Pick<Swarm, "busyTurns" | "load">,
   inflammation = 0,
 ): number {
   if (swarm.busyTurns > 0) return 0;
   const I = PARAMS.inflammation;
   const range =
-    PARAMS.swarmMoveRange -
+    battle.settings.moveRange -
     swarm.load.length * PARAMS.loadedMovePenalty -
     (inflammation >= I.slowThreshold ? I.inflammationMovePenalty : 0);
   return Math.max(PARAMS.minLoadedMoveRange, range);
@@ -58,7 +58,7 @@ export function moveRange(
 
 /** moveRange for a swarm where it stands now. */
 export function swarmMoveRange(battle: BattleState, swarm: Swarm): number {
-  return moveRange(swarm, inflammationAt(battle, swarm.at));
+  return moveRange(battle, swarm, inflammationAt(battle, swarm.at));
 }
 
 const key = (c: Coord) => `${c.x},${c.y}`;
@@ -448,14 +448,10 @@ export function applyWallOffs(
   return { state: { ...after, swarms, granulomas, nextId }, events };
 }
 
-/** Turns after an engulf turn the swarm stays busy in a battle of this kind (the digest turn). */
-export const digestTurns = (kind: BattleKind): number =>
-  battleSettings(kind).digestTurns;
-
 /**
  * The one place busy turns change, once the turn's orders are played (`events` are theirs): a swarm
  * that walled off is busy for `wallOffBusyTurns`, one that engulfed for `digestTurns` (Engulfed;
- * an engulf that fizzled costs nothing), and every other busy swarm counts down by one. A busy
+ * an engulf that fizzled costs nothing; the battle settings' digest turn), and every other busy swarm counts down by one. A busy
  * swarm cannot wall off or engulf, so it only counts down. busyReason follows busyTurns.
  */
 export function settleBusyTurns(
@@ -476,7 +472,7 @@ export function settleBusyTurns(
       ? { ...rest, busyTurns, busyReason: why }
       : { ...rest, busyTurns };
   };
-  const digest = digestTurns(after.kind);
+  const digest = after.settings.digestTurns;
   const swarms = after.swarms.map((s): Swarm => {
     if (walled.has(s.id)) return busy(s, PARAMS.wallOffBusyTurns, "walledOff");
     if (engulfed.has(s.id)) return busy(s, digest, "digesting");
@@ -634,7 +630,7 @@ export function engulfPreview(
     wall === "sealed"
       ? [...swarm.load, { kind: p.kind, size: p.size }]
       : swarm.load;
-  const busyTurns = digestTurns(battle.kind);
+  const busyTurns = battle.settings.digestTurns;
   const after = { busyTurns, load: swarm.load };
   const heat = inflammationAt(battle, order.from ?? swarm.at);
   return {
@@ -646,8 +642,12 @@ export function engulfPreview(
     path: check.path,
     busyTurns,
     loadIfLoaded,
-    moveRangeIfLoaded: moveRange({ ...after, load: loadIfLoaded }, heat),
-    moveRangeIfKilled: moveRange(after, heat),
+    moveRangeIfLoaded: moveRange(
+      battle,
+      { ...after, load: loadIfLoaded },
+      heat,
+    ),
+    moveRangeIfKilled: moveRange(battle, after, heat),
   };
 }
 

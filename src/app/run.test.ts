@@ -6,7 +6,7 @@ import { eventFor } from "../sim/life/events";
 import { battleTurn } from "../sim/campaign";
 import type { BattleState } from "../sim/types";
 import { PARAMS } from "../sim/params";
-import { createRun } from "./run";
+import { createRun, settings } from "./run";
 
 describe("createRun", () => {
   it("logs the session start and week start, and exports parseable JSON", () => {
@@ -137,6 +137,26 @@ describe("createRun skirmish", () => {
     replays: 0,
     speed: 1,
   };
+
+  it("builds the next battle with the new rules when the debug switch is on, and logs it", () => {
+    const run = skirmishRun();
+    expect(settings.newRules).toBe(false);
+    settings.newRules = true;
+    try {
+      run.endWeek();
+    } finally {
+      settings.newRules = false;
+    }
+    expect(run.campaign().battle).toMatchObject({
+      kind: "skirmish",
+      maxTurns: 5,
+      settings: { moveRange: 2 },
+    });
+    const started = parseSessionLog(run.exportJson()).entries.find(
+      (e) => e.type === "battleStarted",
+    );
+    expect(started).toMatchObject({ newRules: true });
+  });
 
   it("remembers the pick, lungs by default", () => {
     const run = createRun({ seed: 1 });

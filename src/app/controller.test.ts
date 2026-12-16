@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { loadScenario } from "../sim/scenarios";
+import { battleSettings } from "../sim/params";
+import { battleFromLoadout } from "../sim/battle/setup";
+import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
 import { engulfTargets } from "../sim/battle/orders";
 import type { BattleState } from "../sim/types";
 import { DIGEST_AHEAD_LINE } from "./info";
 import {
   createController,
   describeEvent,
+  moveRangeLine,
   oddsFor,
   chargeOrderCardFor,
   tapTile,
@@ -188,6 +191,22 @@ describe("charge orders", () => {
   });
 });
 
+describe("engulf odds with the new rules", () => {
+  it("words the move range from 2, less the load", () => {
+    // s3 beside the sealed mold p2 (5,2): engulfing it would load s3 and cut its range to 1.
+    const b = battleFromLoadout({ ...firstBoardLoadout(1), newRules: true });
+    const beside: BattleState = {
+      ...b,
+      swarms: b.swarms.map((s) =>
+        s.id === "s3" ? { ...s, at: { x: 5, y: 3 } } : s,
+      ),
+    };
+    expect(oddsFor(beside, [], "s3", "p2", null, false)?.text).toContain(
+      moveRangeLine(2, 1),
+    );
+  });
+});
+
 describe("engulf odds and the digest turn", () => {
   const text = (b: BattleState) => {
     const t = engulfTargets(b, "s1")[0]!;
@@ -195,7 +214,8 @@ describe("engulf odds and the digest turn", () => {
   };
 
   it("says a skirmish engulf keeps the swarm busy next turn", () => {
-    expect(text({ ...base, kind: "skirmish" })).toContain(DIGEST_AHEAD_LINE);
-    expect(text({ ...base, kind: "full" })).not.toContain(DIGEST_AHEAD_LINE);
+    const skirmish = { ...base, settings: battleSettings("skirmish") };
+    expect(text(skirmish)).toContain(DIGEST_AHEAD_LINE);
+    expect(text(base)).not.toContain(DIGEST_AHEAD_LINE);
   });
 });

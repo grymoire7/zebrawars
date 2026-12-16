@@ -33,6 +33,8 @@ import { inflammationPreview, resolveTurn } from "./resolve";
 
 const I = PARAMS.inflammation;
 const MOLD: Contained = { kind: "aspergillus", size: 2 };
+/** A free swarm's move range in a full battle. */
+const RANGE = PARAMS.battle.full.moveRange;
 const wallOff = (swarmId: string): Order => ({ type: "wallOff", swarmId });
 const move = (swarmId: string, x: number, y: number): Order => ({
   type: "move",
@@ -307,12 +309,13 @@ describe("inflammation", () => {
   });
 
   it("costs a swarm moves at the slow threshold, never below the minimum", () => {
-    const s1 = quiet().swarms[0];
-    expect(moveRange(s1, I.slowThreshold - 1)).toBe(PARAMS.swarmMoveRange);
-    expect(moveRange(s1, I.slowThreshold)).toBe(
-      PARAMS.swarmMoveRange - I.inflammationMovePenalty,
+    const b = quiet();
+    const s1 = b.swarms[0];
+    expect(moveRange(b, s1, I.slowThreshold - 1)).toBe(RANGE);
+    expect(moveRange(b, s1, I.slowThreshold)).toBe(
+      RANGE - I.inflammationMovePenalty,
     );
-    expect(moveRange({ ...s1, load: [MOLD, MOLD] }, I.slowThreshold)).toBe(
+    expect(moveRange(b, { ...s1, load: [MOLD, MOLD] }, I.slowThreshold)).toBe(
       PARAMS.minLoadedMoveRange,
     );
     const hot = withHeat(quiet(), [[s1.at, I.slowThreshold]]);
@@ -358,9 +361,7 @@ describe("inflammation", () => {
     expect(heatAt(battle, 3, 4)).toBe(PARAMS.maxInflammation);
     expect(heatAt(battle, 2, 4)).toBe(2);
     for (const s of battle.swarms) {
-      expect(swarmMoveRange(battle, s)).toBe(
-        PARAMS.swarmMoveRange - I.inflammationMovePenalty,
-      );
+      expect(swarmMoveRange(battle, s)).toBe(RANGE - I.inflammationMovePenalty);
     }
     expect(battle.tissueHealth).toBeLessThan(PARAMS.maxTissueHealth);
   });

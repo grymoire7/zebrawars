@@ -236,6 +236,7 @@ export function chargeOrderPreview(
     cancels: null,
     loadAfter,
     moveRangeAfter: moveRange(
+      battle,
       { busyTurns: 0, load: loadAfter },
       inflammationAt(battle, swarm.at),
     ),

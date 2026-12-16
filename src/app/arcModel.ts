@@ -347,6 +347,7 @@ export const DEBUG_KEYS: readonly string[] = [
   "scenario",
   "doctor",
   "residual",
+  "newRules",
   "week",
   "difficulty",
 ];

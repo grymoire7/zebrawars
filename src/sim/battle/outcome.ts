@@ -1,4 +1,4 @@
-import { battleSettings, PARAMS } from "../params";
+import { PARAMS } from "../params";
 import type {
   BattleGrade,
   BattleOutcome,
@@ -72,7 +72,7 @@ export function reservoirs(battle: BattleState): Reservoir[] {
  * - neededBackup: tissue health at or below `outcome.backupTissueHealth`, or free germs left.
  * - contained: otherwise, if any reservoir is left (load, granuloma or hidden germ).
  * - cleared: nothing left at all.
- * Energy follows the grade, by the battle kind's `energy` (PARAMS.battle).
+ * Energy follows the grade, by the battle settings' `energy`.
  */
 export function gradeOutcome(battle: BattleState): BattleOutcome {
   const free = freeGerms(battle);
@@ -98,7 +98,7 @@ export function gradeOutcome(battle: BattleState): BattleOutcome {
       max: PARAMS.maxTissueHealth,
       lost: PARAMS.maxTissueHealth - battle.tissueHealth,
     },
-    energy: battleSettings(battle.kind).energy[grade],
+    energy: battle.settings.energy[grade],
     turnsPlayed: Math.min(battle.turn, battle.maxTurns + 1) - 1,
   };
 }

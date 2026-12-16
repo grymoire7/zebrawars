@@ -131,7 +131,7 @@ describe("engulf resolution", () => {
     ]);
     const s3 = state.swarms[2];
     expect(s3.load).toEqual([{ kind: "aspergillus", size: 2 }]);
-    expect(moveRange(s3)).toBe(2);
+    expect(moveRange(state, s3)).toBe(2);
     expect(state.germs.map((p) => p.id)).not.toContain("p2");
     // The roll is always made, so the stream moves even at 0%.
     expect(state.rng.resolution).toEqual(rngNext(battle.rng.resolution).rng);
@@ -348,12 +348,13 @@ describe("engulf validation", () => {
 
 describe("load slows the swarm", () => {
   it("drops move range by one per contained germ, never below 1, and 0 while busy", () => {
-    const s = load().swarms[0];
-    expect(moveRange(s)).toBe(3);
-    expect(moveRange({ ...s, load: [MOLD] })).toBe(2);
-    expect(moveRange({ ...s, load: [MOLD, MOLD] })).toBe(1);
-    expect(moveRange({ ...s, load: [MOLD, MOLD, MOLD, MOLD] })).toBe(1);
-    expect(moveRange({ ...s, load: [MOLD], busyTurns: 1 })).toBe(0);
+    const battle = load();
+    const s = battle.swarms[0];
+    expect(moveRange(battle, s)).toBe(3);
+    expect(moveRange(battle, { ...s, load: [MOLD] })).toBe(2);
+    expect(moveRange(battle, { ...s, load: [MOLD, MOLD] })).toBe(1);
+    expect(moveRange(battle, { ...s, load: [MOLD, MOLD, MOLD, MOLD] })).toBe(1);
+    expect(moveRange(battle, { ...s, load: [MOLD], busyTurns: 1 })).toBe(0);
   });
 
   it("limits moves, move options and engulf approaches", () => {

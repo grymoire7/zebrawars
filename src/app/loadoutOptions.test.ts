@@ -18,7 +18,22 @@ describe("parseLoadoutParams", () => {
     const o = parseLoadoutParams(
       new URLSearchParams("med=0.6&doctor=1&residual=3"),
     );
-    expect(o).toEqual({ med: 0.6, doctor: true, residual: 1 });
+    expect(o).toEqual({
+      med: 0.6,
+      doctor: true,
+      residual: 1,
+      newRules: false,
+    });
+  });
+
+  it("reads the new battle rules switch", () => {
+    const on = (q: string) =>
+      parseLoadoutParams(new URLSearchParams(q)).newRules;
+    expect([on("newRules=1"), on("newRules=true"), on("newRules=0")]).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
 
   it("falls back on junk", () => {
@@ -30,12 +45,9 @@ describe("parseLoadoutParams", () => {
 describe("writeLoadoutParams", () => {
   it("round-trips and leaves defaults out of the URL", () => {
     const url = new URL("http://x/?scenario=duel&seed=4");
-    writeLoadoutParams(url, { med: 0.3, doctor: true, residual: 0.5 });
-    expect(parseLoadoutParams(url.searchParams)).toEqual({
-      med: 0.3,
-      doctor: true,
-      residual: 0.5,
-    });
+    const o = { med: 0.3, doctor: true, residual: 0.5, newRules: true };
+    writeLoadoutParams(url, o);
+    expect(parseLoadoutParams(url.searchParams)).toEqual(o);
     writeLoadoutParams(url, DEFAULT_OPTIONS);
     expect(url.search).toBe("?scenario=duel&seed=4");
   });
@@ -44,7 +56,12 @@ describe("writeLoadoutParams", () => {
 describe("loadoutFor", () => {
   it("builds the battle the levers describe", () => {
     const b = battleFromLoadout(
-      loadoutFor("first-board", 1, { med: 0.5, doctor: true, residual: 0.4 }),
+      loadoutFor("first-board", 1, {
+        med: 0.5,
+        doctor: true,
+        residual: 0.4,
+        newRules: false,
+      }),
     );
     expect(b.meds.level).toBe(0.5);
     expect(b.meds.charges.strong).toBeGreaterThan(0);
@@ -56,6 +73,15 @@ describe("loadoutFor", () => {
     const plain = battleFromLoadout(loadoutFor("duel", 7, DEFAULT_OPTIONS));
     expect(plain.meds.level).toBe(1);
     expect(plain.meds.charges.strong).toBe(0);
+    expect(plain.settings.moveRange).toBe(3);
+  });
+
+  it("builds the battle with the new rules when the switch is on", () => {
+    const o = { ...DEFAULT_OPTIONS, newRules: true };
+    const full = battleFromLoadout(loadoutFor("first-board", 1, o));
+    const skirmish = battleFromLoadout(loadoutFor("skirmish", 1, o));
+    expect(full.settings.moveRange).toBe(2);
+    expect(skirmish).toMatchObject({ maxTurns: 5, settings: { moveRange: 2 } });
   });
 
   it("keeps a residual chance the scenario fixes (tutorial-a) and fills in the rest", () => {

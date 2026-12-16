@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sameCoord } from "./board";
-import { BOTS, playBattle } from "./battle/bots";
+import { BOTS, planFromBots, playBattle } from "./battle/bots";
 import { battleStatus } from "./battle/outcome";
 import { resolveTurn } from "./battle/resolve";
 import { battleFromLoadout } from "./battle/setup";
@@ -14,6 +14,7 @@ import {
   lifeAction,
   nextCycle,
   resolveSkin,
+  restartBattle,
   startSkin,
   syncBattle,
   type Campaign,
@@ -53,12 +54,14 @@ import { skinWeekFor } from "./skin/week";
 import {
   appendEntry,
   createSessionLog,
+  entriesFor,
   exportSessionLog,
   logStep,
   parseSessionLog,
   type SessionLog,
 } from "./sessionLog";
-import type { BattleState } from "./types";
+import { rngFromSeed } from "./rng";
+import type { BattleState, Order } from "./types";
 import { validateCampaign, validateLife } from "./validate";
 
 const C = PARAMS.campaign;
@@ -803,6 +806,81 @@ describe("session log", () => {
     expect(() =>
       appendEntry(log, { t: 50, type: "ui", action: "help", detail: "" }),
     ).toThrow(/before/);
+  });
+});
+
+describe("the new battle rules switch (#87)", () => {
+  /** The first risky week that ends in a full battle, life played, battle not yet built. */
+  function fullWeek(): Campaign {
+    for (let seed = 1; seed < 300; seed++) {
+      const c = playLifeWeek(
+        createCampaign({ seed }).state,
+        CAMPAIGN_BOTS.risky(() => 0.5),
+      );
+      if (battleDue(c.life).battleKind === "full") return c;
+    }
+    throw new Error("no full week found");
+  }
+  const started = (step: CampaignStep) =>
+    entriesFor(step, 0).find((e) => e.type === "battleStarted");
+
+  it("builds the next full battle with the new rules, and the log says so", () => {
+    const week = fullWeek();
+    const on = endWeek(week, { newRules: true });
+    expect(on.state.battle).toMatchObject({
+      kind: "full",
+      maxTurns: 6,
+      settings: { moveRange: 2, bigGermSize: 3, fightHeat: 1 },
+    });
+    expect(started(on)).toMatchObject({ newRules: true });
+
+    const off = endWeek(week);
+    expect(off.state.battle?.settings.moveRange).toBe(3);
+    expect(started(off)).not.toHaveProperty("newRules");
+  });
+
+  it("builds the next lung skirmish with the new rules and a fifth turn", () => {
+    const on = endWeek(homeSkirmish(8).before, { newRules: true });
+    expect(on.state.battle).toMatchObject({
+      kind: "skirmish",
+      maxTurns: 5,
+      settings: { moveRange: 2, digestTurns: 1 },
+    });
+    expect(started(on)).toMatchObject({ game: "lung", newRules: true });
+  });
+
+  it("keeps the new rules when the fight starts over", () => {
+    const c = endWeek(fullWeek(), { newRules: true }).state;
+    const again = restartBattle(c);
+    expect(again.state.battle).toEqual(c.battle);
+    expect(started(again)).toMatchObject({ newRules: true });
+  });
+
+  it("replays a new-rules battle exactly from its logged orders", () => {
+    const step = endWeek(fullWeek(), { newRules: true });
+    const c = step.state;
+    const log = parseSessionLog(
+      exportSessionLog(logStep(createSessionLog(1, C.cycles), step, 0)),
+    );
+    const start = c.battle as BattleState;
+    const planner = planFromBots(BOTS.careful);
+    const rng = { state: rngFromSeed(5) };
+    const turns: Order[][] = [];
+    let played = start;
+    while (!battleStatus(played).over) {
+      const { orders } = planner.planTurn(played, rng);
+      turns.push([...orders]);
+      played = resolveTurn(played, orders).state;
+    }
+    // The rebuild takes the switch from the log's battleStarted entry, over the loadout's.
+    const logged = log.entries.find((e) => e.type === "battleStarted");
+    let replay = battleFromLoadout({
+      ...c.loadout!,
+      newRules: logged?.type === "battleStarted" && logged.newRules === true,
+    });
+    for (const orders of turns) replay = resolveTurn(replay, orders).state;
+    expect(replay).toEqual(played);
+    expect(turns.length).toBeGreaterThan(1);
   });
 });
 

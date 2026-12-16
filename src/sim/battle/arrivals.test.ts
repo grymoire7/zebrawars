@@ -87,7 +87,7 @@ describe("the schedule", () => {
       strepAt(3, 0, 3),
     ];
     const w = battleWaves(exposures, {
-      onBoard: Infinity,
+      onBoard: "all",
       delay: 3,
       secondGroups: 2,
       sizeDrop: 1,

@@ -24,7 +24,7 @@ import type {
   Symptom,
 } from "./life/types";
 import { difficultyOf, startEnergyOf, type DifficultyId } from "./difficulty";
-import { PARAMS } from "./params";
+import { battleSettings, PARAMS, turnLimit } from "./params";
 import { skinWeekFor, type WeekSkin } from "./skin/week";
 import {
   campaignScore,
@@ -145,6 +145,8 @@ export type CampaignEvent =
       /** Empty for a skirmish. */
       readonly reasons: readonly BattleReason[];
       readonly hiddenGerms: number;
+      /** The battle was built with #87's rules (the debug switch); omitted = off. */
+      readonly newRules?: true;
     }
   | {
       readonly type: "BattleEnded";
@@ -257,8 +259,17 @@ export function lifeAction(
   return { state: { ...c, life: r.state }, events: lifeEvents(r.events) };
 }
 
+/** How endWeek builds the battle. */
+export interface EndWeekOptions {
+  /** Build it with #87's rules (the debug panel's switch). Omitted = off. */
+  readonly newRules?: boolean;
+}
+
 /** Once the week is over: the full battle or the skirmish. */
-export function endWeek(c: Campaign): CampaignStep {
+export function endWeek(
+  c: Campaign,
+  { newRules = false }: EndWeekOptions = {},
+): CampaignStep {
   expectMode(c, "life");
   if (!weekOver(c.life)) throw new Error("the week is not over");
   const due = battleDue(c.life);
@@ -269,17 +280,21 @@ export function endWeek(c: Campaign): CampaignStep {
     residualKillChance: c.residualKillChance,
     ...(base.kind === "skirmish" || fullTurnsLess === 0
       ? {}
-      : { maxTurns: PARAMS.battle.full.maxTurns - fullTurnsLess }),
+      : {
+          maxTurns: turnLimit(battleSettings("full", newRules)) - fullTurnsLess,
+        }),
+    ...(newRules ? { newRules: true } : {}),
   };
   const battle = battleFromLoadout(loadout);
   return {
     state: { ...c, mode: "battle", loadout, battleKind: battle.kind, battle },
-    events: [battleStarted(battle, due.reasons)],
+    events: [battleStarted(battle, loadout, due.reasons)],
   };
 }
 
 function battleStarted(
   battle: BattleState,
+  loadout: Loadout,
   reasons: readonly BattleReason[],
 ): CampaignEvent {
   return {
@@ -288,6 +303,7 @@ function battleStarted(
     ...(battle.kind === "skirmish" ? { game: "lung" as const } : {}),
     reasons,
     hiddenGerms: battle.germs.filter((p) => p.hidden).length,
+    ...(loadout.newRules ? { newRules: true as const } : {}),
   };
 }
 
@@ -363,7 +379,7 @@ export function restartBattle(c: Campaign): CampaignStep {
             abandoned: true,
           }
         : { type: "BattleEnded", battleKind: "full", abandoned: true },
-      battleStarted(battle, battleDue(c.life).reasons),
+      battleStarted(battle, c.loadout, battleDue(c.life).reasons),
     ],
   };
 }

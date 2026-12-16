@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { telegraph } from "../sim/battle/intents";
-import { loadScenario } from "../sim/scenarios";
+import { moveOptions } from "../sim/battle/orders";
+import { battleFromLoadout } from "../sim/battle/setup";
+import { battleSettings } from "../sim/params";
+import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
 import type { BattleState, Order } from "../sim/types";
 import {
   busyLine,
@@ -11,6 +14,7 @@ import {
   entityAt,
   heatKey,
   infoFor,
+  movesUpToLine,
   orderCount,
   swarmStatuses,
 } from "./info";
@@ -119,7 +123,15 @@ describe("infoFor", () => {
   it("describes a swarm with load and move range", () => {
     const card = infoFor(battle, marks, { kind: "swarm", id: "s1" });
     expect(card?.title).toBe("Swarm s1");
-    expect(card?.lines.join(" ")).toMatch(/Moves up to \d+ tiles/);
+    expect(card?.lines).toContain(movesUpToLine(3));
+  });
+
+  it("gives the new rules' move range, as the move options do", () => {
+    const b = battleFromLoadout({ ...firstBoardLoadout(1), newRules: true });
+    const steps = moveOptions(b, "s1").map((r) => r.steps);
+    expect(Math.max(...steps)).toBe(2);
+    const card = infoFor(b, telegraph(b, []), { kind: "swarm", id: "s1" });
+    expect(card?.lines).toContain(movesUpToLine(2));
   });
 
   it("returns null for a missing entity", () => {
@@ -221,14 +233,13 @@ describe("the digest turn on the swarm card", () => {
     const orders: Order[] = [
       { type: "engulf", swarmId: "s1", germId: p.id, from: null },
     ];
-    expect(lines({ ...battle, kind: "skirmish" }, orders)).toContain(
-      DIGEST_AHEAD_LINE,
-    );
-    expect(lines({ ...battle, kind: "full" }, orders)).not.toContain(
-      DIGEST_AHEAD_LINE,
-    );
-    expect(lines({ ...battle, kind: "skirmish" })).not.toContain(
-      DIGEST_AHEAD_LINE,
-    );
+    const skirmish: BattleState = {
+      ...battle,
+      kind: "skirmish",
+      settings: battleSettings("skirmish"),
+    };
+    expect(lines(skirmish, orders)).toContain(DIGEST_AHEAD_LINE);
+    expect(lines(battle, orders)).not.toContain(DIGEST_AHEAD_LINE);
+    expect(lines(skirmish)).not.toContain(DIGEST_AHEAD_LINE);
   });
 });

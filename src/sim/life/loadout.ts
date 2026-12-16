@@ -67,6 +67,11 @@ export interface Loadout {
    * only shorten it: a tutorial fight ends earlier than a full battle.
    */
   readonly maxTurns?: number;
+  /**
+   * Builds the battle with #87's rules on (PARAMS.newBattleRules; the debug panel's switch).
+   * Omitted = off.
+   */
+  readonly newRules?: boolean;
 }
 
 /** The battle's seed: fixed by the life seed and week, whatever was played. */
@@ -129,9 +134,10 @@ export function battleWaves(
   threats: readonly Exposure[],
   w: WaveSettings,
 ): Pick<Loadout, "exposures" | "arrivals"> {
-  const exposures = threats.slice(0, w.onBoard);
+  const onBoard = w.onBoard === "all" ? threats.length : w.onBoard;
+  const exposures = threats.slice(0, onBoard);
   const turn = 1 + w.delay;
-  const heldBack = threats.slice(w.onBoard).map((e): Arrival => ({
+  const heldBack = threats.slice(onBoard).map((e): Arrival => ({
     turn,
     kind: e.kind,
     size: e.size,

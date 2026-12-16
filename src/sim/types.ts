@@ -208,8 +208,11 @@ export type ThreatSource = { readonly from: "week" } | PatrolThreats;
 
 /** How a battle's threats split into the opening board and later arrivals (see PARAMS.battle). */
 export interface WaveSettings {
-  /** Threats that start on the board; the rest arrive `delay` turns in at their own tile. */
-  readonly onBoard: number;
+  /**
+   * Threats that start on the board ("all" = every one); the rest arrive `delay` turns in at their
+   * own tile.
+   */
+  readonly onBoard: number | "all";
   readonly delay: number;
   /** Threats on the board that also send a second group `delay` turns in. */
   readonly secondGroups: number;
@@ -234,11 +237,37 @@ export interface BattleSettings {
   readonly doctorVisit: boolean;
   /** Energy handed to the life phase, per grade. */
   readonly energy: Readonly<Record<BattleGrade, number>>;
+  /**
+   * The tiles the player places the swarms on before turn 1 (#87); null = placement off, and the
+   * swarms start on PARAMS.setup.swarmStarts.
+   */
+  readonly vessels: readonly Coord[] | null;
+  /** Where the germs start (#87). */
+  readonly germPlacement: GermPlacement;
+  /** Steps a free swarm moves a turn, before the load and heat penalties. */
+  readonly moveRange: number;
+  /** The size from which a germ is a big germ, which needs a pair (#87); null = off. */
+  readonly bigGermSize: number | null;
+  /** Heat a fight adds to its germ's tile per swarm beyond the first (#87); 0 = none. */
+  readonly fightHeat: number;
+  /** Turns added to maxTurns when placement is on (vessels set). */
+  readonly placementExtraTurns: number;
 }
+
+/**
+ * Where a battle's germs start: `fixed` on the loadout's tiles (today), or `varied`, drawn from
+ * the battle's seed onto tiles at least `minVesselDistance` steps from every vessel, with second
+ * groups at doors on every edge (#87).
+ */
+export type GermPlacement =
+  | { readonly mode: "fixed" }
+  | { readonly mode: "varied"; readonly minVesselDistance: number };
 
 export interface BattleState {
   readonly scenario: string;
   readonly kind: BattleKind;
+  /** The settings the battle was built with. Battle code reads these, never the kind. */
+  readonly settings: BattleSettings;
   /** 1-based. */
   readonly turn: number;
   readonly maxTurns: number;

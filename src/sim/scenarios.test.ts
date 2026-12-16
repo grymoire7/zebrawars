@@ -47,7 +47,7 @@ function turnOneTargets(battle: BattleState): string[] {
         reachableTiles(
           battle.board,
           s.at,
-          PARAMS.swarmMoveRange,
+          battle.settings.moveRange,
           swarmBlockers(battle, s.id),
         ).some((t) => isAdjacent(t.at, p.at)),
       ),

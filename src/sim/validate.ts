@@ -5,12 +5,8 @@ import { DIFFICULTIES } from "./difficulty";
 import { medLevelOf } from "./life/meds";
 import type { LifeState } from "./life/types";
 import { isGermKindId, germKind, wallOf } from "./germs";
-import { battleSettings, PARAMS } from "./params";
-import type { BattleKind, BattleState, Contained, Coord } from "./types";
-
-/** The most turns a battle of this kind plays; a loadout may only shorten it. */
-export const maxTurnsOf = (kind: BattleKind): number =>
-  battleSettings(kind).maxTurns;
+import { PARAMS, turnLimit } from "./params";
+import type { BattleState, Contained, Coord } from "./types";
 
 /**
  * Structural checks on a BattleState (for fixtures, setup and anything loaded from JSON).
@@ -108,7 +104,7 @@ export function validateBattle(battle: BattleState): string[] {
   if (
     !Number.isInteger(battle.maxTurns) ||
     battle.maxTurns < 1 ||
-    battle.maxTurns > maxTurnsOf(battle.kind)
+    battle.maxTurns > turnLimit(battle.settings)
   )
     problems.push(`a ${battle.kind} battle with ${battle.maxTurns} turns`);
   const doorsDue = new Set<string>();
@@ -252,11 +248,7 @@ export function validateCampaign(c: Campaign): string[] {
     (c.result.kind === "battle" ? "full" : "skirmish") !== c.battleKind
   )
     problems.push("result and battleKind disagree");
-  if (
-    c.battle &&
-    !battleSettings(c.battle.kind).reservoirs &&
-    c.loadout?.reservoirs.length
-  )
+  if (c.battle && !c.battle.settings.reservoirs && c.loadout?.reservoirs.length)
     problems.push(`a ${c.battle.kind} with reservoirs on its board`);
   if (!inSkin && c.skin !== null)
     problems.push(`${c.mode} mode keeps a skin week`);
