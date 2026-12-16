@@ -99,6 +99,12 @@ export function validateBattle(battle: BattleState): string[] {
     place(p.id, p.at, "germ");
     checkKindAndSize(p.id, p);
   }
+  if (battle.placing && !battle.settings.vessels)
+    problems.push("a battle in placement with no vessels");
+  if (battle.placing && battle.swarms.length > 0)
+    problems.push("a battle in placement with swarms on the board");
+  if (battle.placing && battle.turn !== 1)
+    problems.push(`a battle in placement on turn ${battle.turn}`);
   if (battle.kind !== "full" && battle.kind !== "skirmish")
     problems.push(`unknown battle kind ${String(battle.kind)}`);
   if (

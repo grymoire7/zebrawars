@@ -39,6 +39,8 @@ export const PALETTE = {
   tissue: "#F2A7A0",
   heat: "#FF9A3C",
   swarm: "#9FD8F0",
+  // Vessel entry points (#89): the swarm colour, since that is where the swarms come in.
+  vessel: "#9FD8F0",
   "swarm-loaded": "#5E7C8C",
   cargo: "#4A3480",
   "region-lung": "#FF8CBD",

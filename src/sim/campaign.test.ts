@@ -4,6 +4,7 @@ import { BOTS, planFromBots, playBattle } from "./battle/bots";
 import { battleStatus } from "./battle/outcome";
 import { resolveTurn } from "./battle/resolve";
 import { battleFromLoadout } from "./battle/setup";
+import { placeSwarms } from "./battle/placement";
 import {
   battleTurn,
   weekEndPreview,
@@ -866,7 +867,13 @@ describe("the new battle rules switch (#87)", () => {
     const planner = planFromBots(BOTS.careful);
     const rng = { state: rngFromSeed(5) };
     const turns: Order[][] = [];
-    let played = start;
+    // It opens in placement: the swarms go on three vessels first.
+    const placement = [
+      { x: 1, y: 5 },
+      { x: 3, y: 3 },
+      { x: 5, y: 5 },
+    ];
+    let played = placeSwarms(start, placement).state;
     while (!battleStatus(played).over) {
       const { orders } = planner.planTurn(played, rng);
       turns.push([...orders]);
@@ -878,6 +885,7 @@ describe("the new battle rules switch (#87)", () => {
       ...c.loadout!,
       newRules: logged?.type === "battleStarted" && logged.newRules === true,
     });
+    replay = placeSwarms(replay, placement).state;
     for (const orders of turns) replay = resolveTurn(replay, orders).state;
     expect(replay).toEqual(played);
     expect(turns.length).toBeGreaterThan(1);

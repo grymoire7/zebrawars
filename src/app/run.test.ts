@@ -4,7 +4,10 @@ import { battleDue } from "../sim/life/loadout";
 import { parseSessionLog } from "../sim/sessionLog";
 import { eventFor } from "../sim/life/events";
 import { battleTurn } from "../sim/campaign";
-import type { BattleState } from "../sim/types";
+import type { BattleState, Order } from "../sim/types";
+import { battleFromLoadout } from "../sim/battle/setup";
+import { placeSwarms } from "../sim/battle/placement";
+import { resolveTurn } from "../sim/battle/resolve";
 import { PARAMS } from "../sim/params";
 import { createRun, settings } from "./run";
 
@@ -156,6 +159,50 @@ describe("createRun skirmish", () => {
       (e) => e.type === "battleStarted",
     );
     expect(started).toMatchObject({ newRules: true });
+  });
+
+  it("logs the placement with the turns, and the battle replays from the log alone", () => {
+    const run = skirmishRun();
+    settings.newRules = true;
+    try {
+      run.endWeek();
+    } finally {
+      settings.newRules = false;
+    }
+    const start = run.campaign().battle!;
+    const placement = [
+      { x: 1, y: 1 },
+      { x: 3, y: 3 },
+      { x: 5, y: 1 },
+    ];
+    run.placement({ swarms: placement, planningMs: 1200 });
+    let played = placeSwarms(start, placement).state;
+    const turns: Order[][] = [
+      [{ type: "move", swarmId: "s2", to: { x: 2, y: 3 } }],
+      [],
+    ];
+    for (const [i, orders] of turns.entries()) {
+      run.turn({ ...turn1, turn: i + 1, orders });
+      played = resolveTurn(played, orders).state;
+    }
+
+    const entries = parseSessionLog(run.exportJson()).entries;
+    const logged = entries.find((e) => e.type === "placement");
+    expect(logged).toMatchObject({ swarms: placement, planningMs: 1200 });
+    expect(entries.findIndex((e) => e.type === "placement")).toBeLessThan(
+      entries.findIndex((e) => e.type === "turn"),
+    );
+    // The rebuild reads the switch, the placement and the orders from the log.
+    const started = entries.find((e) => e.type === "battleStarted");
+    let replay = battleFromLoadout({
+      ...run.campaign().loadout!,
+      newRules: started?.type === "battleStarted" && started.newRules === true,
+    });
+    if (logged?.type === "placement")
+      replay = placeSwarms(replay, logged.swarms).state;
+    for (const e of entries)
+      if (e.type === "turn") replay = resolveTurn(replay, e.orders).state;
+    expect(replay).toEqual(played);
   });
 
   it("remembers the pick, lungs by default", () => {

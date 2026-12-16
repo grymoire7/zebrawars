@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { telegraph } from "../sim/battle/intents";
 import { moveOptions } from "../sim/battle/orders";
 import { battleFromLoadout } from "../sim/battle/setup";
+import { placeSwarms } from "../sim/battle/placement";
 import { battleSettings } from "../sim/params";
 import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
 import type { BattleState, Order } from "../sim/types";
@@ -127,7 +128,14 @@ describe("infoFor", () => {
   });
 
   it("gives the new rules' move range, as the move options do", () => {
-    const b = battleFromLoadout({ ...firstBoardLoadout(1), newRules: true });
+    const b = placeSwarms(
+      battleFromLoadout({ ...firstBoardLoadout(1), newRules: true }),
+      [
+        { x: 1, y: 5 },
+        { x: 3, y: 3 },
+        { x: 5, y: 5 },
+      ],
+    ).state;
     const steps = moveOptions(b, "s1").map((r) => r.steps);
     expect(Math.max(...steps)).toBe(2);
     const card = infoFor(b, telegraph(b, []), { kind: "swarm", id: "s1" });

@@ -4,17 +4,23 @@ import { battleSettings, PARAMS, turnLimit } from "../params";
 import { rngFromSeed } from "../rng";
 import type {
   Arrival,
+  BattleSettings,
   BattleState,
   Coord,
   MedCharges,
   MedState,
   MissedDoseGrowth,
   Germ,
+  Swarm,
+  SwarmId,
 } from "../types";
 import { validateBattle } from "../validate";
 import { initBattle } from "./intents";
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** The id of the swarm at `index` in swarm order: s1, s2, s3. */
+export const swarmIdAt = (index: number): SwarmId => `s${index + 1}`;
 
 /** Charges for a med level (the first PARAMS.meds.chargeTiers tier it reaches), plus the doctor's. */
 export function chargesFor(medLevel: number, doctorVisit = false): MedCharges {
@@ -54,8 +60,11 @@ function doseGrowth(
 
 /**
  * Builds the opening BattleState, first telegraph included, carrying the kind's battle settings
- * (with #87's rules over them when the loadout asks for the new rules). Swarms start on
- * PARAMS.setup.swarmStarts (always all of them: neutrophil count is not a lever). Germ ids run
+ * (with #87's rules over them when the loadout asks for the new rules, and placement off when it
+ * keeps fixed swarm starts). Swarms start on PARAMS.setup.swarmStarts (always all of them:
+ * neutrophil count is not a lever), or, with placement on, the battle opens in its placement stage
+ * with no swarm on the board (placeSwarms puts them on vessels); germs never start on a vessel and
+ * keep today's tiles. Germ ids run
  * p1.. over exposures, then reservoirs. Exposures and arrivals grow by the missed doses (`load`)
  * by the kind's `missedDoseGrowth` (PARAMS.battle), each arrival recording its own `bonus` (under
  * `everyGerm` the battle also carries the count on `missedDoses`); the first `maxReservoirs`
@@ -65,22 +74,33 @@ function doseGrowth(
  * relies on it). Throws if a placement fails or the result is not a valid battle.
  */
 export function battleFromLoadout(loadout: Loadout): BattleState {
-  const swarms = PARAMS.setup.swarmStarts
-    .slice(0, PARAMS.swarmCount)
-    .map((at, i) => ({ id: `s${i + 1}`, at, load: [], busyTurns: 0 }));
-  const taken: Coord[] = swarms.map((s) => s.at);
+  const kind = loadout.kind ?? "full";
+  const settings: BattleSettings = {
+    ...battleSettings(kind, loadout.newRules),
+    ...(loadout.fixedSwarmStarts ? { vessels: null } : {}),
+  };
+  const starts = PARAMS.setup.swarmStarts.slice(0, PARAMS.swarmCount);
+  // With placement on, the swarms wait off the board until placeSwarms puts them on vessels.
+  const swarms: Swarm[] = settings.vessels
+    ? []
+    : starts.map((at, i) => ({
+        id: swarmIdAt(i),
+        at,
+        load: [],
+        busyTurns: 0,
+      }));
+  const taken: Coord[] = [...starts, ...(settings.vessels ?? [])];
+  const nearStart = (c: Coord) => starts.some((s) => isAdjacent(s, c));
   const nearSwarm = (c: Coord) => swarms.some((s) => isAdjacent(s.at, c));
   const place = (at: Coord | undefined, list: readonly Coord[]): Coord => {
     const c =
       at ??
-      list.find((t) => !taken.some((u) => sameCoord(u, t)) && !nearSwarm(t));
+      list.find((t) => !taken.some((u) => sameCoord(u, t)) && !nearStart(t));
     if (!c) throw new Error("no free tile left for a germ");
     taken.push(c);
     return c;
   };
 
-  const kind = loadout.kind ?? "full";
-  const settings = battleSettings(kind, loadout.newRules);
   const load = Math.max(0, loadout.load);
   // Arrivals first, in turn order, then the exposures: the order `oneGermPerDose` grows them in.
   const incoming = [...(loadout.arrivals ?? [])].sort(
@@ -141,6 +161,7 @@ export function battleFromLoadout(loadout: Loadout): BattleState {
       resolution: rngFromSeed(loadout.seed ^ 0x9e3779b9),
     },
     nextId: germs.length + 1,
+    ...(settings.vessels ? { placing: true as const } : {}),
   };
   const problems = validateBattle(battle);
   if (problems.length > 0) {

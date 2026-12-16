@@ -10,6 +10,7 @@ import {
   SCENARIO_NAMES,
 } from "../scenarios";
 import { validateBattle } from "../validate";
+import { placeSwarms } from "./placement";
 import { resolveTurn } from "./resolve";
 import { battleFromLoadout, chargesFor, medStateFor } from "./setup";
 
@@ -332,7 +333,16 @@ describe("a battle's settings", () => {
     );
     const reloaded = JSON.parse(JSON.stringify(battle)) as typeof battle;
     expect(reloaded).toEqual(battle);
-    expect(resolveTurn(reloaded)).toEqual(resolveTurn(battle));
+    const vessels = [
+      { x: 1, y: 5 },
+      { x: 3, y: 3 },
+      { x: 5, y: 5 },
+    ];
+    const placed = placeSwarms(reloaded, vessels).state;
+    expect(placed).toEqual(placeSwarms(battle, vessels).state);
+    expect(resolveTurn(placed)).toEqual(
+      resolveTurn(placeSwarms(battle, vessels).state),
+    );
   });
 });
 

@@ -20,8 +20,16 @@ export interface InfoCard {
   readonly lines: readonly string[];
 }
 
+/** A swarm's order, or while the swarms are placed (#89) whether it is on a vessel yet. */
 export type OrderStatus =
-  "none" | "move" | "hold" | "engulf" | "wallOff" | "busy";
+  | "none"
+  | "move"
+  | "hold"
+  | "engulf"
+  | "wallOff"
+  | "busy"
+  | "unplaced"
+  | "placed";
 
 export interface SwarmStatus {
   readonly swarmId: SwarmId;
@@ -38,7 +46,12 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   engulf: "engulf",
   wallOff: "wall off",
   busy: "busy",
+  unplaced: "not placed",
+  placed: "placed",
 };
+
+/** The chip text of a swarm not on a vessel yet; the battle bar mutes it like "no order". */
+export const UNPLACED_LABEL = STATUS_LABEL.unplaced;
 
 /** On a busy swarm's card: how many turns it still cannot act. */
 export const busyLine = (turns: number): string =>
@@ -82,6 +95,23 @@ export function swarmStatuses(
       status,
       label: STATUS_LABEL[status],
       selected: s.id === selected,
+    };
+  });
+}
+
+/** One status per swarm while they are placed (#89): on a vessel or not yet. */
+export function placementStatuses(
+  ids: readonly SwarmId[],
+  placed: (id: SwarmId) => boolean,
+  selected: SwarmId | null,
+): SwarmStatus[] {
+  return ids.map((id) => {
+    const status: OrderStatus = placed(id) ? "placed" : "unplaced";
+    return {
+      swarmId: id,
+      status,
+      label: STATUS_LABEL[status],
+      selected: id === selected,
     };
   });
 }

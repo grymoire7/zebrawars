@@ -82,6 +82,21 @@ describe("loadoutFor", () => {
     const skirmish = battleFromLoadout(loadoutFor("skirmish", 1, o));
     expect(full.settings.moveRange).toBe(2);
     expect(skirmish).toMatchObject({ maxTurns: 5, settings: { moveRange: 2 } });
+    expect([full.placing, skirmish.placing]).toEqual([true, true]);
+  });
+
+  it("starts the tutorial fights on fixed tiles even with the new rules on", () => {
+    const o = { ...DEFAULT_OPTIONS, newRules: true };
+    for (const name of ["tutorial-a", "tutorial-b"] as const) {
+      const b = battleFromLoadout(loadoutFor(name, 54, o));
+      expect(b).not.toHaveProperty("placing");
+      expect(b.settings.vessels).toBeNull();
+      expect(b.swarms.map((s) => s.at)).toEqual([
+        { x: 1, y: 6 },
+        { x: 3, y: 6 },
+        { x: 5, y: 6 },
+      ]);
+    }
   });
 
   it("keeps a residual chance the scenario fixes (tutorial-a) and fills in the rest", () => {

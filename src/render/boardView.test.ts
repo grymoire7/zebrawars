@@ -65,6 +65,10 @@ describe("boardView dispose", () => {
       });
     view.update(heated([1, 2, 3]));
     view.setOptions([{ x: 0, y: 0 }]);
+    view.setVessels([
+      { x: 1, y: 1 },
+      { x: 3, y: 3 },
+    ]);
     view.setForecast([
       { at: { x: 1, y: 1 }, before: 0, after: 1, causes: [] },
       { at: { x: 2, y: 1 }, before: 0, after: 2, causes: [] },
@@ -79,6 +83,7 @@ describe("boardView dispose", () => {
     // Then leave most of them unattached, so dispose has to free the spares too.
     view.update(heated([1, 1, 1]));
     view.setForecast([]);
+    view.setVessels([]);
     view.setHover({ x: 3, y: 2 });
     view.setSelected({ x: 1, y: 4 });
     const freed = new Set<Disposable>();

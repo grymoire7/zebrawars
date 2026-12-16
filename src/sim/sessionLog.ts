@@ -10,7 +10,13 @@ import type {
 } from "./life/types";
 import type { GermKindId } from "./germs";
 import type { SkirmishGame } from "./skirmish";
-import type { BattleGrade, BattleKind, Order, ChargeOrder } from "./types";
+import type {
+  BattleGrade,
+  BattleKind,
+  ChargeOrder,
+  Coord,
+  Order,
+} from "./types";
 
 // The playtest session log (T14): plain JSON entries, appended in order, exported as a file. No
 // names, dates or device data: `t` is milliseconds since the session started, supplied by the UI
@@ -99,6 +105,16 @@ export type SessionEntry =
       readonly newRules?: true;
     })
   | (InCycle & {
+      /**
+       * Where the player put the swarms before turn 1 (#89), in swarm order: logged when Play
+       * starts turn 1, before that turn's entry, so a placed battle replays exactly.
+       */
+      readonly type: "placement";
+      readonly swarms: readonly Coord[];
+      /** From the battle opening to Play. */
+      readonly planningMs: number;
+    })
+  | (InCycle & {
       readonly type: "turn";
       readonly turn: number;
       readonly orders: readonly Order[];
@@ -169,6 +185,7 @@ const TYPES: readonly SessionEntryType[] = [
   "doctor",
   "exposure",
   "battleStarted",
+  "placement",
   "turn",
   "probe",
   "outcome",

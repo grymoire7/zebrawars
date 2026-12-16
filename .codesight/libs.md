@@ -130,6 +130,12 @@
   - function battleStatus: (battle) => BattleStatus
   - function reservoirs: (battle) => Reservoir[]
   - function gradeOutcome: (battle) => BattleOutcome
+- `src/sim/battle/placement.ts`
+  - function vesselTaken: (battle, at) => boolean
+  - function placementProblems: (battle, placement) => string[]
+  - function placedSwarms: (placement) => Swarm[]
+  - function placeSwarms: (battle, placement) => void
+  - const PLACEMENT_PROBLEM
 - `src/sim/battle/resolve.ts`
   - function applyOrders: (battle, orders, chargeOrder, {...}, killRolls) => void
   - function turnProblems: (battle, orders, chargeOrder) => string[]
@@ -137,11 +143,12 @@
   - function foreseeTurn: (battle, orders, chargeOrder) => BattleState
   - function inflammationPreview: (battle, orders, chargeOrder) => InflammationPreview
   - interface TurnResult
-  - _...1 more_
+  - _...2 more_
 - `src/sim/battle/setup.ts`
   - function chargesFor: (medLevel, doctorVisit) => MedCharges
   - function medStateFor: (medLevel, doctorVisit) => MedState
   - function battleFromLoadout: (loadout) => BattleState
+  - function swarmIdAt
 - `src/sim/board.ts`
   - function createBoard: (width, height) => Board
   - function inBounds: (board, c) => boolean
@@ -357,13 +364,15 @@
   - const DIGEST_HELP: readonly [string, string]
   - _...3 more_
 - `src/ui/hud.ts`
+  - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
+  > &
+    Pick<HudModel, "placement">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
+  - function swarmsPlacedHeading
+  - function swarmOrdersHeading
   - interface HudOrder
-  - interface HudCharge
-  - interface HudChargeOrder
-  - interface HudChargeOrderCard
-  - _...14 more_
+  - _...21 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

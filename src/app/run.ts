@@ -21,7 +21,7 @@ import {
   type SessionEntry,
   type SessionLog,
 } from "../sim/sessionLog";
-import type { BattleState, Order, ChargeOrder } from "../sim/types";
+import type { BattleState, Coord, Order, ChargeOrder } from "../sim/types";
 import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
@@ -68,6 +68,12 @@ export interface TurnInfo {
   readonly speed: number;
 }
 
+/** A battle's placement, as the session log records it. */
+export interface PlacementInfo {
+  readonly swarms: readonly Coord[];
+  readonly planningMs: number;
+}
+
 /**
  * The campaign and its session log, held together so every step is logged as it is taken. The
  * Campaign is the one source of truth: screens read it and hand steps back through here.
@@ -107,6 +113,8 @@ export interface Run {
    */
   restartFight(wasTurn: number): void;
   turn(info: TurnInfo): void;
+  /** Logs where the swarms were placed, when Play starts turn 1 of a battle with placement. */
+  placement(info: PlacementInfo): void;
   probe(turn: number, note: string): void;
   ui(action: string, detail: string): void;
   exportJson(): string;
@@ -192,6 +200,9 @@ export function createRun(opts: RunOptions): Run {
     },
     turn(info) {
       add({ t: elapsed(), cycle: campaign.cycle, type: "turn", ...info });
+    },
+    placement(info) {
+      add({ t: elapsed(), cycle: campaign.cycle, type: "placement", ...info });
     },
     probe(turn, note) {
       add({

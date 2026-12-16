@@ -75,6 +75,12 @@ import { createOutcomeOverlay } from "../ui/outcome";
 import { createController, describeChargeOrder, logLines } from "./controller";
 import { endTurnHint, heatKey, orderCount, waitingHint } from "./info";
 import {
+  placedAt,
+  placementHint,
+  unplacedCount,
+  vesselLabel,
+} from "./placementModel";
+import {
   loadoutFor,
   parseLoadoutParams,
   writeLoadoutParams,
@@ -300,6 +306,7 @@ export function mountBattle(
       onWallOff: () => controller.wallOff(),
       onPickCharge: (charge) => controller.pickCharge(charge as ChargeKind),
       onClearChargeOrder: () => controller.clearChargeOrder(),
+      onVessel: (at) => controller.tap(at),
     },
     { tutorial },
   );
@@ -374,8 +381,24 @@ export function mountBattle(
     strip.hide();
     controller.reset();
   }
+  /** Play during placement: the swarms go on their vessels and turn 1 is planned next. */
+  function play() {
+    const swarms = controller.placement();
+    const now = run?.elapsed() ?? 0;
+    controller.endTurn();
+    if (controller.mode() === "place") return;
+    run?.placement({
+      swarms: swarms.flatMap((c) => (c ? [c] : [])),
+      planningMs: now - planStart,
+    });
+    planStart = now;
+  }
   function endTurn() {
     if (!controller.canEndTurn() || probe.isOpen()) return;
+    if (controller.mode() === "place") {
+      play();
+      return;
+    }
     flushTurn();
     const turn = controller.state().turn;
     if (run && probeDue(turn, settings.probe) && !probed.has(turn)) {
@@ -477,7 +500,8 @@ export function mountBattle(
       view.update(s);
       germView.update(s);
       granulomaView.update(s);
-      swarmView.update(s, snap);
+      // A swarm placed or picked up appears or goes at once; it never glides between vessels.
+      swarmView.update(s, snap || controller.mode() === "place");
       shown = s;
     }
     // The pre-turn telegraph stays up (dimmed) while the turn plays out over it.
@@ -498,6 +522,7 @@ export function mountBattle(
             .map((m) => m.germId),
     );
     const statuses = controller.statuses();
+    const placing = controller.mode() === "place";
     const idle =
       playing || controller.over()
         ? []
@@ -516,6 +541,7 @@ export function mountBattle(
     const sel = s.swarms.find((w) => w.id === controller.selected());
     view.setSelected(sel?.at ?? null);
     view.setOptions(controller.options());
+    view.setVessels(controller.vessels());
     const forecast = controller.forecast();
     view.setForecast(forecast?.rising ?? []);
     selected = sel?.at ?? null;
@@ -621,7 +647,7 @@ export function mountBattle(
         return {
           swarmId: w.swarmId,
           label: w.label,
-          hasOrder: o !== undefined,
+          hasOrder: o !== undefined || w.status === "placed",
           idle: w.status === "none",
           selected: w.selected,
         };
@@ -629,7 +655,18 @@ export function mountBattle(
       holding: orderCount(statuses).holding,
       hint: playing
         ? ""
-        : waitingHint(s) || endTurnHint(orderCount(statuses).holding),
+        : placing
+          ? placementHint(unplacedCount(controller.placement()))
+          : waitingHint(s) || endTurnHint(orderCount(statuses).holding),
+      placement: placing
+        ? {
+            vessels: controller.vessels().map((at) => {
+              const by = placedAt(controller.placement(), at);
+              return { at, by, label: vesselLabel(at, by) };
+            }),
+          }
+        : null,
+      announcement: controller.announcement(),
       info: controller.info(),
       charges: playing ? [] : controller.charges(),
       noTargets: controller.noTargets(),
@@ -649,6 +686,7 @@ export function mountBattle(
         forecast: (forecast?.rising.length ?? 0) > 0,
         incoming: incomingKey(s).incoming,
         incomingBlocked: incomingKey(s).blocked,
+        vessels: placing,
       },
       odds: controller.odds(),
       problems: controller.problems(),

@@ -5,6 +5,12 @@ import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import { italicNodes, setItalicText } from "./italics";
+import { UNPLACED_LABEL } from "../app/info";
+import {
+  PLACE_PLAY_LABEL,
+  PLACEMENT_PROMPT,
+  VESSEL_KEY_TEXT,
+} from "../app/placementModel";
 export interface HudOrder {
   readonly swarmId: string;
   /** Status chip text: "no order", "move", "engulf", "wall off", "busy". */
@@ -58,6 +64,8 @@ export interface HudKey {
   readonly incoming: boolean;
   /** A swarm is standing on a door with a group due. */
   readonly incomingBlocked: boolean;
+  /** The vessels are highlighted (the swarms are being placed). */
+  readonly vessels?: boolean;
 }
 
 export interface HudOdds {
@@ -83,6 +91,18 @@ export interface HudWall {
   /** Why it cannot be done, or null. */
   readonly reason: string | null;
   readonly lines: readonly string[];
+}
+
+/** One vessel while the swarms are placed: its tile, the swarm on it, and its spoken label. */
+export interface HudVessel {
+  readonly at: { readonly x: number; readonly y: number };
+  readonly by: string | null;
+  readonly label: string;
+}
+
+/** The placement stage (#89): the vessels to list beside the swarms. */
+export interface HudPlacement {
+  readonly vessels: readonly HudVessel[];
 }
 
 export interface HudForecast {
@@ -120,6 +140,10 @@ export interface HudModel {
   readonly playback: HudPlayback;
   /** The control the coach strip points at (Play Turn or a charge), outlined and pulsing. */
   readonly coachTarget?: string | null;
+  /** While the swarms are placed before turn 1; null once the fight is on. */
+  readonly placement?: HudPlacement | null;
+  /** The last placement change, spoken to screen readers ("" for none). */
+  readonly announcement?: string;
 }
 
 export interface Hud {
@@ -142,6 +166,8 @@ export interface HudHandlers {
   onPickCharge(charge: string): void;
   onClearChargeOrder(): void;
   onHelp(): void;
+  /** A vessel picked in the side panel's list: the same as tapping its tile. */
+  onVessel?(at: { readonly x: number; readonly y: number }): void;
 }
 
 /** Side-panel regions: a scrolling column and a pinned control bar. */
@@ -168,12 +194,57 @@ export const GERM_COLOR_WORD: Record<GermKindId, string> = {
   burkholderia: "Rose",
 };
 
+/** The main button's label once the fight is on (PLACE_PLAY_LABEL while the swarms are placed). */
+export const PLAY_TURN_LABEL = "Play Turn";
+/** The side panel's swarm list heading, while placing and once the fight is on. */
+export const swarmsPlacedHeading = (placed: number, total: number): string =>
+  `Swarms placed: ${placed} of ${total}`;
+export const swarmOrdersHeading = (ordered: number, total: number): string =>
+  `Swarm orders: ${ordered} of ${total}`;
+/** The Key's heading over the vessel line. */
+export const KEY_SWARMS_HEADING = "Your swarms";
+
+/** What the battle bar's prompt says for this model: the instruction for the current step. */
+export function dockPrompt(
+  m: Pick<
+    HudModel,
+    "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
+  > &
+    Pick<HudModel, "placement">,
+): string {
+  const w = m.wall;
+  const wallBlocked = w && !w.queued && w.reason !== null ? w.reason : "";
+  if (m.playback.playing) return "Watch the turn play out.";
+  if (m.charges.some((c) => c.selected))
+    return m.noTargets
+      ? "Nothing this charge can hit right now."
+      : "Tap a green diamond on the board.";
+  if (wallBlocked) return `Cannot wall off: ${wallBlocked}.`;
+  if (m.over) return "";
+  if (m.placement) return PLACEMENT_PROMPT;
+  return m.orders.some((o) => o.selected)
+    ? "Tap a tile to move, or a germ to engulf."
+    : "Tap a swarm to give it an order.";
+}
+
 /** Order labels whose chip has a muted rim instead of the order colour. */
-const IDLE_LABELS: ReadonlySet<string> = new Set(["no order", "busy"]);
+const IDLE_LABELS: ReadonlySet<string> = new Set([
+  "no order",
+  "busy",
+  UNPLACED_LABEL,
+]);
 
 /** The colour token for each glyph in the key ("zw-key-glyph--<ink>" in styles.css). */
 type GlyphInk =
-  "spread" | "spore" | "grow" | "warn" | "stall" | "incoming" | "white" | "med";
+  | "spread"
+  | "spore"
+  | "grow"
+  | "warn"
+  | "stall"
+  | "incoming"
+  | "vessel"
+  | "white"
+  | "med";
 
 /** Arc 1 teaches less: no wall off button, and the Key and "What happened" start collapsed. */
 export interface HudOptions {
@@ -255,7 +326,7 @@ export function createHud(
   /** Charge kinds this fight has offered; a spent one stays in its slot, disabled. */
   const seen = new Map<string, string>();
   const endTurn = button("", handlers.onEndTurn, "zw-btn--go zw-endturn");
-  const endLabel = el("span", "zw-endturn-label", "Play Turn");
+  const endLabel = el("span", "zw-endturn-label", PLAY_TURN_LABEL);
   const endHint = el("span", "zw-endturn-hint");
   endTurn.append(endLabel, endHint);
   const row = el("div", "zw-dockrow");
@@ -285,7 +356,11 @@ export function createHud(
   row.append(skip, chipRow, replay, x1, x2, endTurn);
   if (!options.tutorial) row.insertBefore(wallOff, endTurn);
   if (reset) row.append(reset);
-  dock.append(prompt, row);
+  // Placement changes, spoken: placing and picking up happen on the board, out of a reader's sight.
+  const spoken = el("div", "zw-sr-only");
+  spoken.setAttribute("role", "status");
+  spoken.setAttribute("aria-live", "polite");
+  dock.append(prompt, row, spoken);
 
   /** A heat swatch: level 1 to 3 picks its pattern (zw-key-heat-N). */
   const swatch = (level: number) => {
@@ -322,7 +397,7 @@ export function createHud(
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
-    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}`;
+    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}`;
     if (sig === keyText) return;
     keyText = sig;
     const heat = [
@@ -353,6 +428,12 @@ export function createHud(
       keyTip.note,
       ...(germRows.length > 0
         ? [line("Germs", "zw-hud-strong"), ...germRows]
+        : []),
+      ...(k.vessels
+        ? [
+            line(KEY_SWARMS_HEADING, "zw-hud-strong zw-hud-gap"),
+            keyRow(glyph("◎", "vessel"), VESSEL_KEY_TEXT),
+          ]
         : []),
       line("What germs will do next turn", "zw-hud-strong zw-hud-gap"),
       keyRow(glyph("→", "spread"), "Yellow arrow: spread"),
@@ -427,6 +508,14 @@ export function createHud(
     pick.append(el("strong", "", o.swarmId), chip(o.label, o.hasOrder));
     pick.addEventListener("click", () => handlers.onSelect(o.swarmId));
     r.append(pick);
+    return r;
+  };
+
+  const vesselRow = (v: HudVessel) => {
+    const r = el("div", "zw-hud-orderrow");
+    const b = button(v.label, () => handlers.onVessel?.(v.at), "zw-hud-pick");
+    b.setAttribute("aria-pressed", String(v.by !== null));
+    r.append(b);
     return r;
   };
 
@@ -509,15 +598,24 @@ export function createHud(
       }
 
       ordersBox.style.display = pb.playing ? "none" : "";
+      const placing = m.placement ?? null;
       const ordered = m.orders.filter((o) => o.hasOrder).length;
+      const placed = placing
+        ? placing.vessels.filter((v) => v.by !== null).length
+        : 0;
       setItalicText(
         ordersHead,
-        `Swarm orders: ${ordered} of ${m.orders.length}`,
+        placing
+          ? swarmsPlacedHeading(placed, m.orders.length)
+          : swarmOrdersHeading(ordered, m.orders.length),
       );
       ordersList.replaceChildren(
         ...m.orders.map(orderRow),
+        ...(placing ? placing.vessels.map(vesselRow) : []),
         ...(m.chargeOrder ? [chargeOrderRow(m.chargeOrder)] : []),
       );
+      const say = m.announcement ?? "";
+      if (spoken.textContent !== say) setItalicText(spoken, say);
 
       for (const c of m.charges) seen.set(c.charge, c.label);
       const chips: HTMLElement[] = [];
@@ -555,22 +653,13 @@ export function createHud(
       chipRow.replaceChildren(...chips);
       const w = m.wall;
       const picked = m.charges.some((c) => c.selected);
-      const wallBlocked = w && !w.queued && w.reason !== null ? w.reason : "";
-      const promptText = pb.playing
-        ? "Watch the turn play out."
-        : picked
-          ? m.noTargets
-            ? "Nothing this charge can hit right now."
-            : "Tap a green diamond on the board."
-          : wallBlocked
-            ? `Cannot wall off: ${wallBlocked}.`
-            : m.over
-              ? ""
-              : m.orders.some((o) => o.selected)
-                ? "Tap a tile to move, or a germ to engulf."
-                : "Tap a swarm to give it an order.";
+      const promptText = dockPrompt(m);
       if (prompt.textContent !== promptText) setItalicText(prompt, promptText);
       prompt.classList.toggle("zw-hud-prompt--warn", picked && m.noTargets);
+      prompt.classList.toggle(
+        "zw-hud-prompt--wrap",
+        promptText === PLACEMENT_PROMPT,
+      );
       problems.style.display = m.problems.length > 0 ? "" : "none";
       problems.replaceChildren(...m.problems.map((t) => line(t)));
 
@@ -623,6 +712,8 @@ export function createHud(
       );
       wallOff.disabled = !w || (!w.queued && w.reason !== null);
       endTurn.disabled = !m.canEndTurn;
+      const endText = placing ? PLACE_PLAY_LABEL : PLAY_TURN_LABEL;
+      if (endLabel.textContent !== endText) setItalicText(endLabel, endText);
       endTurn.classList.toggle("zw-coach-pulse", m.coachTarget === "endTurn");
       endTurn.style.display = pb.playing ? "none" : "";
       setItalicText(endHint, m.hint);

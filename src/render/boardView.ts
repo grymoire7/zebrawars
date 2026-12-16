@@ -27,6 +27,9 @@ const PULSE_TINT = new THREE.Color(hex("heat"));
 // Order UI: magenta-violet, apart from the telegraph's yellow/blue/red/white. Shape carries it too:
 // a thick solid frame for the selection, filled discs with a ring for destinations.
 export const ORDER_COLOR = hex("order");
+// Vessels (#89): where the swarms enter before turn 1. A double ring in the swarm colour over a dark
+// halo, apart from the order disc, the incoming ring and the telegraph.
+const VESSEL_COLOR = hex("vessel");
 
 /**
  * Inflammation is tint plus a pattern, so it reads without color: 1 dots, 2 diagonal hatch,
@@ -168,6 +171,8 @@ export interface BoardView {
   setSelected(coord: Coord | null): void;
   /** Marks legal destination tiles for the selected swarm. */
   setOptions(coords: readonly Coord[]): void;
+  /** Marks the vessel tiles while the swarms are placed (empty clears them). */
+  setVessels(coords: readonly Coord[]): void;
   /** Warm flame glows in a tile corner on tiles that will heat up if the turn ends now (empty clears them). */
   setForecast(rising: readonly TileHeat[]): void;
   /** Playback: 0..1 warm tint on a tile (inflammation change or summary pulse). */
@@ -352,6 +357,34 @@ export function createBoardView(
     return g;
   };
 
+  const vesselMarks: THREE.Group[] = [];
+  const vesselGeos = [
+    new THREE.RingGeometry(0.26, 0.47, 32),
+    new THREE.RingGeometry(0.3, 0.35, 32),
+    new THREE.RingGeometry(0.39, 0.43, 32),
+  ];
+  const vesselHalo = new THREE.MeshBasicMaterial({
+    color: hex("mark-halo"),
+    transparent: true,
+    opacity: 0.8,
+    side: THREE.DoubleSide,
+  });
+  const vesselMat = new THREE.MeshBasicMaterial({
+    color: VESSEL_COLOR,
+    side: THREE.DoubleSide,
+  });
+  const makeVesselMark = () => {
+    const g = new THREE.Group();
+    vesselGeos.forEach((geo, i) => {
+      const m = new THREE.Mesh(geo, i === 0 ? vesselHalo : vesselMat);
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = i === 0 ? 0 : 0.002;
+      g.add(m);
+    });
+    group.add(g);
+    return g;
+  };
+
   let hover: Coord | null = null;
   let selected: Coord | null = null;
   let lastState = state;
@@ -456,6 +489,19 @@ export function createBoardView(
         }
       });
     },
+    setVessels(coords) {
+      while (vesselMarks.length < coords.length) {
+        vesselMarks.push(makeVesselMark());
+      }
+      vesselMarks.forEach((g, i) => {
+        const c = coords[i];
+        g.visible = c !== undefined;
+        if (c) {
+          const p = toWorld(c);
+          g.position.set(p.x, 0.008, p.z);
+        }
+      });
+    },
     setForecast(rising) {
       while (chips.length < rising.length) chips.push(makeChip());
       chips.forEach((m, i) => {
@@ -508,6 +554,7 @@ export function createBoardView(
         chipGeo,
         discGeo,
         ringGeo,
+        ...vesselGeos,
         ...hoverRings,
         ...selectedRings,
       ]);
@@ -515,6 +562,8 @@ export function createBoardView(
         pickMat,
         discMat,
         ringMat,
+        vesselHalo,
+        vesselMat,
         ...heatMats,
         ...chipMats,
       ]);

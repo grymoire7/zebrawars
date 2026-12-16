@@ -116,9 +116,13 @@ export function tutorialALoadout(seed: number): Loadout {
   };
 }
 
-/** The board both tutorial parts share: same germs, same arrival, same seed. */
+/**
+ * The board both tutorial parts share: same germs, same arrival, same seed. The swarms start on
+ * fixed tiles even with the new battle rules on, until the tutorial is updated for placement.
+ */
 function tutorialBoard(seed: number): Loadout {
   return {
+    fixedSwarmStarts: true,
     schema: 1,
     scenario: "tutorial",
     seed,

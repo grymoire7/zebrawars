@@ -208,6 +208,23 @@ summary:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The placement instruction (#89) is a full sentence: it wraps instead of being cut off. */
+#dock .zw-hud-prompt--wrap {
+  white-space: normal;
+  overflow: visible;
+}
+/* Read by screen readers, never seen (placement announcements). */
+.zw-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
 /* Follows #dock [role="status"], which has the same weight. */
 #dock .zw-hud-prompt--warn {
   color: #8a1c10;
@@ -898,6 +915,9 @@ summary:focus-visible {
 }
 .zw-key-glyph--stall {
   color: var(--zw-stall);
+}
+.zw-key-glyph--vessel {
+  color: var(--zw-vessel);
 }
 .zw-key-glyph--incoming {
   color: var(--zw-incoming);

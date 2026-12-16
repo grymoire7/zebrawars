@@ -293,7 +293,16 @@ export interface BattleState {
   readonly rng: BattleRng;
   /** Counter for ids of entities created mid-battle (spread, spore, granuloma). */
   readonly nextId: number;
+  /**
+   * The battle is in its placement stage (#89): placement is on, no swarm is on the board yet, and
+   * turn 1 waits for placeSwarms. Omitted once the swarms are placed, and in a battle without
+   * placement.
+   */
+  readonly placing?: true;
 }
+
+/** Where each swarm enters, in swarm order (s1, s2, s3): a vessel tile, or null while not placed. */
+export type Placement = readonly (Coord | null)[];
 
 export type BattleGrade = "cleared" | "contained" | "neededBackup";
 

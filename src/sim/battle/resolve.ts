@@ -269,12 +269,19 @@ function runSteps(
   return { state, events };
 }
 
-/** Every reason resolveTurn would reject these orders and charge order for; empty means accepted. */
+/** Why turn 1 cannot start while the battle is in its placement stage. */
+export const PLACE_FIRST = "place the swarms first";
+
+/**
+ * Every reason resolveTurn would reject these orders and charge order for; empty means accepted.
+ * A battle still in its placement stage takes no turn (PLACE_FIRST).
+ */
 export function turnProblems(
   battle: BattleState,
   orders: readonly Order[],
   chargeOrder: ChargeOrder | null = null,
 ): string[] {
+  if (battle.placing) return [PLACE_FIRST];
   const problems = orderProblems(battle, orders);
   const s = chargeOrder && chargeOrderProblem(battle, orders, chargeOrder);
   return s ? [...problems, s] : problems;
