@@ -270,6 +270,7 @@
   - interface ActivityPreview
   - interface WeekPreview
 - `src/sim/params.ts`
+  - function placementOn
   - function turnLimit
   - function battleSettings
   - const PARAMS

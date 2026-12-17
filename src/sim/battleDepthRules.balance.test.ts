@@ -12,7 +12,10 @@ import type { BattleKind } from "./types";
 // The battle-depth survey with #87's rules on (placement, varied germs, move range 2, big germs
 // and fight heat), every bot placing its swarms (#94): a table for the attack (engulfAll),
 // spread-out (spacedAttack), thoughtful and lookahead players. It asserts nothing: the full-battle
-// targets (#83) follow Tracy's playtest, and the skirmish targets wait for the bot rework (#95).
+// targets (#83) follow Tracy's playtest. Under placement the attack and thoughtful players
+// play by #95's habits (no idling next to another swarm; the heat rules and the door rule), and
+// the skirmish targets proposed from this table (#95's comment on #87) become assertions once
+// the rules are on by default.
 // See the table with `npx vitest run src/sim/battleDepthRules.balance.test.ts --silent=false`.
 
 /**

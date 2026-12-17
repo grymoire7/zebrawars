@@ -1,5 +1,5 @@
 import { distance, sameCoord } from "../board";
-import { PARAMS } from "../params";
+import { PARAMS, placementOn } from "../params";
 import { wallOf } from "../germs";
 import { rngFromSeed, rngInt, type RngState } from "../rng";
 import type {
@@ -57,15 +57,52 @@ function endOf(s: Swarm, orders: readonly Order[]): Coord {
   return s.at;
 }
 
+/** Where the other swarms will stand once the orders picked so far resolve. */
+const otherEnds = (t: BotTurn): Coord[] =>
+  t.battle.swarms
+    .filter((s) => s.id !== t.swarm.id)
+    .map((s) => endOf(s, t.orders));
+
+/**
+ * A test of whether a tile touches where another swarm will stand once the orders picked so far
+ * resolve (standing there would crowd it).
+ */
+function crowdTest(t: BotTurn): (c: Coord) => boolean {
+  const ends = otherEnds(t);
+  return (c) => ends.some((e) => touching(e, c));
+}
+
+/**
+ * A move off a tile that touches another swarm, to the nearest reachable tile that touches none;
+ * null if the swarm isn't crowded or every reachable tile is.
+ */
+function stepApart(t: BotTurn): Order | null {
+  return crowdTest(t)(t.swarm.at) ? moveUncrowded(t, t.swarm.at) : null;
+}
+
+/**
+ * A move to the reachable tile nearest `near` that touches no other swarm and that `ok` accepts
+ * (ties in moveOptions order); null if there is none.
+ */
+function moveUncrowded(
+  t: BotTurn,
+  near: Coord,
+  ok: (c: Coord) => boolean = () => true,
+): Order | null {
+  const crowded = crowdTest(t);
+  const to = moveOptions(t.battle, t.swarm.id, t.orders)
+    .filter((r) => !crowded(r.at) && ok(r.at))
+    .sort((a, b) => distance(a.at, near) - distance(b.at, near))[0];
+  return to ? { type: "move", swarmId: t.swarm.id, to: to.at } : null;
+}
+
 /**
  * The legal move that gets closest to `goal`; null if none gets closer than where it stands. With
  * `avoidCrowd`, tiles touching another swarm's end tile are skipped.
  */
 function toward(t: BotTurn, goal: Coord, avoidCrowd = false): Order | null {
-  const ends = t.battle.swarms
-    .filter((s) => s.id !== t.swarm.id)
-    .map((s) => endOf(s, t.orders));
-  const crowded = (c: Coord) => avoidCrowd && ends.some((e) => touching(e, c));
+  const crowdedTile = crowdTest(t);
+  const crowded = (c: Coord) => avoidCrowd && crowdedTile(c);
   let best: Coord | null = null;
   let bestD = distance(t.swarm.at, goal);
   for (const r of moveOptions(t.battle, t.swarm.id, t.orders)) {
@@ -206,15 +243,25 @@ const wallOff = (t: BotTurn): Order => ({
   swarmId: t.swarm.id,
 });
 
+/**
+ * The careful line (careful and saveForCharge). With placement on (#95) it also follows the heat
+ * rules a player can learn from the heat (#84): it never walls off (a full or loaded swarm falls
+ * through to biting and chasing instead), no order ends next to another swarm when another way
+ * exists (spaceOut), and a loaded swarm keeps moving so its load doesn't heat one tile. It also
+ * follows the door rule (towardIncoming). These habits switch on with placement because #87's
+ * rules ship together.
+ */
 function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   if (t.swarm.busyTurns > 0) return null;
+  const heatRules = placementOn(t.battle.settings);
+  const spaced = (o: Order | null) => (heatRules ? spaceOut(t, o) : o);
   // A pair loads a sealed germ that survives into its lead, so join only when the lead could have
   // taken it alone: an empty swarm, and a germ not left to the charges.
   const join = joinPair(
     t,
     (p, lead) => wallOf(p) === "leaky" || (lead.load.length === 0 && !leave(p)),
   );
-  if (join) return join;
+  if (join) return spaced(join);
   // Every other engulf starts a fight: joining one is joinPair's call alone.
   const unclaimed = (p: Germ) =>
     !t.orders.some((o) => o.type === "engulf" && o.germId === p.id);
@@ -222,13 +269,18 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
     t,
     (p) => wallOf(p) === "leaky" && unclaimed(p) && takesWhole(t, p),
   );
-  if (leaky) return leaky;
+  if (leaky) return spaced(leaky);
+  // Standing on a spread or arrival about to land blocks it, crowded or not; with the heat rules,
+  // an uncrowded landing tile comes first.
   const reach = moveOptions(t.battle, t.swarm.id, t.orders);
-  const block = landingTargets(t, leave).find((to) =>
+  const blocks = landingTargets(t, leave).filter((to) =>
     reach.some((r) => sameCoord(r.at, to)),
   );
+  const crowded = crowdTest(t);
+  const block =
+    (heatRules ? blocks.find((to) => !crowded(to)) : undefined) ?? blocks[0];
   if (block) return { type: "move", swarmId: t.swarm.id, to: block };
-  if (full(t.swarm)) return wallOff(t);
+  if (full(t.swarm) && !heatRules) return wallOff(t);
   const sealed = engulfIf(
     t,
     (p) =>
@@ -237,15 +289,23 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
       unclaimed(p) &&
       takesWhole(t, p),
   );
-  if (sealed) return sealed;
+  if (sealed) return spaced(sealed);
   // No pair to be had: bite a big germ down (a sealed one left to the charges too, since a bitten
   // germ can come into a charge's size range).
   const bite = engulfIf(t, (p) => isBigGerm(t.battle, p) && unclaimed(p));
-  if (bite) return bite;
+  if (bite) return spaced(bite);
   const goal = nearest(
     t.swarm.at,
     visible(t.battle).filter((p) => canTake(t)(p) && !leave(p)),
   );
+  const walk = towardSpaced(t, goal);
+  if (heatRules)
+    return spaceOut(
+      t,
+      walk ??
+        towardIncoming(t) ??
+        (t.swarm.load.length > 0 ? moveUncrowded(t, t.swarm.at) : null),
+    );
   // With the fight kept open by what is swallowed, a loaded swarm with no leaky germ left to
   // chase would just sit heating its tile: wall the load off.
   if (
@@ -253,21 +313,65 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
     !visible(t.battle).some((p) => wallOf(p) === "leaky")
   )
     return wallOff(t);
-  return towardSpaced(t, goal);
+  return walk;
+}
+
+/**
+ * The heat rule on crowding (#95): if the order (or holding, for null) ends next to another swarm,
+ * another approach tile for an engulf, else the nearest reachable tile that touches no other
+ * swarm. The order as given if there is none.
+ */
+function spaceOut(t: BotTurn, o: Order | null): Order | null {
+  const crowded = crowdTest(t);
+  const end = o ? endOf(t.swarm, [o]) : t.swarm.at;
+  if (!crowded(end)) return o;
+  if (o?.type === "engulf") {
+    const froms =
+      engulfTargets(t.battle, t.swarm.id, t.orders).find(
+        (e) => e.germId === o.germId,
+      )?.froms ?? [];
+    const from = froms.find((f) => !crowded(f ?? t.swarm.at));
+    return from === undefined ? o : { ...o, from };
+  }
+  return moveUncrowded(t, end) ?? o;
+}
+
+/**
+ * The door rule (#95): an idle swarm walks toward the nearest incoming mark (a group due this turn,
+ * the only door a player sees) that no other swarm is nearer to, onto the reachable tile closest
+ * to it that touches no other swarm. Null if there is none, or no such tile gets closer. (A door
+ * in reach is the careful line's block; this only gives a head start on the group that lands.)
+ */
+function towardIncoming(t: BotTurn): Order | null {
+  const ends = otherEnds(t);
+  const stepsTo = (c: Coord) => distance(t.swarm.at, c);
+  const door = t.battle.arrivals
+    .filter((a) => a.turn <= t.battle.turn)
+    .map((a) => a.door)
+    .filter((d) => !ends.some((e) => distance(e, d) < stepsTo(d)))
+    .sort((a, b) => stepsTo(a) - stepsTo(b))[0];
+  return door
+    ? moveUncrowded(t, door, (c) => distance(c, door) < stepsTo(door))
+    : null;
 }
 
 export const BOTS: Record<string, Bot> = {
   /** Never orders anything. */
   hold: () => null,
 
-  /** Engulfs anything it can reach, else walks to the nearest germ it could take. */
+  /**
+   * Engulfs anything it can reach, else walks to the nearest germ it could take. The no-thought
+   * floor. With placement on (#95), a swarm with nowhere to go steps off a tile next to another
+   * swarm rather than stand there heating it while an arrival keeps the fight open.
+   */
   engulfAll: (t) =>
     engulfIf(t, canTake(t)) ??
     toward(
       t,
       nearest(t.swarm.at, visible(t.battle).filter(canTake(t)))?.at ??
         t.swarm.at,
-    ),
+    ) ??
+    (placementOn(t.battle.settings) ? stepApart(t) : null),
 
   /**
    * The obvious strategy, spread out and attack (#84): engulfAll, but a swarm that walks keeps off
@@ -326,7 +430,8 @@ export const BOTS: Record<string, Bot> = {
    * A careful player: join a pair on a big germ, kill leaky, stand on any spread or spore about to
    * land, take a sealed one only with an empty swarm, wall off a full swarm, bite a big germ no
    * second swarm can reach this turn, and keep swarms apart when just walking. It engulfs a big
-   * germ whole only when a free swarm still to order could join it as a pair (#94).
+   * germ whole only when a free swarm still to order could join it as a pair (#94). With placement
+   * on, it follows the heat rules and the door rule instead of walling off (#95).
    */
   careful: (t) => carefulPlay(t, () => false),
 

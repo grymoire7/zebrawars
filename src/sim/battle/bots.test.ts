@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { firstBoardLoadout } from "../scenarios";
 import { rngFromSeed } from "../rng";
 import type { Loadout } from "../life/loadout";
-import type { BattleOutcome, BattleState, Coord } from "../types";
+import type { BattleOutcome, BattleState, Coord, Swarm } from "../types";
 import {
   BOTS,
   type Bot,
@@ -12,6 +12,7 @@ import {
   playBattle,
   type TurnPlanner,
 } from "./bots";
+import { battleSettings } from "../params";
 import { placementProblems } from "./placement";
 import { battleFromLoadout } from "./setup";
 
@@ -338,5 +339,167 @@ describe("the careful player and big germs (#94)", () => {
     // slot.
     const battle = nextToBigMold(at(0, 6), { s1Load: 1 });
     expect(engulfsOn(battle, "p1")).toEqual(["s1"]);
+  });
+});
+
+describe("the bots under placement (#95)", () => {
+  const at = (x: number, y: number): Coord => ({ x, y });
+  // A placed battle (placement on, with the rest of #87's rules) or today's (off), with hand-built
+  // swarms, germs and arrivals and no telegraph.
+  function board(
+    placement: boolean,
+    swarms: BattleState["swarms"],
+    germs: BattleState["germs"] = [],
+    arrivals: BattleState["arrivals"] = [],
+  ): BattleState {
+    const base = battleFromLoadout(firstBoardLoadout(1));
+    return {
+      ...base,
+      settings: battleSettings("full", placement),
+      swarms,
+      germs,
+      arrivals,
+      intents: [],
+    };
+  }
+  const ordersOf = (bot: Bot, battle: BattleState) =>
+    planFromBots(bot, CHARGE_BOTS.eager).planTurn(battle, {
+      state: rngFromSeed(1),
+    }).orders;
+  const swarm = (id: string, c: Coord, over: Partial<Swarm> = {}): Swarm => ({
+    id,
+    at: c,
+    load: [],
+    busyTurns: 0,
+    ...over,
+  });
+  const FULL_LOAD = [
+    { kind: "aspergillus" as const, size: 2 },
+    { kind: "aspergillus" as const, size: 2 },
+  ];
+  // Two swarms side by side in mid-board, nothing on the board, and a strep group due on turn 3
+  // at a corner door (no mark yet): nothing to do, and the arrival keeps the fight open. Of the
+  // tiles one step from 3,3, only 3,2 touches no tile around s2.
+  const SIDE_BY_SIDE = [swarm("s1", at(3, 3)), swarm("s2", at(3, 4))];
+  const LATER = [{ turn: 3, kind: "strep" as const, size: 1, door: at(0, 0) }];
+
+  describe("the attack bot", () => {
+    it("steps off a tile next to another swarm while it waits on an arrival", () => {
+      expect(
+        ordersOf(BOTS.engulfAll, board(true, SIDE_BY_SIDE, [], LATER)),
+      ).toEqual([{ type: "move", swarmId: "s1", to: at(3, 2) }]);
+    });
+
+    it("waits where it stands with placement off, as before", () => {
+      expect(
+        ordersOf(BOTS.engulfAll, board(false, SIDE_BY_SIDE, [], LATER)),
+      ).toEqual([]);
+    });
+  });
+
+  describe("the thoughtful player: the heat rules", () => {
+    it.each(["careful", "saveForCharge"])(
+      "%s never walls off: a full swarm with nothing to do keeps moving instead",
+      (name) => {
+        const swarms = [swarm("s1", at(3, 3), { load: FULL_LOAD })];
+        // The nearest tiles are one step away; 3,2 comes first in row order.
+        expect(ordersOf(BOTS[name], board(true, swarms))).toEqual([
+          { type: "move", swarmId: "s1", to: at(3, 2) },
+        ]);
+        // Placement off: it walls the load off, as before.
+        expect(ordersOf(BOTS[name], board(false, swarms))).toEqual([
+          { type: "wallOff", swarmId: "s1" },
+        ]);
+      },
+    );
+
+    it("bites a big germ with a full swarm, where it used to wall off", () => {
+      const swarms = [swarm("s1", at(3, 3), { load: FULL_LOAD })];
+      const mold = [
+        {
+          id: "p1",
+          kind: "aspergillus" as const,
+          size: 3,
+          at: at(3, 2),
+          hidden: false,
+        },
+      ];
+      expect(ordersOf(BOTS.careful, board(true, swarms, mold))).toEqual([
+        { type: "engulf", swarmId: "s1", germId: "p1", from: null },
+      ]);
+    });
+
+    it("engulfs from a tile that touches no other swarm when the germ has one", () => {
+      // s1 is busy at 2,3. s2 at 4,1 can reach the leaky strep at 3,3 from 3,2 or 4,3 (both 2
+      // steps); 3,2 comes first but touches s1, so it takes 4,3.
+      const swarms = [
+        swarm("s1", at(2, 3), { busyTurns: 1 }),
+        swarm("s2", at(4, 1)),
+      ];
+      const strep = [
+        {
+          id: "p1",
+          kind: "strep" as const,
+          size: 1,
+          at: at(3, 3),
+          hidden: false,
+        },
+      ];
+      expect(ordersOf(BOTS.careful, board(true, swarms, strep))).toEqual([
+        { type: "engulf", swarmId: "s2", germId: "p1", from: at(4, 3) },
+      ]);
+      // Placement off: the first approach tile, as before.
+      expect(ordersOf(BOTS.careful, board(false, swarms, strep))).toEqual([
+        { type: "engulf", swarmId: "s2", germId: "p1", from: at(3, 2) },
+      ]);
+    });
+
+    it("steps off a tile next to another swarm when it has nothing to do", () => {
+      expect(
+        ordersOf(BOTS.careful, board(true, SIDE_BY_SIDE, [], LATER)),
+      ).toEqual([{ type: "move", swarmId: "s1", to: at(3, 2) }]);
+    });
+
+    it("still blocks a group landing next to another swarm when no other landing tile is free", () => {
+      // A strep group lands at 0,0 this turn, 2 steps from s2. The door touches busy s1 at 1,1,
+      // but standing on it is the only way to block the group.
+      const swarms = [
+        swarm("s1", at(1, 1), { busyTurns: 1 }),
+        swarm("s2", at(2, 0)),
+      ];
+      const now = [
+        { turn: 1, kind: "strep" as const, size: 1, door: at(0, 0) },
+      ];
+      expect(ordersOf(BOTS.careful, board(true, swarms, [], now))).toEqual([
+        { type: "move", swarmId: "s2", to: at(0, 0) },
+      ]);
+    });
+  });
+
+  describe("the thoughtful player: the door rule (an idle swarm walks toward the incoming mark)", () => {
+    // s1 at 4,3 with nothing on the board; a strep group's door at 0,3, 4 steps away, out of
+    // reach this turn (move range 2).
+    const alone = [swarm("s1", at(4, 3))];
+    const group = (turn: number) => [
+      { turn, kind: "strep" as const, size: 1, door: at(0, 3) },
+    ];
+
+    it("walks toward a group whose mark is up (due this turn)", () => {
+      expect(ordersOf(BOTS.careful, board(true, alone, [], group(1)))).toEqual([
+        { type: "move", swarmId: "s1", to: at(2, 3) },
+      ]);
+    });
+
+    it("holds for a group whose mark isn't up yet, as a player sees only the turn", () => {
+      expect(ordersOf(BOTS.careful, board(true, alone, [], group(2)))).toEqual(
+        [],
+      );
+    });
+
+    it("holds with placement off, as before", () => {
+      expect(ordersOf(BOTS.careful, board(false, alone, [], group(1)))).toEqual(
+        [],
+      );
+    });
   });
 });

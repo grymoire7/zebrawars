@@ -680,9 +680,12 @@ export const PARAMS = {
   } satisfies Partial<BattleSettings>,
 } as const;
 
+/** Whether these settings open the battle with placement (#87): vessels are set. */
+export const placementOn = (s: BattleSettings): boolean => s.vessels !== null;
+
 /** The most turns a battle with these settings plays: placement on adds placementExtraTurns. */
 export const turnLimit = (s: BattleSettings): number =>
-  s.maxTurns + (s.vessels ? s.placementExtraTurns : 0);
+  s.maxTurns + (placementOn(s) ? s.placementExtraTurns : 0);
 
 /**
  * A battle kind's settings (PARAMS.battle), with #87's rules laid over them when `newRules` is on

@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 81 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,200 tokens. Without it, AI exploration would cost ~31,100 tokens. **Saves ~24,800 tokens per conversation.**
-> **Last scanned:** 2026-12-17 01:09 — re-run after significant changes
+> **Last scanned:** 2026-12-17 02:38 — re-run after significant changes
 
 ---
 
@@ -280,6 +280,7 @@
   - interface ActivityPreview
   - interface WeekPreview
 - `src/sim/params.ts`
+  - function placementOn
   - function turnLimit
   - function battleSettings
   - const PARAMS
@@ -477,7 +478,7 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **83** files
+- `src/sim/params.ts` — imported by **84** files
 - `src/sim/types.ts` — imported by **73** files
 - `src/sim/scenarios.ts` — imported by **31** files
 - `src/sim/germs.ts` — imported by **31** files
@@ -500,7 +501,7 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleModel.test.ts` +78 more
+- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleModel.test.ts` +79 more
 - `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +68 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +26 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
