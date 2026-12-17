@@ -379,10 +379,10 @@
   - function battleHelpLines: (settings) => HelpLines
   - function createHelp: (root, opts) => Help
   - function placementHelp
+  - function bigGermHelp
   - interface Help
   - interface HelpOptions
-  - type HelpLine
-  - _...7 more_
+  - _...8 more_
 - `src/ui/hud.ts`
   - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"

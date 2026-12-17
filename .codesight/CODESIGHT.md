@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 81 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,300 tokens. Without it, AI exploration would cost ~31,100 tokens. **Saves ~24,800 tokens per conversation.**
-> **Last scanned:** 2026-12-17 02:57 — re-run after significant changes
+> **Last scanned:** 2026-12-17 04:19 — re-run after significant changes
 
 ---
 
@@ -389,10 +389,10 @@
   - function battleHelpLines: (settings) => HelpLines
   - function createHelp: (root, opts) => Help
   - function placementHelp
+  - function bigGermHelp
   - interface Help
   - interface HelpOptions
-  - type HelpLine
-  - _...7 more_
+  - _...8 more_
 - `src/ui/hud.ts`
   - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"

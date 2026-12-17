@@ -4,6 +4,7 @@ import {
   ARC_HELP_TEXT,
   BATTLE_LINES,
   battleHelpLines,
+  bigGermHelp,
   DIGEST_HELP,
   type HelpLines,
   placementHelp,
@@ -58,6 +59,21 @@ describe("battle help for #87's rules", () => {
       BATTLE_LINES[1]![0],
     ]);
     expect(lines).toContainEqual(help);
+  });
+
+  it("explains big germs right after the digest turn when big germs are on", () => {
+    const settings = battleSettings("full", true);
+    const lines = battleHelpLines(settings);
+    const help = bigGermHelp(settings.bigGermSize!, settings.fightHeat);
+    const at = titles(lines).indexOf(DIGEST_HELP[0]);
+    expect(lines[at + 1]).toEqual(help);
+  });
+
+  it("leaves big germs out when they are off, even with placement on", () => {
+    const settings = { ...battleSettings("full", true), bigGermSize: null };
+    const lines = battleHelpLines(settings);
+    expect(titles(lines)).not.toContain(bigGermHelp(3, 1)[0]);
+    expect(titles(lines)).toContain(placementHelp(settings.moveRange)[0]);
   });
 
   it("names the battle's move range", () => {

@@ -1,5 +1,6 @@
 import { shapeNoun, germDescription, germName } from "../sim/germNames";
 import { MED_LABEL } from "../app/lifeOdds";
+import { bigGermKeyText } from "../app/info";
 import { PLACE_LABEL } from "../app/placementModel";
 import { PARAMS, placementOn } from "../sim/params";
 import type { BattleSettings } from "../sim/types";
@@ -47,6 +48,15 @@ export const placementHelp = (moveRange: number): HelpLine => [
   "Placing your swarms",
   `Neutrophils travel in the blood and leave it through the walls of small vessels, so before turn 1 your swarms are not on the board yet. The germs you can see are, with what they will do on turn 1. The double blue rings are vessel entry points: tap one to place your next swarm there, one swarm per vessel. Tap a placed swarm to pick it back up, then tap another vessel to move it there. Once all ${PARAMS.swarmCount} are placed, tap ${PLACE_LABEL}, then give orders for turn 1 as usual. Where you enter matters: a swarm moves up to ${moveRange} tiles a turn, so start near the germs you want to reach first.`,
 ];
+
+/**
+ * The battle help's line for big germs, pairs, bites and fight heat (#87), right after the digest
+ * turn when big germs are on. It says what the Key's line for the pair tag says.
+ */
+export const bigGermHelp = (
+  bigGermSize: number,
+  fightHeat: number,
+): HelpLine => ["Big germs", bigGermKeyText(bigGermSize, fightHeat)];
 
 export const BATTLE_LINES: HelpLines = [
   ["Your aim", "Clear the germs from the board before the tissue wears out."],
@@ -97,11 +107,21 @@ export const BATTLE_LINES: HelpLines = [
   ],
 ];
 
-/** The battle help for a battle with these settings: BATTLE_LINES, plus placement when it is on. */
+/**
+ * The battle help for a battle with these settings: BATTLE_LINES, plus placement after the aim
+ * when it is on, and big germs after the digest turn when they are on.
+ */
 export function battleHelpLines(settings: BattleSettings): HelpLines {
-  if (!placementOn(settings)) return BATTLE_LINES;
-  const [aim, ...rest] = BATTLE_LINES;
-  return [aim!, placementHelp(settings.moveRange), ...rest];
+  const big = settings.bigGermSize;
+  return BATTLE_LINES.flatMap((line, i): HelpLine[] => [
+    line,
+    ...(i === 0 && placementOn(settings)
+      ? [placementHelp(settings.moveRange)]
+      : []),
+    ...(line === DIGEST_HELP && big !== null
+      ? [bigGermHelp(big, settings.fightHeat)]
+      : []),
+  ]);
 }
 
 export const ARC_HELP_TEXT =
