@@ -376,14 +376,15 @@
   - interface FacilitatorMenu
   - interface GameMenu
 - `src/ui/help.ts`
+  - function battleHelpLines: (settings) => HelpLines
   - function createHelp: (root, opts) => Help
+  - function placementHelp
   - interface Help
   - interface HelpOptions
-  - const LIFE_SEEN_KEY
-  - const HELP_SEEN_KEYS: readonly string[]
-  - const DIGEST_HELP: readonly [string, string]
-  - _...3 more_
+  - type HelpLine
+  - _...7 more_
 - `src/ui/hud.ts`
+  - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
     Pick<HudModel, "placing">) => string
@@ -391,8 +392,7 @@
   - function chargeSetText
   - function swarmsPlacedHeading
   - function swarmOrdersHeading
-  - interface HudOrder
-  - _...19 more_
+  - _...21 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

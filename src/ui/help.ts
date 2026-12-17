@@ -1,5 +1,8 @@
 import { shapeNoun, germDescription, germName } from "../sim/germNames";
 import { MED_LABEL } from "../app/lifeOdds";
+import { PLACE_LABEL } from "../app/placementModel";
+import { PARAMS, placementOn } from "../sim/params";
+import type { BattleSettings } from "../sim/types";
 import { italicNodes, setItalicText } from "./italics";
 
 export interface Help {
@@ -14,8 +17,13 @@ export interface Help {
   dispose(): void;
 }
 
+/** One paragraph of a guide: its bold heading, then its text. */
+export type HelpLine = readonly [string, string];
+export type HelpLines = readonly HelpLine[];
+
 export interface HelpOptions {
-  readonly lines?: readonly (readonly [string, string])[];
+  /** The guide's lines, or a function read each time it opens (a battle's settings can change). */
+  readonly lines?: HelpLines | (() => HelpLines);
   readonly seenKey?: string;
 }
 
@@ -26,12 +34,21 @@ export const LIFE_SEEN_KEY = "zebrawars.help.life.seen";
 export const HELP_SEEN_KEYS: readonly string[] = [SEEN_KEY, LIFE_SEEN_KEY];
 
 /** The battle help's line for the digest turn, beside Engulfing and Wall off. */
-export const DIGEST_HELP: readonly [string, string] = [
+export const DIGEST_HELP: HelpLine = [
   "Digest turn",
   "In a skirmish, a swarm that engulfs a germ is busy the next turn: swallowing takes time.",
 ];
 
-export const BATTLE_LINES: readonly (readonly [string, string])[] = [
+/**
+ * The battle help's line for placement (#87), right after the aim when the battle opens with it.
+ * `moveRange` is the battle settings' move range, which is why where the swarms enter matters.
+ */
+export const placementHelp = (moveRange: number): HelpLine => [
+  "Placing your swarms",
+  `Neutrophils travel in the blood and leave it through the walls of small vessels, so before turn 1 your swarms are not on the board yet. The germs you can see are, with what they will do on turn 1. The double blue rings are vessel entry points: tap one to place your next swarm there, one swarm per vessel. Tap a placed swarm to pick it back up, then tap another vessel to move it there. Once all ${PARAMS.swarmCount} are placed, tap ${PLACE_LABEL}, then give orders for turn 1 as usual. Where you enter matters: a swarm moves up to ${moveRange} tiles a turn, so start near the germs you want to reach first.`,
+];
+
+export const BATTLE_LINES: HelpLines = [
   ["Your aim", "Clear the germs from the board before the tissue wears out."],
   [
     "Orders",
@@ -80,10 +97,17 @@ export const BATTLE_LINES: readonly (readonly [string, string])[] = [
   ],
 ];
 
+/** The battle help for a battle with these settings: BATTLE_LINES, plus placement when it is on. */
+export function battleHelpLines(settings: BattleSettings): HelpLines {
+  if (!placementOn(settings)) return BATTLE_LINES;
+  const [aim, ...rest] = BATTLE_LINES;
+  return [aim!, placementHelp(settings.moveRange), ...rest];
+}
+
 export const ARC_HELP_TEXT =
   "Arc 1 is a single fight. Arc 2 is a campaign of weeks. The basic pattern in a week is Plan, Battle, Reflect. You plan your week, battle in the body, then look back at how it went.";
 
-export const LIFE_LINES: readonly (readonly [string, string])[] = [
+export const LIFE_LINES: HelpLines = [
   ["An arc", ARC_HELP_TEXT],
   [
     "Your week",
@@ -141,7 +165,9 @@ function writeSeen(seenKey: string): void {
 
 /** The "How to play" dialog. Escape, the Close button or a click outside dismisses it. */
 export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
-  const lines = opts.lines ?? BATTLE_LINES;
+  const linesOption = opts.lines ?? BATTLE_LINES;
+  const lines =
+    typeof linesOption === "function" ? linesOption : () => linesOption;
   const seenKey = opts.seenKey ?? SEEN_KEY;
   // Styles are classes in src/theme/styles.css ("How to play"); only display stays inline.
   const backdrop = document.createElement("div");
@@ -159,15 +185,22 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
   title.id = "help-title";
   setItalicText(title, "How to play");
   title.className = "zw-help-title";
-  card.append(title);
-  for (const [head, body] of lines) {
-    const p = document.createElement("p");
-    p.className = "zw-help-p";
-    const b = document.createElement("strong");
-    setItalicText(b, `${head}. `);
-    p.append(b, ...italicNodes(body));
-    card.append(p);
-  }
+  // Rebuilt on each open; display: contents keeps the card's gap between its paragraphs.
+  const body = document.createElement("div");
+  body.className = "zw-help-body";
+  const render = () =>
+    body.replaceChildren(
+      ...lines().map(([head, text]) => {
+        const p = document.createElement("p");
+        p.className = "zw-help-p";
+        const b = document.createElement("strong");
+        setItalicText(b, `${head}. `);
+        p.append(b, ...italicNodes(text));
+        return p;
+      }),
+    );
+  render();
+  card.append(title, body);
   const close = document.createElement("button");
   close.type = "button";
   close.className = "zw-btn zw-btn--go zw-btn--touch zw-help-close";
@@ -182,6 +215,7 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
     open() {
       if (isOpen) return;
       isOpen = true;
+      render();
       returnTo = document.activeElement as HTMLElement | null;
       backdrop.style.display = "flex";
       close.focus({ preventScroll: true });

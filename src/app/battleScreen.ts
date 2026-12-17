@@ -12,6 +12,7 @@ import { createSwarmView } from "../render/swarmView";
 import { createTelegraphView } from "../render/telegraphView";
 import { createGlowView } from "../render/glowView";
 import { battleFromLoadout } from "../sim/battle/setup";
+import { placementOn } from "../sim/params";
 import {
   DEFAULT_SCENARIO,
   defaultSeedFor,
@@ -38,7 +39,7 @@ import { sessionOptions } from "./sessionOptions";
 import { createScreenShell, runMenuActions } from "./screenShell";
 import { createDebugPanel } from "../ui/debugPanel";
 import { facilitator } from "./facilitator";
-import { createHelp } from "../ui/help";
+import { battleHelpLines, createHelp } from "../ui/help";
 import { createHud } from "../ui/hud";
 import { createMenu } from "../ui/menu";
 import {
@@ -175,7 +176,9 @@ export function mountBattle(
       return hit && new THREE.Vector3(hit.x, hit.y, hit.z);
     },
   });
-  const help = createHelp(ui);
+  const help = createHelp(ui, {
+    lines: () => battleHelpLines(controller.state().settings),
+  });
   // The debug standalone battle has no title to go back to, so no menu.
   const inPlay = run
     ? {
@@ -675,6 +678,9 @@ export function mountBattle(
         incoming: incomingKey(s).incoming,
         incomingBlocked: incomingKey(s).blocked,
         vessels: placing,
+        placementMoveRange: placementOn(s.settings)
+          ? s.settings.moveRange
+          : null,
         bigGermSize: s.settings.bigGermSize,
         fightHeat: s.settings.fightHeat,
       },

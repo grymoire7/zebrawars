@@ -23,6 +23,17 @@ export const VESSEL_KEY_TEXT =
  */
 export const PLACE_LABEL = "Place";
 
+/**
+ * The Key's explanation of placement while the swarms are placed (#90). `moveRange` is the battle
+ * settings' move range.
+ */
+export const placementKeyText = (moveRange: number): string =>
+  `Neutrophils leave the blood through the walls of small vessels, so your swarms enter the fight at vessel entry points. Tap a vessel to place a swarm there, one swarm per vessel, and tap a placed swarm to pick it back up. Then tap ${PLACE_LABEL}. Where they enter matters: a swarm moves up to ${moveRange} tiles a turn.`;
+
+/** The Key's line once a placed fight is on (#90): the vessels are no longer shown. */
+export const ENTERED_AT_VESSELS_KEY_TEXT =
+  "Your swarms came in at vessel entry points: neutrophils leave the blood through the walls of small vessels.";
+
 const xy = (c: Coord) => `${c.x},${c.y}`;
 
 /** Announced when a swarm goes on a vessel. */

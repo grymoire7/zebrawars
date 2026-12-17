@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ARC_HELP_TEXT, BATTLE_LINES, DIGEST_HELP } from "./help";
+import { battleSettings } from "../sim/params";
+import {
+  ARC_HELP_TEXT,
+  BATTLE_LINES,
+  battleHelpLines,
+  DIGEST_HELP,
+  type HelpLines,
+  placementHelp,
+} from "./help";
 
 describe("arc help text", () => {
   it("does not claim every arc has weeks, since Arc 1 is a single fight", () => {
@@ -30,5 +38,30 @@ describe("battle help", () => {
       DIGEST_HELP[0],
     ]);
     expect(BATTLE_LINES).toContainEqual(DIGEST_HELP);
+  });
+});
+
+describe("battle help for #87's rules", () => {
+  const titles = (lines: HelpLines) => lines.map(([title]) => title);
+
+  it("is the usual help when placement is off", () => {
+    expect(battleHelpLines(battleSettings("full"))).toEqual(BATTLE_LINES);
+  });
+
+  it("explains placement right after the aim when placement is on", () => {
+    const settings = battleSettings("full", true);
+    const lines = battleHelpLines(settings);
+    const help = placementHelp(settings.moveRange);
+    expect(titles(lines).slice(0, 3)).toEqual([
+      BATTLE_LINES[0]![0],
+      help[0],
+      BATTLE_LINES[1]![0],
+    ]);
+    expect(lines).toContainEqual(help);
+  });
+
+  it("names the battle's move range", () => {
+    expect(placementHelp(2)[1]).toMatch(/\b2 tiles\b/);
+    expect(placementHelp(3)[1]).toMatch(/\b3 tiles\b/);
   });
 });

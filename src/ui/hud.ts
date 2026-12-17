@@ -9,6 +9,8 @@ import { bigGermKeyText, PAIR_MARK, UNPLACED_LABEL } from "../app/info";
 import {
   PLACE_LABEL,
   PLACEMENT_PROMPT,
+  ENTERED_AT_VESSELS_KEY_TEXT,
+  placementKeyText,
   VESSEL_KEY_TEXT,
 } from "../app/placementModel";
 export interface HudOrder {
@@ -67,6 +69,8 @@ export interface HudKey {
   readonly incomingBlocked: boolean;
   /** The vessels are highlighted (the swarms are being placed). */
   readonly vessels?: boolean;
+  /** The battle settings' move range when placement is on (#87); omitted or null = off. */
+  readonly placementMoveRange?: number | null;
   /** The battle settings' big germ size when big germs are on (#92); omitted or null = off. */
   readonly bigGermSize?: number | null;
   /** The battle settings' fight heat (#93), for the big-germ line; omitted = 0. */
@@ -194,6 +198,30 @@ export const swarmOrdersHeading = (ordered: number, total: number): string =>
   `Swarm orders: ${ordered} of ${total}`;
 /** The Key's heading over the vessel line. */
 export const KEY_SWARMS_HEADING = "Your swarms";
+
+/** A row of the Key under "Your swarms": its text, after the vessel glyph or with none. */
+export interface SwarmKeyRow {
+  readonly vesselMark: boolean;
+  readonly text: string;
+}
+
+/**
+ * The Key's rows under "Your swarms", with placement on (#90): while the swarms are placed, the
+ * vessel mark and how to place them; once the fight is on, where they came in. None with placement
+ * off, so the Key is as it was.
+ */
+export function swarmKeyRows(
+  k: Pick<HudKey, "vessels" | "placementMoveRange">,
+): SwarmKeyRow[] {
+  const range = k.placementMoveRange;
+  if (range === undefined || range === null) return [];
+  if (!k.vessels)
+    return [{ vesselMark: false, text: ENTERED_AT_VESSELS_KEY_TEXT }];
+  return [
+    { vesselMark: true, text: VESSEL_KEY_TEXT },
+    { vesselMark: false, text: placementKeyText(range) },
+  ];
+}
 
 /** What the battle bar's prompt says for this model: the instruction for the current step. */
 export function dockPrompt(
@@ -389,7 +417,7 @@ export function createHud(
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
-    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.bigGermSize ?? ""}|${k.fightHeat ?? 0}`;
+    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.placementMoveRange ?? ""}|${k.bigGermSize ?? ""}|${k.fightHeat ?? 0}`;
     if (sig === keyText) return;
     keyText = sig;
     const heat = [
@@ -398,6 +426,7 @@ export function createHud(
         ? [keyRow(chipSwatch(), "Corner flame: heats up next turn")]
         : []),
     ];
+    const swarmRows = swarmKeyRows(k);
     const germRows = k.kinds.map((id) => {
       const def = GERM_KINDS[id];
       const rod = (def as GermKindDef).look === "rod";
@@ -429,10 +458,14 @@ export function createHud(
             ),
           ]
         : []),
-      ...(k.vessels
+      ...(swarmRows.length > 0
         ? [
             line(KEY_SWARMS_HEADING, "zw-hud-strong zw-hud-gap"),
-            keyRow(glyph("◎", "vessel"), VESSEL_KEY_TEXT),
+            ...swarmRows.map((r) =>
+              r.vesselMark
+                ? keyRow(glyph("◎", "vessel"), r.text)
+                : line(r.text),
+            ),
           ]
         : []),
       line("What germs will do next turn", "zw-hud-strong zw-hud-gap"),

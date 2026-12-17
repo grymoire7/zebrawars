@@ -3,8 +3,8 @@
 > **Stack:** raw-http | none | unknown | typescript
 
 > 0 routes | 0 models | 0 components | 81 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,200 tokens. Without it, AI exploration would cost ~31,100 tokens. **Saves ~24,800 tokens per conversation.**
-> **Last scanned:** 2026-12-17 02:38 — re-run after significant changes
+> **Token savings:** this file is ~6,300 tokens. Without it, AI exploration would cost ~31,100 tokens. **Saves ~24,800 tokens per conversation.**
+> **Last scanned:** 2026-12-17 02:57 — re-run after significant changes
 
 ---
 
@@ -386,14 +386,15 @@
   - interface FacilitatorMenu
   - interface GameMenu
 - `src/ui/help.ts`
+  - function battleHelpLines: (settings) => HelpLines
   - function createHelp: (root, opts) => Help
+  - function placementHelp
   - interface Help
   - interface HelpOptions
-  - const LIFE_SEEN_KEY
-  - const HELP_SEEN_KEYS: readonly string[]
-  - const DIGEST_HELP: readonly [string, string]
-  - _...3 more_
+  - type HelpLine
+  - _...7 more_
 - `src/ui/hud.ts`
+  - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
     Pick<HudModel, "placing">) => string
@@ -401,8 +402,7 @@
   - function chargeSetText
   - function swarmsPlacedHeading
   - function swarmOrdersHeading
-  - interface HudOrder
-  - _...19 more_
+  - _...21 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory
@@ -478,8 +478,8 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **84** files
-- `src/sim/types.ts` — imported by **73** files
+- `src/sim/params.ts` — imported by **88** files
+- `src/sim/types.ts` — imported by **74** files
 - `src/sim/scenarios.ts` — imported by **31** files
 - `src/sim/germs.ts` — imported by **31** files
 - `src/sim/battle/setup.ts` — imported by **29** files
@@ -501,8 +501,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleModel.test.ts` +79 more
-- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +68 more
+- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleModel.test.ts` +83 more
+- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +69 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +26 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts`, `src/app/interludeScreen.ts` +24 more
@@ -517,7 +517,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 108 test files found
+> 109 test files found
 
 ---
 

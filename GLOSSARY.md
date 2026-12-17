@@ -120,6 +120,14 @@ _Avoid_: pathogen, organism
 One round of orders and resolution inside a battle, full or skirmish. A turn is never a week.
 _Avoid_: round
 
+**Vessel**:
+A fixed tile where a swarm can enter the board, with placement on (#87's rules; the battle settings' vessels). Neutrophils leave the blood through the walls of small vessels. The vessels are in the same places every battle; the board highlights them with a double blue ring while the swarms are placed, and the battle bar calls them vessel entry points.
+_Avoid_: spawn point, entry tile, door (a door is where an arriving germ comes in)
+
+**Placement**:
+The battle's opening, before turn 1, with placement on: the germs in view are shown with what they will do on turn 1, and the player puts each swarm on its own vessel, may pick a placed swarm back up, and taps Place. Placement rolls no dice, so turn 1's telegraph is the same whatever is placed. In code, a `Placement` is also the vessels the swarms were put on, in swarm order, which the session log records with the battle's orders.
+_Avoid_: deployment, setup (setup builds the battle before placement), spawn
+
 **Digest turn**:
 The turn after an engulf in a skirmish, when the swarm that engulfed is busy. After a pair fight, every swarm in the pair is busy.
 _Avoid_: rest (that is an activity), cooldown
