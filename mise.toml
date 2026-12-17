@@ -22,7 +22,7 @@ description = "Browser smoke tests against the built game (about 30s; not part o
 run = "npm run build && npm run test:e2e"
 
 [tasks."test:balance"]
-description = "Run the balance suites, which simulate whole campaigns (about 40s)"
+description = "Run the balance suites, which simulate whole campaigns (about 80s)"
 run = "npm run test:balance"
 
 [tasks.typecheck]

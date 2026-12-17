@@ -198,17 +198,19 @@ export function playSkinWeek(c: Campaign): Campaign {
 export interface PlayCampaignOptions extends Omit<CampaignOptions, "seed"> {
   /** Omitted = lung, the week-end card's default pick. */
   readonly skirmish?: SkirmishPolicy;
+  /** Build every battle with #87's rules (endWeek's newRules). Omitted = off. */
+  readonly newRules?: boolean;
 }
 
 /**
  * Plays a whole campaign with `bot`, every battle by thoughtfulPlay and every skin skirmish by
  * playSkinWeek. Options as createCampaign (seed aside), e.g. one week with reservoirs carried in,
- * plus the skirmish policy.
+ * plus the skirmish policy and #87's rules.
  */
 export function playCampaign(
   bot: CampaignBot,
   seed: number,
-  { skirmish = "lung", ...opts }: PlayCampaignOptions = {},
+  { skirmish = "lung", newRules = false, ...opts }: PlayCampaignOptions = {},
   /** Called with each battle's opening state before it is played (for surveys); never for skin. */
   onBattle?: (start: BattleState) => void,
 ): Campaign {
@@ -225,7 +227,7 @@ export function playCampaign(
       c = nextCycle(playSkinWeek(c)).state;
       continue;
     }
-    c = endWeek(c).state;
+    c = endWeek(c, { newRules }).state;
     if (c.mode === "battle") {
       onBattle?.(c.battle as BattleState);
       c = syncBattle(

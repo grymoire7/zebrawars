@@ -92,12 +92,12 @@
   - _...2 more_
 - `src/sim/battle/bots.ts`
   - function planFromBots: (bot, chargeBot) => TurnPlanner
+  - function nearestPlacement: (battle) => Placement
   - function playBattle: (planner, start, seed) => void
   - function playBattle: (bot, start, seed, chargeBot?) => void
   - function playBattle: (player, start, seed, chargeBot) => void
   - interface BotTurn
-  - interface PlannedTurn
-  - _...5 more_
+  - _...6 more_
 - `src/sim/battle/chargeOrder.ts`
   - function chargeCovers: (charge, kind) => boolean
   - function chargeMaxSize: (charge) => number
@@ -142,6 +142,7 @@
   - function gradeOutcome: (battle) => BattleOutcome
 - `src/sim/battle/placement.ts`
   - function vesselTaken: (battle, at) => boolean
+  - function openVessels: (battle) => Coord[]
   - function placementProblems: (battle, placement) => string[]
   - function placedSwarms: (placement) => Swarm[]
   - function placeSwarms: (battle, placement) => void
@@ -160,6 +161,13 @@
   - function battleFromLoadout: (loadout, settings) => void
   - function swarmIdAt
   - function freshSwarm
+- `src/sim/battleDepthSurvey.ts`
+  - function survey: (name, newRules) => Record<BattleKind, Acc>
+  - function printTable: (lines) => void
+  - function per
+  - function pct
+  - function num
+  - interface Acc
 - `src/sim/board.ts`
   - function createBoard: (width, height) => Board
   - function inBounds: (board, c) => boolean
@@ -180,7 +188,7 @@
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
   - function playSkinWeek: (c) => Campaign
-  - function playCampaign: (bot, seed, {...}, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
+  - function playCampaign: (bot, seed, {...}, newRules, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
   - interface CampaignPlan
   - interface PlayCampaignOptions
   - _...4 more_

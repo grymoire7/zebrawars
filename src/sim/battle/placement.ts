@@ -31,6 +31,11 @@ export function vesselTaken(battle: BattleState, at: Coord): boolean {
   );
 }
 
+/** The battle's vessels no germ or granuloma stands on, in the settings' order. */
+export function openVessels(battle: BattleState): Coord[] {
+  return (battle.settings.vessels ?? []).filter((v) => !vesselTaken(battle, v));
+}
+
 /**
  * Every reason placeSwarms would refuse `placement` (one tile per swarm, in swarm order), the way
  * orderProblems words a turn's: a swarm not placed (a null or a short list), a tile that is not

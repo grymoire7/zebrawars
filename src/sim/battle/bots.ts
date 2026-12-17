@@ -9,16 +9,19 @@ import type {
   Order,
   Germ,
   ChargeOrder,
+  Placement,
   Swarm,
 } from "../types";
 import { telegraph } from "./intents";
 import {
   engulfTargets,
+  isBigGerm,
   moveOptions,
   needsLoadSlot,
   orderProblems,
 } from "./orders";
 import { battleStatus, gradeOutcome } from "./outcome";
+import { openVessels, placeSwarms } from "./placement";
 import { resolveTurn, turnProblems } from "./resolve";
 import {
   availableCharges,
@@ -42,6 +45,10 @@ export type Bot = (turn: BotTurn) => Order | null;
 
 const visible = (b: BattleState) => b.germs.filter((p) => !p.hidden);
 
+/** Whether two tiles touch, diagonals included (a swarm there would crowd the other). */
+const touching = (a: Coord, b: Coord) =>
+  Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+
 /** Where a swarm will stand once `orders` resolve. */
 function endOf(s: Swarm, orders: readonly Order[]): Coord {
   const o = orders.find((q) => q.swarmId === s.id);
@@ -58,9 +65,7 @@ function toward(t: BotTurn, goal: Coord, avoidCrowd = false): Order | null {
   const ends = t.battle.swarms
     .filter((s) => s.id !== t.swarm.id)
     .map((s) => endOf(s, t.orders));
-  const crowded = (c: Coord) =>
-    avoidCrowd &&
-    ends.some((e) => Math.abs(e.x - c.x) <= 1 && Math.abs(e.y - c.y) <= 1);
+  const crowded = (c: Coord) => avoidCrowd && ends.some((e) => touching(e, c));
   let best: Coord | null = null;
   let bestD = distance(t.swarm.at, goal);
   for (const r of moveOptions(t.battle, t.swarm.id, t.orders)) {
@@ -145,6 +150,57 @@ function landingTargets(
   });
 }
 
+/**
+ * Joins a pair (#94): an engulf on a big germ an earlier swarm engulfs this turn, if this swarm can
+ * reach it too and `whole` accepts taking it whole with that lead (the pair's first swarm, which
+ * loads a sealed germ that survives), from a tile not touching the other fighters when it can.
+ * Null if there is none, so a bite the lead chose stays a bite.
+ */
+function joinPair(
+  t: BotTurn,
+  whole: (p: Germ, lead: Swarm) => boolean,
+): Order | null {
+  for (const e of engulfTargets(t.battle, t.swarm.id, t.orders)) {
+    if (e.fight !== "pair") continue;
+    const p = t.battle.germs.find((q) => q.id === e.germId) as Germ;
+    const fighters = t.battle.swarms.filter((s) =>
+      t.orders.some(
+        (o) => o.swarmId === s.id && o.type === "engulf" && o.germId === p.id,
+      ),
+    );
+    if (!whole(p, fighters[0])) continue;
+    const ends = fighters.map((s) => endOf(s, t.orders));
+    const from =
+      e.froms.find((f) => !ends.some((x) => touching(x, f ?? t.swarm.at))) ??
+      e.from;
+    return { type: "engulf", swarmId: t.swarm.id, germId: p.id, from };
+  }
+  return null;
+}
+
+/**
+ * Whether this swarm's engulf would take `p` whole: a small germ always does; a big one only when
+ * a free swarm still to order (after this one in swarm order) could join it this turn as a pair
+ * (#94).
+ */
+function takesWhole(t: BotTurn, p: Germ): boolean {
+  if (!isBigGerm(t.battle, p)) return true;
+  const own = engulfTargets(t.battle, t.swarm.id, t.orders).find(
+    (e) => e.germId === p.id,
+  );
+  if (!own) return false;
+  const orders: Order[] = [
+    ...t.orders,
+    { type: "engulf", swarmId: t.swarm.id, germId: p.id, from: own.from },
+  ];
+  const later = t.battle.swarms.slice(
+    t.battle.swarms.findIndex((s) => s.id === t.swarm.id) + 1,
+  );
+  return later.some((o) =>
+    engulfTargets(t.battle, o.id, orders).some((e) => e.germId === p.id),
+  );
+}
+
 const wallOff = (t: BotTurn): Order => ({
   type: "wallOff",
   swarmId: t.swarm.id,
@@ -152,7 +208,20 @@ const wallOff = (t: BotTurn): Order => ({
 
 function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   if (t.swarm.busyTurns > 0) return null;
-  const leaky = engulfIf(t, (p) => wallOf(p) === "leaky");
+  // A pair loads a sealed germ that survives into its lead, so join only when the lead could have
+  // taken it alone: an empty swarm, and a germ not left to the charges.
+  const join = joinPair(
+    t,
+    (p, lead) => wallOf(p) === "leaky" || (lead.load.length === 0 && !leave(p)),
+  );
+  if (join) return join;
+  // Every other engulf starts a fight: joining one is joinPair's call alone.
+  const unclaimed = (p: Germ) =>
+    !t.orders.some((o) => o.type === "engulf" && o.germId === p.id);
+  const leaky = engulfIf(
+    t,
+    (p) => wallOf(p) === "leaky" && unclaimed(p) && takesWhole(t, p),
+  );
   if (leaky) return leaky;
   const reach = moveOptions(t.battle, t.swarm.id, t.orders);
   const block = landingTargets(t, leave).find((to) =>
@@ -160,8 +229,19 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   );
   if (block) return { type: "move", swarmId: t.swarm.id, to: block };
   if (full(t.swarm)) return wallOff(t);
-  const sealed = engulfIf(t, (p) => t.swarm.load.length === 0 && !leave(p));
+  const sealed = engulfIf(
+    t,
+    (p) =>
+      t.swarm.load.length === 0 &&
+      !leave(p) &&
+      unclaimed(p) &&
+      takesWhole(t, p),
+  );
   if (sealed) return sealed;
+  // No pair to be had: bite a big germ down (a sealed one left to the charges too, since a bitten
+  // germ can come into a charge's size range).
+  const bite = engulfIf(t, (p) => isBigGerm(t.battle, p) && unclaimed(p));
+  if (bite) return bite;
   const goal = nearest(
     t.swarm.at,
     visible(t.battle).filter((p) => canTake(t)(p) && !leave(p)),
@@ -243,8 +323,10 @@ export const BOTS: Record<string, Bot> = {
     full(t.swarm) && t.swarm.busyTurns === 0 ? wallOff(t) : BOTS.engulfAll(t),
 
   /**
-   * A careful player: kill leaky, stand on any spread or spore about to land, take a sealed one
-   * only with an empty swarm, wall off a full swarm, and keep swarms apart when just walking.
+   * A careful player: join a pair on a big germ, kill leaky, stand on any spread or spore about to
+   * land, take a sealed one only with an empty swarm, wall off a full swarm, bite a big germ no
+   * second swarm can reach this turn, and keep swarms apart when just walking. It engulfs a big
+   * germ whole only when a free swarm still to order could join it as a pair (#94).
    */
   careful: (t) => carefulPlay(t, () => false),
 
@@ -343,6 +425,11 @@ export interface TurnPlanner {
     battle: BattleState,
     rng: { state: RngState },
   ) => PlannedTurn;
+  /**
+   * Where the swarms go when the battle opens in its placement stage (one vessel each, in swarm
+   * order); it must be a placement with no problems. Omitted = nearestPlacement.
+   */
+  readonly place?: (battle: BattleState) => Placement;
 }
 
 /**
@@ -376,8 +463,25 @@ export function planFromBots(
 }
 
 /**
+ * The per-swarm bots' placement (#94): the open vessels nearest the visible germs, each scored by
+ * its steps to the nearest one (ties in the settings' order), the closest PARAMS.swarmCount taken
+ * in that order, so the first swarm gets the closest.
+ */
+export function nearestPlacement(battle: BattleState): Placement {
+  const germs = visible(battle);
+  const steps = (v: Coord) =>
+    germs.length === 0 ? 0 : Math.min(...germs.map((p) => distance(v, p.at)));
+  return openVessels(battle)
+    .map((v, i) => ({ v, i, d: steps(v) }))
+    .sort((a, b) => a.d - b.d || a.i - b.i)
+    .slice(0, PARAMS.swarmCount)
+    .map((x) => x.v);
+}
+
+/**
  * Plays a battle to the end and grades it, with either a planner or a per-swarm `bot` plus a
- * `chargeBot` (none by default). `seed` drives the random stream only.
+ * `chargeBot` (none by default), placing the swarms first when the battle opens in its placement
+ * stage (the planner's place, else nearestPlacement). `seed` drives the random stream only.
  */
 export function playBattle(
   planner: TurnPlanner,
@@ -399,6 +503,11 @@ export function playBattle(
   const planner =
     typeof player === "function" ? planFromBots(player, chargeBot) : player;
   let battle = start;
+  if (battle.placing)
+    battle = placeSwarms(
+      battle,
+      (planner.place ?? nearestPlacement)(battle),
+    ).state;
   const rng = { state: rngFromSeed(seed * 7919 + 1) };
   while (!battleStatus(battle).over) {
     const { orders, charge } = planner.planTurn(battle, rng);

@@ -9,7 +9,8 @@ import {
 import type { Loadout } from "../life/loadout";
 import { rngFromSeed } from "../rng";
 import type { BattleGrade, BattleState } from "../types";
-import { BOTS, playBattle } from "./bots";
+import { BOTS, nearestPlacement, playBattle } from "./bots";
+import { placeSwarms } from "./placement";
 import { lookahead } from "./lookahead";
 import { battleStatus } from "./outcome";
 import { resolveTurn } from "./resolve";
@@ -127,5 +128,46 @@ describe("the lookahead player", () => {
       }
     }
     expect(compared).toBeGreaterThan(20);
+  });
+});
+
+describe("the lookahead player's placement (#94)", () => {
+  const at = (x: number, y: number) => ({ x, y });
+  // #87's rules (dice vessels 1,1 5,1 3,3 1,5 5,5, move range 2, big germs from size 3). A big
+  // strep at 3,1 is 2 steps from 1,1, 5,1 and 3,3; a small one at 6,6 is 2 steps from 5,5 only.
+  const start = () =>
+    battleFromLoadout({
+      schema: 1,
+      scenario: "placement",
+      seed: 3,
+      medLevel: 0,
+      exposures: [
+        { kind: "strep", size: 3, at: at(3, 1) },
+        { kind: "strep", size: 1, at: at(6, 6) },
+      ],
+      load: 0,
+      reservoirs: [],
+      doctorVisit: false,
+      energy: 0,
+      residualKillChance: 0,
+      newRules: true,
+      handPlaced: true,
+    });
+
+  it("picks the placement whose first turn goes best: a pair on the big strep and a swarm for the small one", () => {
+    const b = start();
+    // Nearest-the-germs puts all three on the big strep (the four vessels 2 steps away tie, in
+    // the settings' order) and leaves the small one.
+    expect(nearestPlacement(b)).toEqual([at(1, 1), at(5, 1), at(3, 3)]);
+    const placement = lookahead.place?.(b) ?? [];
+    expect(placement).toHaveLength(3);
+    expect(placement).toContainEqual(at(5, 5));
+    // Turn 1 then takes both germs: the pair kills the big strep, the third swarm the small one.
+    const placed = placeSwarms(b, placement).state;
+    const after = resolveTurn(
+      placed,
+      lookahead.planTurn(placed, { state: rngFromSeed(1) }).orders,
+    ).state;
+    expect(after.germs).toEqual([]);
   });
 });

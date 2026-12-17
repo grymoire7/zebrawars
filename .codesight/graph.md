@@ -2,8 +2,8 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **82** files
-- `src/sim/types.ts` — imported by **72** files
+- `src/sim/params.ts` — imported by **83** files
+- `src/sim/types.ts` — imported by **73** files
 - `src/sim/scenarios.ts` — imported by **31** files
 - `src/sim/germs.ts` — imported by **31** files
 - `src/sim/battle/setup.ts` — imported by **29** files
@@ -12,8 +12,8 @@
 - `src/sim/board.ts` — imported by **26** files
 - `src/sim/battle/resolve.ts` — imported by **24** files
 - `src/sim/germNames.ts` — imported by **23** files
+- `src/sim/life/loadout.ts` — imported by **23** files
 - `src/sim/life/activities.ts` — imported by **22** files
-- `src/sim/life/loadout.ts` — imported by **22** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/sim/validate.ts` — imported by **21** files
 - `src/app/arcs.ts` — imported by **20** files
@@ -25,8 +25,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleModel.test.ts` +77 more
-- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +67 more
+- `src/sim/params.ts` ← `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleModel.test.ts` +78 more
+- `src/sim/types.ts` ← `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts` +68 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +26 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts`, `src/app/interludeScreen.ts` +24 more

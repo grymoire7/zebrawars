@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { firstBoardLoadout } from "../scenarios";
 import { rngFromSeed } from "../rng";
+import type { Loadout } from "../life/loadout";
 import type { BattleOutcome, BattleState, Coord } from "../types";
 import {
   BOTS,
   type Bot,
   CHARGE_BOTS,
+  nearestPlacement,
   planFromBots,
   playBattle,
   type TurnPlanner,
 } from "./bots";
+import { placementProblems } from "./placement";
 import { battleFromLoadout } from "./setup";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
@@ -184,5 +187,156 @@ describe("bots and bites", () => {
     expect(orders).toEqual([
       { type: "engulf", swarmId: "s1", germId: "p1", from: null },
     ]);
+  });
+});
+
+describe("placing the swarms (#94)", () => {
+  const at = (x: number, y: number): Coord => ({ x, y });
+  // The dice vessels (1,1 5,1 3,3 1,5 5,5), with germs hand-placed off them.
+  function placing(germs: Loadout["exposures"], over: Partial<Loadout> = {}) {
+    return battleFromLoadout({
+      schema: 1,
+      scenario: "placement",
+      seed: 3,
+      medLevel: 0,
+      exposures: germs,
+      load: 0,
+      reservoirs: [],
+      doctorVisit: false,
+      energy: 0,
+      residualKillChance: 0,
+      newRules: true,
+      handPlaced: true,
+      ...over,
+    });
+  }
+
+  it("takes the vessels nearest the germs", () => {
+    // Steps to the nearest germ: 5,1 / 1,5 / 5,5 are 2 away; 1,1 and 3,3 are 4.
+    const b = placing([
+      { kind: "strep", size: 1, at: at(4, 0) },
+      { kind: "strep", size: 1, at: at(0, 4) },
+      { kind: "strep", size: 1, at: at(6, 6) },
+    ]);
+    expect(nearestPlacement(b)).toEqual([at(5, 1), at(1, 5), at(5, 5)]);
+  });
+
+  it("skips a vessel a germ stands on", () => {
+    // 5,5 is 2 steps from the strep at 6,6; 5,1, 3,3 and 1,5 tie at 4 and go in vessel order.
+    const b = placing([
+      { kind: "strep", size: 1, at: at(1, 1) },
+      { kind: "strep", size: 1, at: at(6, 6) },
+    ]);
+    expect(nearestPlacement(b)).toEqual([at(5, 5), at(5, 1), at(3, 3)]);
+  });
+
+  it("is never fooled by a hidden germ", () => {
+    // A hidden strep beside 1,5 pulls nothing: only the visible one at 6,6 counts, so 5,5 (2
+    // steps) leads and 5,1, 3,3 and 1,5 tie at 6, in vessel order.
+    const b = placing([{ kind: "strep", size: 1, at: at(6, 6) }], {
+      reservoirs: [{ kind: "strep", size: 1, hidden: true, at: at(0, 5) }],
+    });
+    expect(nearestPlacement(b)).toEqual([at(5, 5), at(5, 1), at(3, 3)]);
+  });
+
+  it.each(Object.keys(BOTS))(
+    "%s places the swarms and plays a battle with #87's rules to its end",
+    (name) => {
+      for (const seed of SEEDS) {
+        const start = battleFromLoadout({
+          ...firstBoardLoadout(seed),
+          newRules: true,
+        });
+        expect(start.placing).toBe(true);
+        expect(placementProblems(start, nearestPlacement(start))).toEqual([]);
+        const { outcome } = playBattle(
+          BOTS[name],
+          start,
+          seed,
+          CHARGE_BOTS.eager,
+        );
+        expect(outcome.turnsPlayed, `seed ${seed}`).toBeGreaterThan(0);
+      }
+    },
+  );
+});
+
+describe("the careful player and big germs (#94)", () => {
+  const at = (x: number, y: number): Coord => ({ x, y });
+  const MOLD = {
+    id: "p1",
+    kind: "aspergillus" as const,
+    size: 3,
+    at: at(3, 2),
+    hidden: false,
+  };
+  // Big germs on, move range 3. s1 stands below a big sealed mold at 3,2; no telegraph, so only
+  // the engulfs matter.
+  function nextToBigMold(
+    s2: Coord,
+    { s1Load = 0, strep = null as Coord | null } = {},
+  ): BattleState {
+    const base = battleFromLoadout(firstBoardLoadout(1));
+    return {
+      ...base,
+      settings: { ...base.settings, bigGermSize: 3, fightHeat: 1 },
+      swarms: [
+        {
+          id: "s1",
+          at: at(3, 3),
+          load: Array.from({ length: s1Load }, () => ({
+            kind: "strep" as const,
+            size: 1,
+          })),
+          busyTurns: 0,
+        },
+        { id: "s2", at: s2, load: [], busyTurns: 0 },
+      ],
+      germs: [
+        MOLD,
+        ...(strep
+          ? [
+              {
+                id: "p2",
+                kind: "strep" as const,
+                size: 1,
+                at: strep,
+                hidden: false,
+              },
+            ]
+          : []),
+      ],
+      arrivals: [],
+      intents: [],
+    };
+  }
+  const careful = (battle: BattleState) =>
+    planFromBots(BOTS.careful, CHARGE_BOTS.eager).planTurn(battle, {
+      state: rngFromSeed(1),
+    }).orders;
+  const engulfsOn = (battle: BattleState, germId: string) =>
+    careful(battle)
+      .filter((o) => o.type === "engulf" && o.germId === germId)
+      .map((o) => o.swarmId);
+
+  it("pairs on a big germ when a second free swarm can reach it this turn", () => {
+    // s2 at 5,4 is 3 steps from 4,2, beside the mold; the small strep at 6,5 is out of s1's reach,
+    // so s2 could take it instead. It joins the pair.
+    const battle = nextToBigMold(at(5, 4), { strep: at(6, 5) });
+    expect(engulfsOn(battle, "p1")).toEqual(["s1", "s2"]);
+  });
+
+  it("never turns a loaded swarm's bite on a big sealed germ into a pair", () => {
+    // s1 carries a strep, so it takes no sealed germ whole: it bites. s2 could reach the mold
+    // (as in the pair above) but does not join, which would load the mold into s1.
+    const battle = nextToBigMold(at(5, 4), { s1Load: 1 });
+    expect(engulfsOn(battle, "p1")).toEqual(["s1"]);
+  });
+
+  it("bites a big germ when no second free swarm can reach it", () => {
+    // s2 at 0,6 is 6 steps from the mold's nearest side; s1 carries a strep but has a free load
+    // slot.
+    const battle = nextToBigMold(at(0, 6), { s1Load: 1 });
+    expect(engulfsOn(battle, "p1")).toEqual(["s1"]);
   });
 });

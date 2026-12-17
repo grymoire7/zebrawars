@@ -1,6 +1,15 @@
 import { distance } from "../board";
-import type { BattleState, ChargeOrder, Coord, Order, Swarm } from "../types";
+import { PARAMS } from "../params";
+import type {
+  BattleState,
+  ChargeOrder,
+  Coord,
+  Order,
+  Placement,
+  Swarm,
+} from "../types";
 import { CHARGE_BOTS, type PlannedTurn, type TurnPlanner } from "./bots";
+import { openVessels, placeSwarms } from "./placement";
 import { engulfTargets, moveOptions, orderProblems } from "./orders";
 import { chargeOrderProblem } from "./chargeOrder";
 import { foreseeTurn } from "./resolve";
@@ -76,9 +85,12 @@ const PASSES = 2;
 
 /**
  * Coordinate descent: each free swarm in turn tries holding and every legal order with the others
- * fixed, and keeps the best-scoring turn; two passes.
+ * fixed, and keeps the best-scoring turn; `passes` passes (two). Returns the turn and its score.
  */
-function planTurn(battle: BattleState): PlannedTurn {
+function bestTurn(
+  battle: BattleState,
+  passes = PASSES,
+): PlannedTurn & { readonly score: number } {
   const chosen = new Map<string, Order>();
   // The chosen orders in swarm order, with `swarmId`'s replaced by `o` (none for null).
   const turnWith = (swarmId: string | null, o: Order | null = null) =>
@@ -98,7 +110,7 @@ function planTurn(battle: BattleState): PlannedTurn {
     return v;
   };
   let best = scoreOf([]);
-  for (let pass = 0; pass < PASSES; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     for (const swarm of battle.swarms) {
       if (swarm.busyTurns > 0) continue;
       const others = turnWith(swarm.id);
@@ -112,8 +124,46 @@ function planTurn(battle: BattleState): PlannedTurn {
     }
   }
   const orders = turnWith(null); // just the chosen orders
-  return { orders, charge: chargeFor(battle, orders) };
+  return { orders, charge: chargeFor(battle, orders), score: best };
+}
+
+function planTurn(battle: BattleState): PlannedTurn {
+  const { orders, charge } = bestTurn(battle);
+  return { orders, charge };
+}
+
+/** Every way to pick `k` of `vessels`, each in the vessels' order. */
+function combinations(vessels: readonly Coord[], k: number): Coord[][] {
+  if (k === 0) return [[]];
+  return vessels.flatMap((v, i) =>
+    combinations(vessels.slice(i + 1), k - 1).map((rest) => [v, ...rest]),
+  );
+}
+
+/**
+ * Scores every way to pick PARAMS.swarmCount open vessels (ten ways to pick three of five) by its
+ * foreseen first turn, the best turn one pass of the descent finds from it, and keeps the best;
+ * ties keep the first in vessel order (#94). One pass, not planTurn's two: the #94 survey measured
+ * the same outcomes with either, and placement is most of the lookahead player's time. It places
+ * on the board as the player sees it: hidden germs are left out, so a placement beside one never
+ * reveals it to the score.
+ */
+function place(battle: BattleState): Placement {
+  const seen = { ...battle, germs: battle.germs.filter((p) => !p.hidden) };
+  let best: Placement = [];
+  let bestScore = -Infinity;
+  for (const placement of combinations(
+    openVessels(battle),
+    PARAMS.swarmCount,
+  )) {
+    const { score } = bestTurn(placeSwarms(seen, placement).state, 1);
+    if (score > bestScore) {
+      best = placement;
+      bestScore = score;
+    }
+  }
+  return best;
 }
 
 /** The lookahead player. It ignores the players' random stream. */
-export const lookahead: TurnPlanner = { planTurn };
+export const lookahead: TurnPlanner = { planTurn, place };
