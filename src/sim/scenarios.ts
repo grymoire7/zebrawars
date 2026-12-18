@@ -34,12 +34,14 @@ export function firstBoardLoadout(seed: number, medLevel = 1): Loadout {
 
 /**
  * The T1-T6 board: one leaky and one sealed germ, the mold below spore size. Small enough to
- * teach engulf and load in a turn or two; rule tests use it as their fixture.
+ * teach engulf and load in a turn or two; rule tests use it as their fixture, so its swarms start
+ * on fixed tiles (s1 1,6  s2 3,6  s3 5,6) with no placement stage.
  */
 export function duelLoadout(seed: number, medLevel = 1): Loadout {
   const b = firstBoardLoadout(seed, medLevel);
   return {
     ...b,
+    fixedStarts: true,
     scenario: "duel",
     exposures: [b.exposures[0], { ...b.exposures[1], size: 2 }],
   };
@@ -124,7 +126,8 @@ export function tutorialALoadout(seed: number): Loadout {
 
 /**
  * The board both tutorial parts share: same germs, same arrival, same seed. The swarms start on
- * fixed tiles even with the new battle rules on, until the tutorial is updated for placement.
+ * fixed tiles, with no placement stage, until the tutorial is updated for placement (#99); the
+ * rest of #87's rules apply.
  */
 function tutorialBoard(seed: number): Loadout {
   return {

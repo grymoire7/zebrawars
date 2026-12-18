@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isAdjacent, reachableTiles, sameCoord, swarmBlockers } from "./board";
-import { PARAMS } from "./params";
+import { distance, isAdjacent, reachableTiles, swarmBlockers } from "./board";
+import { PARAMS, turnLimit } from "./params";
 import { wallOf } from "./germs";
 import { rngNext } from "./rng";
 import { loadScenario, SCENARIO_NAMES } from "./scenarios";
+import { duelBoard, placed } from "./battle/testSupport";
 import type { BattleState, GameState } from "./types";
 import { validateBattle } from "./validate";
 
@@ -17,7 +18,8 @@ describe.each(SCENARIO_NAMES)("scenario %s", (name) => {
   it("matches the params board and swarm count", () => {
     expect(battle.board.width).toBe(PARAMS.boardWidth);
     expect(battle.board.height).toBe(PARAMS.boardHeight);
-    expect(battle.swarms).toHaveLength(PARAMS.swarmCount);
+    // Swarms placed on vessels where the battle opens with placement.
+    expect(placed(battle).swarms).toHaveLength(PARAMS.swarmCount);
   });
 
   it("survives a JSON round-trip unchanged", () => {
@@ -67,8 +69,14 @@ describe("first-board", () => {
     ]);
   });
 
-  it("puts all but the far strep within move-and-engulf range on turn 1", () => {
-    expect(turnOneTargets(battle)).toEqual(["p1", "p2", "p4"]);
+  it("opens with placement, its germs on the tiles it was playtested with", () => {
+    expect(battle.placing).toBe(true);
+    expect(battle.germs.map((p) => p.at)).toEqual([
+      { x: 1, y: 2 },
+      { x: 5, y: 2 },
+      { x: 3, y: 0 },
+      { x: 6, y: 4 },
+    ]);
   });
 
   it("starts the mold at spore size, so turn 1 can telegraph a spore", () => {
@@ -78,30 +86,36 @@ describe("first-board", () => {
 });
 
 describe("duel", () => {
-  const battle = loadScenario("duel") as BattleState;
+  // As rule tests play it: fixed starts at move range 3.
+  const battle = duelBoard();
 
-  it("has one leaky and one sealed germ, both reachable on turn 1", () => {
+  it("has one leaky and one sealed germ, both reachable on turn 1 at move range 3", () => {
     expect(battle.germs.map(wallOf).sort()).toEqual(["leaky", "sealed"]);
     expect(turnOneTargets(battle)).toEqual(["p1", "p2"]);
   });
 });
 
 describe("skirmish", () => {
-  it("is a short battle of the skirmish's size-1 leaky threats at the doors, none reachable on turn 1", () => {
+  it("is a short battle of the skirmish's size-1 leaky threats, none next to a vessel", () => {
     const S = PARAMS.battle.skirmish;
+    const vessels = S.vessels;
     for (let seed = 1; seed <= 200; seed++) {
       const battle = loadScenario("skirmish", seed) as BattleState;
-      expect(battle).toMatchObject({ kind: "skirmish", maxTurns: S.maxTurns });
+      expect(battle).toMatchObject({
+        kind: "skirmish",
+        maxTurns: turnLimit(S),
+      });
       const threats = battle.germs.length + battle.arrivals.length;
       expect(threats).toBeGreaterThanOrEqual(S.threats.min);
       expect(threats).toBeLessThanOrEqual(S.threats.max);
       expect(battle.germs).toHaveLength(PARAMS.battle.skirmish.waves.onBoard);
       expect(battle.germs.every((p) => wallOf(p) === "leaky")).toBe(true);
       expect(battle.arrivals.every((a) => wallOf(a) === "leaky")).toBe(true);
-      expect(turnOneTargets(battle)).toEqual([]);
-      for (const p of battle.germs) {
-        expect(PARAMS.setup.doors.some((d) => sameCoord(d, p.at))).toBe(true);
-      }
+      for (const p of battle.germs)
+        for (const v of vessels)
+          expect(distance(v, p.at)).toBeGreaterThanOrEqual(
+            S.germPlacement.minVesselDistance,
+          );
     }
   });
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadScenario } from "../sim/scenarios";
+import { firstBoardFixed } from "../sim/battle/testSupport";
 import type { BattleState } from "../sim/types";
 import { createSwarmView } from "./swarmView";
 import {
@@ -20,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("swarm view dispose", () => {
   it("leaves the scene and frees every swarm's cells, cargo and load label", () => {
-    const base = loadScenario("first-board", 1) as BattleState;
+    const base = firstBoardFixed(1);
     // Every swarm carries one germ, so each has a load label with its own texture.
     const state = {
       ...base,

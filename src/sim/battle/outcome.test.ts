@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PARAMS } from "../params";
-import { loadScenario } from "../scenarios";
+import { firstBoardLoadout, loadScenario } from "../scenarios";
+import { duelBoard, rules87Off } from "./testSupport";
+import { battleFromLoadout } from "./setup";
 import type { BattleState, Contained, Order } from "../types";
 import { validateBattle } from "../validate";
 import { BOTS, playBattle } from "./bots";
@@ -13,7 +15,7 @@ import { resolveTurn } from "./resolve";
 const MOLD: Contained = { kind: "aspergillus", size: 2 };
 
 function load(seed = 1): BattleState {
-  return loadScenario("duel", seed) as BattleState;
+  return duelBoard(seed);
 }
 
 /** Both germs next to a swarm: s1 kills p1, s3 engulfs p2. */
@@ -284,8 +286,11 @@ describe("whole battles", () => {
   });
 
   it("resolve the same from a JSON copy mid-battle, wall-offs included", () => {
+    // first-board on fixed starts, so the scripted orders have their swarms where they expect.
     let battle = {
-      ...(loadScenario("first-board", 5) as BattleState),
+      ...rules87Off(
+        battleFromLoadout({ ...firstBoardLoadout(5), fixedStarts: true }),
+      ),
       residualKillChance: 0,
     };
     const script: Order[][] = [

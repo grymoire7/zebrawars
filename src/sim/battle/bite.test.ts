@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadScenario } from "../scenarios";
+import { duelBoard, RULES_87_OFF } from "./testSupport";
 import { battleSettings } from "../params";
 import type { BattleKind, BattleState, Coord, Intent, Order } from "../types";
 import { validateBattle } from "../validate";
@@ -21,8 +21,12 @@ function quiet(
   sizes: { p1?: number; p2?: number } = {},
   { kind = "full", big = true }: { kind?: BattleKind; big?: boolean } = {},
 ): BattleState {
-  const b = loadScenario("duel", 1) as BattleState;
-  const settings = { ...battleSettings(kind), bigGermSize: big ? 3 : null };
+  const b = duelBoard(1);
+  const settings = {
+    ...battleSettings(kind),
+    ...RULES_87_OFF,
+    bigGermSize: big ? 3 : null,
+  };
   return {
     ...b,
     kind,

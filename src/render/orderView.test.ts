@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadScenario } from "../sim/scenarios";
-import type { BattleState, Order } from "../sim/types";
+import { firstBoardFixed } from "../sim/battle/testSupport";
+import type { Order } from "../sim/types";
 import { createOrderView } from "./orderView";
 import {
   fakeDocument,
@@ -20,7 +20,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("order view dispose", () => {
   it("leaves the scene and frees its geometry and materials but not the shared tag", () => {
-    const state = loadScenario("first-board", 1) as BattleState;
+    const state = firstBoardFixed(1);
     const scene = fakeScene();
     const view = createOrderView(scene as never, (c) => vec3(c.x, 0, c.y));
     const orders: Order[] = [

@@ -22,7 +22,7 @@ _Avoid_: mini-battle
 A skirmish played on the lung board, with a battle state behind it. It is the full battle scaled down for length and difficulty: the same rules, with smaller settings (docs/adr/0001).
 
 **Battle settings**:
-One battle kind's values for the rules both kinds share: turns, threats, arrivals, the digest turn, missed-dose growth, whether reservoirs and the doctor visit reach the board, energy by grade, move range, and #87's rules (vessels, germ placement, big germ size, fight heat), which are off until playtested. The full battle and the lung skirmish each have one set (`PARAMS.battle`). A battle carries the settings it was built with, and the battle code reads those, never the kind, so one battle can differ from its kind's defaults (the debug panel's new battle rules switch).
+One battle kind's values for the rules both kinds share: turns, threats, arrivals, the digest turn, missed-dose growth, whether reservoirs and the doctor visit reach the board, energy by grade, move range, and #87's rules (vessels, germ placement, big germ size, fight heat), the same in both kinds. The full battle and the lung skirmish each have one set (`PARAMS.battle`). A battle carries the settings it was built with, and the battle code reads those, never the kind, so one battle can differ from its kind's defaults (the Arc 1 tutorial keeps fixed starts, with no placement).
 _Avoid_: skirmish rules, full-battle rules (there is one set of rules)
 
 **Skin skirmish**:
@@ -121,7 +121,7 @@ One round of orders and resolution inside a battle, full or skirmish. A turn is 
 _Avoid_: round
 
 **Vessel**:
-A fixed tile where a swarm can enter the board, with placement on (#87's rules; the battle settings' vessels). Neutrophils leave the blood through the walls of small vessels. The vessels are in the same places every battle; the board highlights them with a double blue ring while the swarms are placed, and the battle bar calls them vessel entry points.
+A fixed tile where a swarm can enter the board, with placement on (#87's rules; the battle settings' vessels). Neutrophils leave the blood through the walls of small vessels. The vessels are in the same places every battle; the board highlights them with a double red ring while the swarms are placed, and the battle bar calls them vessel entry points.
 _Avoid_: spawn point, entry tile, door (a door is where an arriving germ comes in)
 
 **Placement**:

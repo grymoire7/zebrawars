@@ -138,10 +138,10 @@ describe("life strategies into battle", () => {
     expect(rows.home.results.skirmish + rows.home.results.notCleared).toBe(
       SEEDS,
     );
-    // The thoughtful player clears most skirmishes. Measured with 4-5 strep, the digest turn and
-    // one bigger strep per missed dose (#81): 8% of home weeks end notCleared (under 5% with 2-3
-    // strep).
-    expect(share(rows.home, "notCleared")).toBeLessThan(0.1);
+    // The thoughtful player clears most skirmishes. Measured with #87's rules (placement, move
+    // range 2, five turns): 9% of home weeks end notCleared, inside the home target of 85%+
+    // cleared (#98). It was 8% with 4-5 strep and the digest turn (#81).
+    expect(share(rows.home, "notCleared")).toBeLessThan(0.15);
     const best = Math.max(...Object.values(rows).map((r) => r.points));
     expect(rows.risky.points).toBe(best);
     expect(rows.smarter.points).toBeLessThan(rows.risky.points);
@@ -250,7 +250,8 @@ describe("week 2 strategies into battle", () => {
     expect(rows.home.results.skirmish + rows.home.results.notCleared).toBe(
       SEEDS,
     );
-    expect(share(rows.home, "notCleared")).toBeLessThan(0.05);
+    // Measured with #87's rules: 9%, as in week 1 (under 5% before them).
+    expect(share(rows.home, "notCleared")).toBeLessThan(0.15);
     const best = Math.max(...Object.values(rows).map((r) => r.points));
     expect(rows.risky.points).toBe(best);
     expect(rows.smarter.points).toBeLessThan(rows.risky.points);

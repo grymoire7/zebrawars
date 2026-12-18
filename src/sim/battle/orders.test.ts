@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { sameCoord } from "../board";
 import { battleSettings, PARAMS } from "../params";
 import { rngFromSeed, rngInt, type RngState } from "../rng";
-import { loadScenario } from "../scenarios";
+import { duelBoard } from "./testSupport";
 import type { BattleState, Coord, Order, SimEvent, Swarm } from "../types";
 import { validateBattle } from "../validate";
 import { telegraph } from "./intents";
@@ -17,7 +17,7 @@ import { battleStatus } from "./outcome";
 import { resolveTurn } from "./resolve";
 
 function load(seed = 1): BattleState {
-  return loadScenario("duel", seed) as BattleState;
+  return duelBoard(seed);
 }
 
 const move = (swarmId: string, x: number, y: number): Order => ({
@@ -66,11 +66,11 @@ function custom(
 }
 
 describe("move range from the battle's settings", () => {
-  // s1 at 3,6 and one strep far off at 0,0; the new rules (#87) set move range 2.
+  // s1 at 3,6 and one strep far off at 0,0; #87 set move range 2 (it was 3).
   const MOLD = { kind: "aspergillus" as const, size: 2 };
-  const board = (newRules: boolean, s1: Partial<Swarm> = {}): BattleState => ({
+  const board = (moveRange: number, s1: Partial<Swarm> = {}): BattleState => ({
     ...custom([{ ...swarm("s1", 3, 6), ...s1 }], { germs: [{ x: 0, y: 0 }] }),
-    settings: battleSettings("full", newRules),
+    settings: { ...battleSettings("full"), moveRange },
   });
   const farthest = (b: BattleState) =>
     Math.max(0, ...moveOptions(b, "s1").map((r) => r.steps));
@@ -84,34 +84,34 @@ describe("move range from the battle's settings", () => {
     },
   });
 
-  it("moves a free swarm 2 tiles with the new rules, 3 without", () => {
-    expect(farthest(board(true))).toBe(2);
-    expect(orderProblems(board(true), [move("s1", 3, 4)])).toEqual([]);
-    expect(orderProblems(board(true), [move("s1", 3, 3)])).toEqual([
+  it("moves a free swarm as far as the settings say: 2 tiles, or 3", () => {
+    expect(farthest(board(2))).toBe(2);
+    expect(orderProblems(board(2), [move("s1", 3, 4)])).toEqual([]);
+    expect(orderProblems(board(2), [move("s1", 3, 3)])).toEqual([
       "3,3 is 3 steps away, max 2",
     ]);
-    const { state } = resolveTurn(board(true), [move("s1", 3, 4)]);
+    const { state } = resolveTurn(board(2), [move("s1", 3, 4)]);
     expect(state.swarms[0].at).toEqual({ x: 3, y: 4 });
 
-    expect(farthest(board(false))).toBe(3);
-    expect(orderProblems(board(false), [move("s1", 3, 3)])).toEqual([]);
+    expect(farthest(board(3))).toBe(3);
+    expect(orderProblems(board(3), [move("s1", 3, 3)])).toEqual([]);
   });
 
   it("still takes the load and heat penalties, never below 1", () => {
     const slow = PARAMS.inflammation.slowThreshold;
-    expect(farthest(board(true, { load: [MOLD] }))).toBe(1);
-    expect(farthest(board(true, { load: [MOLD, MOLD] }))).toBe(1);
-    expect(farthest(withHeatAt(board(true), { x: 3, y: 6 }, slow))).toBe(1);
+    expect(farthest(board(2, { load: [MOLD] }))).toBe(1);
+    expect(farthest(board(2, { load: [MOLD, MOLD] }))).toBe(1);
+    expect(farthest(withHeatAt(board(2), { x: 3, y: 6 }, slow))).toBe(1);
     expect(
-      farthest(withHeatAt(board(true, { load: [MOLD] }), { x: 3, y: 6 }, slow)),
+      farthest(withHeatAt(board(2, { load: [MOLD] }), { x: 3, y: 6 }, slow)),
     ).toBe(1);
-    expect(farthest(board(true, { busyTurns: 1 }))).toBe(0);
+    expect(farthest(board(2, { busyTurns: 1 }))).toBe(0);
     expect(
-      orderProblems(board(true, { load: [MOLD] }), [move("s1", 3, 4)]),
+      orderProblems(board(2, { load: [MOLD] }), [move("s1", 3, 4)]),
     ).toEqual(["3,4 is 2 steps away, max 1"]);
 
-    expect(farthest(board(false, { load: [MOLD] }))).toBe(2);
-    expect(farthest(withHeatAt(board(false), { x: 3, y: 6 }, slow))).toBe(2);
+    expect(farthest(board(3, { load: [MOLD] }))).toBe(2);
+    expect(farthest(withHeatAt(board(3), { x: 3, y: 6 }, slow))).toBe(2);
   });
 });
 
@@ -126,7 +126,6 @@ describe("validateOrders", () => {
       { x: 1, y: 4 },
       { x: 1, y: 3 },
     ]);
-    expect(PARAMS.battle.full.moveRange).toBe(3);
   });
 
   it("rejects moves out of range, off the board, or to the swarm's own tile", () => {

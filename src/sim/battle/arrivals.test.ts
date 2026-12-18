@@ -9,6 +9,7 @@ import { BOTS, playBattle } from "./bots";
 import { generateIntents, telegraph } from "./intents";
 import { battleStatus } from "./outcome";
 import { battleFromLoadout } from "./setup";
+import { rules87Off } from "./testSupport";
 import { resolveTurn } from "./resolve";
 
 // Duel board: s1 1,6  s2 3,6  s3 5,6; strep p1 size 2 at 1,2; mold p2 size 2 at 5,2.
@@ -22,7 +23,7 @@ const strep = (turn: number, door: Coord = DOOR): Arrival => ({
 });
 
 function withArrivals(arrivals: Arrival[], seed = 1): BattleState {
-  return battleFromLoadout({ ...duelLoadout(seed), arrivals });
+  return rules87Off(battleFromLoadout({ ...duelLoadout(seed), arrivals }));
 }
 
 /** The same battle on turn `turn` (arrivals due then), a swarm optionally standing on `at`. */
@@ -239,11 +240,7 @@ describe("landing", () => {
     const door: Coord = { x: 3, y: 6 };
     const staph: Arrival = { turn: 3, kind: "staph", size: 2, door };
     const duel = withArrivals([staph]);
-    const b = atTurn(
-      { ...duel, settings: battleSettings("full", true) },
-      3,
-      door,
-    );
+    const b = atTurn({ ...duel, settings: battleSettings("full") }, 3, door);
     const r = resolveTurn(b, []);
     expect(r.state.arrivals).toEqual([
       { ...staph, turn: 4, door: { x: 2, y: 6 } },

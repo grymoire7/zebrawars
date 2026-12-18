@@ -5,9 +5,10 @@ import type { BattleState, Intent } from "../types";
 import { stallChance, telegraph } from "./intents";
 import { resolveTurn } from "./resolve";
 import { battleFromLoadout } from "./setup";
+import { placed } from "./testSupport";
 
 const at = (seed: number, medLevel: number) =>
-  battleFromLoadout(firstBoardLoadout(seed, medLevel));
+  placed(battleFromLoadout(firstBoardLoadout(seed, medLevel)));
 
 /** Every intent of zero-order battles over `seeds` seeds and up to 6 turns. */
 function intents(medLevel: number, seeds = 300): Intent[] {

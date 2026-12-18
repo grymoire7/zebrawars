@@ -161,8 +161,14 @@
   - function battleFromLoadout: (loadout, settings) => void
   - function swarmIdAt
   - function freshSwarm
+- `src/sim/battle/testSupport.ts`
+  - function rules87Off
+  - function duelBoard
+  - function firstBoardFixed
+  - function placed
+  - const RULES_87_OFF
 - `src/sim/battleDepthSurvey.ts`
-  - function survey: (name, newRules) => Record<BattleKind, Acc>
+  - function survey: (name) => Record<BattleKind, Acc>
   - function printTable: (lines) => void
   - function per
   - function pct
@@ -179,16 +185,16 @@
 - `src/sim/campaign.ts`
   - function createCampaign: (opts) => CampaignStep
   - function lifeAction: (c, step) => void
-  - function endWeek: (c, {...}) => CampaignStep
+  - function endWeek: (c) => CampaignStep
   - function startSkin: (c) => CampaignStep
   - function restartBattle: (c) => CampaignStep
   - function resolveSkin: (c, grade, moves) => CampaignStep
-  - _...16 more_
+  - _...15 more_
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
   - function playSkinWeek: (c) => Campaign
-  - function playCampaign: (bot, seed, {...}, newRules, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
+  - function playCampaign: (bot, seed, {...}, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
   - interface CampaignPlan
   - interface PlayCampaignOptions
   - _...4 more_
@@ -368,7 +374,6 @@
   - interface DebugPanelOptions
   - interface DebugPanel
   - type DebugMode
-  - _...1 more_
 - `src/ui/download.ts` — function downloadText: (name, text) => void, function copyText: (text) => Promise<boolean>
 - `src/ui/gameMenu.ts`
   - function createGameMenu: (root, opts) => GameMenu
@@ -382,7 +387,7 @@
   - function bigGermHelp
   - interface Help
   - interface HelpOptions
-  - _...8 more_
+  - _...9 more_
 - `src/ui/hud.ts`
   - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
@@ -390,9 +395,9 @@
     Pick<HudModel, "placing">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
+  - function endTurnLabel
   - function swarmsPlacedHeading
-  - function swarmOrdersHeading
-  - _...21 more_
+  - _...22 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

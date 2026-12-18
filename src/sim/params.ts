@@ -7,13 +7,30 @@ import type { BattleKind, BattleSettings } from "./types";
  */
 const SKIRMISH_ENERGY = { cleared: 2, notCleared: 1 } as const;
 
-/** #87's rules as both kinds play them today: placement, varied germs, big germs and fight heat off. */
-const RULES_87_OFF = {
-  vessels: null,
-  germPlacement: { mode: "fixed" },
-  moveRange: 3,
-  bigGermSize: null,
-  fightHeat: 0,
+/**
+ * #87's rules, which both kinds play (ADR 0001: both kinds get every rule), with the spike's
+ * starting values (the findings and decisions on #87), kept after Tracy's playtest (#98).
+ * - vessels: the five on a die. Every tile is within 3 steps of one, no two touch, and the
+ *   symmetric pattern is easy to learn.
+ * - germPlacement: germs at least 2 steps from every vessel (3 left only 4 free tiles), and
+ *   second groups at any edge tile as far (16 doors with these vessels).
+ * - moveRange: 2, so where the swarms enter matters (placement decides about twice as often as
+ *   at 3).
+ * - bigGermSize: 3 (at 4, big germs only showed up after skipped doses).
+ * - fightHeat: 1, the biology hook; 0, 1 and 2 measured the same.
+ */
+const RULES_87 = {
+  vessels: [
+    { x: 1, y: 1 },
+    { x: 5, y: 1 },
+    { x: 3, y: 3 },
+    { x: 1, y: 5 },
+    { x: 5, y: 5 },
+  ],
+  germPlacement: { mode: "varied", minVesselDistance: 2 },
+  moveRange: 2,
+  bigGermSize: 3,
+  fightHeat: 1,
 } as const satisfies Partial<BattleSettings>;
 
 /** Every tunable number in one place. Values marked placeholder are unused until their task lands. */
@@ -26,7 +43,7 @@ export const PARAMS = {
    * 3 swarms. A full swarm can still engulf leaky germs, which die instead of loading.
    */
   loadCap: 2,
-  /** Moves lost per contained germ: range 3, then 2, then 1 (battle settings' moveRange). */
+  /** Moves lost per contained germ (from the battle settings' moveRange, never below minLoadedMoveRange). */
   loadedMovePenalty: 1,
   /** Load never slows a free swarm below this. */
   minLoadedMoveRange: 1,
@@ -243,12 +260,10 @@ export const PARAMS = {
    * - doctorVisit: whether the week's doctor visit reveals hidden germs and adds strong charges.
    * - energy: handed to the life phase per grade (T13). A skirmish is cleared or not, so its
    *   battle pays PARAMS.campaign.skirmish.energy, contained and neededBackup both as notCleared.
-   * - moveRange: steps a free swarm can move per turn. 3 lets a swarm on the near edge reach row 3
-   *   on turn 1, just in time to stand in a fresh strep spread, but covers at most half a 7x7
-   *   board, so a mold spore 3-4 tiles out still has to be anticipated. Load (T5) and inflammation
-   *   (T7) cut it to 2 or 1, which stays readable.
-   * - vessels, germPlacement, bigGermSize, fightHeat: #87's rules (placement, varied germ starts,
-   *   big germs and pairs, fight heat), all off here. newBattleRules turns them on.
+   * - moveRange: steps a free swarm can move per turn (2, RULES_87). Load (T5) and inflammation
+   *   (T7) cut it further, never below PARAMS.minLoadedMoveRange.
+   * - vessels, germPlacement, moveRange, bigGermSize, fightHeat: #87's rules (placement, varied
+   *   germ starts, big germs and pairs, fight heat), the same in both kinds (RULES_87).
    * - placementExtraTurns: turns added when placement is on. A skirmish gets a fifth: at move
    *   range 2 in four turns the strong player cleared 93% (#87 decisions, target 95%+).
    */
@@ -262,7 +277,7 @@ export const PARAMS = {
       reservoirs: true,
       doctorVisit: true,
       energy: { cleared: 3, contained: 2, neededBackup: 1 },
-      ...RULES_87_OFF,
+      ...RULES_87,
       placementExtraTurns: 0,
     },
     skirmish: {
@@ -293,7 +308,7 @@ export const PARAMS = {
         contained: SKIRMISH_ENERGY.notCleared,
         neededBackup: SKIRMISH_ENERGY.notCleared,
       },
-      ...RULES_87_OFF,
+      ...RULES_87,
       placementExtraTurns: 1,
     },
   } satisfies Record<BattleKind, BattleSettings>,
@@ -653,31 +668,6 @@ export const PARAMS = {
     harder: { startEnergyLess: 1, weekRecoveryLess: 0, fullTurnsLess: 1 },
   },
   defaultSeed: 1,
-  /**
-   * #87's rules with the spike's starting values (the findings and decisions on #87), off until
-   * Tracy playtests them. The debug panel's "New battle rules (#87)" switch lays them over either
-   * kind's settings (ADR 0001: both kinds get every rule).
-   * - vessels: the five on a die. Every tile is within 3 steps of one, no two touch, and the
-   *   symmetric pattern is easy to learn.
-   * - germPlacement: germs at least 2 steps from every vessel (3 left only 4 free tiles), and
-   *   second groups at any edge tile as far (16 doors with these vessels).
-   * - moveRange: 2, so where the swarms enter matters (placement decides about twice as often).
-   * - bigGermSize: 3 (at 4, big germs only showed up after skipped doses).
-   * - fightHeat: 1, the biology hook; 0, 1 and 2 measured the same.
-   */
-  newBattleRules: {
-    vessels: [
-      { x: 1, y: 1 },
-      { x: 5, y: 1 },
-      { x: 3, y: 3 },
-      { x: 1, y: 5 },
-      { x: 5, y: 5 },
-    ],
-    germPlacement: { mode: "varied", minVesselDistance: 2 },
-    moveRange: 2,
-    bigGermSize: 3,
-    fightHeat: 1,
-  } satisfies Partial<BattleSettings>,
 } as const;
 
 /** Whether these settings open the battle with placement (#87): vessels are set. */
@@ -688,14 +678,9 @@ export const turnLimit = (s: BattleSettings): number =>
   s.maxTurns + (placementOn(s) ? s.placementExtraTurns : 0);
 
 /**
- * A battle kind's settings (PARAMS.battle), with #87's rules laid over them when `newRules` is on
- * (the debug panel's switch). A battle is built from these and carries them; battle code reads the
- * battle's own settings, never the kind.
+ * A battle kind's settings (PARAMS.battle). A battle is built from these and carries them; battle
+ * code reads the battle's own settings, never the kind.
  */
-export const battleSettings = (
-  kind: BattleKind,
-  newRules = false,
-): BattleSettings => ({
+export const battleSettings = (kind: BattleKind): BattleSettings => ({
   ...PARAMS.battle[kind],
-  ...(newRules ? PARAMS.newBattleRules : {}),
 });

@@ -2,9 +2,6 @@ import { SCENARIO_NAMES } from "../sim/scenarios";
 import { copyText, downloadText } from "./download";
 import { setItalicText } from "./italics";
 
-/** The switch that builds the next battle with #87's rules (PARAMS.newBattleRules). */
-export const NEW_RULES_LABEL = "New battle rules (#87)";
-
 /** The loadout levers (see app/loadoutOptions). */
 export interface DebugLoadout {
   /** 0..1. */
@@ -12,7 +9,6 @@ export interface DebugLoadout {
   readonly doctor: boolean;
   /** 0..1. */
   readonly residual: number;
-  readonly newRules: boolean;
 }
 
 export type DebugMode = "campaign" | "battle" | "life";
@@ -21,11 +17,8 @@ export type DebugMode = "campaign" | "battle" | "life";
 export interface SessionDebug {
   readonly brought: boolean;
   readonly probe: boolean;
-  /** Builds the campaign's next battle with #87's rules. */
-  readonly newRules: boolean;
   onBrought(on: boolean): void;
   onProbe(on: boolean): void;
-  onNewRules(on: boolean): void;
   exportJson(): string;
   readonly fileName: string;
 }
@@ -163,11 +156,7 @@ export function createDebugPanel(
     l.append(head, r);
     return l;
   };
-  const check = (
-    text: string,
-    on: boolean,
-    change: (v: boolean) => void = () => {},
-  ) => {
+  const check = (text: string, on: boolean, change: (v: boolean) => void) => {
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.checked = on;
@@ -189,7 +178,6 @@ export function createDebugPanel(
   doctorRow.style.cssText =
     "display:flex;align-items:center;gap:8px;min-height:44px;font-size:12px;";
   doctorRow.append(doctor, "Doctor visit (strong charge, reveals hidden)");
-  const newRules = check(NEW_RULES_LABEL, opts.loadout?.newRules ?? false);
   const restart = document.createElement("button");
   restart.type = "button";
   setItalicText(restart, "Restart battle with this loadout");
@@ -199,7 +187,6 @@ export function createDebugPanel(
       med: Number(med.value) / 100,
       doctor: doctor.checked,
       residual: Number(residual.value) / 100,
-      newRules: newRules.cb.checked,
     }),
   );
 
@@ -237,7 +224,6 @@ export function createDebugPanel(
         session.probe,
         session.onProbe,
       ).row,
-      check(NEW_RULES_LABEL, session.newRules, session.onNewRules).row,
       exportBtn,
       copyBtn,
       status,
@@ -283,7 +269,6 @@ export function createDebugPanel(
       sliderRow("Medication level", med),
       doctorRow,
       sliderRow("Residual kill chance", residual),
-      newRules.row,
       restart,
       skipRow,
     );

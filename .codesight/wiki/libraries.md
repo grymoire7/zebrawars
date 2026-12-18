@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**81 library files** across 6 modules
+**82 library files** across 6 modules
 
-## Sim (38 files)
+## Sim (39 files)
 
 - `src/sim/life/calendar.ts` — lifeRngSeed, activityRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, needsLoadSlot, validateOrders, orderProblems, withOrder, …
@@ -31,7 +31,7 @@
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
 - `src/sim/battleDepthSurvey.ts` — survey, printTable, per, pct, num, Acc
 - `src/sim/battle/outcome.ts` — freeGerms, aliveInside, battleStatus, reservoirs, gradeOutcome
-- _…and 13 more files_
+- _…and 14 more files_
 
 ## Render (21 files)
 
@@ -59,12 +59,12 @@
 
 ## Ui (19 files)
 
-- `src/ui/hud.ts` — swarmKeyRows, dockPrompt, createHud, chargeSetText, swarmsPlacedHeading, swarmOrdersHeading, …
+- `src/ui/hud.ts` — swarmKeyRows, dockPrompt, createHud, chargeSetText, endTurnLabel, swarmsPlacedHeading, …
 - `src/ui/outcome.ts` — skirmishCard, outcomeHeading, outcomeCardView, onEscape, createOutcomeOverlay, TISSUE_LEFT, …
 - `src/ui/help.ts` — battleHelpLines, createHelp, placementHelp, bigGermHelp, Help, HelpOptions, …
 - `src/ui/lifePanel.ts` — slotAriaLabel, createLifePanel, LifeActivityModel, LifeSlotModel, LifeSummaryModel, LifePanelModel, …
-- `src/ui/debugPanel.ts` — createDebugPanel, DebugLoadout, SessionDebug, DebugPanelOptions, DebugPanel, DebugMode, …
 - `src/ui/activityStyle.ts` — activityAccent, activityTint, activityBadge, ActivityFamily, ACTIVITY_FAMILY, ACTIVITY_ICON
+- `src/ui/debugPanel.ts` — createDebugPanel, DebugLoadout, SessionDebug, DebugPanelOptions, DebugPanel, DebugMode
 - `src/ui/statusStrip.ts` — createStatusStrip, cellLabel, StatusCell, StatusModel, StatusStrip, StatusBar
 - `src/ui/gameMenu.ts` — createGameMenu, GameMenuOptions, FacilitatorMenu, GameMenu
 - `src/ui/interlude.ts` — createInterlude, ScoreCardModel, InterludeModel, Interlude

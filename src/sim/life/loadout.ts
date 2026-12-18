@@ -68,14 +68,10 @@ export interface Loadout {
    */
   readonly maxTurns?: number;
   /**
-   * Builds the battle with #87's rules on (PARAMS.newBattleRules; the debug panel's switch).
-   * Omitted = off.
-   */
-  readonly newRules?: boolean;
-  /**
-   * Keeps placement and varied germ placement off even with the new rules: the swarms start on
+   * Keeps placement and varied germ placement off: the swarms start on
    * PARAMS.setup.swarmStarts and the germs on their own tiles. The Arc 1 tutorial sets it until
-   * it is updated for placement. Omitted = the settings decide.
+   * it is updated for placement (#99), and the duel board, the rule tests' fixture. Omitted = the
+   * settings decide.
    */
   readonly fixedStarts?: true;
   /**

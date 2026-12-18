@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sameCoord } from "../board";
 import { rngFromSeed, rngInt, rngNext, type RngState } from "../rng";
-import { loadScenario } from "../scenarios";
+import { duelBoard } from "./testSupport";
 import type {
   BattleState,
   Contained,
@@ -29,7 +29,7 @@ import { resolveTurn } from "./resolve";
 // size 2 at 5,2.
 
 function load(seed = 1, residualKillChance?: number): BattleState {
-  const b = loadScenario("duel", seed) as BattleState;
+  const b = duelBoard(seed);
   return residualKillChance === undefined ? b : { ...b, residualKillChance };
 }
 

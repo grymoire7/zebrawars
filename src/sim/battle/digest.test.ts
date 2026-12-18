@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadScenario } from "../scenarios";
+import { duelBoard, RULES_87_OFF } from "./testSupport";
 import type { BattleKind, BattleState, Coord, Order } from "../types";
 import { battleSettings } from "../params";
 import { validateBattle } from "../validate";
@@ -10,8 +10,8 @@ import { resolveTurn } from "./resolve";
 // size 2 at 5,2. Intents are cleared so only the rule under test acts.
 
 function quiet(kind: BattleKind): BattleState {
-  const b = loadScenario("duel", 1) as BattleState;
-  const settings = battleSettings(kind);
+  const b = duelBoard(1);
+  const settings = { ...battleSettings(kind), ...RULES_87_OFF };
   return {
     ...b,
     kind,

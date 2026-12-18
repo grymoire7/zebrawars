@@ -69,19 +69,13 @@ const acc = (): Acc => ({
   byKey: new Map(),
 });
 
-/**
- * thoughtfulPlay's two lines are in campaignBots; here we just replay openings. `newRules` builds
- * every battle with #87's rules.
- */
-export function survey(
-  name: string,
-  newRules = false,
-): Record<BattleKind, Acc> {
+/** thoughtfulPlay's two lines are in campaignBots; here we just replay openings. */
+export function survey(name: string): Record<BattleKind, Acc> {
   const out = { full: acc(), skirmish: acc() };
   for (let seed = 1; seed <= SEEDS; seed++) {
     // One play: the callback replays each opening, and the campaign's own history gives the
     // thoughtful numbers.
-    const c = playCampaign(CAMPAIGN_BOTS[name], seed, { newRules }, (start) => {
+    const c = playCampaign(CAMPAIGN_BOTS[name], seed, {}, (start) => {
       const a = out[start.kind];
       const hold = playBattle(BOTS.hold, start, seed).outcome;
       const all = playBattle(BOTS.engulfAll, start, seed).outcome;

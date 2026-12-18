@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { placed } from "../sim/battle/testSupport";
+import type { BattleState } from "../sim/types";
 import {
   battleTurn,
   weekEndPreview,
@@ -6,6 +8,7 @@ import {
   endWeek,
   resolveSkin,
   startSkin,
+  syncBattle,
   type Campaign,
   type CampaignOptions,
 } from "../sim/campaign";
@@ -21,6 +24,7 @@ function homeWeek(seed: number, opts: Partial<CampaignOptions> = {}): Campaign {
 /** A lung skirmish ended with zero orders, so the germs are left loose. */
 function lungNotCleared(seed: number, opts: Partial<CampaignOptions> = {}) {
   let c = endWeek(homeWeek(seed, opts)).state;
+  c = syncBattle(c, placed(c.battle as BattleState)).state;
   while (c.mode === "battle") c = battleTurn(c, []).state;
   return c;
 }

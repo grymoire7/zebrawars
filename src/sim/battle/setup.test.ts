@@ -27,6 +27,9 @@ const base = (over: Partial<Loadout> = {}): Loadout => ({
   energy: 0,
   ...over,
 });
+/** base() on fixed starts: swarms on PARAMS.setup.swarmStarts, germs on their own tiles. */
+const fixed = (over: Partial<Loadout> = {}): Loadout =>
+  base({ fixedStarts: true, ...over });
 
 describe("chargesFor", () => {
   it("follows the med tiers, with the doctor's strong charge on top", () => {
@@ -77,13 +80,14 @@ describe("battleFromLoadout", () => {
       glow: 1,
       charges: { antibacterial: 1, antifungal: 2, strong: 0 },
     });
-    expect(b.swarms.map((s) => s.at)).toEqual(PARAMS.setup.swarmStarts);
+    // The swarms wait to be placed on vessels.
+    expect(b.placing).toBe(true);
     expect(b.intents.length).toBeGreaterThan(0);
   });
 
   it("takes the enemy composition from the exposures, grown by the load", () => {
     const b = battleFromLoadout(
-      base({
+      fixed({
         exposures: [
           { kind: "aspergillus", size: 1 },
           { kind: "strep", size: 3 },
@@ -167,7 +171,7 @@ describe("battleFromLoadout", () => {
 
   it("skips taken tiles when placing exposures", () => {
     const b = battleFromLoadout(
-      base({
+      fixed({
         exposures: [
           { kind: "strep", size: 1, at: PARAMS.setup.doors[1] },
           { kind: "strep", size: 1 },
@@ -184,7 +188,7 @@ describe("battleFromLoadout", () => {
 
   it("starts carried reservoirs as hidden germs, capped, away from the swarms", () => {
     const b = battleFromLoadout(
-      base({
+      fixed({
         exposures: [{ kind: "strep", size: 2 }],
         reservoirs: [
           { kind: "aspergillus", size: 2, hidden: true },
@@ -208,7 +212,7 @@ describe("battleFromLoadout", () => {
 
   it("starts a token placed next to a swarm visible", () => {
     const b = battleFromLoadout(
-      base({
+      fixed({
         exposures: [{ kind: "strep", size: 2 }],
         reservoirs: [
           { kind: "aspergillus", size: 1, hidden: true, at: { x: 1, y: 5 } },
@@ -260,12 +264,12 @@ describe("battleFromLoadout", () => {
   it("throws on a loadout that cannot make a valid board", () => {
     expect(() =>
       battleFromLoadout(
-        base({ exposures: [{ kind: "strep", size: 1, at: { x: 9, y: 0 } }] }),
+        fixed({ exposures: [{ kind: "strep", size: 1, at: { x: 9, y: 0 } }] }),
       ),
     ).toThrow(/invalid loadout/);
     expect(() =>
       battleFromLoadout(
-        base({
+        fixed({
           exposures: [
             { kind: "strep", size: 1, at: PARAMS.setup.swarmStarts[0] },
           ],
@@ -275,7 +279,7 @@ describe("battleFromLoadout", () => {
   });
 
   it("round-trips a loadout and its battle through JSON", () => {
-    const loadout = base({
+    const loadout = fixed({
       exposures: [{ kind: "aspergillus", size: 2 }],
       reservoirs: [{ kind: "aspergillus", size: 1, hidden: true }],
       residualKillChance: 0.2,
@@ -289,13 +293,6 @@ describe("battleFromLoadout", () => {
 });
 
 describe("a battle's settings", () => {
-  const OFF = {
-    vessels: null,
-    germPlacement: { mode: "fixed" },
-    moveRange: 3,
-    bigGermSize: null,
-    fightHeat: 0,
-  };
   const NEW_RULES = {
     vessels: [
       { x: 1, y: 1 },
@@ -310,27 +307,17 @@ describe("a battle's settings", () => {
     fightHeat: 1,
   };
 
-  it("carries its kind's settings, with #87's rules all off", () => {
-    const full = battleFromLoadout(base());
+  it("carries #87's values, and a fifth turn in a skirmish", () => {
+    const full = battleFromLoadout(base({}));
     const skirmish = battleFromLoadout(base({ kind: "skirmish" }));
-    expect(full.settings).toMatchObject({ ...OFF, digestTurns: 0 });
-    expect(skirmish.settings).toMatchObject({ ...OFF, digestTurns: 1 });
-    expect([full.maxTurns, skirmish.maxTurns]).toEqual([6, 4]);
-  });
-
-  it("carries #87's values with the new rules on, and a fifth turn in a skirmish", () => {
-    const full = battleFromLoadout(base({ newRules: true }));
-    const skirmish = battleFromLoadout(
-      base({ kind: "skirmish", newRules: true }),
-    );
     expect(full.settings).toMatchObject({ ...NEW_RULES, digestTurns: 0 });
     expect(skirmish.settings).toMatchObject({ ...NEW_RULES, digestTurns: 1 });
     expect([full.maxTurns, skirmish.maxTurns]).toEqual([6, 5]);
   });
 
-  it("round-trips a new-rules battle through JSON", () => {
+  it("round-trips a placed battle through JSON", () => {
     const battle = battleFromLoadout(
-      base({ exposures: [{ kind: "strep", size: 2 }], newRules: true }),
+      base({ exposures: [{ kind: "strep", size: 2 }] }),
     );
     const reloaded = JSON.parse(JSON.stringify(battle)) as typeof battle;
     expect(reloaded).toEqual(battle);
@@ -371,7 +358,7 @@ describe("doors", () => {
 
   it("places default exposures on doors, none within reach on turn 1", () => {
     const b = battleFromLoadout(
-      base({
+      fixed({
         exposures: [
           { kind: "strep", size: 2 },
           { kind: "staph", size: 2 },
@@ -400,7 +387,6 @@ describe("varied germ placement (#87)", () => {
   const week = (seed: number): Loadout =>
     base({
       seed,
-      newRules: true,
       ...battleWaves(
         [
           { kind: "strep", size: 2, at: PARAMS.setup.doors[0] },
@@ -480,13 +466,13 @@ describe("varied germ placement (#87)", () => {
   });
 
   it("moves none of the battle's other rolls when it is turned on", () => {
-    const fixed = battleSettings("full");
-    const varied = {
-      ...fixed,
-      germPlacement: { mode: "varied", minVesselDistance: 2 },
+    const varied = battleSettings("full");
+    const fixedTiles = {
+      ...varied,
+      germPlacement: { mode: "fixed" },
     } as const;
     for (let seed = 1; seed <= 20; seed++) {
-      const off = battleFromLoadout(week(seed), fixed);
+      const off = battleFromLoadout(week(seed), fixedTiles);
       const on = battleFromLoadout(week(seed), varied);
       expect(on.germs.map((p) => p.at)).not.toEqual(off.germs.map((p) => p.at));
       // The same stall, act and grow rolls on the telegraph, and the same dice left for the turn.
@@ -506,7 +492,6 @@ describe("varied germ placement (#87)", () => {
       const b = battleFromLoadout(
         base({
           seed,
-          newRules: true,
           handPlaced: true,
           exposures: [
             { kind: "strep", size: 2, at: strepAt },
@@ -531,7 +516,7 @@ describe("varied germ placement (#87)", () => {
   });
 
   it("keeps the scenarios' hand-placed boards with the new rules on", () => {
-    const b = battleFromLoadout({ ...duelLoadout(1), newRules: true });
+    const b = battleFromLoadout(duelLoadout(1));
     expect(b.germs.map((p) => p.at)).toEqual([
       { x: 1, y: 2 },
       { x: 5, y: 2 },

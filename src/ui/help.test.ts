@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { battleSettings } from "../sim/params";
+import { RULES_87_OFF } from "../sim/battle/testSupport";
 import {
   ARC_HELP_TEXT,
   BATTLE_LINES,
@@ -45,12 +46,13 @@ describe("battle help", () => {
 describe("battle help for #87's rules", () => {
   const titles = (lines: HelpLines) => lines.map(([title]) => title);
 
-  it("is the usual help when placement is off", () => {
-    expect(battleHelpLines(battleSettings("full"))).toEqual(BATTLE_LINES);
+  it("is the usual help with #87's rules off", () => {
+    const off = { ...battleSettings("full"), ...RULES_87_OFF };
+    expect(battleHelpLines(off)).toEqual(BATTLE_LINES);
   });
 
   it("explains placement right after the aim when placement is on", () => {
-    const settings = battleSettings("full", true);
+    const settings = battleSettings("full");
     const lines = battleHelpLines(settings);
     const help = placementHelp(settings.moveRange);
     expect(titles(lines).slice(0, 3)).toEqual([
@@ -62,7 +64,7 @@ describe("battle help for #87's rules", () => {
   });
 
   it("explains big germs right after the digest turn when big germs are on", () => {
-    const settings = battleSettings("full", true);
+    const settings = battleSettings("full");
     const lines = battleHelpLines(settings);
     const help = bigGermHelp(settings.bigGermSize!, settings.fightHeat);
     const at = titles(lines).indexOf(DIGEST_HELP[0]);
@@ -70,7 +72,7 @@ describe("battle help for #87's rules", () => {
   });
 
   it("leaves big germs out when they are off, even with placement on", () => {
-    const settings = { ...battleSettings("full", true), bigGermSize: null };
+    const settings = { ...battleSettings("full"), bigGermSize: null };
     const lines = battleHelpLines(settings);
     expect(titles(lines)).not.toContain(bigGermHelp(3, 1)[0]);
     expect(titles(lines)).toContain(placementHelp(settings.moveRange)[0]);

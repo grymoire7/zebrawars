@@ -3,13 +3,14 @@ import { advanceDay, weekOver } from "../sim/life/calendar";
 import { battleDue } from "../sim/life/loadout";
 import { parseSessionLog } from "../sim/sessionLog";
 import { eventFor } from "../sim/life/events";
-import { battleTurn } from "../sim/campaign";
+import { battleTurn, syncBattle } from "../sim/campaign";
+import { placed } from "../sim/battle/testSupport";
 import type { BattleState, Order } from "../sim/types";
 import { battleFromLoadout } from "../sim/battle/setup";
 import { placeSwarms } from "../sim/battle/placement";
 import { resolveTurn } from "../sim/battle/resolve";
 import { PARAMS } from "../sim/params";
-import { createRun, settings } from "./run";
+import { createRun } from "./run";
 
 describe("createRun", () => {
   it("logs the session start and week start, and exports parseable JSON", () => {
@@ -141,34 +142,19 @@ describe("createRun skirmish", () => {
     speed: 1,
   };
 
-  it("builds the next battle with the new rules when the debug switch is on, and logs it", () => {
+  it("builds the lung skirmish with #87's rules: five turns, move range 2", () => {
     const run = skirmishRun();
-    expect(settings.newRules).toBe(false);
-    settings.newRules = true;
-    try {
-      run.endWeek();
-    } finally {
-      settings.newRules = false;
-    }
+    run.endWeek();
     expect(run.campaign().battle).toMatchObject({
       kind: "skirmish",
       maxTurns: 5,
       settings: { moveRange: 2 },
     });
-    const started = parseSessionLog(run.exportJson()).entries.find(
-      (e) => e.type === "battleStarted",
-    );
-    expect(started).toMatchObject({ newRules: true });
   });
 
   it("logs the placement with the turns, and the battle replays from the log alone", () => {
     const run = skirmishRun();
-    settings.newRules = true;
-    try {
-      run.endWeek();
-    } finally {
-      settings.newRules = false;
-    }
+    run.endWeek();
     const start = run.campaign().battle!;
     const placement = [
       { x: 1, y: 1 },
@@ -192,12 +178,8 @@ describe("createRun skirmish", () => {
     expect(entries.findIndex((e) => e.type === "placement")).toBeLessThan(
       entries.findIndex((e) => e.type === "turn"),
     );
-    // The rebuild reads the switch, the placement and the orders from the log.
-    const started = entries.find((e) => e.type === "battleStarted");
-    let replay = battleFromLoadout({
-      ...run.campaign().loadout!,
-      newRules: started?.type === "battleStarted" && started.newRules === true,
-    });
+    // The rebuild reads the placement and the orders from the log.
+    let replay = battleFromLoadout(run.campaign().loadout!);
     if (logged?.type === "placement")
       replay = placeSwarms(replay, logged.swarms).state;
     for (const e of entries)
@@ -268,6 +250,7 @@ describe("createRun skirmish", () => {
     expect(run.campaign().battle).toEqual(start);
     run.turn(turn1);
     let c = run.campaign();
+    c = syncBattle(c, placed(c.battle as BattleState)).state;
     while (c.mode === "battle") c = battleTurn(c, []).state;
     run.finishBattle(c.battle as BattleState);
     const battle = parseSessionLog(run.exportJson()).entries.filter(
@@ -321,6 +304,7 @@ describe("createRun skirmish", () => {
     const run = skirmishRun();
     run.endWeek();
     let c = run.campaign();
+    c = syncBattle(c, placed(c.battle as BattleState)).state;
     while (c.mode === "battle") c = battleTurn(c, []).state;
     run.finishBattle(c.battle as BattleState);
     const entries = run.log().entries.length;

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { sameCoord } from "./board";
 import { BOTS, planFromBots, playBattle } from "./battle/bots";
 import { battleStatus } from "./battle/outcome";
 import { resolveTurn } from "./battle/resolve";
@@ -49,7 +48,8 @@ import {
 } from "./life/loadout";
 import { offeredFor } from "./life/activities";
 import type { LifeEvent, LifeState } from "./life/types";
-import { PARAMS } from "./params";
+import { PARAMS, turnLimit } from "./params";
+import { placed } from "./battle/testSupport";
 import { wallOf } from "./germs";
 import { skinWeekFor } from "./skin/week";
 import {
@@ -308,6 +308,11 @@ function check(step: CampaignStep): Campaign {
   return step.state;
 }
 
+/** The campaign's battle past its placement stage (testSupport's placed), as the UI syncs it. */
+function placeIn(c: Campaign): Campaign {
+  return check(syncBattle(c, placed(c.battle as BattleState)));
+}
+
 describe("campaign transitions", () => {
   it("starts in the life phase of week 1", () => {
     const step = createCampaign({ seed: 3 });
@@ -355,6 +360,7 @@ describe("campaign transitions", () => {
     });
     expect(c.battleKind).toBe("full");
     expect(() => lifeAction(c, advanceDay)).toThrow(/life mode/);
+    c = placeIn(c);
     let ended: CampaignStep | null = null;
     while (c.mode === "battle") {
       const step = battleTurn(c, []);
@@ -445,7 +451,7 @@ describe("campaign transitions", () => {
     );
     c = check(endWeek(c));
     expect(c.mode).toBe("battle");
-    let battle = c.battle as BattleState;
+    let battle = placed(c.battle as BattleState);
     expect(check(syncBattle(c, battle)).mode).toBe("battle");
     while (!battleStatus(battle).over) battle = resolveTurn(battle, []).state;
     const done = check(syncBattle(c, battle));
@@ -514,6 +520,7 @@ function finishSkirmish(
   const battle = c.battle as BattleState;
   if (thoughtful)
     return check(syncBattle(c, thoughtfulPlay(battle, seed).final));
+  c = placeIn(c);
   while (c.mode === "battle") c = check(battleTurn(c, []));
   return c;
 }
@@ -550,7 +557,7 @@ describe("skirmishes", () => {
       ]);
       const b = c.battle as BattleState;
       expect(c).toMatchObject({ mode: "battle", battleKind: "skirmish" });
-      expect(b).toMatchObject({ kind: "skirmish", maxTurns: S.maxTurns });
+      expect(b).toMatchObject({ kind: "skirmish", maxTurns: turnLimit(S) });
       // The threats come in two groups: the first on the board, the rest arriving.
       const threats = b.germs.length + b.arrivals.length;
       expect(threats).toBeGreaterThanOrEqual(S.threats.min);
@@ -574,25 +581,21 @@ describe("skirmishes", () => {
     }
   });
 
-  it("sends more strep than there are swarms: 4-5, two on the board, the rest two turns in at their drawn tiles", () => {
+  it("sends more strep than there are swarms: 4-5, two on the board, the rest two turns in, each on its own tile", () => {
     const counts = new Set<number>();
     for (let seed = 1; seed <= 200; seed++) {
       const b = homeSkirmish(seed).step.state.battle as BattleState;
-      expect(b.swarms).toHaveLength(3);
-      expect(b.maxTurns).toBe(4);
+      expect(placed(b).swarms).toHaveLength(3);
+      expect(b.maxTurns).toBe(5);
       const threats = b.germs.length + b.arrivals.length;
       counts.add(threats);
       expect(b.germs).toHaveLength(2);
       expect(b.arrivals.every((a) => a.turn === 3)).toBe(true);
-      // Every threat sits on its own skirmish tile: the arrivals enter where they were drawn.
+      // Every threat has its own tile (varied germ placement draws them, #87).
       const tiles = [
         ...b.germs.map((p) => p.at),
         ...b.arrivals.map((a) => a.door),
       ];
-      for (const t of tiles)
-        expect(
-          PARAMS.battle.skirmish.threats.tiles.some((s) => sameCoord(s, t)),
-        ).toBe(true);
       expect(new Set(tiles.map((t) => `${t.x},${t.y}`)).size).toBe(threats);
     }
     expect([...counts].sort()).toEqual([4, 5]);
@@ -810,7 +813,7 @@ describe("session log", () => {
   });
 });
 
-describe("the new battle rules switch (#87)", () => {
+describe("battles with #87's rules", () => {
   /** The first risky week that ends in a full battle, life played, battle not yet built. */
   function fullWeek(): Campaign {
     for (let seed = 1; seed < 300; seed++) {
@@ -825,44 +828,35 @@ describe("the new battle rules switch (#87)", () => {
   const started = (step: CampaignStep) =>
     entriesFor(step, 0).find((e) => e.type === "battleStarted");
 
-  it("builds the next full battle with the new rules, and the log says so", () => {
-    const week = fullWeek();
-    const on = endWeek(week, { newRules: true });
+  it("builds the next full battle with #87's rules", () => {
+    const on = endWeek(fullWeek());
     expect(on.state.battle).toMatchObject({
       kind: "full",
       maxTurns: 6,
       settings: { moveRange: 2, bigGermSize: 3, fightHeat: 1 },
     });
-    expect(started(on)).toMatchObject({ newRules: true });
-
-    const off = endWeek(week);
-    expect(off.state.battle?.settings.moveRange).toBe(3);
-    expect(started(off)).not.toHaveProperty("newRules");
+    expect(on.state.battle?.swarms).toEqual([]);
   });
 
-  it("builds the next lung skirmish with the new rules and a fifth turn", () => {
-    const on = endWeek(homeSkirmish(8).before, { newRules: true });
+  it("builds the next lung skirmish with #87's rules and a fifth turn", () => {
+    const on = endWeek(homeSkirmish(8).before);
     expect(on.state.battle).toMatchObject({
       kind: "skirmish",
       maxTurns: 5,
       settings: { moveRange: 2, digestTurns: 1 },
     });
-    expect(started(on)).toMatchObject({ game: "lung", newRules: true });
+    expect(started(on)).toMatchObject({ game: "lung" });
   });
 
-  it("keeps the new rules when the fight starts over", () => {
-    const c = endWeek(fullWeek(), { newRules: true }).state;
+  it("keeps the same opening when the fight starts over", () => {
+    const c = endWeek(fullWeek()).state;
     const again = restartBattle(c);
     expect(again.state.battle).toEqual(c.battle);
-    expect(started(again)).toMatchObject({ newRules: true });
+    expect(started(again)).toBeDefined();
   });
 
-  it("replays a new-rules battle exactly from its logged orders", () => {
-    const step = endWeek(fullWeek(), { newRules: true });
-    const c = step.state;
-    const log = parseSessionLog(
-      exportSessionLog(logStep(createSessionLog(1, C.cycles), step, 0)),
-    );
+  it("replays a placed battle exactly from its logged orders", () => {
+    const c = endWeek(fullWeek()).state;
     const start = c.battle as BattleState;
     const planner = planFromBots(BOTS.careful);
     const rng = { state: rngFromSeed(5) };
@@ -879,12 +873,7 @@ describe("the new battle rules switch (#87)", () => {
       turns.push([...orders]);
       played = resolveTurn(played, orders).state;
     }
-    // The rebuild takes the switch from the log's battleStarted entry, over the loadout's.
-    const logged = log.entries.find((e) => e.type === "battleStarted");
-    let replay = battleFromLoadout({
-      ...c.loadout!,
-      newRules: logged?.type === "battleStarted" && logged.newRules === true,
-    });
+    let replay = battleFromLoadout(c.loadout!);
     replay = placeSwarms(replay, placement).state;
     for (const orders of turns) replay = resolveTurn(replay, orders).state;
     expect(replay).toEqual(played);
@@ -1001,7 +990,7 @@ describe("difficulty", () => {
       PARAMS.battle.full.maxTurns - H.fullTurnsLess,
     );
     const skirmish = homeSkirmish(1, { difficulty: "harder" }).step.state;
-    expect(skirmish.battle?.maxTurns).toBe(PARAMS.battle.skirmish.maxTurns);
+    expect(skirmish.battle?.maxTurns).toBe(turnLimit(PARAMS.battle.skirmish));
     const std = endWeek(fullWeek("standard")).state;
     expect(std.loadout?.maxTurns).toBeUndefined();
   });
@@ -1219,7 +1208,7 @@ describe("skin skirmishes", () => {
     expect(log.entries.find((e) => e.type === "battleStarted")).toMatchObject({
       game: "skin",
     });
-    let c = check(endWeek(homeSkirmish(8).before));
+    let c = placeIn(check(endWeek(homeSkirmish(8).before)));
     let lung = createSessionLog(8, 10);
     while (c.mode === "battle") {
       const lungStep = battleTurn(c, []);

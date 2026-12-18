@@ -23,18 +23,7 @@ describe("parseLoadoutParams", () => {
       med: 0.6,
       doctor: true,
       residual: 1,
-      newRules: false,
     });
-  });
-
-  it("reads the new battle rules switch", () => {
-    const on = (q: string) =>
-      parseLoadoutParams(new URLSearchParams(q)).newRules;
-    expect([on("newRules=1"), on("newRules=true"), on("newRules=0")]).toEqual([
-      true,
-      true,
-      false,
-    ]);
   });
 
   it("falls back on junk", () => {
@@ -46,7 +35,7 @@ describe("parseLoadoutParams", () => {
 describe("writeLoadoutParams", () => {
   it("round-trips and leaves defaults out of the URL", () => {
     const url = new URL("http://x/?scenario=duel&seed=4");
-    const o = { med: 0.3, doctor: true, residual: 0.5, newRules: true };
+    const o = { med: 0.3, doctor: true, residual: 0.5 };
     writeLoadoutParams(url, o);
     expect(parseLoadoutParams(url.searchParams)).toEqual(o);
     writeLoadoutParams(url, DEFAULT_OPTIONS);
@@ -61,7 +50,6 @@ describe("loadoutFor", () => {
         med: 0.5,
         doctor: true,
         residual: 0.4,
-        newRules: false,
       }),
     );
     expect(b.meds.level).toBe(0.5);
@@ -74,11 +62,10 @@ describe("loadoutFor", () => {
     const plain = battleFromLoadout(loadoutFor("duel", 7, DEFAULT_OPTIONS));
     expect(plain.meds.level).toBe(1);
     expect(plain.meds.charges.strong).toBe(0);
-    expect(plain.settings.moveRange).toBe(3);
   });
 
-  it("builds the battle with the new rules when the switch is on", () => {
-    const o = { ...DEFAULT_OPTIONS, newRules: true };
+  it("builds both battle kinds with #87's rules", () => {
+    const o = DEFAULT_OPTIONS;
     const full = battleFromLoadout(loadoutFor("first-board", 1, o));
     const skirmish = battleFromLoadout(loadoutFor("skirmish", 1, o));
     expect(full.settings.moveRange).toBe(2);
@@ -88,8 +75,8 @@ describe("loadoutFor", () => {
     expect(turnProblems(full, [])).toEqual([PLACE_FIRST]);
   });
 
-  it("starts the tutorial fights on fixed tiles even with the new rules on", () => {
-    const o = { ...DEFAULT_OPTIONS, newRules: true };
+  it("starts the tutorial fights on fixed tiles", () => {
+    const o = DEFAULT_OPTIONS;
     for (const name of ["tutorial-a", "tutorial-b"] as const) {
       const b = battleFromLoadout(loadoutFor(name, 54, o));
       expect(turnProblems(b, [])).toEqual([]);

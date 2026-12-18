@@ -15,6 +15,7 @@ import { lookahead } from "./lookahead";
 import { battleStatus } from "./outcome";
 import { resolveTurn } from "./resolve";
 import { battleFromLoadout } from "./setup";
+import { placed } from "./testSupport";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 
@@ -76,7 +77,7 @@ describe("the lookahead player", () => {
     for (const name of Object.keys(OPENINGS)) {
       for (const seed of SEEDS) {
         let battle = {
-          ...battleFromLoadout(OPENINGS[name](seed)),
+          ...placed(battleFromLoadout(OPENINGS[name](seed))),
           residualKillChance: 0.5,
         };
         const rng = { state: rngFromSeed(seed) };
@@ -105,10 +106,12 @@ describe("the lookahead player", () => {
     for (const name of Object.keys(OPENINGS)) {
       for (const seed of SEEDS) {
         const opening = OPENINGS[name](seed);
-        let battle = battleFromLoadout({
-          ...opening,
-          reservoirs: opening.reservoirs.length ? opening.reservoirs : HIDDEN,
-        });
+        let battle = placed(
+          battleFromLoadout({
+            ...opening,
+            reservoirs: opening.reservoirs.length ? opening.reservoirs : HIDDEN,
+          }),
+        );
         const rng = { state: rngFromSeed(seed) };
         while (!battleStatus(battle).over) {
           const turn = lookahead.planTurn(battle, rng);
@@ -150,7 +153,6 @@ describe("the lookahead player's placement (#94)", () => {
       doctorVisit: false,
       energy: 0,
       residualKillChance: 0,
-      newRules: true,
       handPlaced: true,
     });
 

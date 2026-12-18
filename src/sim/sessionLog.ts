@@ -98,11 +98,6 @@ export type SessionEntry =
       readonly game?: SkirmishGame;
       readonly reasons: readonly BattleReason[];
       readonly hiddenGerms: number;
-      /**
-       * The battle was built with #87's rules (the debug switch), so a replay must turn them on.
-       * Omitted = off, so logs without the switch read as they always did.
-       */
-      readonly newRules?: true;
     })
   | (InCycle & {
       /**
@@ -305,7 +300,6 @@ export function entriesFor(step: CampaignStep, t: number): SessionEntry[] {
           ...(e.game ? { game: e.game } : {}),
           reasons: e.reasons,
           hiddenGerms: e.hiddenGerms,
-          ...(e.newRules ? { newRules: true as const } : {}),
         });
         break;
       case "BattleEnded": {

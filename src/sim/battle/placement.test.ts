@@ -27,7 +27,6 @@ function loadout(over: Partial<Loadout> = {}): Loadout {
     doctorVisit: false,
     energy: 0,
     residualKillChance: 0,
-    newRules: true,
     handPlaced: true,
     ...over,
   };
@@ -86,7 +85,7 @@ describe("the placement stage", () => {
   });
 
   it("has nothing to place once the battle is past its placement stage", () => {
-    const b = battleFromLoadout(loadout({ newRules: false }));
+    const b = battleFromLoadout(loadout({ fixedStarts: true }));
     expect(placementProblems(b, [at(1, 5), at(3, 3), at(5, 5)])).toEqual([
       PLACEMENT_PROBLEM.notPlacing,
     ]);
@@ -158,8 +157,8 @@ describe("the placement stage", () => {
     expect(validateBattle(near.state)).toEqual([]);
   });
 
-  it("starts as today with placement off", () => {
-    const b = battleFromLoadout(loadout({ newRules: false }));
+  it("starts the swarms on their fixed tiles with placement off", () => {
+    const b = battleFromLoadout(loadout({ fixedStarts: true }));
     expect(turnProblems(b, [])).toEqual([]);
     expect(b.swarms.map((s) => s.at)).toEqual([at(1, 6), at(3, 6), at(5, 6)]);
   });

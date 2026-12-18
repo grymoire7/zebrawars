@@ -5,6 +5,7 @@ import { validateBattle } from "../validate";
 import { telegraph } from "./intents";
 import { inflammationPreview, resolveTurn, turnProblems } from "./resolve";
 import { battleFromLoadout } from "./setup";
+import { rules87Off } from "./testSupport";
 import {
   availableCharges,
   chargeCovers,
@@ -17,7 +18,10 @@ import {
 // Charges: 1 antibacterial, 2 antifungal.
 
 function duel(seed = 1): BattleState {
-  return { ...battleFromLoadout(duelLoadout(seed)), residualKillChance: 0 };
+  return {
+    ...rules87Off(battleFromLoadout(duelLoadout(seed))),
+    residualKillChance: 0,
+  };
 }
 
 const kill = (charge: ChargeOrder["charge"], germId: string): ChargeOrder => ({

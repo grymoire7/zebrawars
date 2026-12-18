@@ -338,21 +338,42 @@ thoughtful play, as today. Add two players inside the test file only (not in `CA
 
 Since #77 the survey also replays the same openings with the lookahead player
 (`src/sim/battle/lookahead.ts`), a stand-in for a strong player, and prints its tissue lost, backup
-and cleared rates. Its full-battle numbers are a report only: their targets, the full-battle backup
-rate included, are a later decision.
+and cleared rates.
 
-**Lung skirmish targets (#75, asserted since #81).** Lung skirmish clears, 300 seeds:
+Since #98 every battle plays #87's rules (placement on vessels, varied germ starts, move range 2,
+big germs, fight heat), and both kinds have targets for three players: attack (`engulfAll`), careful
+(thoughtful) and strong (lookahead). `src/sim/battleDepth.balance.test.ts` asserts them.
+
+**Lung skirmish targets (#75; reset for #87's rules in #98).** Lung skirmish clears, 300 seeds, five
+turns:
 
 | Week | Attack the nearest germ (`engulfAll`) | Careful (thoughtful) | Lookahead |
 | --- | --- | --- | --- |
-| full meds (home, smarter, forgetful) | 45-65% | 85-95% | at least 95% |
+| full meds (home, smarter, forgetful) | 25-45% | 80-95% | at least 95% |
 | skipMeds | report only | report only | 70-90% |
 
 Plus: on full-meds weeks the lookahead player clears at least 30 points more often than attacking
-the nearest germ. Measured in #81 (attack / careful / lookahead): home 54% / 93% / 100%, smarter
-53% / 88% / 97%, forgetful 54% / 89% / 97%, skipMeds 47% / 68% / 80%.
+the nearest germ; home clears at least 85%, smarter at least 80%, risky at least 75%; skirmishes run
+3 to 5 turns. Measured with #87's rules (attack / careful / lookahead): home 34% / 91% / 98%,
+smarter 32% / 84% / 97%, forgetful 32% / 83% / 97%, skipMeds 15% / 50% / 87%.
 
-**Targets (thoughtful play unless stated):**
+**Full battle targets (#83).** A backup ceiling and a cleared floor per week for the careful and
+strong players, a few points either side of what #87's rules measure (300 seeds). Losing is part of
+the game, so these sit well above the old 0-8% risky-week backup target in the table below. The
+attack-only player clears at least 5% and under half of every week's full battles, and needs
+backup more often than the careful player.
+
+| Week | Attack: measured backup / cleared | Careful: target backup / cleared (measured) | Strong: target backup / cleared (measured) |
+| --- | --- | --- | --- |
+| smarter | 41% / 33% | at most 15% / at least 75% (10% / 82%) | at most 3% / at least 93% (0% / 98%) |
+| forgetful | 41% / 44% | at most 18% / at least 78% (13% / 86%) | at most 6% / at least 90% (3% / 96%) |
+| mixed | 53% / 20% | at most 20% / at least 56% (15% / 64%) | at most 10% / at least 73% (5% / 81%) |
+| risky | 62% / 14% | at most 33% / at least 45% (28% / 53%) | at most 15% / at least 62% (10% / 69%) |
+| skipMeds | 81% / 15% | at most 58% / at least 33% (51% / 41%) | at most 17% / at least 70% (11% / 78%) |
+| riskyNoDoctor | 67% / 9% | at most 40% / at least 30% (34% / 38%) | at most 22% / at least 50% (16% / 58%) |
+
+**Original targets (before #87's rules; the full-battle backup and cleared rows and the skirmish
+rows are superseded by the targets above). Thoughtful play unless stated:**
 
 | Measure | home | smarter | risky | mixed | skipMeds | careless |
 | --- | --- | --- | --- | --- | --- | --- |

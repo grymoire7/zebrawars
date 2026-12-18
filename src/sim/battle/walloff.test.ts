@@ -3,6 +3,7 @@ import { sameCoord, tileId } from "../board";
 import { PARAMS } from "../params";
 import { rngFromSeed, rngInt, type RngState } from "../rng";
 import { loadScenario } from "../scenarios";
+import { duelBoard, placed, RULES_87_OFF } from "./testSupport";
 import type {
   BattleState,
   Contained,
@@ -34,7 +35,8 @@ import { inflammationPreview, resolveTurn } from "./resolve";
 const I = PARAMS.inflammation;
 const MOLD: Contained = { kind: "aspergillus", size: 2 };
 /** A free swarm's move range in a full battle. */
-const RANGE = PARAMS.battle.full.moveRange;
+// The duel board plays at RULES_87_OFF.moveRange.
+const RANGE = RULES_87_OFF.moveRange;
 const wallOff = (swarmId: string): Order => ({ type: "wallOff", swarmId });
 const move = (swarmId: string, x: number, y: number): Order => ({
   type: "move",
@@ -43,7 +45,7 @@ const move = (swarmId: string, x: number, y: number): Order => ({
 });
 
 function quiet(patch: Partial<BattleState> = {}): BattleState {
-  const b = loadScenario("duel", 1) as BattleState;
+  const b = duelBoard(1);
   return {
     ...b,
     intents: [],
@@ -397,7 +399,7 @@ describe("inflammationPreview", () => {
     };
     let walled = 0;
     for (let seed = 1; seed <= 150; seed++) {
-      let battle = loadScenario("first-board", seed) as BattleState;
+      let battle = placed(loadScenario("first-board", seed) as BattleState);
       battle = { ...battle, residualKillChance: 0.3 };
       while (!battleStatus(battle).over) {
         let orders: Order[] = [];

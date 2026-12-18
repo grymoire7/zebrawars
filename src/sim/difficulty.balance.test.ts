@@ -22,8 +22,8 @@ const WEEKS = [1, 2] as const;
 /** Measured at harder {1, 0, 1}; the pins below. */
 const GOAL1 = 0.92;
 const GOAL2 = 0.89;
-const CLEARED = 0.72;
-const ENGULF = 0.27;
+const CLEARED = 0.64;
+const ENGULF = 0.16;
 
 interface Survey {
   /** Week-2 starting energy (weekEndPreview's next) -> campaigns. */
@@ -215,10 +215,10 @@ describe("the harder summer", () => {
       );
   });
 
-  // Measured (300 seeds, harder {1, 0, 1}): the thoughtful player clears 72% of 225 full fights
-  // (standard 96% of 166) and engulfAll 27% (standard 42%). One less starting energy does most of
-  // it: the best plan at 4 energy plays riskier versions, so week 1 has more full fights (126 to 95)
-  // and clears 67% of them.
+  // Measured (300 seeds, harder {1, 0, 1}, #87's rules): the thoughtful player clears 64% of 225
+  // full fights (standard 82% of 174) and engulfAll 16% (standard 33%). One less starting energy
+  // does most of it: the best plan at 4 energy plays riskier versions, so week 1 has more full
+  // fights (126 to 95) and clears 52% of them. Before #87's rules: 72% (standard 96%) and 27%.
   // The pins are the binding checks: the thoughtful clear rate within 0.05 either side of the
   // measured rate, engulfAll's one-sided (at most 0.05 above). The 55-92% band and "engulfAll no
   // better than standard" document the ruling.

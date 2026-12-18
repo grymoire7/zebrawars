@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadScenario } from "../sim/scenarios";
+import { firstBoardFixed } from "../sim/battle/testSupport";
 import type { BattleState } from "../sim/types";
 import { createTelegraphView } from "./telegraphView";
 import {
@@ -36,7 +36,7 @@ const mark = (over: Record<string, unknown>) => ({
 describe("telegraph view dispose", () => {
   it("leaves the scene and frees its geometry and materials but not the shared labels", () => {
     const state: BattleState = {
-      ...(loadScenario("first-board", 1) as BattleState),
+      ...firstBoardFixed(1),
       arrivals: [{ turn: 0, kind: "strep", size: 2, door: { x: 0, y: 0 } }],
     };
     const scene = fakeScene();

@@ -73,13 +73,12 @@ function doseGrowth(
 }
 
 /**
- * The settings a loadout's battle is built with: its kind's (PARAMS.battle), with #87's rules
- * over them when it asks for the new rules, and placement and varied germ placement off when it
- * keeps fixed starts.
+ * The settings a loadout's battle is built with: its kind's (PARAMS.battle), with placement and
+ * varied germ placement off when it keeps fixed starts.
  */
 function loadoutSettings(loadout: Loadout): BattleSettings {
   return {
-    ...battleSettings(loadout.kind ?? "full", loadout.newRules),
+    ...battleSettings(loadout.kind ?? "full"),
     ...(loadout.fixedStarts
       ? { vessels: null, germPlacement: { mode: "fixed" } as const }
       : {}),

@@ -15,6 +15,7 @@ import {
 import { battleSettings } from "../params";
 import { placementProblems } from "./placement";
 import { battleFromLoadout } from "./setup";
+import { rules87Off, RULES_87_OFF } from "./testSupport";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const outcomeKey = (o: BattleOutcome) =>
@@ -79,7 +80,13 @@ describe("turn planners", () => {
             outcomeKey(
               playBattle(
                 planFromBots(BOTS[name], CHARGE_BOTS.eager),
-                battleFromLoadout(firstBoardLoadout(seed, level)),
+                // Recorded before #87's rules, on fixed starts.
+                rules87Off(
+                  battleFromLoadout({
+                    ...firstBoardLoadout(seed, level),
+                    fixedStarts: true,
+                  }),
+                ),
                 seed,
               ).outcome,
             ),
@@ -108,7 +115,7 @@ describe("spacedAttack (spread out and attack)", () => {
   // Two swarms side by side on the start row and one strep far up the board, out of reach this
   // turn: both swarms walk toward it.
   function farStrep(): BattleState {
-    const base = battleFromLoadout(firstBoardLoadout(1));
+    const base = rules87Off(battleFromLoadout(firstBoardLoadout(1)));
     return {
       ...base,
       swarms: [
@@ -151,7 +158,7 @@ describe("bots and bites", () => {
   // A full swarm (two germs carried) next to a big sealed mold, with big germs on: a bite loads
   // nothing, so the swarm needs no free load slot for it.
   function fullNextToBigMold(): BattleState {
-    const base = battleFromLoadout(firstBoardLoadout(1));
+    const base = rules87Off(battleFromLoadout(firstBoardLoadout(1)));
     return {
       ...base,
       settings: { ...base.settings, bigGermSize: 3 },
@@ -206,7 +213,6 @@ describe("placing the swarms (#94)", () => {
       doctorVisit: false,
       energy: 0,
       residualKillChance: 0,
-      newRules: true,
       handPlaced: true,
       ...over,
     });
@@ -246,7 +252,6 @@ describe("placing the swarms (#94)", () => {
       for (const seed of SEEDS) {
         const start = battleFromLoadout({
           ...firstBoardLoadout(seed),
-          newRules: true,
         });
         expect(start.placing).toBe(true);
         expect(placementProblems(start, nearestPlacement(start))).toEqual([]);
@@ -277,7 +282,7 @@ describe("the careful player and big germs (#94)", () => {
     s2: Coord,
     { s1Load = 0, strep = null as Coord | null } = {},
   ): BattleState {
-    const base = battleFromLoadout(firstBoardLoadout(1));
+    const base = rules87Off(battleFromLoadout(firstBoardLoadout(1)));
     return {
       ...base,
       settings: { ...base.settings, bigGermSize: 3, fightHeat: 1 },
@@ -344,8 +349,9 @@ describe("the careful player and big germs (#94)", () => {
 
 describe("the bots under placement (#95)", () => {
   const at = (x: number, y: number): Coord => ({ x, y });
-  // A placed battle (placement on, with the rest of #87's rules) or today's (off), with hand-built
-  // swarms, germs and arrivals and no telegraph.
+  // A placed battle (#87's rules) or one with every #87 rule off (as before #98), with
+  // hand-built swarms, germs and arrivals and no telegraph.
+  const RULES_OFF = { ...battleSettings("full"), ...RULES_87_OFF };
   function board(
     placement: boolean,
     swarms: BattleState["swarms"],
@@ -355,7 +361,7 @@ describe("the bots under placement (#95)", () => {
     const base = battleFromLoadout(firstBoardLoadout(1));
     return {
       ...base,
-      settings: battleSettings("full", placement),
+      settings: placement ? battleSettings("full") : RULES_OFF,
       swarms,
       germs,
       arrivals,

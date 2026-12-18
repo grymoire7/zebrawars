@@ -4,6 +4,7 @@ import type { BattleGrade } from "../types";
 import { validateBattle } from "../validate";
 import { BOTS, playBattle, CHARGE_BOTS, type ChargeBot } from "./bots";
 import { battleFromLoadout } from "./setup";
+import { rules87Off } from "./testSupport";
 
 // Headless balance check: every bot plays the same seeded first-board battles at four med
 // levels, spending charges with the eager charge bot. See the tables with
@@ -36,7 +37,14 @@ function survey(name: string, level: number, chargeOrder: ChargeBot): Row {
     tissue: 0,
   };
   for (let seed = 1; seed <= SEEDS; seed++) {
-    const start = battleFromLoadout(firstBoardLoadout(seed, level));
+    // first-board was tuned before #87's rules, on its fixed starts; it is a debug board now, and
+    // campaign battles carry the balance (battleDepth.balance.test.ts).
+    const start = rules87Off(
+      battleFromLoadout({
+        ...firstBoardLoadout(seed, level),
+        fixedStarts: true,
+      }),
+    );
     const { outcome, final } = playBattle(BOTS[name], start, seed, chargeOrder);
     expect(validateBattle(final)).toEqual([]);
     row.grades[outcome.grade]++;

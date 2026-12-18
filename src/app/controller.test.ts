@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
+import {
+  duelBoard,
+  firstBoardFixed,
+  RULES_87_OFF,
+} from "../sim/battle/testSupport";
 import { battleSettings } from "../sim/params";
 import { battleFromLoadout } from "../sim/battle/setup";
 import { placeSwarms } from "../sim/battle/placement";
-import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
+import { firstBoardLoadout } from "../sim/scenarios";
 import { engulfTargets } from "../sim/battle/orders";
 import type { BattleState } from "../sim/types";
 import {
@@ -29,7 +34,7 @@ import {
   type OrderUi,
 } from "./controller";
 
-const base = loadScenario("first-board", 1) as BattleState;
+const base = firstBoardFixed(1);
 const loaded: BattleState = {
   ...base,
   swarms: base.swarms.map((s) =>
@@ -208,14 +213,11 @@ describe("engulf odds with the new rules", () => {
   it("words the move range from 2, less the load", () => {
     // s3 beside the sealed mold p2 (5,2), made size 2 so it is not a big germ: engulfing it would
     // load s3 and cut its range to 1.
-    const b = placeSwarms(
-      battleFromLoadout({ ...firstBoardLoadout(1), newRules: true }),
-      [
-        { x: 1, y: 5 },
-        { x: 3, y: 3 },
-        { x: 5, y: 5 },
-      ],
-    ).state;
+    const b = placeSwarms(battleFromLoadout(firstBoardLoadout(1)), [
+      { x: 1, y: 5 },
+      { x: 3, y: 3 },
+      { x: 5, y: 5 },
+    ]).state;
     const beside: BattleState = {
       ...b,
       swarms: b.swarms.map((s) =>
@@ -231,10 +233,14 @@ describe("engulf odds with the new rules", () => {
 
 describe("a bite in the engulf odds and the log (#92)", () => {
   // Duel: s3 at 5,6; p2 aspergillus at 5,2, made size 3, a big germ with big germs on.
-  const duel = loadScenario("duel", 1) as BattleState;
+  const duel = duelBoard(1);
   const big: BattleState = {
     ...duel,
-    settings: { ...battleSettings("skirmish"), bigGermSize: 3 },
+    settings: {
+      ...battleSettings("skirmish"),
+      ...RULES_87_OFF,
+      bigGermSize: 3,
+    },
     germs: duel.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
   };
   const odds = (b: BattleState) =>
@@ -270,7 +276,7 @@ describe("a bite in the engulf odds and the log (#92)", () => {
 describe("a pair in the controller (#93)", () => {
   // Duel with s2 at 4,2 and s3 at 5,3, both beside p2 (aspergillus, sealed, at 5,2). Size 3 makes
   // it a big germ with big germs on; the residual kill chance is 0, so it always loads.
-  const duel = loadScenario("duel", 1) as BattleState;
+  const duel = duelBoard(1);
   const pairBoard = (size: number): BattleState => ({
     ...duel,
     settings: { ...battleSettings("full"), bigGermSize: 3, fightHeat: 1 },
@@ -358,7 +364,10 @@ describe("engulf odds and the digest turn", () => {
   };
 
   it("says a skirmish engulf keeps the swarm busy next turn", () => {
-    const skirmish = { ...base, settings: battleSettings("skirmish") };
+    const skirmish = {
+      ...base,
+      settings: { ...battleSettings("skirmish"), ...RULES_87_OFF },
+    };
     expect(text(skirmish)).toContain(DIGEST_AHEAD_LINE);
     expect(text(base)).not.toContain(DIGEST_AHEAD_LINE);
   });
@@ -376,7 +385,7 @@ describe("placing the swarms (#89)", () => {
   };
   const make = () =>
     createController(
-      () => battleFromLoadout({ ...firstBoardLoadout(1), newRules: true }),
+      () => battleFromLoadout(firstBoardLoadout(1)),
       () => {},
       { reducedMotion: true },
     );
@@ -485,7 +494,6 @@ describe("placing the swarms (#89)", () => {
       () =>
         battleFromLoadout({
           ...firstBoardLoadout(1),
-          newRules: true,
           reservoirs: [
             { kind: "staph", size: 2, hidden: true, at: { x: 1, y: 4 } },
           ],

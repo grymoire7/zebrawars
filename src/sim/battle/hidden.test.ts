@@ -10,6 +10,7 @@ import { orderProblems } from "./orders";
 import { battleStatus } from "./outcome";
 import { inflammationPreview, resolveTurn } from "./resolve";
 import { battleFromLoadout } from "./setup";
+import { placed, rules87Off } from "./testSupport";
 import { chargeOrderProblem } from "./chargeOrder";
 
 // Rule: hidden germs are invisible to validation and pathing. A moving swarm that steps next to
@@ -29,8 +30,9 @@ function board(swarmAt?: Coord[]): BattleState {
     doctorVisit: false,
     energy: 0,
     residualKillChance: 0,
+    fixedStarts: true,
   };
-  const b = battleFromLoadout(loadout);
+  const b = rules87Off(battleFromLoadout(loadout));
   if (!swarmAt) return b;
   return {
     ...b,
@@ -183,23 +185,25 @@ describe("hidden germs", () => {
 
   it("never overlap anything over many random battles", () => {
     for (let seed = 1; seed <= 150; seed++) {
-      let battle = battleFromLoadout({
-        schema: 1,
-        scenario: "fuzz",
-        seed,
-        medLevel: 0.5,
-        exposures: [
-          { kind: "strep", size: 2 },
-          { kind: "aspergillus", size: 3 },
-        ],
-        load: 0,
-        reservoirs: [
-          { kind: "aspergillus", size: 2, hidden: true },
-          { kind: "aspergillus", size: 1, hidden: true },
-        ],
-        doctorVisit: false,
-        energy: 0,
-      });
+      let battle = placed(
+        battleFromLoadout({
+          schema: 1,
+          scenario: "fuzz",
+          seed,
+          medLevel: 0.5,
+          exposures: [
+            { kind: "strep", size: 2 },
+            { kind: "aspergillus", size: 3 },
+          ],
+          load: 0,
+          reservoirs: [
+            { kind: "aspergillus", size: 2, hidden: true },
+            { kind: "aspergillus", size: 1, hidden: true },
+          ],
+          doctorVisit: false,
+          energy: 0,
+        }),
+      );
       const rng = { state: rngFromSeed(seed) };
       for (let t = 0; t < 6 && !battleStatus(battle).over; t++) {
         let orders: Order[] = [];

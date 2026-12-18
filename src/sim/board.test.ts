@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { firstBoardFixed } from "./battle/testSupport";
 import {
   allCoords,
   coordOf,
@@ -12,7 +13,6 @@ import {
   tileId,
   type Blockers,
 } from "./board";
-import { loadScenario } from "./scenarios";
 import type { BattleState, Coord } from "./types";
 
 const board = createBoard(7, 7);
@@ -139,7 +139,7 @@ describe("shortestPath", () => {
 
 describe("swarmBlockers", () => {
   it("walls off germs and granulomas, lets swarms pass, ignores hidden germs", () => {
-    const base = loadScenario("first-board") as BattleState;
+    const base = firstBoardFixed();
     const battle: BattleState = {
       ...base,
       granulomas: [{ id: "g9", at: { x: 3, y: 4 }, contents: [] }],

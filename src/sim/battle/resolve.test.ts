@@ -3,6 +3,7 @@ import { distance, isAdjacent, sameCoord } from "../board";
 import { PARAMS } from "../params";
 import { germKind } from "../germs";
 import { loadScenario } from "../scenarios";
+import { duelBoard, placed } from "./testSupport";
 import type { BattleState, Germ, SimEvent } from "../types";
 import { validateBattle } from "../validate";
 import { generateIntents, telegraph } from "./intents";
@@ -13,7 +14,7 @@ const SEEDS = 1000;
 const TURNS = 6;
 
 function load(seed: number): BattleState {
-  return loadScenario("duel", seed) as BattleState;
+  return duelBoard(seed);
 }
 
 /** What the telegraph promises for a zero-order turn, computed straight from the intents. */
@@ -74,13 +75,13 @@ const TICK: readonly SimEvent["type"][] = [
   "TissueDamaged",
 ];
 
-// Each board must exercise these germ actions. A skirmish is size-1 strep for maxTurns turns,
-// too short and too far from the swarms to spore or be blocked.
+// Each board must exercise these germ actions. A skirmish is size-1 strep, which never spores; its
+// swarms stand on vessels, where a spread can land on one and be blocked.
 const ACTIONS: Record<string, string[]> = {
   duel: ["Blocked", "Grew", "Spored", "Spread"],
   "first-board": ["Blocked", "Grew", "Spored", "Spread"],
   "lake-week": ["Blocked", "Grew", "Spored", "Spread"],
-  skirmish: ["Arrived", "Grew", "Spread"],
+  skirmish: ["Arrived", "Blocked", "Grew", "Spread"],
 };
 
 describe.each(Object.keys(ACTIONS))(
@@ -89,7 +90,7 @@ describe.each(Object.keys(ACTIONS))(
     it(`holds for ${SEEDS} seeds over up to ${TURNS} turns`, () => {
       const seen = new Set<string>();
       for (let seed = 1; seed <= SEEDS; seed++) {
-        let battle = loadScenario(scenario, seed) as BattleState;
+        let battle = placed(loadScenario(scenario, seed) as BattleState);
         for (let t = 0; t < Math.min(TURNS, battle.maxTurns); t++) {
           if (battleStatus(battle).over) break;
           const expected = promise(battle);

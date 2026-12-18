@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest";
+import {
+  duelBoard,
+  firstBoardFixed,
+  RULES_87_OFF,
+} from "../sim/battle/testSupport";
 import { telegraph } from "../sim/battle/intents";
 import { moveOptions } from "../sim/battle/orders";
 import { battleFromLoadout } from "../sim/battle/setup";
 import { placeSwarms } from "../sim/battle/placement";
 import { battleSettings } from "../sim/params";
-import { firstBoardLoadout, loadScenario } from "../sim/scenarios";
+import { firstBoardLoadout } from "../sim/scenarios";
 import type { BattleState, Order } from "../sim/types";
 import {
   BIG_GERM_LINE,
@@ -26,7 +31,7 @@ import {
   swarmStatuses,
 } from "./info";
 
-const battle = loadScenario("first-board", 1) as BattleState;
+const battle = firstBoardFixed(1);
 
 describe("carried germ chance", () => {
   it("shows the chance this turn, with and without doses", () => {
@@ -134,14 +139,11 @@ describe("infoFor", () => {
   });
 
   it("gives the new rules' move range, as the move options do", () => {
-    const b = placeSwarms(
-      battleFromLoadout({ ...firstBoardLoadout(1), newRules: true }),
-      [
-        { x: 1, y: 5 },
-        { x: 3, y: 3 },
-        { x: 5, y: 5 },
-      ],
-    ).state;
+    const b = placeSwarms(battleFromLoadout(firstBoardLoadout(1)), [
+      { x: 1, y: 5 },
+      { x: 3, y: 3 },
+      { x: 5, y: 5 },
+    ]).state;
     const steps = moveOptions(b, "s1").map((r) => r.steps);
     expect(Math.max(...steps)).toBe(2);
     const card = infoFor(b, telegraph(b, []), { kind: "swarm", id: "s1" });
@@ -218,11 +220,11 @@ describe("infoFor with medication", () => {
 });
 
 describe("big germs and bites on the germ card", () => {
-  const duel = loadScenario("duel", 1) as BattleState;
+  const duel = duelBoard(1);
   // p2: aspergillus at 5,2, size 3, about to spore; s3 bites it from 5,3.
   const big = (bigGermSize: number | null): BattleState => ({
     ...duel,
-    settings: { ...battleSettings("full"), bigGermSize },
+    settings: { ...battleSettings("full"), ...RULES_87_OFF, bigGermSize },
     germs: duel.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
     intents: [
       { type: "spore", germId: "p2", to: { x: 2, y: 2 }, size: 1, cost: 1 },

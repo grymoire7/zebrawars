@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { firstBoardFixed } from "../sim/battle/testSupport";
 import { battleStatus } from "../sim/battle/outcome";
 import { resolveTurn } from "../sim/battle/resolve";
-import { loadScenario } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent, ChargeOrder } from "../sim/types";
 import {
   beatProgress,
@@ -11,7 +11,7 @@ import {
   type ResolveStep,
 } from "./playback";
 
-const load = (seed = 1) => loadScenario("first-board", seed) as BattleState;
+const load = (seed = 1) => firstBoardFixed(seed);
 
 // s1 walks up and engulfs the leaky p1; s3 walks toward the sealed p2.
 const ORDERS: Order[] = [
