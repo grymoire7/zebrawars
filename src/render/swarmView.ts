@@ -1,7 +1,15 @@
 import * as THREE from "three";
 import { PARAMS } from "../sim/params";
-import type { BattleState, Coord, Swarm, SwarmId } from "../sim/types";
+import type {
+  BattleState,
+  BusyReason,
+  Coord,
+  Swarm,
+  SwarmId,
+} from "../sim/types";
 import { PALETTE, hex } from "../theme/palette";
+import { busyReasonOf } from "../app/info";
+import { sizeLabel } from "./labels";
 import { calm } from "./motion";
 import { NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN } from "./pieces";
 
@@ -57,6 +65,10 @@ const LOADED_SWELL = 1.4;
 /** How far (world units) the tail trails the leader mid-move. */
 const STREAM_LENGTH = 1.1;
 const SHELL_RADIUS = 0.36;
+/** Half the load pill's width (world units). */
+const LOAD_PILL_HALF_WIDTH = 0.3;
+/** The busy badge's height (#102), world units before the phone boost. */
+const BADGE_HEIGHT = 0.4;
 
 interface Entry {
   readonly mesh: THREE.InstancedMesh;
@@ -73,6 +85,10 @@ interface Entry {
   /** Current cell positions. */
   readonly pos: Float32Array;
   readonly label: THREE.Sprite;
+  /** The busy badge (#102), named `busy:<id>`; shown while the swarm cannot take orders. */
+  readonly badge: THREE.Sprite;
+  /** Why the swarm is busy in the state last synced; null = free. */
+  busy: BusyReason | null;
   readonly cargo: THREE.Mesh[];
   readonly pose: SwarmPose;
   labelLoad: number;
@@ -115,6 +131,58 @@ function labelTexture(text: string): THREE.CanvasTexture {
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(text, 64, 25);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * The busy badge's picture (#102): a fork while digesting, an hourglass while
+ * walling off. A round amber badge, so it reads apart from the grey load pill.
+ */
+function badgeTexture(reason: BusyReason): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 64;
+  const g = canvas.getContext("2d");
+  if (g) {
+    g.fillStyle = PALETTE["notice-bg"];
+    g.strokeStyle = PALETTE.notice;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.arc(32, 32, 28, 0, Math.PI * 2);
+    g.fill();
+    g.stroke();
+    g.lineWidth = 4.5;
+    g.lineCap = "round";
+    g.lineJoin = "round";
+    g.beginPath();
+    if (reason === "digesting") {
+      // Fork: outer tines curve into the neck, two inner tines, then the handle.
+      g.moveTo(23, 13);
+      g.lineTo(23, 24);
+      g.quadraticCurveTo(23, 31, 32, 32);
+      g.quadraticCurveTo(41, 31, 41, 24);
+      g.lineTo(41, 13);
+      g.moveTo(29, 13);
+      g.lineTo(29, 26);
+      g.moveTo(35, 13);
+      g.lineTo(35, 26);
+      g.moveTo(32, 32);
+      g.lineTo(32, 52);
+    } else {
+      // Hourglass: two bars and the glass between them.
+      g.moveTo(21, 13);
+      g.lineTo(43, 13);
+      g.moveTo(21, 51);
+      g.lineTo(43, 51);
+      g.moveTo(25, 13);
+      g.lineTo(39, 51);
+      g.moveTo(39, 13);
+      g.lineTo(25, 51);
+    }
+    g.stroke();
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -169,6 +237,18 @@ export function createSwarmView(
     color: CARGO_COLOR,
     roughness: 0.8,
   });
+  const badgeMats: Record<BusyReason, THREE.SpriteMaterial> = {
+    digesting: new THREE.SpriteMaterial({
+      map: badgeTexture("digesting"),
+      depthTest: false,
+      transparent: true,
+    }),
+    walledOff: new THREE.SpriteMaterial({
+      map: badgeTexture("walledOff"),
+      depthTest: false,
+      transparent: true,
+    }),
+  };
   const entries = new Map<SwarmId, Entry>();
   const dummy = new THREE.Object3D();
   const lead = new THREE.Vector3();
@@ -211,10 +291,15 @@ export function createSwarmView(
     const label = new THREE.Sprite(
       new THREE.SpriteMaterial({ depthTest: false, transparent: true }),
     );
-    label.scale.set(0.6, 0.225, 1);
+    label.scale.set(LOAD_PILL_HALF_WIDTH * 2, 0.225, 1);
     label.renderOrder = 12;
     label.visible = false;
     group.add(label);
+    const badge = new THREE.Sprite(badgeMats.digesting);
+    badge.name = `busy:${swarm.id}`;
+    badge.renderOrder = 12;
+    badge.visible = false;
+    group.add(badge);
     const cargo = Array.from({ length: PARAMS.loadCap }, () => {
       const m = new THREE.Mesh(cargoGeo, cargoMat);
       m.visible = false;
@@ -227,6 +312,8 @@ export function createSwarmView(
     return {
       mesh,
       label,
+      badge,
+      busy: null,
       labelLoad: 0,
       cargo,
       material,
@@ -258,6 +345,7 @@ export function createSwarmView(
   const release = (e: Entry) => {
     group.remove(e.mesh);
     group.remove(e.label);
+    group.remove(e.badge);
     for (const m of e.cargo) group.remove(m);
     e.label.material.map?.dispose();
     e.label.material.dispose();
@@ -341,6 +429,17 @@ export function createSwarmView(
     if (p.wrap > 0) lead.lerp(p.wrapAt, Math.min(1, p.wrap));
     e.label.position.set(lead.x, lead.y + 0.75, lead.z);
     setLabel(e, load);
+    e.badge.visible = e.busy !== null;
+    if (e.busy) {
+      e.badge.material = badgeMats[e.busy];
+      sizeLabel(e.badge, BADGE_HEIGHT);
+      // Beside the cells, right of the load pill above them however large phones draw the badge.
+      e.badge.position.set(
+        lead.x + LOAD_PILL_HALF_WIDTH + e.badge.scale.x / 2,
+        lead.y + 0.42,
+        lead.z - 0.12,
+      );
+    }
     for (let c = 0; c < e.cargo.length; c++) {
       const m = e.cargo[c]!;
       m.visible = c < load;
@@ -368,6 +467,7 @@ export function createSwarmView(
         }
         e.anchor = tilePosition(s.at);
         e.load = s.load.length;
+        e.busy = busyReasonOf(s);
         if (snap) {
           e.snap = true;
           e.swell = e.load > 0 ? 1 : 0;
@@ -401,6 +501,10 @@ export function createSwarmView(
       cellGeo.dispose();
       cargoGeo.dispose();
       cargoMat.dispose();
+      for (const m of Object.values(badgeMats)) {
+        m.map?.dispose();
+        m.dispose();
+      }
     },
   };
 }

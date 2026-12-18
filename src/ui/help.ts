@@ -37,7 +37,7 @@ export const HELP_SEEN_KEYS: readonly string[] = [SEEN_KEY, LIFE_SEEN_KEY];
 /** The battle help's line for the digest turn, beside Engulfing and Wall off. */
 export const DIGEST_HELP: HelpLine = [
   "Digest turn",
-  "In a skirmish, a swarm that engulfs a germ is busy the next turn: swallowing takes time.",
+  "In a skirmish, a swarm that engulfs a germ is busy the next turn: swallowing takes time. A fork badge marks it while it digests.",
 ];
 
 /**
@@ -98,7 +98,7 @@ export const BATTLE_LINES: HelpLines = [
   ],
   [
     "Wall off",
-    "A loaded swarm can wall off, which turns its load into a granuloma: a blocked tile that keeps the germ sealed in. The swarm is busy for a turn.",
+    "A loaded swarm can wall off, which turns its load into a granuloma: a blocked tile that keeps the germ sealed in. The swarm is busy for a turn, with an hourglass badge.",
   ],
   DIGEST_HELP,
   [

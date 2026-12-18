@@ -21,6 +21,8 @@ import {
   busyLine,
   DIGEST_AHEAD_LINE,
   DIGESTING_LINE,
+  BUSY_HINT,
+  busyHint,
   endTurnHint,
   waitingHint,
   entityAt,
@@ -328,5 +330,31 @@ describe("the digest turn on the swarm card", () => {
     expect(lines(skirmish, orders)).toContain(DIGEST_AHEAD_LINE);
     expect(lines(battle, orders)).not.toContain(DIGEST_AHEAD_LINE);
     expect(lines(skirmish)).not.toContain(DIGEST_AHEAD_LINE);
+  });
+});
+
+describe("busyHint", () => {
+  const busy = (busyReason: "digesting" | "walledOff", busyTurns = 1) => ({
+    ...battle,
+    swarms: battle.swarms.map((s, i) =>
+      i === 0 ? { ...s, busyTurns, busyReason } : s,
+    ),
+  });
+  const id = battle.swarms[0]!.id;
+
+  it("says why a selected busy swarm cannot move", () => {
+    expect(busyHint(busy("digesting"), id)).toBe(BUSY_HINT(id, "digesting", 1));
+    expect(BUSY_HINT("s1", "digesting", 1)).toBe(
+      "(s1 is digesting: wait a turn)",
+    );
+    expect(BUSY_HINT("s2", "walledOff", 2)).toBe(
+      "(s2 is walling off: wait 2 turns)",
+    );
+  });
+
+  it("is quiet for a free swarm, another swarm or no selection", () => {
+    expect(busyHint(battle, id)).toBe("");
+    expect(busyHint(busy("digesting"), battle.swarms[1]!.id)).toBe("");
+    expect(busyHint(busy("digesting"), null)).toBe("");
   });
 });

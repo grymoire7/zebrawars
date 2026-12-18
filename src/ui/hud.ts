@@ -20,6 +20,8 @@ export interface HudOrder {
   /** The swarm is set for Play: it has an order, or while placing it is on a vessel. */
   readonly ready: boolean;
   readonly idle: boolean;
+  /** The swarm cannot take an order this turn (digesting or walling off, #102). */
+  readonly busy: boolean;
   readonly selected: boolean;
 }
 
@@ -239,6 +241,9 @@ export function swarmKeyRows(
   ];
 }
 
+/** The battle bar's prompt when the selected swarm is busy (#102); Play Turn's hint says why. */
+export const BUSY_PROMPT = "This swarm takes no order this turn.";
+
 /** What the battle bar's prompt says for this model: the instruction for the current step. */
 export function dockPrompt(
   m: Pick<
@@ -257,7 +262,9 @@ export function dockPrompt(
   if (wallBlocked) return `Cannot wall off: ${wallBlocked}.`;
   if (m.over) return "";
   if (m.placing) return PLACEMENT_PROMPT;
-  return m.orders.some((o) => o.selected)
+  const selected = m.orders.find((o) => o.selected);
+  if (selected?.busy) return BUSY_PROMPT;
+  return selected
     ? "Tap a tile to move, or a germ to engulf."
     : "Tap a swarm to give it an order.";
 }

@@ -9,7 +9,14 @@ import { germName, germSub } from "../sim/germNames";
 import { germKind } from "../sim/germs";
 import { sameCoord } from "../sim/board";
 import { arrivalCard, arrivalId, isDue } from "./arrivalModel";
-import type { BattleState, Coord, Order, SwarmId } from "../sim/types";
+import type {
+  BattleState,
+  BusyReason,
+  Coord,
+  Order,
+  Swarm,
+  SwarmId,
+} from "../sim/types";
 
 export interface InfoRef {
   /** "arrival" ids are the incoming mark ids ("arrive:<index>"). */
@@ -198,6 +205,29 @@ export function orderCount(statuses: readonly SwarmStatus[]): {
 export function endTurnHint(holding: number): string {
   if (holding <= 0) return "";
   return `(${holding} ${holding === 1 ? "swarm" : "swarms"} will hold)`;
+}
+
+const BUSY_DOING: Record<BusyReason, string> = {
+  digesting: "digesting",
+  walledOff: "walling off",
+};
+
+/** Beside Play Turn when a busy swarm is selected (#102): why it takes no order. */
+export const BUSY_HINT = (id: SwarmId, reason: BusyReason, turns: number) =>
+  `(${id} is ${BUSY_DOING[reason]}: wait ${turns === 1 ? "a turn" : `${turns} turns`})`;
+
+/** Why a swarm cannot take orders this turn, or null if it is free. */
+export const busyReasonOf = (s: Swarm): BusyReason | null =>
+  s.busyTurns > 0 ? (s.busyReason ?? null) : null;
+
+/** BUSY_HINT for the selected swarm if it is busy; "" otherwise. */
+export function busyHint(
+  battle: BattleState,
+  selected: SwarmId | null,
+): string {
+  const s = battle.swarms.find((w) => w.id === selected);
+  const reason = s && busyReasonOf(s);
+  return s && reason ? BUSY_HINT(s.id, reason, s.busyTurns) : "";
 }
 
 /**

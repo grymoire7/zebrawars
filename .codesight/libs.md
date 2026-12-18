@@ -397,7 +397,7 @@
   - function chargeSetText
   - function endTurnLabel
   - function swarmsPlacedHeading
-  - _...22 more_
+  - _...23 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

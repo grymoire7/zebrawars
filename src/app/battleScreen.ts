@@ -74,7 +74,13 @@ import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay } from "../ui/outcome";
 import { createController, describeChargeOrder, logLines } from "./controller";
-import { endTurnHint, heatKey, orderCount, waitingHint } from "./info";
+import {
+  busyHint,
+  endTurnHint,
+  heatKey,
+  orderCount,
+  waitingHint,
+} from "./info";
 import { placementHint, unplacedCount } from "./placementModel";
 import {
   loadoutFor,
@@ -647,6 +653,7 @@ export function mountBattle(
           label: w.label,
           ready: o !== undefined || w.status === "placed",
           idle: w.status === "none",
+          busy: w.status === "busy",
           selected: w.selected,
         };
       }),
@@ -655,7 +662,9 @@ export function mountBattle(
         ? ""
         : placing
           ? placementHint(unplacedCount(controller.placement()))
-          : waitingHint(s) || endTurnHint(orderCount(statuses).holding),
+          : busyHint(s, controller.selected()) ||
+            waitingHint(s) ||
+            endTurnHint(orderCount(statuses).holding),
       placing,
       announcement: controller.announcement(),
       info: controller.info(),

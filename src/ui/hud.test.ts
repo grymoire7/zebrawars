@@ -6,7 +6,13 @@ import {
   placementKeyText,
   VESSEL_KEY_TEXT,
 } from "../app/placementModel";
-import { dockPrompt, endTurnLabel, PLAY_TURN_LABEL, swarmKeyRows } from "./hud";
+import {
+  BUSY_PROMPT,
+  dockPrompt,
+  endTurnLabel,
+  PLAY_TURN_LABEL,
+  swarmKeyRows,
+} from "./hud";
 
 describe("the battle bar's prompt", () => {
   const model = {
@@ -24,6 +30,25 @@ describe("the battle bar's prompt", () => {
 
   it("asks for orders once the fight is on", () => {
     expect(dockPrompt({ ...model, placing: false })).not.toBe(PLACEMENT_PROMPT);
+  });
+
+  it("does not ask for an order from a busy swarm (#102)", () => {
+    const swarm = { swarmId: "s1", label: "", ready: false, idle: false };
+    const order = (busy: boolean) => ({ ...swarm, busy, selected: true });
+    expect(
+      dockPrompt({
+        ...model,
+        placing: false,
+        orders: [order(true)],
+      }),
+    ).toBe(BUSY_PROMPT);
+    expect(
+      dockPrompt({
+        ...model,
+        placing: false,
+        orders: [order(false)],
+      }),
+    ).not.toBe(BUSY_PROMPT);
   });
 });
 

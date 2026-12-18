@@ -3,7 +3,7 @@
 ## Most Imported Files (change these carefully)
 
 - `src/sim/params.ts` — imported by **89** files
-- `src/sim/types.ts` — imported by **77** files
+- `src/sim/types.ts` — imported by **75** files
 - `src/sim/battle/setup.ts` — imported by **31** files
 - `src/sim/germs.ts` — imported by **31** files
 - `src/sim/rng.ts` — imported by **28** files
@@ -26,7 +26,7 @@
 ## Import Map (who imports what)
 
 - `src/sim/params.ts` ← `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts` +84 more
-- `src/sim/types.ts` ← `e2e/placement.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts` +72 more
+- `src/sim/types.ts` ← `e2e/placement.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleScreen.ts` +70 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts`, `src/app/interludeScreen.ts` +26 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts` +23 more
