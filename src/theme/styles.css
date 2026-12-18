@@ -1529,11 +1529,11 @@ button.zw-life-alt:hover:not(:disabled) {
 }
 /* The tab that brings a dialog back after looking at the board. translate, not transform, so
    .zw-btn's hover and press still move it. */
+/* Top left, in the board's empty corner: centred it sat on Zoreo's head (#98 playtest). */
 .zw-tab {
   position: absolute;
-  left: 50%;
+  left: 8px;
   top: 8px;
-  translate: -50% 0;
   pointer-events: auto;
 }
 

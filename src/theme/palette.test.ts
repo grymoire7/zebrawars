@@ -66,6 +66,11 @@ describe("palette", () => {
     expect(contrast("incoming", "mark-halo")).toBeGreaterThanOrEqual(3);
   });
 
+  it("vessel ring meets 3:1 on bg and on the dark halo", () => {
+    expect(contrast("vessel", "bg")).toBeGreaterThanOrEqual(3);
+    expect(contrast("vessel", "mark-halo")).toBeGreaterThanOrEqual(3);
+  });
+
   it("text on card meets 4.5:1", () => {
     expect(contrast("text", "card")).toBeGreaterThanOrEqual(4.5);
   });

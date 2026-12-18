@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   ENTERED_AT_VESSELS_KEY_TEXT,
+  PLACE_LABEL,
   PLACEMENT_PROMPT,
   placementKeyText,
   VESSEL_KEY_TEXT,
 } from "../app/placementModel";
-import { dockPrompt, swarmKeyRows } from "./hud";
+import { dockPrompt, endTurnLabel, PLAY_TURN_LABEL, swarmKeyRows } from "./hud";
 
 describe("the battle bar's prompt", () => {
   const model = {
@@ -23,6 +24,27 @@ describe("the battle bar's prompt", () => {
 
   it("asks for orders once the fight is on", () => {
     expect(dockPrompt({ ...model, placing: false })).not.toBe(PLACEMENT_PROMPT);
+  });
+});
+
+describe("the main button's label", () => {
+  it("says Place while the swarms are placed", () => {
+    expect(
+      endTurnLabel({ placing: true, over: false, turn: 1, maxTurns: 6 }),
+    ).toBe(PLACE_LABEL);
+  });
+
+  it("counts the turns on Play Turn, so the turns left show in the battle bar", () => {
+    expect(
+      endTurnLabel({ placing: false, over: false, turn: 2, maxTurns: 6 }),
+    ).toBe(`${PLAY_TURN_LABEL} 2 of 6`);
+  });
+
+  it("drops the count once the fight is over, which names no turn to play", () => {
+    // Over after 3 turns: the battle's turn is already 4.
+    expect(
+      endTurnLabel({ placing: false, over: true, turn: 4, maxTurns: 6 }),
+    ).toBe(PLAY_TURN_LABEL);
   });
 });
 

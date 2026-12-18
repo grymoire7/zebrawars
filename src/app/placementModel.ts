@@ -15,7 +15,7 @@ export const PLACEMENT_PROMPT = `Place each of your ${PARAMS.swarmCount} neutrop
 
 /** The Key's line for the vessel mark. */
 export const VESSEL_KEY_TEXT =
-  "Double blue ring: a vessel entry point, where a swarm can enter";
+  "Double red ring: a vessel entry point, where a swarm can enter";
 
 /**
  * The main button's label during placement: it puts the swarms on their vessels, and turn 1 is

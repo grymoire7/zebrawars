@@ -27,8 +27,9 @@ const PULSE_TINT = new THREE.Color(hex("heat"));
 // Order UI: magenta-violet, apart from the telegraph's yellow/blue/red/white. Shape carries it too:
 // a thick solid frame for the selection, filled discs with a ring for destinations.
 export const ORDER_COLOR = hex("order");
-// Vessels (#89): where the swarms enter before turn 1. A double ring in the swarm colour over a dark
-// halo, apart from the order disc, the incoming ring and the telegraph.
+// Vessels (#89): where the swarms enter before turn 1. A double blood-red ring over a dark halo;
+// its shape keeps it apart from the order disc, the incoming ring and the telegraph's red cross,
+// and it shows only while the swarms are placed.
 const VESSEL_COLOR = hex("vessel");
 
 /**

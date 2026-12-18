@@ -191,6 +191,22 @@ export const GERM_COLOR_WORD: Record<GermKindId, string> = {
 
 /** The main button's label once the fight is on (PLACE_LABEL while the swarms are placed). */
 export const PLAY_TURN_LABEL = "Play Turn";
+/**
+ * The main button's label: PLACE_LABEL while the swarms are placed, then Play Turn with the turn
+ * count ("Play Turn 2 of 6"), so the turns left show in the battle bar as well as the side panel
+ * (#98 playtest). Plain Play Turn once the fight is over: there is no turn left to name.
+ */
+export const endTurnLabel = (m: {
+  readonly placing: boolean;
+  readonly over: boolean;
+  readonly turn: number;
+  readonly maxTurns: number;
+}): string =>
+  m.placing
+    ? PLACE_LABEL
+    : m.over
+      ? PLAY_TURN_LABEL
+      : `${PLAY_TURN_LABEL} ${Math.min(m.turn, m.maxTurns)} of ${m.maxTurns}`;
 /** The side panel's swarm list heading, while placing and once the fight is on. */
 export const swarmsPlacedHeading = (placed: number, total: number): string =>
   `Swarms placed: ${placed} of ${total}`;
@@ -733,7 +749,12 @@ export function createHud(
       );
       wallOff.disabled = !w || (!w.queued && w.reason !== null);
       endTurn.disabled = !m.canEndTurn;
-      const endText = placing ? PLACE_LABEL : PLAY_TURN_LABEL;
+      const endText = endTurnLabel({
+        placing,
+        over: m.over,
+        turn: m.turn,
+        maxTurns: m.maxTurns,
+      });
       if (endLabel.textContent !== endText) setItalicText(endLabel, endText);
       endTurn.classList.toggle("zw-coach-pulse", m.coachTarget === "endTurn");
       endTurn.style.display = pb.playing ? "none" : "";

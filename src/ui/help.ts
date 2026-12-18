@@ -46,7 +46,7 @@ export const DIGEST_HELP: HelpLine = [
  */
 export const placementHelp = (moveRange: number): HelpLine => [
   "Placing your swarms",
-  `Neutrophils travel in the blood and leave it through the walls of small vessels, so before turn 1 your swarms are not on the board yet. The germs you can see are, with what they will do on turn 1. The double blue rings are vessel entry points: tap one to place your next swarm there, one swarm per vessel. Tap a placed swarm to pick it back up, then tap another vessel to move it there. Once all ${PARAMS.swarmCount} are placed, tap ${PLACE_LABEL}, then give orders for turn 1 as usual. Where you enter matters: a swarm moves up to ${moveRange} tiles a turn, so start near the germs you want to reach first.`,
+  `Neutrophils travel in the blood and leave it through the walls of small vessels, so before turn 1 your swarms are not on the board yet. The germs you can see are, with what they will do on turn 1. The double red rings are vessel entry points: tap one to place your next swarm there, one swarm per vessel. Tap a placed swarm to pick it back up, then tap another vessel to move it there. Once all ${PARAMS.swarmCount} are placed, tap ${PLACE_LABEL}, then give orders for turn 1 as usual. Where you enter matters: a swarm moves up to ${moveRange} tiles a turn, so start near the germs you want to reach first.`,
 ];
 
 /**
@@ -123,6 +123,9 @@ export function battleHelpLines(settings: BattleSettings): HelpLines {
       : []),
   ]);
 }
+
+/** The help card's close button. */
+export const HELP_CLOSE_LABEL = "Got it";
 
 export const ARC_HELP_TEXT =
   "Arc 1 is a single fight. Arc 2 is a campaign of weeks. The basic pattern in a week is Plan, Battle, Reflect. You plan your week, battle in the body, then look back at how it went.";
@@ -224,7 +227,7 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
   const close = document.createElement("button");
   close.type = "button";
   close.className = "zw-btn zw-btn--go zw-btn--touch zw-help-close";
-  setItalicText(close, "Got it");
+  setItalicText(close, HELP_CLOSE_LABEL);
   card.append(close);
   backdrop.append(card);
   root.append(backdrop);
