@@ -18,6 +18,7 @@ import {
   NEEDS_PAIR,
   pairedLine,
   pairOddsLine,
+  playedOutLine,
   waitingForPairText,
   UNPLACED_LABEL,
 } from "./info";
@@ -25,6 +26,7 @@ import { pickedUpLine, placedLine } from "./placementModel";
 import {
   createController,
   describeEvent,
+  logLines,
   moveRangeLine,
   oddsFor,
   pairProgress,
@@ -580,5 +582,62 @@ describe("skipping ahead (#101)", () => {
     c.skipAhead((s) => s.turn === 2);
     expect(c.state().turn).toBe(2);
     expect(c.canSkipAhead()).toBe(true);
+  });
+});
+
+describe("playing out a swallowed-germ wait (#103)", () => {
+  // first-board emptied, s3 carrying a mold that never dies: only the swallowed germ is left.
+  const waiting: BattleState = {
+    ...loaded,
+    germs: [],
+    intents: [],
+    arrivals: [],
+    residualKillChance: 0,
+    meds: { ...loaded.meds, level: 0 },
+  };
+  const make = (start: BattleState) =>
+    createController(
+      () => start,
+      () => {},
+      { reducedMotion: true },
+    );
+
+  it("plays the remaining turns to the end and says so first in the log", () => {
+    let first: string[] | null = null;
+    const c = createController(
+      () => waiting,
+      (ctl) => {
+        first ??= ctl.log();
+      },
+      { reducedMotion: true },
+    );
+    expect(c.canPlayOut()).toBe(true);
+    c.playOut();
+    expect(c.over()).toBe(true);
+    const last = waiting.maxTurns;
+    expect(c.log()[0]).toBe(playedOutLine(1, last));
+    // The line is there from the first render, not a second one.
+    expect(first![0]).toBe(playedOutLine(1, last));
+    expect(c.log().filter((l) => l.includes("residual kill"))).toHaveLength(
+      last,
+    );
+  });
+
+  it("stops at a turn the caller must see", () => {
+    const c = make(waiting);
+    c.playOut((s) => s.turn === 3);
+    expect(c.state().turn).toBe(3);
+    expect(c.log()[0]).toBe(playedOutLine(1, 2));
+    expect(c.canPlayOut()).toBe(true);
+  });
+
+  it("is not offered while an arrival is still due, and Skip ahead adds no line", () => {
+    const c = make({
+      ...waiting,
+      arrivals: [{ turn: 4, kind: "strep", size: 1, door: { x: 3, y: 0 } }],
+    });
+    expect(c.canPlayOut()).toBe(false);
+    c.skipAhead();
+    expect(c.log()).toEqual(logLines(c.lastEvents()));
   });
 });

@@ -31,6 +31,7 @@ import {
   resolveTurn,
   skipAhead,
   turnProblems,
+  waitingOnSwallowedOnly,
   type InflammationPreview,
 } from "../sim/battle/resolve";
 import { shapeNoun, germName, germSub } from "../sim/germNames";
@@ -42,6 +43,7 @@ import {
   bitLine,
   fightHeatLine,
   pairedLine,
+  playedOutLine,
   pairOddsLine,
   waitingForPairText,
   placementStatuses,
@@ -533,6 +535,15 @@ export interface Controller {
    * turn's events; playback and Replay show the last turn.
    */
   skipAhead(stop?: (next: BattleState) => boolean): void;
+  /** The fight waits only on a swallowed germ (#103; sim waitingOnSwallowedOnly), no turn playing. */
+  canPlayOut(): boolean;
+  /**
+   * Plays out a swallowed-germ wait without asking (#103): skipAhead, and the log opens with
+   * playedOutLine for the turns played.
+   */
+  playOut(stop?: (next: BattleState) => boolean): void;
+  /** "What happened": the played-out line (after playOut), then lastEvents as log lines. */
+  log(): string[];
   /** Reloads the scenario with the same seed. */
   reset(): void;
   /** The vessels to highlight while the swarms are placed; empty otherwise. */
@@ -569,6 +580,8 @@ export function createController(
   let reduced = options.reducedMotion ?? false;
   let placement: Placement = emptyPlacement();
   let said = "";
+  // The turns the last playOut played (#103), for the log's opening line; null otherwise.
+  let playedOut: { from: number; to: number } | null = null;
   // The board during placement: the battle with the swarms placed so far, rebuilt on each change.
   let preview: BattleState | null = null;
   const placing = () => state.placing === true;
@@ -595,16 +608,43 @@ export function createController(
     if (instant) pb.skip();
     onChange(c);
   };
-  /** Swaps in a played turn's state, clears the plan and plays it; `all` is what the log shows. */
-  const commit = (turn: PlayedTurn, all: readonly SimEvent[]) => {
+  /**
+   * Swaps in a played turn's state, clears the plan and plays it; `all` is what the log shows,
+   * opening with playedOutLine for `out` (#103).
+   */
+  const commit = (
+    turn: PlayedTurn,
+    all: readonly SimEvent[],
+    out: { from: number; to: number } | null = null,
+  ) => {
     last = turn;
     state = turn.after;
     events = all;
+    playedOut = out;
     ui = NONE;
     problems = [];
     hovered = null;
     inspected = null;
     play(turn, reduced);
+  };
+  /** Skip ahead (sim skipAhead); with `playingOut` the log opens with playedOutLine (#103). */
+  const skip = (
+    stop: ((next: BattleState) => boolean) | undefined,
+    playingOut: boolean,
+  ) => {
+    const from = state.turn;
+    const r = skipAhead(state, stop);
+    commit(
+      {
+        before: r.last.before,
+        orders: [],
+        chargeOrder: null,
+        events: r.last.events,
+        after: r.state,
+      },
+      r.events,
+      playingOut ? { from, to: r.state.turn - 1 } : null,
+    );
   };
   const c: Controller = {
     state: () => state,
@@ -837,20 +877,18 @@ export function createController(
     },
     canSkipAhead: () => !playing() && canSkipAhead(state),
     skipAhead(stop) {
-      if (!c.canSkipAhead()) return;
-      const r = skipAhead(state, stop);
-      commit(
-        {
-          before: r.last.before,
-          orders: [],
-          chargeOrder: null,
-          events: r.last.events,
-          after: r.state,
-        },
-        r.events,
-      );
+      if (c.canSkipAhead()) skip(stop, false);
     },
+    canPlayOut: () => !playing() && waitingOnSwallowedOnly(state),
+    playOut(stop) {
+      if (c.canPlayOut()) skip(stop, true);
+    },
+    log: () => [
+      ...(playedOut ? [playedOutLine(playedOut.from, playedOut.to)] : []),
+      ...logLines(c.lastEvents()),
+    ],
     reset() {
+      playedOut = null;
       state = load();
       placement = emptyPlacement();
       preview = null;

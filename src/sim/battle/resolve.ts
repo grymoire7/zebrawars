@@ -411,6 +411,18 @@ export function canSkipAhead(battle: BattleState): boolean {
   return battle.arrivals.length > 0 || aliveInside(battle) > 0;
 }
 
+/**
+ * The fight waits only on a swallowed germ (#103): canSkipAhead holds, no arrival is still due
+ * and a swarm carries a load. The wait then plays out without asking.
+ */
+export function waitingOnSwallowedOnly(battle: BattleState): boolean {
+  return (
+    canSkipAhead(battle) &&
+    battle.arrivals.length === 0 &&
+    aliveInside(battle) > 0
+  );
+}
+
 export interface SkipResult extends TurnResult {
   /** Turns played. */
   readonly turns: number;

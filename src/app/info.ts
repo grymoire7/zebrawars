@@ -340,3 +340,8 @@ export function heatKey(battle: BattleState, rising: number): HeatKey {
     forecast: rising > 0,
   };
 }
+/** The "What happened" line when a swallowed-germ wait plays out without asking (#103). */
+export const playedOutLine = (from: number, to: number) =>
+  from === to
+    ? `Nothing left to fight: the swallowed germ's rolls played out on turn ${from}.`
+    : `Nothing left to fight: the swallowed germ's rolls played out over turns ${from} to ${to}.`;

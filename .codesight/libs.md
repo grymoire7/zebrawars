@@ -154,7 +154,7 @@
   - function foreseeTurn: (battle, orders, chargeOrder) => BattleState
   - function inflammationPreview: (battle, orders, chargeOrder) => InflammationPreview
   - function canSkipAhead: (battle) => boolean
-  - _...6 more_
+  - _...7 more_
 - `src/sim/battle/setup.ts`
   - function chargesFor: (medLevel, doctorVisit) => MedCharges
   - function medStateFor: (medLevel, doctorVisit) => MedState

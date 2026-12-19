@@ -73,7 +73,7 @@ import { skirmishFromBattle } from "../sim/skirmish";
 import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay } from "../ui/outcome";
-import { createController, describeChargeOrder, logLines } from "./controller";
+import { createController, describeChargeOrder } from "./controller";
 import {
   busyHint,
   endTurnHint,
@@ -91,6 +91,9 @@ import {
 
 /** Height above the board of the plane a pill starts on (the sight line through Zoreo's mouth meets it). */
 const PILL_START_Y = 1.6;
+
+/** How resolveTurn plays: one turn (Play Turn), Skip ahead (#101) or a play-out (#103). */
+type PlayMode = "play" | "skip" | "playOut";
 
 /** The battle screen: the board canvas, the orders panel and the turn controls. */
 export function mountBattle(
@@ -354,20 +357,28 @@ export function mountBattle(
   const probeUnasked = (turn: number) =>
     !!run && probeDue(turn, settings.probe) && !probed.has(turn);
   /**
-   * Plays the turn (Play Turn), or with `skipping` the waiting turns at once (Skip ahead, #101).
-   * Skipped turns are logged with no orders; the last one keeps the turn log for its playback.
+   * Plays the turn (Play Turn), or the waiting turns at once: Skip ahead (#101), or a
+   * swallowed-germ wait played out without asking (#103). Skipped turns are logged with no
+   * orders; the last one keeps the turn log for its playback.
    */
-  const resolveTurn = (skipping = false) => {
+  const resolveTurn = (mode: PlayMode = "play") => {
+    const skipping = mode !== "play";
     const turn = controller.state().turn;
     const orders = skipping ? [] : controller.orders();
     const chargeOrder = skipping ? null : controller.chargeOrder();
     const now = run?.elapsed() ?? 0;
     flushTurn();
-    if (skipping) controller.skipAhead((s) => probeUnasked(s.turn));
+    const stop = (s: BattleState) => probeUnasked(s.turn);
+    if (mode === "playOut") controller.playOut(stop);
+    else if (mode === "skip") controller.skipAhead(stop);
     else controller.endTurn();
     const last = controller.state().turn - 1;
     if (run && last >= turn) {
-      if (skipping) run.ui("skip ahead", `turns ${turn} to ${last}`);
+      if (skipping)
+        run.ui(
+          mode === "skip" ? "skip ahead" : "play out",
+          `turns ${turn} to ${last}`,
+        );
       for (let t = turn; t < last; t++) {
         run.turn({
           turn: t,
@@ -423,19 +434,19 @@ export function mountBattle(
     });
     planStart = now;
   }
-  /** Asks this turn's probe first if one is due, then plays (Play Turn or Skip ahead). */
-  function playTurns(skipping: boolean) {
+  /** Asks this turn's probe first if one is due, then plays (resolveTurn). */
+  function playTurns(mode: PlayMode) {
     flushTurn();
     const turn = controller.state().turn;
     if (run && probeUnasked(turn)) {
       probe.ask(turn, (answer) => {
         probed.add(turn);
         run.probe(turn, answer ?? "(skipped)");
-        resolveTurn(skipping);
+        resolveTurn(mode);
       });
       return;
     }
-    resolveTurn(skipping);
+    resolveTurn(mode);
   }
   function endTurn() {
     if (!controller.canEndTurn() || probe.isOpen()) return;
@@ -443,11 +454,25 @@ export function mountBattle(
       play();
       return;
     }
-    playTurns(false);
+    playTurns("play");
   }
   function skipAhead() {
     if (!controller.canSkipAhead() || probe.isOpen()) return;
-    playTurns(true);
+    playTurns("skip");
+  }
+  /**
+   * A swallowed-germ wait plays out without asking (#103), once the turn that left it has played
+   * back (at once with reduced motion). Called from refresh, so it waits a microtask rather than
+   * resolving inside the controller's change callback.
+   */
+  let playOutQueued = false;
+  function queuePlayOut() {
+    if (playOutQueued || !controller.canPlayOut() || probe.isOpen()) return;
+    playOutQueued = true;
+    queueMicrotask(() => {
+      playOutQueued = false;
+      if (controller.canPlayOut() && !probe.isOpen()) playTurns("playOut");
+    });
   }
   const outcomeOverlay = createOutcomeOverlay(
     ui,
@@ -681,7 +706,7 @@ export function mountBattle(
       kind: s.kind,
       canEndTurn: controller.canEndTurn(),
       canSkipAhead: controller.canSkipAhead(),
-      log: logLines(controller.lastEvents()),
+      log: controller.log(),
       orders: statuses.map((w) => {
         const o = controller.orders().find((q) => q.swarmId === w.swarmId);
         return {
@@ -752,6 +777,7 @@ export function mountBattle(
         turn: playing?.before.turn ?? s.turn,
       },
     });
+    queuePlayOut();
   }
   refresh();
   const debug = !facilitator.debugPanel

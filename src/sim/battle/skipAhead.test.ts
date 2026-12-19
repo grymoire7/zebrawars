@@ -3,7 +3,12 @@ import { duelLoadout } from "../scenarios";
 import type { Arrival, BattleState, Coord } from "../types";
 import { generateIntents } from "./intents";
 import { battleStatus } from "./outcome";
-import { canSkipAhead, resolveSkippedTurn, skipAhead } from "./resolve";
+import {
+  canSkipAhead,
+  resolveSkippedTurn,
+  skipAhead,
+  waitingOnSwallowedOnly,
+} from "./resolve";
 import { battleFromLoadout } from "./setup";
 import { rules87Off } from "./testSupport";
 
@@ -103,5 +108,32 @@ describe("skipAhead", () => {
     let replay = start;
     for (let i = 0; i < r.turns; i++) replay = resolveSkippedTurn(replay).state;
     expect(replay).toEqual(r.state);
+  });
+});
+
+describe("waitingOnSwallowedOnly (#103)", () => {
+  it("is true when the fight waits only on a swallowed germ", () => {
+    expect(waitingOnSwallowedOnly(loadedBeside())).toBe(true);
+  });
+
+  it("is false while an arrival is still due, a germ is on the board or nothing is swallowed", () => {
+    const b = loadedBeside();
+    expect(waitingOnSwallowedOnly({ ...b, arrivals: [strep(4)] })).toBe(false);
+    expect(
+      waitingOnSwallowedOnly({
+        ...b,
+        germs: [
+          {
+            id: "p9",
+            kind: "strep",
+            size: 1,
+            at: { x: 3, y: 3 },
+            hidden: false,
+          },
+        ],
+      }),
+    ).toBe(false);
+    expect(waitingOnSwallowedOnly(emptyBoard([strep(4)]))).toBe(false);
+    expect(waitingOnSwallowedOnly({ ...b, turn: b.maxTurns + 1 })).toBe(false);
   });
 });
