@@ -26,7 +26,10 @@ import {
   endTurnHint,
   waitingHint,
   entityAt,
+  forecastLine,
+  heatingText,
   heatKey,
+  slowedText,
   infoFor,
   movesUpToLine,
   orderCount,
@@ -174,6 +177,58 @@ describe("heatKey", () => {
     expect(k.forecast).toBe(false);
     for (const l of k.levels) expect([1, 2, 3]).toContain(l);
     expect(heatKey(battle, 2).forecast).toBe(true);
+  });
+
+  it("keys the faint flame only when some heat hangs on a kill roll (#82)", () => {
+    expect(heatKey(battle, 2).forecastMaybe).toBe(false);
+    const k = heatKey(battle, 0, 1);
+    expect(k.forecast).toBe(false);
+    expect(k.forecastMaybe).toBe(true);
+  });
+});
+
+describe("forecastLine", () => {
+  const tile = (x: number) => ({
+    at: { x, y: 0 },
+    before: 0,
+    after: 1,
+    causes: [],
+  });
+  const preview = {
+    rising: [tile(0), tile(1)],
+    falling: [],
+    tissueDamage: 2,
+    slowed: ["s1", "s3"],
+    maybeRising: [],
+    maybeSlowed: [],
+    leastTissueDamage: 2,
+  };
+
+  it("is null when nothing heats up and no one is slowed", () => {
+    expect(forecastLine({ ...preview, rising: [], slowed: [] })).toBeNull();
+  });
+
+  it("words sure heat plainly", () => {
+    expect(forecastLine(preview)).toBe(
+      `${heatingText(2, 0)}. ${slowedText(["s1", "s3"], [])}`,
+    );
+  });
+
+  it("sets apart what hangs on a kill roll", () => {
+    const pv = {
+      ...preview,
+      maybeRising: [{ x: 1, y: 0 }],
+      maybeSlowed: ["s3"],
+    };
+    expect(forecastLine(pv)).toBe(
+      `${heatingText(1, 1)}. ${slowedText(["s1"], ["s3"])}`,
+    );
+  });
+
+  it("words maybe heat differently from sure heat", () => {
+    expect(heatingText(1, 1)).not.toBe(heatingText(2, 0));
+    expect(heatingText(0, 1)).not.toBe(heatingText(1, 0));
+    expect(slowedText([], ["s3"])).not.toBe(slowedText(["s3"], []));
   });
 });
 

@@ -133,7 +133,7 @@
   - function validateOrders: (battle, orders) => OrderCheck[]
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
-  - _...23 more_
+  - _...24 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
@@ -397,7 +397,7 @@
   - function chargeSetText
   - function endTurnLabel
   - function swarmsPlacedHeading
-  - _...25 more_
+  - _...24 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

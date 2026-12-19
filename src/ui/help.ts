@@ -103,7 +103,7 @@ export const BATTLE_LINES: HelpLines = [
   DIGEST_HELP,
   [
     "Heat",
-    "Heated tiles (dots and stripes) cost tissue every turn. A swarm that starts its turn on an inflamed tile moves 1 less. A warm glow with a small flame in a tile corner means it will heat up next turn.",
+    "Heated tiles (dots and stripes) cost tissue every turn. A swarm that starts its turn on an inflamed tile moves 1 less. A warm glow with a small flame in a tile corner means it will heat up next turn; a faint one, only if a swallowed germ survives.",
   ],
 ];
 

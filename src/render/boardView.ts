@@ -125,6 +125,9 @@ function ringGeometry(pts: readonly Point2[], hole: number) {
   return geo;
 }
 
+/** How faint a corner flame is drawn when its heat hangs on a kill roll (#82); the Key's matches. */
+const MAYBE_FLAME_OPACITY = 0.45;
+
 /** Warm corner glow with one or two small flame glyphs, so the cue is a shape and not just color. */
 function chipTexture(flames: number): THREE.CanvasTexture {
   const size = 128;
@@ -174,8 +177,12 @@ export interface BoardView {
   setOptions(coords: readonly Coord[]): void;
   /** Marks the vessel tiles while the swarms are placed (empty clears them). */
   setVessels(coords: readonly Coord[]): void;
-  /** Warm flame glows in a tile corner on tiles that will heat up if the turn ends now (empty clears them). */
-  setForecast(rising: readonly TileHeat[]): void;
+  /**
+   * Warm flame glows in a tile corner on the `rising` tiles, those that will heat up if the turn
+   * ends now (empty clears them). Those in `maybe` (they heat up only if a swallowed germ survives
+   * its kill roll, #82) get a faint one.
+   */
+  setForecast(rising: readonly TileHeat[], maybe?: readonly Coord[]): void;
   /** Playback: 0..1 warm tint on a tile (inflammation change or summary pulse). */
   setPulse(coord: Coord, amount: number): void;
   clearPulses(): void;
@@ -297,18 +304,23 @@ export function createBoardView(
   const chips: THREE.Mesh[] = [];
   const chipGeo = new THREE.PlaneGeometry(0.5, 0.5);
   chipGeo.rotateX(-Math.PI / 2);
-  const chipMats = [1, 2].map(
-    (flames) =>
-      new THREE.MeshBasicMaterial({
-        map: chipTexture(flames),
-        transparent: true,
-        depthWrite: false,
-      }),
-  );
+  // Solid flames for sure heat, faint ones (the Key's .zw-key-flame--maybe) for heat that hangs on
+  // a kill roll; one flame or two.
+  const chipMat = (flames: number, opacity: number) =>
+    new THREE.MeshBasicMaterial({
+      map: chipTexture(flames),
+      transparent: true,
+      opacity,
+      depthWrite: false,
+    });
+  const chipMats = {
+    sure: [chipMat(1, 1), chipMat(2, 1)],
+    maybe: [chipMat(1, MAYBE_FLAME_OPACITY), chipMat(2, MAYBE_FLAME_OPACITY)],
+  };
   // A flat decal on the tile surface, drawn before everything else transparent so it never covers
   // tokens, swarms or fx.
   const makeChip = () => {
-    const m = new THREE.Mesh(chipGeo, chipMats[0]);
+    const m = new THREE.Mesh(chipGeo, chipMats.sure[0]);
     m.renderOrder = -1;
     group.add(m);
     return m;
@@ -503,7 +515,7 @@ export function createBoardView(
         }
       });
     },
-    setForecast(rising) {
+    setForecast(rising, maybe = []) {
       while (chips.length < rising.length) chips.push(makeChip());
       chips.forEach((m, i) => {
         const r = rising[i];
@@ -511,8 +523,11 @@ export function createBoardView(
         if (!r) return;
         const p = toWorld(r.at);
         m.position.set(p.x + 0.2, 0.009, p.z + 0.2);
-        // Two flames when it climbs two levels or more.
-        m.material = chipMats[r.after - r.before >= 2 ? 1 : 0]!;
+        // Two flames when it climbs two levels or more; faint when it may not heat at all.
+        const set = maybe.some((c) => sameCoord(c, r.at))
+          ? chipMats.maybe
+          : chipMats.sure;
+        m.material = set[r.after - r.before >= 2 ? 1 : 0]!;
       });
     },
     setPulse(coord, amount) {
@@ -566,7 +581,8 @@ export function createBoardView(
         vesselHalo,
         vesselMat,
         ...heatMats,
-        ...chipMats,
+        ...chipMats.sure,
+        ...chipMats.maybe,
       ]);
       group.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;

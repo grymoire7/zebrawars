@@ -5,7 +5,13 @@ import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import { italicNodes, setItalicText } from "./italics";
-import { bigGermKeyText, PAIR_MARK, UNPLACED_LABEL } from "../app/info";
+import {
+  bigGermKeyText,
+  FLAME_KEY_TEXT,
+  MAYBE_FLAME_KEY_TEXT,
+  PAIR_MARK,
+  UNPLACED_LABEL,
+} from "../app/info";
 import {
   PLACE_LABEL,
   PLACEMENT_PROMPT,
@@ -59,6 +65,8 @@ export interface HudKey {
   readonly heatLevels: readonly number[];
   /** Some tile will heat up next turn (the flame glow). */
   readonly forecast: boolean;
+  /** Some tile heats up only if a swallowed germ survives (the faint flame glow, #82). */
+  readonly forecastMaybe?: boolean;
   /** Medication glow above zero: germs can be held back. */
   readonly glow: boolean;
   /** At least one charge is left. */
@@ -104,13 +112,6 @@ export interface HudWall {
   readonly lines: readonly string[];
 }
 
-export interface HudForecast {
-  /** Tissue health the turn's inflammation tick will cost. */
-  readonly tissueDamage: number;
-  readonly rising: number;
-  readonly slowed: readonly string[];
-}
-
 export interface HudModel {
   readonly turn: number;
   readonly over: boolean;
@@ -137,7 +138,8 @@ export interface HudModel {
   readonly odds: readonly HudOdds[];
   readonly problems: readonly string[];
   readonly wall: HudWall | null;
-  readonly forecast: HudForecast | null;
+  /** The inflammation forecast line (forecastLine), or null. */
+  readonly forecast: string | null;
   readonly playback: HudPlayback;
   /** The control the coach strip points at (Play Turn or a charge), outlined and pulsing. */
   readonly coachTarget?: string | null;
@@ -442,8 +444,12 @@ export function createHud(
     2: "Inflamed: swarms here move 1 less",
     3: "Very inflamed: swarms here move 1 less",
   };
-  const chipSwatch = () => {
-    const c = el("span", "zw-key-flame", "▲");
+  const chipSwatch = (maybe = false) => {
+    const c = el(
+      "span",
+      maybe ? "zw-key-flame zw-key-flame--maybe" : "zw-key-flame",
+      "▲",
+    );
     c.setAttribute("aria-hidden", "true");
     return c;
   };
@@ -456,13 +462,14 @@ export function createHud(
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
-    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.placementMoveRange ?? ""}|${k.bigGermSize ?? ""}|${k.fightHeat ?? 0}`;
+    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.forecastMaybe ?? false}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.placementMoveRange ?? ""}|${k.bigGermSize ?? ""}|${k.fightHeat ?? 0}`;
     if (sig === keyText) return;
     keyText = sig;
     const heat = [
       ...k.heatLevels.map((l) => keyRow(swatch(l), HEAT_TEXT[l]!)),
-      ...(k.forecast
-        ? [keyRow(chipSwatch(), "Corner flame: heats up next turn")]
+      ...(k.forecast ? [keyRow(chipSwatch(), FLAME_KEY_TEXT)] : []),
+      ...(k.forecastMaybe
+        ? [keyRow(chipSwatch(true), MAYBE_FLAME_KEY_TEXT)]
         : []),
     ];
     const swarmRows = swarmKeyRows(k);
@@ -749,17 +756,7 @@ export function createHud(
         );
         cards.push(c);
       }
-      if (f) {
-        const parts = [
-          f.rising > 0
-            ? `Heating up: ${f.rising} ${f.rising === 1 ? "tile" : "tiles"}`
-            : "",
-          f.slowed.length > 0 ? `Slowed: ${f.slowed.join(", ")}` : "",
-        ].filter(Boolean);
-        if (parts.length > 0) {
-          cards.push(line(parts.join(". "), `${PANEL} zw-hud-forecast`));
-        }
-      }
+      if (f) cards.push(line(f, `${PANEL} zw-hud-forecast`));
       preview.style.display = cards.length > 0 ? "" : "none";
       preview.replaceChildren(...cards);
 

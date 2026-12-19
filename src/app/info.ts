@@ -1,4 +1,5 @@
 import type { TelegraphMark } from "../sim/battle/intents";
+import type { InflammationPreview } from "../sim/battle/resolve";
 import {
   carriedKillChance,
   isBigGerm,
@@ -328,18 +329,91 @@ export function infoFor(
 export interface HeatKey {
   /** Heat levels (1..3) present on the board right now. */
   readonly levels: readonly number[];
-  /** Whether any tile is forecast to heat up. */
+  /** Whether any tile is sure to heat up (the corner flame). */
   readonly forecast: boolean;
+  /** Whether any tile heats up only if a swallowed germ survives (the faint flame, #82). */
+  readonly forecastMaybe: boolean;
 }
 
-/** Only the heat key items that matter on the current board. */
-export function heatKey(battle: BattleState, rising: number): HeatKey {
+/**
+ * Only the heat key items that matter on the current board: `rising` tiles sure to heat up and
+ * `maybe` tiles that heat up only if a swallowed germ survives its kill roll.
+ */
+export function heatKey(
+  battle: BattleState,
+  rising: number,
+  maybe = 0,
+): HeatKey {
   const present = new Set(battle.board.tiles.map((t) => t.inflammation));
   return {
     levels: [1, 2, 3].filter((l) => present.has(l)),
     forecast: rising > 0,
+    forecastMaybe: maybe > 0,
   };
 }
+
+/** The Key's row for the corner flame. */
+export const FLAME_KEY_TEXT = "Corner flame: heats up next turn";
+/** The Key's row for the faint corner flame (#82). */
+export const MAYBE_FLAME_KEY_TEXT =
+  "Faint corner flame: heats up only if a swallowed germ survives";
+
+const tilesText = (n: number) => `${n} ${n === 1 ? "tile" : "tiles"}`;
+
+/** `sure` plainly, `maybe` as a maybe: the shape both forecast parts share. */
+const hedged = (
+  label: string,
+  sure: string | null,
+  maybe: string | null,
+): string =>
+  maybe === null
+    ? `${label}: ${sure}`
+    : sure === null
+      ? `Maybe ${label.toLowerCase()}: ${maybe}`
+      : `${label}: ${sure}, maybe ${maybe}`;
+
+/** The forecast's heat part: `sure` tiles heat up, `maybe` more only if a swallowed germ survives. */
+export const heatingText = (sure: number, maybe: number): string =>
+  hedged(
+    "Heating up",
+    sure > 0 ? tilesText(sure) : null,
+    maybe === 0 ? null : sure > 0 ? `${maybe} more` : tilesText(maybe),
+  );
+
+/** The forecast's slowed part: `sure` swarms are slowed, `maybe` only if a swallowed germ survives. */
+export const slowedText = (
+  sure: readonly SwarmId[],
+  maybe: readonly SwarmId[],
+): string =>
+  hedged(
+    "Slowed",
+    sure.length > 0 ? sure.join(", ") : null,
+    maybe.length > 0 ? maybe.join(", ") : null,
+  );
+
+/** How many forecast tiles are sure to heat up, and how many only if a swallowed germ survives. */
+export const risingCounts = (
+  pv: InflammationPreview | null,
+): { sure: number; maybe: number } => {
+  const maybe = pv?.maybeRising.length ?? 0;
+  return { sure: (pv?.rising.length ?? 0) - maybe, maybe };
+};
+
+/**
+ * The battle bar's forecast line for an inflammation preview, or null with nothing to say. What
+ * hangs on a kill roll is worded as a maybe; the player already knows a roll is coming, so this
+ * tells them nothing about how it lands (#82).
+ */
+export function forecastLine(pv: InflammationPreview): string | null {
+  const { sure, maybe } = risingCounts(pv);
+  const sureSlowed = pv.slowed.filter((id) => !pv.maybeSlowed.includes(id));
+  const parts = [
+    pv.rising.length > 0 ? heatingText(sure, maybe) : "",
+    pv.slowed.length > 0 ? slowedText(sureSlowed, pv.maybeSlowed) : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(". ") : null;
+}
+
 /** The "What happened" line when a swallowed-germ wait plays out without asking (#103). */
 export const playedOutLine = (from: number, to: number) =>
   from === to

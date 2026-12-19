@@ -462,6 +462,13 @@ export function engulfsByGerm(
 }
 
 /**
+ * How swallowed sealed germs, new or carried, meet their kill rolls: "roll" makes the rolls (a
+ * real turn); "keep" makes none and keeps every germ (a foreseen turn, the worst case); "kill"
+ * makes none and kills every germ a roll could kill, those with a chance above 0 (the best case).
+ */
+export type KillRolls = "roll" | "keep" | "kill";
+
+/**
  * Applies the valid engulfs among `orders`, germ by germ (engulfsByGerm). Run on the state after
  * moves, with the pre-move state's checks (`before`), so validity is the same one the player saw.
  * A swarm whose move was cut short by a revealed token, out of reach of its germ, drops out; a
@@ -471,8 +478,8 @@ export function engulfsByGerm(
  *   - Sealed: Engulfed, then one roll on `rng.resolution` against residualKillChance (always made,
  *     so the stream advances the same way whatever the chance): ResidualKill, then Killed on a
  *     success or Loaded on a failure. The germ leaves the board either way, so its intent is
- *     cancelled. Without `killRolls` (a foreseen turn) no roll is made and a sealed germ is always
- *     Loaded.
+ *     cancelled. With `killRolls` "keep" no roll is made and the germ is Loaded; with "kill" it is
+ *     Killed if its chance is above 0 (see KillRolls).
  * - A big germ with one swarm left: Bitten (#92). It shrinks by one and stays; nothing is loaded.
  * - A big germ with two or more: a pair fight (#93). Paired, then the lead swarm takes it as one
  *   swarm takes a small germ, and the others load nothing. The lead is the first swarm in swarm
@@ -484,7 +491,7 @@ export function applyEngulfs(
   before: BattleState,
   after: BattleState,
   orders: readonly Order[],
-  killRolls = true,
+  killRolls: KillRolls = "roll",
 ): { state: BattleState; events: SimEvent[] } {
   const targets = engulfsByGerm(before, orders);
   if (targets.length === 0) return { state: after, events: [] };
@@ -525,7 +532,9 @@ export function applyEngulfs(
     events.push({ type: "Engulfed", swarmId: lead, germId: p.id, wall });
     gone.add(p.id);
     let killed = wall === "leaky";
-    if (!killed && killRolls) {
+    if (!killed && killRolls === "kill") {
+      killed = after.residualKillChance > 0;
+    } else if (!killed && killRolls === "roll") {
       const roll = rngNext(rng);
       rng = roll.rng;
       killed = roll.value < after.residualKillChance;
@@ -646,19 +655,28 @@ export function carriedKillChance(battle: BattleState): number {
  * Carried loads (held since an earlier turn and not walled off this turn) each get the residual
  * roll again at `carriedKillChance` (residual plus the medicine bonus), in swarm then load order. Each roll emits
  * ResidualKill; a swarm that lost any load then emits Loaded with what is left. Rolls are always
- * made, so the stream advances the same way whatever the chance. Without `killRolls` (a foreseen
- * turn) none is made and every load is kept.
+ * made, so the stream advances the same way whatever the chance. With `killRolls` "keep" none is
+ * made and every load is kept; with "kill" none is made and every load dies if the chance is above
+ * 0 (see KillRolls).
  */
 export function applyCarriedKills(
   before: BattleState,
   after: BattleState,
-  killRolls = true,
+  killRolls: KillRolls = "roll",
 ): { state: BattleState; events: SimEvent[] } {
-  if (!killRolls || PARAMS.carriedKillScale <= 0)
+  if (killRolls === "keep" || PARAMS.carriedKillScale <= 0)
     return { state: after, events: [] };
   const chance = carriedKillChance(after);
   const events: SimEvent[] = [];
   let rng = after.rng.resolution;
+  const dies = (swarmId: SwarmId): boolean => {
+    if (killRolls === "kill") return chance > 0;
+    const roll = rngNext(rng);
+    rng = roll.rng;
+    const success = roll.value < chance;
+    events.push({ type: "ResidualKill", swarmId, chance, success });
+    return success;
+  };
   const swarms = after.swarms.map((s): Swarm => {
     // A walled swarm's load is already empty; engulfs this turn only append.
     const carried = Math.min(
@@ -667,13 +685,7 @@ export function applyCarriedKills(
     );
     if (carried === 0) return s;
     const kept: Contained[] = [];
-    for (const c of s.load.slice(0, carried)) {
-      const roll = rngNext(rng);
-      rng = roll.rng;
-      const success = roll.value < chance;
-      events.push({ type: "ResidualKill", swarmId: s.id, chance, success });
-      if (!success) kept.push(c);
-    }
+    for (const c of s.load.slice(0, carried)) if (!dies(s.id)) kept.push(c);
     const load = [...kept, ...s.load.slice(carried)];
     if (load.length === s.load.length) return s;
     events.push({ type: "Loaded", swarmId: s.id, load });

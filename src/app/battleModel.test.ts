@@ -76,6 +76,19 @@ describe("battleStatusModel", () => {
     );
   });
 
+  it("gives a range when some heat hangs on a kill roll (#82)", () => {
+    const c = cell({ ...base, damage: 2, leastDamage: 1 }, "inflammation");
+    expect(c.value).toBe(COPY.inflammation.nextTurn(2, 1));
+    expect(c.value).not.toBe(COPY.inflammation.nextTurn(2));
+    expect(c.bar).toMatchObject({ kind: "segments", solid: 1, ghost: 2 });
+    expect(c.explain).toContain(COPY.inflammation.costs(2, 1));
+  });
+
+  it("never says it costs 0 when a kill could clear all the heat", () => {
+    expect(COPY.inflammation.nextTurn(2, 0)).not.toContain("-0");
+    expect(COPY.inflammation.costs(2, 0)).not.toContain(" 0 ");
+  });
+
   it("counts doses and charges", () => {
     const m = cell(base, "medication");
     expect(m.value).toBe("3/3");

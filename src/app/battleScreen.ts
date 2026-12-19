@@ -77,8 +77,10 @@ import { createController, describeChargeOrder } from "./controller";
 import {
   busyHint,
   endTurnHint,
+  forecastLine,
   heatKey,
   orderCount,
+  risingCounts,
   waitingHint,
 } from "./info";
 import { placementHint, unplacedCount } from "./placementModel";
@@ -607,7 +609,9 @@ export function mountBattle(
     view.setOptions(controller.options());
     view.setVessels(controller.vessels());
     const forecast = controller.forecast();
-    view.setForecast(forecast?.rising ?? []);
+    view.setForecast(forecast?.rising ?? [], forecast?.maybeRising ?? []);
+    const rising = risingCounts(forecast);
+    const heat = heatKey(s, rising.sure, rising.maybe);
     selected = sel?.at ?? null;
     updateReadout();
     const wall = controller.wallCard();
@@ -693,6 +697,7 @@ export function mountBattle(
     showStatus({
       tissue: s.tissueHealth,
       damage: forecast?.tissueDamage ?? 0,
+      leastDamage: forecast?.leastTissueDamage ?? 0,
       medLevel: s.meds.level,
       charges: s.meds.charges,
       choices: run ? weekChoices(run.campaign().life).total : null,
@@ -743,8 +748,9 @@ export function mountBattle(
         kinds: GERM_ORDER.filter((k) =>
           s.germs.some((p) => !p.hidden && p.kind === k),
         ),
-        heatLevels: heatKey(s, forecast?.rising.length ?? 0).levels,
-        forecast: (forecast?.rising.length ?? 0) > 0,
+        heatLevels: heat.levels,
+        forecast: heat.forecast,
+        forecastMaybe: heat.forecastMaybe,
         incoming: incomingKey(s).incoming,
         incomingBlocked: incomingKey(s).blocked,
         vessels: placing,
@@ -764,11 +770,7 @@ export function mountBattle(
             reason: wall.reason,
             lines: wallLines(wall),
           },
-      forecast: forecast && {
-        tissueDamage: forecast.tissueDamage,
-        rising: forecast.rising.length,
-        slowed: forecast.slowed,
-      },
+      forecast: forecast && forecastLine(forecast),
       coachTarget: mark?.target ?? null,
       playback: {
         playing: playing !== null,

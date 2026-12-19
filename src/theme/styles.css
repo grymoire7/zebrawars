@@ -894,6 +894,10 @@ summary:focus-visible {
   color: var(--zw-kill);
   font-size: 10px;
 }
+/* The faint corner flame: heats up only if a swallowed germ survives. */
+.zw-key-flame--maybe {
+  opacity: 0.45;
+}
 .zw-key-glyph {
   display: inline-block;
   min-width: 16px;

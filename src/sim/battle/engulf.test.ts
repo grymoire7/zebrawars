@@ -578,23 +578,74 @@ describe("inflammationPreview keeps the kill roll hidden (#82)", () => {
       ...battle,
       rng: { ...battle.rng, resolution: rngFromSeed(seed) },
     }));
+  /** The worst case alone: every swallowed sealed germ kept. */
+  const worst = (p: ReturnType<typeof inflammationPreview>) => ({
+    rising: p.rising,
+    falling: p.falling,
+    tissueDamage: p.tissueDamage,
+    slowed: p.slowed,
+  });
+  const S3_ENGULF = [engulf("s3", "p2", { x: 5, y: 3 })];
 
   it("previews a sealed engulf the same whatever the roll, the germ kept", () => {
-    const orders = [engulf("s3", "p2", { x: 5, y: 3 })];
     const previews = reseeded(load(1, 0.5)).map((b) =>
-      inflammationPreview(b, orders),
+      inflammationPreview(b, S3_ENGULF),
     );
     for (const p of previews) expect(p).toEqual(previews[0]);
     // Kept: the loaded swarm's tile gets loadRise, as if every roll missed.
-    expect(previews[0]).toEqual(inflammationPreview(load(1, 0), orders));
+    expect(worst(previews[0])).toEqual(
+      worst(inflammationPreview(load(1, 0), S3_ENGULF)),
+    );
   });
 
   it("previews a swarm's load the same whatever the roll, the load kept", () => {
     const carrying = withSwarm(load(1, 0.5), "s3", { load: [MOLD] });
     const previews = reseeded(carrying).map((b) => inflammationPreview(b));
     for (const p of previews) expect(p).toEqual(previews[0]);
-    expect(previews[0]).toEqual(
-      inflammationPreview({ ...carrying, residualKillChance: 0 }),
+    expect(worst(previews[0])).toEqual(
+      worst(inflammationPreview({ ...carrying, residualKillChance: 0 })),
     );
+  });
+});
+
+describe("inflammationPreview says which heat hangs on a kill roll", () => {
+  const S3_ENGULF = [engulf("s3", "p2", { x: 5, y: 3 })];
+
+  it("marks a tile heated only by a swallowed sealed germ as maybe", () => {
+    const pv = inflammationPreview(load(1, 0.5), S3_ENGULF);
+    expect(pv.rising.map((t) => t.at)).toContainEqual({ x: 5, y: 3 });
+    expect(pv.maybeRising).toEqual([{ x: 5, y: 3 }]);
+    expect(pv.leastTissueDamage).toBeLessThanOrEqual(pv.tissueDamage);
+  });
+
+  it("marks nothing maybe when no roll can kill the germ", () => {
+    const pv = inflammationPreview(load(1, 0), S3_ENGULF);
+    expect(pv.maybeRising).toEqual([]);
+    expect(pv.maybeSlowed).toEqual([]);
+    expect(pv.leastTissueDamage).toBe(pv.tissueDamage);
+  });
+
+  it("marks nothing maybe for a leaky germ, which always dies", () => {
+    const pv = inflammationPreview(load(1, 0.5), [
+      engulf("s1", "p1", { x: 1, y: 3 }),
+    ]);
+    expect(pv.maybeRising).toEqual([]);
+  });
+
+  it("marks a swarm's load as maybe: it gets its kill roll again", () => {
+    const carrying = withSwarm(load(1, 0.5), "s3", { load: [MOLD] });
+    expect(inflammationPreview(carrying).maybeRising).toEqual([{ x: 5, y: 6 }]);
+  });
+
+  it("keeps a tile sure when it heats up anyway, the load or not", () => {
+    // s2 beside s3: crowding heats s3's tile whatever happens to its load.
+    const crowded = withSwarm(
+      withSwarm(load(1, 0.5), "s3", { load: [MOLD] }),
+      "s2",
+      { at: { x: 4, y: 6 } },
+    );
+    const pv = inflammationPreview(crowded);
+    expect(pv.rising.map((t) => t.at)).toContainEqual({ x: 5, y: 6 });
+    expect(pv.maybeRising).toEqual([]);
   });
 });

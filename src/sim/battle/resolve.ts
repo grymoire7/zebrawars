@@ -26,6 +26,7 @@ import {
   applyEngulfs,
   applyMoves,
   applyWallOffs,
+  type KillRolls,
   orderProblems,
   settleBusyTurns,
   validateOrders,
@@ -54,20 +55,20 @@ type ResolveStep = (battle: BattleState) => {
 interface PlayOptions extends TickOptions {
   /** Moves reveal the hidden germs they come next to. */
   readonly reveal?: boolean;
-  /** Swallowed sealed germs, new or carried, get their kill rolls. */
-  readonly killRolls?: boolean;
+  /** How swallowed sealed germs, new or carried, meet their kill rolls (default "roll"). */
+  readonly killRolls?: KillRolls;
 }
 
 /**
  * Moves (engulf `from` moves included, revealing hidden germs unless `reveal` is false), the
- * charge, engulfs, wall-offs, then carried-load kill rolls (none without `killRolls`, when every
- * swallowed sealed germ is kept), then busy turns are settled. Invalid orders are skipped.
+ * charge, engulfs, wall-offs, then carried-load kill rolls (see KillRolls for the ways a swallowed
+ * sealed germ can meet them), then busy turns are settled. Invalid orders are skipped.
  */
 export function applyOrders(
   battle: BattleState,
   orders: readonly Order[],
   chargeOrder: ChargeOrder | null = null,
-  { reveal = true, killRolls = true }: PlayOptions = {},
+  { reveal = true, killRolls = "roll" }: PlayOptions = {},
 ): { state: BattleState; events: SimEvent[] } {
   const moved = applyMoves(battle, orders, reveal);
   const charged = applyChargeOrder(battle, moved.state, orders, chargeOrder);
@@ -346,7 +347,7 @@ export function foreseeTurn(
 ): BattleState {
   assertPlayable(battle, orders, chargeOrder);
   const seen = { ...battle, germs: battle.germs.filter((p) => !p.hidden) };
-  const r = runSteps(seen, orders, chargeOrder, { killRolls: false });
+  const r = runSteps(seen, orders, chargeOrder, { killRolls: "keep" });
   return { ...r.state, turn: r.state.turn + 1 };
 }
 
@@ -362,26 +363,24 @@ export interface InflammationPreview {
    * `inflammationMovePenalty` moves unless already at the minimum range).
    */
   readonly slowed: readonly SwarmId[];
+  /** Tiles in `rising` that heat up only if a swallowed sealed germ survives its kill roll. */
+  readonly maybeRising: readonly Coord[];
+  /** Swarms in `slowed` that are slowed only if a swallowed sealed germ survives its kill roll. */
+  readonly maybeSlowed: readonly SwarmId[];
+  /** Tissue the tick will cost if every kill roll kills: at most `tissueDamage`. */
+  readonly leastTissueDamage: number;
 }
 
-/**
- * Where inflammation will rise or fall if the turn ends with `orders` and `chargeOrder` (invalid ones
- * ignored), and what it costs. Uses the same steps as resolveTurn, except that nothing the player
- * cannot know shows: hidden germs are not revealed, and no kill roll is made (#82), so every
- * swallowed sealed germ, new or carried, is kept and its swarm's tile gets loadRise. That is the
- * worst case, the same whatever the roll will be.
- */
-export function inflammationPreview(
+/** One preview pass: the inflammation tick after `orders`, its tissue cost and slowed swarms. */
+function previewTick(
   battle: BattleState,
-  orders: readonly Order[] = [],
-  chargeOrder: ChargeOrder | null = null,
-): InflammationPreview {
-  const valid = validateOrders(battle, orders).flatMap((c) =>
-    c.reason === null ? [c.order] : [],
-  );
-  const moved = applyOrders(battle, valid, chargeOrder, {
+  orders: readonly Order[],
+  chargeOrder: ChargeOrder | null,
+  killRolls: KillRolls,
+): { changes: TileHeat[]; tissueDamage: number; slowed: SwarmId[] } {
+  const moved = applyOrders(battle, orders, chargeOrder, {
     reveal: false,
-    killRolls: false,
+    killRolls,
   });
   const before = runIntents(moved.state).state;
   const changes = inflammationChanges(before, battle, fightsIn(moved.events));
@@ -391,14 +390,46 @@ export function inflammationPreview(
   }
   const slowThreshold = PARAMS.inflammation.slowThreshold;
   return {
-    rising: changes.filter((c) => c.after > c.before),
-    falling: changes.filter((c) => c.after < c.before),
+    changes,
     tissueDamage: Math.min(battle.tissueHealth, tissueDamageFor(tiles)),
     slowed: before.swarms
       .filter(
         (s) => tiles[tileId(before.board, s.at)].inflammation >= slowThreshold,
       )
       .map((s) => s.id),
+  };
+}
+
+/**
+ * Where inflammation will rise or fall if the turn ends with `orders` and `chargeOrder` (invalid ones
+ * ignored), and what it costs. Uses the same steps as resolveTurn, except that nothing the player
+ * cannot know shows: hidden germs are not revealed, and no kill roll is made (#82). The main fields
+ * are the worst case, every swallowed sealed germ (new or carried) kept, so its swarm's tile gets
+ * loadRise. The maybe fields set apart what a kill could take away, from a second pass where every
+ * germ a roll could kill dies. Both are the same whatever the roll will be.
+ */
+export function inflammationPreview(
+  battle: BattleState,
+  orders: readonly Order[] = [],
+  chargeOrder: ChargeOrder | null = null,
+): InflammationPreview {
+  const valid = validateOrders(battle, orders).flatMap((c) =>
+    c.reason === null ? [c.order] : [],
+  );
+  const worst = previewTick(battle, valid, chargeOrder, "keep");
+  const best = previewTick(battle, valid, chargeOrder, "kill");
+  const rising = worst.changes.filter((c) => c.after > c.before);
+  const surelyRising = best.changes.filter((c) => c.after > c.before);
+  return {
+    rising,
+    falling: worst.changes.filter((c) => c.after < c.before),
+    tissueDamage: worst.tissueDamage,
+    slowed: worst.slowed,
+    maybeRising: rising
+      .filter((c) => !surelyRising.some((b) => sameCoord(b.at, c.at)))
+      .map((c) => c.at),
+    maybeSlowed: worst.slowed.filter((id) => !best.slowed.includes(id)),
+    leastTissueDamage: best.tissueDamage,
   };
 }
 

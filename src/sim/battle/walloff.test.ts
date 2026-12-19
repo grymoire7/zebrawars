@@ -427,7 +427,7 @@ describe("inflammationPreview", () => {
         expect(validateBattle(state)).toEqual([]);
         walled += events.filter((e) => e.type === "Walled").length;
         if (events.some((e) => e.type === "ResidualKill" && e.success)) {
-          // A kill only takes heat away: the preview is the worst case.
+          // A kill only takes heat away: the preview's worst and best cases bound what happens.
           killed++;
           const after = new Map(
             [...pv.rising, ...pv.falling].map((t) => [
@@ -443,9 +443,9 @@ describe("inflammationPreview", () => {
             ).toBeGreaterThanOrEqual(heatAt(state, x, y));
           });
           const dmg = events.find((e) => e.type === "TissueDamaged");
-          expect(pv.tissueDamage).toBeGreaterThanOrEqual(
-            dmg && "amount" in dmg ? dmg.amount : 0,
-          );
+          const amount = dmg && "amount" in dmg ? dmg.amount : 0;
+          expect(pv.tissueDamage).toBeGreaterThanOrEqual(amount);
+          expect(pv.leastTissueDamage).toBeLessThanOrEqual(amount);
           battle = state;
           continue;
         }

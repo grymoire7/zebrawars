@@ -16,8 +16,10 @@ import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 export interface BattleStatusInput {
   /** Tissue health now (live while a turn plays). */
   readonly tissue: number;
-  /** Tissue the next inflammation tick will cost. */
+  /** Tissue the next inflammation tick will cost (the worst case). */
   readonly damage: number;
+  /** What it costs if every kill roll kills (#82); defaults to `damage`. */
+  readonly leastDamage?: number;
   /** Medication level, 0..1. */
   readonly medLevel: number;
   readonly charges: MedCharges;
@@ -41,10 +43,18 @@ export const BATTLE_STATUS_COPY = {
     label: "Inflammation",
     state: { calm: "calm", warm: "warm", hot: "hot" },
     none: "none",
-    nextTurn: (damage: number): string => `-${damage} next turn`,
+    nextTurn: (damage: number, least = damage): string =>
+      least >= damage
+        ? `-${damage} next turn`
+        : least === 0
+          ? `up to -${damage} next turn`
+          : `-${least} to -${damage} next turn`,
     explain:
       "Heat from crowding, loads and germs. Hot tiles cost tissue every turn.",
-    costs: (damage: number): string => ` Next turn it costs ${damage} tissue.`,
+    costs: (damage: number, least = damage): string =>
+      least >= damage
+        ? ` Next turn it costs ${damage} tissue.`
+        : ` Next turn it costs ${least === 0 ? "up to" : `${least} to`} ${damage} tissue, less if a swallowed germ dies.`,
   },
   medication: {
     noMedicine: "No one knew about CGD yet, so there was no daily medicine.",
@@ -86,6 +96,7 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
   const tissue = Math.max(0, i.tissue);
   const loss = Math.min(tissue, Math.max(0, i.damage));
   const heat = inflammationState(i.damage);
+  const least = Math.min(i.damage, i.leastDamage ?? i.damage);
   const window = PARAMS.life.meds.window;
   const doses = medDoses(i.medLevel);
   const n = chargeCount(i.charges);
@@ -134,19 +145,19 @@ export function battleStatusModel(i: BattleStatusInput): StatusModel {
       value:
         heat === "calm"
           ? C.inflammation.none
-          : C.inflammation.nextTurn(i.damage),
+          : C.inflammation.nextTurn(i.damage, least),
       state: C.inflammation.state[heat],
       showState: heat !== "calm",
       bar: {
         kind: "segments",
         count: 3,
-        solid: Math.min(3, Math.max(0, i.damage)),
+        solid: Math.min(3, Math.max(0, least)),
         ghost: Math.min(3, Math.max(0, i.damage)),
       },
       color: "heat",
       explain:
         C.inflammation.explain +
-        (i.damage > 0 ? C.inflammation.costs(i.damage) : ""),
+        (i.damage > 0 ? C.inflammation.costs(i.damage, least) : ""),
     },
     medication,
   ];
