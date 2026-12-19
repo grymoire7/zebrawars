@@ -120,6 +120,8 @@ export interface HudModel {
   /** A skirmish is labelled in the turn line. */
   readonly kind: BattleKind;
   readonly canEndTurn: boolean;
+  /** No turn ahead has anything to decide (#101): Skip ahead shows beside Play Turn. */
+  readonly canSkipAhead: boolean;
   readonly log: readonly string[];
   readonly orders: readonly HudOrder[];
   readonly charges: readonly HudCharge[];
@@ -155,6 +157,7 @@ export interface Hud {
 
 export interface HudHandlers {
   onEndTurn(): void;
+  onSkipAhead(): void;
   onSkip(): void;
   onReplay(): void;
   onSpeed(speed: 1 | 2): void;
@@ -190,6 +193,11 @@ export const GERM_COLOR_WORD: Record<GermKindId, string> = {
   aspergillus: "Violet",
   burkholderia: "Rose",
 };
+
+/** The button that plays the turns with nothing to decide at once (#101). */
+export const SKIP_AHEAD_LABEL = "Skip ahead (S)";
+export const SKIP_AHEAD_TITLE =
+  "No germ is on the board and nothing arrives this turn: play the waiting turns at once, every swarm holding";
 
 /** The main button's label once the fight is on (PLACE_LABEL while the swarms are placed). */
 export const PLAY_TURN_LABEL = "Play Turn";
@@ -373,6 +381,12 @@ export function createHud(
   const endHint = el("span", "zw-endturn-hint");
   endTurn.append(endLabel, endHint);
   const row = el("div", "zw-dockrow");
+  const skipAhead = button(
+    SKIP_AHEAD_LABEL,
+    handlers.onSkipAhead,
+    "zw-dock-flex1 zw-dock-shrink",
+  );
+  skipAhead.title = SKIP_AHEAD_TITLE;
   const wallOff = button(
     "Wall off (W)",
     handlers.onWallOff,
@@ -398,6 +412,8 @@ export function createHud(
   // Skip sits on the far left, away from Play Turn, so a double tap on Play Turn cannot skip the animation.
   row.append(skip, chipRow, replay, x1, x2, endTurn);
   if (!options.tutorial) row.insertBefore(wallOff, endTurn);
+  // Not in the tutorial: its coach walks each turn, and one press could run out the clock.
+  if (!options.tutorial) row.insertBefore(skipAhead, endTurn);
   if (reset) row.append(reset);
   // Placement changes, spoken: placing and picking up happen on the board, out of a reader's sight.
   const spoken = el("div", "zw-sr-only");
@@ -756,6 +772,9 @@ export function createHud(
       );
       wallOff.disabled = !w || (!w.queued && w.reason !== null);
       endTurn.disabled = !m.canEndTurn;
+      if (skipAhead) {
+        skipAhead.style.display = m.canSkipAhead && !pb.playing ? "" : "none";
+      }
       const endText = endTurnLabel({
         placing,
         over: m.over,

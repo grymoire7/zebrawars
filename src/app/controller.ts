@@ -26,8 +26,10 @@ import {
 } from "../sim/battle/placement";
 import { PARAMS } from "../sim/params";
 import {
+  canSkipAhead,
   inflammationPreview,
   resolveTurn,
+  skipAhead,
   turnProblems,
   type InflammationPreview,
 } from "../sim/battle/resolve";
@@ -523,6 +525,14 @@ export interface Controller {
   clearOrder(id: SwarmId): void;
   /** Resolves with the pending orders, swaps in the new state and plays the turn. */
   endTurn(): void;
+  /** No turn ahead has anything to decide (#101; sim canSkipAhead), and no turn is playing. */
+  canSkipAhead(): boolean;
+  /**
+   * Plays the waiting turns at once (sim skipAhead), every swarm holding; queued orders are
+   * dropped. Stops early after a turn whose state `stop` picks. The log shows every skipped
+   * turn's events; playback and Replay show the last turn.
+   */
+  skipAhead(stop?: (next: BattleState) => boolean): void;
   /** Reloads the scenario with the same seed. */
   reset(): void;
   /** The vessels to highlight while the swarms are placed; empty otherwise. */
@@ -584,6 +594,17 @@ export function createController(
     pb = createPlayback(turn.before, turn.events, turn.after, speed);
     if (instant) pb.skip();
     onChange(c);
+  };
+  /** Swaps in a played turn's state, clears the plan and plays it; `all` is what the log shows. */
+  const commit = (turn: PlayedTurn, all: readonly SimEvent[]) => {
+    last = turn;
+    state = turn.after;
+    events = all;
+    ui = NONE;
+    problems = [];
+    hovered = null;
+    inspected = null;
+    play(turn, reduced);
   };
   const c: Controller = {
     state: () => state,
@@ -802,22 +823,32 @@ export function createController(
         onChange(c);
         return;
       }
-      const before = state;
       const r = resolveTurn(state, ui.orders, ui.chargeOrder);
-      last = {
-        before,
-        orders: ui.orders,
-        chargeOrder: ui.chargeOrder,
-        events: r.events,
-        after: r.state,
-      };
-      state = r.state;
-      events = r.events;
-      ui = NONE;
-      problems = [];
-      hovered = null;
-      inspected = null;
-      play(last, reduced);
+      commit(
+        {
+          before: state,
+          orders: ui.orders,
+          chargeOrder: ui.chargeOrder,
+          events: r.events,
+          after: r.state,
+        },
+        r.events,
+      );
+    },
+    canSkipAhead: () => !playing() && canSkipAhead(state),
+    skipAhead(stop) {
+      if (!c.canSkipAhead()) return;
+      const r = skipAhead(state, stop);
+      commit(
+        {
+          before: r.last.before,
+          orders: [],
+          chargeOrder: null,
+          events: r.last.events,
+          after: r.state,
+        },
+        r.events,
+      );
     },
     reset() {
       state = load();

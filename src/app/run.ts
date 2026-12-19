@@ -60,9 +60,12 @@ export interface TurnInfo {
   readonly chargeOrder: ChargeOrder | null;
   readonly planningMs: number;
   readonly playbackMs: number;
+  /** The turn's playback was skipped (Skip, or reduced motion). */
   readonly skipped: boolean;
   readonly replays: number;
   readonly speed: number;
+  /** Played by Skip ahead (#101) rather than Play Turn: replay it with resolveSkippedTurn. */
+  readonly skippedAhead?: boolean;
 }
 
 /** A battle's placement, as the session log records it. */

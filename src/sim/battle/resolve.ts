@@ -17,6 +17,7 @@ import {
   fightsIn,
   inflammationChanges,
   tissueDamageFor,
+  type TickOptions,
   type TileHeat,
 } from "./inflammation";
 import { generateIntents, landingBlockers } from "./intents";
@@ -30,7 +31,7 @@ import {
   validateOrders,
 } from "./orders";
 import { doorTiles } from "./germStarts";
-import { battleStatus } from "./outcome";
+import { aliveInside, battleStatus } from "./outcome";
 import {
   applyChargeOrder,
   chargeOrderProblem,
@@ -50,7 +51,7 @@ type ResolveStep = (battle: BattleState) => {
 };
 
 /** How a turn is played out: resolveTurn reveals and rolls; previews and foreseen turns do not. */
-interface PlayOptions {
+interface PlayOptions extends TickOptions {
   /** Moves reveal the hidden germs they come next to. */
   readonly reveal?: boolean;
   /** Swallowed sealed germs, new or carried, get their kill rolls. */
@@ -261,7 +262,7 @@ function runSteps(
   const steps: ResolveStep[] = [
     (s) => applyOrders(s, orders, chargeOrder, options),
     runIntents,
-    (s) => applyInflammation(s, battle, fightsIn(events)),
+    (s) => applyInflammation(s, battle, fightsIn(events), options),
   ];
   for (const step of steps) {
     const r = step(state);
@@ -314,8 +315,17 @@ export function resolveTurn(
   orders: readonly Order[] = [],
   chargeOrder: ChargeOrder | null = null,
 ): TurnResult {
+  return playTurn(battle, orders, chargeOrder);
+}
+
+function playTurn(
+  battle: BattleState,
+  orders: readonly Order[],
+  chargeOrder: ChargeOrder | null,
+  options: PlayOptions = {},
+): TurnResult {
   assertPlayable(battle, orders, chargeOrder);
-  const r = runSteps(battle, orders, chargeOrder);
+  const r = runSteps(battle, orders, chargeOrder, options);
   const next = { ...r.state, turn: r.state.turn + 1 };
   const status = battleStatus(next);
   const state = status.over ? next : generateIntents(next);
@@ -386,5 +396,63 @@ export function inflammationPreview(
         (s) => tiles[tileId(before.board, s.at)].inflammation >= slowThreshold,
       )
       .map((s) => s.id),
+  };
+}
+
+/**
+ * A turn with nothing to decide (#101) can be skipped: the battle is on and past placement, no
+ * visible germ is on the board, no arrival is due this turn (so no incoming mark shows), and the
+ * fight is still waiting on something: an arrival due later or a swallowed germ inside a swarm.
+ */
+export function canSkipAhead(battle: BattleState): boolean {
+  if (battle.placing || battleStatus(battle).over) return false;
+  if (battle.germs.some((p) => !p.hidden)) return false;
+  if (battle.arrivals.some((a) => a.turn <= battle.turn)) return false;
+  return battle.arrivals.length > 0 || aliveInside(battle) > 0;
+}
+
+export interface SkipResult extends TurnResult {
+  /** Turns played. */
+  readonly turns: number;
+  /** The last turn played, as resolveTurn returned it: its start state and its events alone. */
+  readonly last: { readonly before: BattleState; readonly events: SimEvent[] };
+}
+
+/**
+ * One skipped turn (#101): resolveTurn with no orders, except that swarms raise no heat
+ * (TickOptions.swarmHeat). A session log's skippedAhead turns replay through this.
+ */
+export function resolveSkippedTurn(battle: BattleState): TurnResult {
+  return playTurn(battle, [], null, { swarmHeat: false });
+}
+
+/**
+ * Plays held turns (resolveSkippedTurn) while canSkipAhead holds (#101). Stops early after a turn that leaves a state
+ * `stop` picks (a turn the caller must see, such as a probe turn). Throws if canSkipAhead does not
+ * hold at the start.
+ */
+export function skipAhead(
+  battle: BattleState,
+  stop: (next: BattleState) => boolean = () => false,
+): SkipResult {
+  if (!canSkipAhead(battle)) throw new Error("nothing to skip");
+  const events: SimEvent[] = [];
+  let state = battle;
+  let r: TurnResult;
+  let before: BattleState;
+  let turns = 0;
+  do {
+    before = state;
+    r = resolveSkippedTurn(state);
+    state = r.state;
+    events.push(...r.events);
+    turns++;
+  } while (canSkipAhead(state) && !stop(state));
+  return {
+    state,
+    events,
+    status: r.status,
+    turns,
+    last: { before, events: r.events },
   };
 }

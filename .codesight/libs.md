@@ -114,11 +114,11 @@
 - `src/sim/battle/inflammation.ts`
   - function inflammationAt: (battle, at) => number
   - function fightsIn: (events) => FightHeat[]
-  - function inflammationChanges: (battle, start, fights) => TileHeat[]
+  - function inflammationChanges: (battle, start, fights, {...}) => TileHeat[]
   - function tissueDamageFor: (tiles) => number
-  - function applyInflammation: (battle, start, fights) => void
+  - function applyInflammation: (battle, start, fights, options) => void
   - function fightHeatFor
-  - _...3 more_
+  - _...4 more_
 - `src/sim/battle/intents.ts`
   - function landingBlockers: (battle) => Set<TileId>
   - function stallChance: (glow) => number
@@ -153,8 +153,8 @@
   - function resolveTurn: (battle, orders, chargeOrder) => TurnResult
   - function foreseeTurn: (battle, orders, chargeOrder) => BattleState
   - function inflammationPreview: (battle, orders, chargeOrder) => InflammationPreview
-  - interface TurnResult
-  - _...2 more_
+  - function canSkipAhead: (battle) => boolean
+  - _...6 more_
 - `src/sim/battle/setup.ts`
   - function chargesFor: (medLevel, doctorVisit) => MedCharges
   - function medStateFor: (medLevel, doctorVisit) => MedState
@@ -397,7 +397,7 @@
   - function chargeSetText
   - function endTurnLabel
   - function swarmsPlacedHeading
-  - _...23 more_
+  - _...25 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

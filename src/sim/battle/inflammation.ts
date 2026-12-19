@@ -54,6 +54,15 @@ export function fightsIn(events: readonly SimEvent[]): FightHeat[] {
   );
 }
 
+/** How the tick runs. */
+export interface TickOptions {
+  /**
+   * Swarms raise heat (crowd and load). Off for a skipped turn (#101): the player would have
+   * moved them apart for free, so holding them still costs nothing. Decay goes on as usual.
+   */
+  readonly swarmHeat?: boolean;
+}
+
 /**
  * Every tile whose inflammation the tick would change on `battle` (the state after orders and
  * germ intents), row-major. `fights` are the turn's pair fights (fightsIn). See
@@ -63,6 +72,7 @@ export function inflammationChanges(
   battle: BattleState,
   start: BattleState = battle,
   fights: readonly FightHeat[] = [],
+  { swarmHeat = true }: TickOptions = {},
 ): TileHeat[] {
   const { board } = battle;
   const rise = new Map<number, number>();
@@ -73,7 +83,7 @@ export function inflammationChanges(
     rise.set(id, (rise.get(id) ?? 0) + amount);
     causes.set(id, (causes.get(id) ?? new Set()).add(cause));
   };
-  for (const s of battle.swarms) {
+  for (const s of swarmHeat ? battle.swarms : []) {
     const crowd = battle.swarms.filter((o) => touching(s.at, o.at)).length;
     add(s.at, crowd * I.crowdRise, "crowd");
     if (s.load.length > 0) add(s.at, I.loadRise, "load");
@@ -136,11 +146,12 @@ export function applyInflammation(
   battle: BattleState,
   start: BattleState = battle,
   fights: readonly FightHeat[] = [],
+  options: TickOptions = {},
 ): {
   state: BattleState;
   events: SimEvent[];
 } {
-  const changes = inflammationChanges(battle, start, fights);
+  const changes = inflammationChanges(battle, start, fights, options);
   const tiles = [...battle.board.tiles];
   const events: SimEvent[] = changes.map((c) => {
     tiles[tileId(battle.board, c.at)] = { inflammation: c.after };

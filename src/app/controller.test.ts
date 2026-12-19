@@ -522,3 +522,63 @@ describe("placing the swarms (#89)", () => {
     expect(c.mode()).toBe("place");
   });
 });
+
+describe("skipping ahead (#101)", () => {
+  // first-board with its germs taken off and one strep due at the top door on turn 4.
+  const empty: BattleState = {
+    ...base,
+    germs: [],
+    intents: [],
+    arrivals: [{ turn: 4, kind: "strep", size: 1, door: { x: 3, y: 0 } }],
+  };
+  const make = () =>
+    createController(
+      () => empty,
+      () => {},
+      { reducedMotion: true },
+    );
+
+  it("plays the waiting turns up to the arrival, drops queued orders and replays the last one", () => {
+    const c = make();
+    expect(c.canSkipAhead()).toBe(true);
+    const s1 = base.swarms[0]!.at;
+    c.select("s1");
+    c.tap({ x: s1.x, y: s1.y - 1 });
+    expect(c.orders()).toHaveLength(1);
+    c.skipAhead();
+    expect(c.state().turn).toBe(4);
+    expect(c.state().swarms[0]!.at).toEqual(s1);
+    expect(c.orders()).toEqual([]);
+    expect(c.canSkipAhead()).toBe(false);
+    expect(c.canReplay()).toBe(true);
+    c.replay();
+    expect(c.playback()?.before.turn).toBe(3);
+  });
+
+  it("shows every skipped turn's events in the log from the first render", () => {
+    // s3 carries a mold: its carried kill roll is made on each of the three skipped turns.
+    const carrying: BattleState = {
+      ...empty,
+      residualKillChance: 0,
+      meds: { ...empty.meds, level: 0 },
+      swarms: loaded.swarms,
+    };
+    let seen: string[] = [];
+    const c = createController(
+      () => carrying,
+      (ctl) => {
+        seen = ctl.lastEvents().map((e) => e.type);
+      },
+      { reducedMotion: true },
+    );
+    c.skipAhead();
+    expect(seen.filter((t) => t === "ResidualKill")).toHaveLength(3);
+  });
+
+  it("stops at a turn the caller must see", () => {
+    const c = make();
+    c.skipAhead((s) => s.turn === 2);
+    expect(c.state().turn).toBe(2);
+    expect(c.canSkipAhead()).toBe(true);
+  });
+});

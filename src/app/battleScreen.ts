@@ -289,6 +289,7 @@ export function mountBattle(
     {
       onHelp: () => help.open(),
       onEndTurn: () => endTurn(),
+      onSkipAhead: () => skipAhead(),
       onSkip: () => {
         if (controller.mode() === "playback") {
           if (turnLog) turnLog.skipped = true;
@@ -330,6 +331,7 @@ export function mountBattle(
     skipped: boolean;
     replays: number;
     speed: number;
+    skippedAhead: boolean;
   }
   let turnLog: TurnLog | null = null;
   const flushTurn = () => {
@@ -345,26 +347,51 @@ export function mountBattle(
       skipped: t.skipped || controller.reducedMotion(),
       replays: t.replays,
       speed: t.speed,
+      ...(t.skippedAhead ? { skippedAhead: true } : {}),
     });
   };
-  const resolveTurn = () => {
+  /** A probe is due on this turn and not yet asked. */
+  const probeUnasked = (turn: number) =>
+    !!run && probeDue(turn, settings.probe) && !probed.has(turn);
+  /**
+   * Plays the turn (Play Turn), or with `skipping` the waiting turns at once (Skip ahead, #101).
+   * Skipped turns are logged with no orders; the last one keeps the turn log for its playback.
+   */
+  const resolveTurn = (skipping = false) => {
     const turn = controller.state().turn;
-    const orders = controller.orders();
-    const chargeOrder = controller.chargeOrder();
+    const orders = skipping ? [] : controller.orders();
+    const chargeOrder = skipping ? null : controller.chargeOrder();
     const now = run?.elapsed() ?? 0;
     flushTurn();
-    controller.endTurn();
-    if (run && controller.state().turn !== turn) {
+    if (skipping) controller.skipAhead((s) => probeUnasked(s.turn));
+    else controller.endTurn();
+    const last = controller.state().turn - 1;
+    if (run && last >= turn) {
+      if (skipping) run.ui("skip ahead", `turns ${turn} to ${last}`);
+      for (let t = turn; t < last; t++) {
+        run.turn({
+          turn: t,
+          orders: [],
+          chargeOrder: null,
+          planningMs: t === turn ? now - planStart : 0,
+          playbackMs: 0,
+          skipped: false,
+          replays: 0,
+          speed: controller.speed(),
+          skippedAhead: true,
+        });
+      }
       turnLog = {
-        turn,
+        turn: last,
         orders,
         chargeOrder,
-        planningMs: now - planStart,
+        planningMs: last === turn ? now - planStart : 0,
         startedAt: now,
         doneAt: null,
         skipped: false,
         replays: 0,
         speed: controller.speed(),
+        skippedAhead: skipping,
       };
       strip.hide();
     }
@@ -396,23 +423,31 @@ export function mountBattle(
     });
     planStart = now;
   }
+  /** Asks this turn's probe first if one is due, then plays (Play Turn or Skip ahead). */
+  function playTurns(skipping: boolean) {
+    flushTurn();
+    const turn = controller.state().turn;
+    if (run && probeUnasked(turn)) {
+      probe.ask(turn, (answer) => {
+        probed.add(turn);
+        run.probe(turn, answer ?? "(skipped)");
+        resolveTurn(skipping);
+      });
+      return;
+    }
+    resolveTurn(skipping);
+  }
   function endTurn() {
     if (!controller.canEndTurn() || probe.isOpen()) return;
     if (controller.mode() === "place") {
       play();
       return;
     }
-    flushTurn();
-    const turn = controller.state().turn;
-    if (run && probeDue(turn, settings.probe) && !probed.has(turn)) {
-      probe.ask(turn, (answer) => {
-        probed.add(turn);
-        run.probe(turn, answer ?? "(skipped)");
-        resolveTurn();
-      });
-      return;
-    }
-    resolveTurn();
+    playTurns(false);
+  }
+  function skipAhead() {
+    if (!controller.canSkipAhead() || probe.isOpen()) return;
+    playTurns(true);
   }
   const outcomeOverlay = createOutcomeOverlay(
     ui,
@@ -645,6 +680,7 @@ export function mountBattle(
       next: nextArrival(s),
       kind: s.kind,
       canEndTurn: controller.canEndTurn(),
+      canSkipAhead: controller.canSkipAhead(),
       log: logLines(controller.lastEvents()),
       orders: statuses.map((w) => {
         const o = controller.orders().find((q) => q.swarmId === w.swarmId);
@@ -807,6 +843,8 @@ export function mountBattle(
         controller.cycle(e.shiftKey ? -1 : 1);
       } else if (e.key === "w" || e.key === "W") {
         controller.wallOff();
+      } else if ((e.key === "s" || e.key === "S") && !tutorial) {
+        skipAhead();
       }
     },
     { signal: shell.signal },
