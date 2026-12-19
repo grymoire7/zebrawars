@@ -366,8 +366,10 @@ export interface InflammationPreview {
 
 /**
  * Where inflammation will rise or fall if the turn ends with `orders` and `chargeOrder` (invalid ones
- * ignored), and what it costs. Uses the same steps as resolveTurn, except that hidden germs are
- * not revealed (so the preview never leaks one); inflammation never depends on a roll.
+ * ignored), and what it costs. Uses the same steps as resolveTurn, except that nothing the player
+ * cannot know shows: hidden germs are not revealed, and no kill roll is made (#82), so every
+ * swallowed sealed germ, new or carried, is kept and its swarm's tile gets loadRise. That is the
+ * worst case, the same whatever the roll will be.
  */
 export function inflammationPreview(
   battle: BattleState,
@@ -379,6 +381,7 @@ export function inflammationPreview(
   );
   const moved = applyOrders(battle, valid, chargeOrder, {
     reveal: false,
+    killRolls: false,
   });
   const before = runIntents(moved.state).state;
   const changes = inflammationChanges(before, battle, fightsIn(moved.events));

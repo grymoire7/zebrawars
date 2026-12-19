@@ -23,7 +23,7 @@ import {
   validateOrders,
   withOrder,
 } from "./orders";
-import { resolveTurn } from "./resolve";
+import { inflammationPreview, resolveTurn } from "./resolve";
 
 // Duel board: s1 1,6  s2 3,6  s3 5,6; p1 strep (leaky) size 2 at 1,2; p2 aspergillus (sealed)
 // size 2 at 5,2.
@@ -569,5 +569,32 @@ describe("validateBattle load rules", () => {
       "s1 holds leaky strep",
       "residualKillChance 1.5 is outside 0..1",
     ]);
+  });
+});
+
+describe("inflammationPreview keeps the kill roll hidden (#82)", () => {
+  const reseeded = (battle: BattleState) =>
+    [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => ({
+      ...battle,
+      rng: { ...battle.rng, resolution: rngFromSeed(seed) },
+    }));
+
+  it("previews a sealed engulf the same whatever the roll, the germ kept", () => {
+    const orders = [engulf("s3", "p2", { x: 5, y: 3 })];
+    const previews = reseeded(load(1, 0.5)).map((b) =>
+      inflammationPreview(b, orders),
+    );
+    for (const p of previews) expect(p).toEqual(previews[0]);
+    // Kept: the loaded swarm's tile gets loadRise, as if every roll missed.
+    expect(previews[0]).toEqual(inflammationPreview(load(1, 0), orders));
+  });
+
+  it("previews a swarm's load the same whatever the roll, the load kept", () => {
+    const carrying = withSwarm(load(1, 0.5), "s3", { load: [MOLD] });
+    const previews = reseeded(carrying).map((b) => inflammationPreview(b));
+    for (const p of previews) expect(p).toEqual(previews[0]);
+    expect(previews[0]).toEqual(
+      inflammationPreview({ ...carrying, residualKillChance: 0 }),
+    );
   });
 });

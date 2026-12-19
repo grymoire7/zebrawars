@@ -390,7 +390,8 @@ describe("inflammationPreview", () => {
     expect(inflammationPreview(battle, [move("s1", 0, 0)]).slowed).toEqual([]);
   });
 
-  it("matches what resolveTurn does under random legal orders, wall-offs included", () => {
+  // The preview makes no kill roll (#82), so it is exact on turns where no roll kills.
+  it("matches what resolveTurn does under random legal orders, wall-offs included, when no roll kills", () => {
     let rng: RngState = rngFromSeed(3);
     const pick = <T>(xs: readonly T[]): T => {
       const r = rngInt(rng, xs.length);
@@ -398,6 +399,7 @@ describe("inflammationPreview", () => {
       return xs[r.value];
     };
     let walled = 0;
+    let killed = 0;
     for (let seed = 1; seed <= 150; seed++) {
       let battle = placed(loadScenario("first-board", seed) as BattleState);
       battle = { ...battle, residualKillChance: 0.3 };
@@ -423,6 +425,30 @@ describe("inflammationPreview", () => {
         const pv = inflammationPreview(battle, orders);
         const { state, events } = resolveTurn(battle, orders);
         expect(validateBattle(state)).toEqual([]);
+        walled += events.filter((e) => e.type === "Walled").length;
+        if (events.some((e) => e.type === "ResidualKill" && e.success)) {
+          // A kill only takes heat away: the preview is the worst case.
+          killed++;
+          const after = new Map(
+            [...pv.rising, ...pv.falling].map((t) => [
+              `${t.at.x},${t.at.y}`,
+              t.after,
+            ]),
+          );
+          battle.board.tiles.forEach((_, i) => {
+            const x = i % battle.board.width;
+            const y = Math.floor(i / battle.board.width);
+            expect(
+              after.get(`${x},${y}`) ?? heatAt(battle, x, y),
+            ).toBeGreaterThanOrEqual(heatAt(state, x, y));
+          });
+          const dmg = events.find((e) => e.type === "TissueDamaged");
+          expect(pv.tissueDamage).toBeGreaterThanOrEqual(
+            dmg && "amount" in dmg ? dmg.amount : 0,
+          );
+          battle = state;
+          continue;
+        }
         const changed = events.flatMap((e) =>
           e.type === "InflammationChanged" ? [[e.at, e.inflammation]] : [],
         );
@@ -438,10 +464,10 @@ describe("inflammationPreview", () => {
             .filter((s) => heatAt(state, s.at.x, s.at.y) >= I.slowThreshold)
             .map((s) => s.id),
         );
-        walled += events.filter((e) => e.type === "Walled").length;
         battle = state;
       }
     }
     expect(walled).toBeGreaterThan(0);
+    expect(killed).toBeGreaterThan(0);
   });
 });
