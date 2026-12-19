@@ -246,7 +246,9 @@ export const PARAMS = {
    * - digestTurns: a swarm that engulfs a germ (leaky or sealed) stays busy this many turns after
    *   the engulf turn, as it does after walling off. 1 in a skirmish, so three swarms cannot sweep
    *   three germs in one pass and each kill is a commitment; 0 in a full battle, which keeps
-   *   engulfing free. Blocking a spread by standing on its target stays free.
+   *   engulfing free (decided in #83: with #87's rules, 1 here made full battles harder for every
+   *   player and broke the risky, skipMeds and riskyNoDoctor targets; the numbers are on #83).
+   *   Blocking a spread by standing on its target stays free.
    * - missedDoseGrowth: how the doses missed in the med window (Loadout.load) grow the germs.
    *   Reservoirs never grow, and no germ grows past maxGermSize. `everyGerm`: each missed dose
    *   makes every exposure and arrival one size bigger (the battle carries the count on
