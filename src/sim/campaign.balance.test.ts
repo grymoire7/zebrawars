@@ -299,16 +299,21 @@ describe.each(Object.keys(RESERVOIRS))(
         expect(never.backup).toBeLessThan(0.55);
       });
 
-      // Stopped holding with #87's rules (#100): on riskyNoDoctor cards a late visit scores 0.15-0.18
-      // more than an early one, and on smarter cards with one reservoir early beats never by only
-      // 0.14 (mold) or 0.30 (staph).
-      it.skip(`pays more to go early than late, and much more than never, with ${cards} activities (#100)`, () => {
+      it(`pays more to go early than late, and more than never, with ${cards} activities`, () => {
         const [early, late, never] = (["early", "late", "never"] as const).map(
           (p) => doctorSurvey(cards, p, RESERVOIRS[set]),
         );
-        // Within noise: card-keyed dice moved smarter's early/late gap to -0.007 (300 seeds).
-        expect(early.score).toBeGreaterThanOrEqual(late.score - 0.05);
-        expect(early.score).toBeGreaterThan(never.score + 0.4);
+        // Early against late only with smarter activities (#100), within noise (300 seeds). With
+        // riskyNoDoctor activities a late visit scores 0.15-0.18 more, but not because it is late: its
+        // +1 energy makes the bot drop an activity that was costing it doses (medication level 0.82
+        // late, 0.72 early, 0.75 never). The previous test's early.points > late.points covers that trade.
+        if (cards === "smarter")
+          expect(early.score).toBeGreaterThanOrEqual(late.score - 0.05);
+        // With #87's rules the thoughtful player clears most hidden single reservoirs unseen, so a
+        // visit adds less there (#100): early beat never by 0.14 (mold) and 0.30 (staph) with smarter
+        // activities. With both carried it still adds 0.82+.
+        const margin = set === "both" ? 0.4 : 0.1;
+        expect(early.score).toBeGreaterThan(never.score + margin);
       });
     }
   },
