@@ -151,6 +151,24 @@ and 56%. Rerun with `npx vitest run src/sim/skin/skin.balance.test.ts --silent=f
 one reply ahead does much better than the bot's numbers suggest. The skin numbers are a floor for a
 careless player, not what a careful one sees.
 
+Decided in December 2026 (#104): the skin skirmish stays as it is, easy for a player who looks
+ahead. In the campaign (`src/sim/skirmishLookahead.balance.test.ts`, report only) the lookahead
+player clears 97-98% of skirmishes on full-meds weeks in both games, so skin is no easier than lung
+for a thoughtful player; only a player who doesn't look ahead finds it harder (the ullage bot clears
+63-75%, the lung thoughtful player 83-92%). Why it stays:
+
+- A skirmish only follows a good week, and a pimple is low stakes. A good week earning a fight a
+  careful player wins matches how the rest of the game rewards a good week (Strength comes from the week, above).
+- Both games reward the same thing equally: a careful player clears either at the same rate, so
+  neither is a free win against the other, and the choice in section 5 stays a matter of taste.
+- Looking ahead is the strategy the skin skirmish asks for. A player who finds it has learned the
+  game, and a germ that out-thinks them would raise the stakes of a reward fight.
+
+Revisit if playtesters who look ahead find the skin skirmish dull, or if the lung skirmish gets
+harder for a careful player. A stronger germ tier (`lookaheadMove` plays either side) is the first
+option then, and any germ change re-measures both skirmish games and the campaign targets pinned in
+#81.
+
 ## 5. Choosing the skirmish (plan 3)
 
 A skirmish only happens when nothing landed in the week, so it is only ever after a good week.

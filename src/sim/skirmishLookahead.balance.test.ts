@@ -6,13 +6,14 @@ import type { Campaign } from "./campaign";
 import { CAMPAIGN_BOTS, playCampaign } from "./campaignBots";
 import type { SkinPlayer } from "./skin/bots";
 
-// Is the skin skirmish too easy for a thoughtful player (#104)? Report only: nothing here is a
-// target. Each full-meds campaign bot plays SEEDS seeded two-week campaigns, and the table gives
-// the share of skirmishes cleared: lung by the thoughtful player (the campaign's own) and by the
-// lookahead player replaying the same openings, skin by the ullage bot (the campaign's own) and by
-// the skin lookahead player (#85), each in its own skin campaigns. A lost skin skirmish opens week
-// 2 with an aftermath, so the two skin runs' week-2 skirmishes are not the same weeks, and each
-// prints its own n. See the table with
+// Is the skin skirmish too easy for a thoughtful player? Decided no (#104; the reasons are in
+// docs/specs/skin-skirmish-design.md section 4). Report only: nothing here is a target. Each
+// full-meds campaign bot plays SEEDS seeded two-week campaigns, and the table gives the share of
+// skirmishes cleared: lung by the thoughtful player (the campaign's own) and by the lookahead
+// player replaying the same openings, skin by the ullage bot (the campaign's own) and by the skin
+// lookahead player (#85), each in its own skin campaigns. A lost skin skirmish opens week 2 with an
+// aftermath, so the two skin runs' week-2 skirmishes are not the same weeks, and each prints its
+// own n. See the table with
 // `npx vitest run src/sim/skirmishLookahead.balance.test.ts --silent=false`.
 //
 // Measured at 200 seeds: the lookahead player clears 97-98% of skirmishes in both games; the
