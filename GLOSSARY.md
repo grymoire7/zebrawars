@@ -145,7 +145,7 @@ Room in a swarm for one germ of its load. A swarm has two; with both taken it is
 _Avoid_: slot (bare: a time slot is a different thing), capacity
 
 **Big germ**:
-A germ of size 3 or more, with big germs on (#87's rules; the battle settings' big germ size). It takes a pair of swarms to engulf whole; a lone swarm only bites it. The board tags it "pair".
+A germ of size 3 or more, with big germs on (#87's rules; the battle settings' big germ size). It takes a pair of swarms to engulf whole; a lone swarm only bites it. Its size badge is the only mark: the board draws no pair tag.
 _Avoid_: large germ, boss
 
 **Bite**:

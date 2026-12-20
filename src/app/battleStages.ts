@@ -6,7 +6,6 @@ import type {
   BattleState,
   ChargeOrder,
   Coord,
-  GermId,
   Order,
   SimEvent,
 } from "../sim/types";
@@ -55,7 +54,6 @@ export interface StageView {
   readonly orders: readonly Order[];
   readonly targets: readonly EngulfTarget[];
   readonly options: readonly Coord[];
-  readonly pairs: ReadonlyMap<GermId, number>;
   readonly dose: { targets: Coord[]; queued: Coord | null };
   readonly forecast: InflammationPreview | null;
   readonly wall: WallCard | null;
@@ -183,7 +181,6 @@ function placingView(p: PlacementController): StageView {
     orders: [],
     targets: [],
     options: [],
-    pairs: new Map(),
     dose: { targets: [], queued: null },
     forecast: null,
     wall: null,
@@ -211,7 +208,6 @@ function fightView(b: Controller): StageView {
     orders: b.orders(),
     targets: b.targets(),
     options: b.options(),
-    pairs: b.pairs(),
     dose: b.dose(),
     forecast: b.forecast(),
     wall: b.wallCard(),

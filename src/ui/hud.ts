@@ -9,7 +9,6 @@ import {
   bigGermKeyText,
   FLAME_KEY_TEXT,
   MAYBE_FLAME_KEY_TEXT,
-  PAIR_MARK,
   UNPLACED_LABEL,
 } from "../app/info";
 import {
@@ -311,7 +310,7 @@ type GlyphInk =
   | "stall"
   | "incoming"
   | "vessel"
-  | "pair"
+  | "badge"
   | "white"
   | "med";
 
@@ -515,7 +514,7 @@ export function createHud(
       ...(k.bigGermSize
         ? [
             keyRow(
-              glyph(PAIR_MARK, "pair"),
+              glyph(String(k.bigGermSize), "badge"),
               bigGermKeyText(k.bigGermSize, k.fightHeat ?? 0),
             ),
           ]

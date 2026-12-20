@@ -7,10 +7,9 @@ import {
   type GermKindId,
 } from "../sim/germs";
 import type { BattleState, Coord, Germ, GermId } from "../sim/types";
-import { hex, PALETTE } from "../theme/palette";
+import { hex } from "../theme/palette";
 import { calm } from "./motion";
 import { addBead } from "./pieces";
-import { PAIR_MARK, pairMarkText } from "../app/info";
 
 export interface GermView {
   readonly group: THREE.Group;
@@ -34,11 +33,6 @@ export interface GermView {
   clearPoses(): void;
   /** Germs that will grow next turn swell slowly (a static token under reduced motion). */
   setGrowing(ids: readonly GermId[]): void;
-  /**
-   * How many swarms the pending orders send onto each big germ (#93): its pair tag reads
-   * pairMarkText of the count. Kept through update; an empty map puts every tag back to "pair".
-   */
-  setPairs(ordered: ReadonlyMap<GermId, number>): void;
   /** Gentle idle bob so tokens read as alive. */
   tick(dtSeconds: number): void;
   /**
@@ -58,8 +52,6 @@ export const KIND_COLOR: Record<GermKindId, number> = {
 };
 const RIM_COLOR = hex("sealed-rim");
 const BADGE_HEIGHT = 0.34;
-/** The big-germ mark's height (#92): a PAIR_MARK pill in the swarm colour beside the size badge. */
-const PAIR_HEIGHT = 0.3;
 
 // A rod: three beads in a straight line (drawn for kinds with look "rod").
 const ROD: readonly (readonly [number, number, number, number])[] = [
@@ -128,7 +120,6 @@ export function createGermView(
     readonly root: THREE.Group;
     readonly body: THREE.Group;
     readonly badge: THREE.Sprite;
-    readonly pair: THREE.Sprite;
     readonly home: THREE.Vector3;
     size: number;
   }
@@ -136,22 +127,6 @@ export function createGermView(
   const bodies: THREE.Object3D[] = [];
   let clock = 0;
   let growing = new Set<GermId>();
-  /** The battle settings' big germ size, from the last update; null = big germs off. */
-  let bigGermSize: number | null = null;
-  /** Swarms ordered onto each big germ (setPairs). */
-  let pairs: ReadonlyMap<GermId, number> = new Map();
-
-  /** Points a token's pair tag at the text for its germ's count of ordered swarms. */
-  const tagPair = (pair: THREE.Sprite, id: GermId) => {
-    const text = pairMarkText(pairs.get(id) ?? 0);
-    if (pair.userData.text === text) return;
-    pair.userData.text = text;
-    pair.material = labelMaterial(text, {
-      color: PALETTE.swarm,
-      background: "rgba(20,22,28,0.92)",
-    });
-    sizeLabel(pair, PAIR_HEIGHT);
-  };
 
   const addSphere = (
     body: THREE.Group,
@@ -207,7 +182,6 @@ export function createGermView(
       round: true,
     });
     sizeLabel(t.badge, BADGE_HEIGHT);
-    t.pair.visible = bigGermSize !== null && size >= bigGermSize;
   };
 
   const buildToken = (p: Germ): Token => {
@@ -225,16 +199,10 @@ export function createGermView(
     badge.position.set(-0.3, 0.3, 0.32);
     badge.renderOrder = 12;
     root.add(badge);
-    const pair = new THREE.Sprite();
-    pair.name = PAIR_MARK;
-    pair.position.set(0.32, 0.62, 0.32);
-    pair.renderOrder = 12;
-    tagPair(pair, p.id);
-    root.add(pair);
     root.userData.germId = p.id;
     const home = tilePosition(p.at);
     root.position.copy(home);
-    const t: Token = { root, body, badge, pair, home, size: p.size };
+    const t: Token = { root, body, badge, home, size: p.size };
     sizeToken(t, p.size);
     return t;
   };
@@ -249,7 +217,6 @@ export function createGermView(
     group,
     update(state, germs = state.germs) {
       clear();
-      bigGermSize = state.settings.bigGermSize;
       for (const p of germs) {
         if (p.hidden) continue;
         const t = buildToken(p);
@@ -281,10 +248,6 @@ export function createGermView(
     },
     setGrowing(ids) {
       growing = new Set(ids);
-    },
-    setPairs(ordered) {
-      pairs = ordered;
-      for (const [id, t] of tokens) tagPair(t.pair, id);
     },
     tick(dt) {
       clock += dt;

@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PAIR_MARK, pairMarkText } from "../app/info";
 import { createGermView } from "./germView";
 import {
   fakeDocument,
@@ -51,69 +50,25 @@ describe("germ view dispose", () => {
   });
 });
 
-describe("the big-germ mark (#92)", () => {
-  const germ = (id: string, size: number) => ({
-    id,
-    kind: "aspergillus" as const,
-    size,
-    at: { x: 0, y: 0 },
-    hidden: false,
-  });
-  const marked = (view: ReturnType<typeof createGermView>) => {
-    const ids: string[] = [];
-    view.group.traverse((o) => {
-      if (o.name === PAIR_MARK && o.visible)
-        ids.push(o.parent!.userData.germId);
-    });
-    return ids.sort();
-  };
-
-  const setUp = (bigGermSize: number | null) => {
+describe("a big germ's token", () => {
+  it("carries only its size badge: the number is the big-germ cue", () => {
     const view = createGermView(fakeScene() as never, (c) => vec3(c.x, 0, c.y));
     view.update({
-      settings: { bigGermSize },
-      germs: [germ("p1", 2), germ("p2", 3), germ("p3", 4)],
-    } as never);
-    return view;
-  };
-
-  it("marks the germs at or above the big size", () => {
-    expect(marked(setUp(3))).toEqual(["p2", "p3"]);
-  });
-
-  it("marks nothing with big germs off", () => {
-    expect(marked(setUp(null))).toEqual([]);
-  });
-
-  it("drops the mark when a bite shrinks the germ below the big size, and restores it", () => {
-    const view = setUp(3);
-    view.setSize("p2", 2);
-    expect(marked(view)).toEqual(["p3"]);
-    view.setSize("p2", 3);
-    expect(marked(view)).toEqual(["p2", "p3"]);
-  });
-
-  const tagText = (view: ReturnType<typeof createGermView>, id: string) => {
-    let text: string | undefined;
-    view.group.traverse((o) => {
-      if (o.name === PAIR_MARK && o.parent!.userData.germId === id)
-        text = o.userData.text;
-    });
-    return text;
-  };
-
-  it("counts the swarms ordered onto a big germ on its tag (#93), through a redraw", () => {
-    const view = setUp(3);
-    expect(tagText(view, "p2")).toBe(pairMarkText(0));
-    view.setPairs(new Map([["p2", 1]]));
-    expect(tagText(view, "p2")).toBe(pairMarkText(1));
-    expect(tagText(view, "p3")).toBe(pairMarkText(0));
-    view.update({
       settings: { bigGermSize: 3 },
-      germs: [germ("p1", 2), germ("p2", 3), germ("p3", 4)],
+      germs: [
+        {
+          id: "p1",
+          kind: "aspergillus",
+          size: 4,
+          at: { x: 0, y: 0 },
+          hidden: false,
+        },
+      ],
     } as never);
-    expect(tagText(view, "p2")).toBe(pairMarkText(1));
-    view.setPairs(new Map([["p2", 2]]));
-    expect(tagText(view, "p2")).toBe(pairMarkText(2));
+    let sprites = 0;
+    view.group.traverse((o) => {
+      if ((o as { isSprite?: boolean }).isSprite) sprites++;
+    });
+    expect(sprites).toBe(1);
   });
 });

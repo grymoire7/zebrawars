@@ -78,33 +78,17 @@ export const NEEDS_PAIR = (bigGermSize: number) =>
 export const BIG_GERM_LINE = (bigGermSize: number) =>
   `Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
 /**
- * The big-germ mark's text (#92): the tag on a big germ's token, saying it takes two swarms (one
- * only bites it). The Key shows the same tag, and the token's sprite carries it as its name.
- */
-export const PAIR_MARK = "pair";
-/**
- * The big-germ tag's text while orders are planned (#93): PAIR_MARK with no swarm ordered onto
- * the germ, "pair 1/2" with one (alone it only bites), "pair ready" with two or more (a pair).
- */
-export const pairMarkText = (ordered: number): string =>
-  ordered <= 0
-    ? PAIR_MARK
-    : ordered === 1
-      ? `${PAIR_MARK} 1/2`
-      : `${PAIR_MARK} ready`;
-/**
- * The Key's line for the big-germ mark (the "pair" tag on the board), with big germs on: what a
- * pair and a bite do (#92, #93), and the fight heat a pair adds (`fightHeat`, left out at 0).
+ * The Key's line for big germs, with big germs on: the size badge that marks one, what a pair and
+ * a bite do (#92), and the fight heat a pair adds (`fightHeat`, left out at 0). The board has no
+ * other big-germ mark: the badge's number is the cue.
  */
 export const bigGermKeyText = (bigGermSize: number, fightHeat: number) =>
-  `Pair tag: a big germ, size ${bigGermSize} or more. It ${NEEDS_PAIR(bigGermSize)}. ` +
+  `Big germ: size ${bigGermSize} or more on its badge. It ${NEEDS_PAIR(bigGermSize)}. ` +
   `Two swarms that engulf it on the same turn take it whole, as one swarm takes a smaller germ` +
   (fightHeat > 0
     ? `, but each swarm beyond the first heats its tile ${fightHeat} more (fight heat). `
     : ". ") +
-  `One swarm alone bites it 1 size smaller, which can stop it spreading or sporing. ` +
-  `"${pairMarkText(1)}": one swarm is ordered onto it, so it bites unless a second joins. ` +
-  `"${pairMarkText(2)}": two swarms are, so they take it.`;
+  `One swarm alone bites it 1 size smaller, which can stop it spreading or sporing.`;
 /** The engulf preview's text for a lone engulf on a big germ: it bites it to `sizeAfter`. */
 export const biteOddsText = (sizeAfter: number, bigGermSize: number) =>
   `Bites it to size ${sizeAfter}. Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
