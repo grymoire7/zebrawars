@@ -9,7 +9,10 @@ export function getUiRoot(): HTMLElement {
   return need("ui");
 }
 
-/** The side panel regions: the Arc 1 coach strip, the pinned status strip, a scrollable column and a pinned control bar. */
+/**
+ * Where screens build: the coach bubble's live region (on the board, #107), then the side panel's
+ * pinned status strip, scrollable column and pinned control bar, and the battle bar.
+ */
 export function getPanels(): {
   coach: HTMLElement;
   status: HTMLElement;

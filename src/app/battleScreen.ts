@@ -63,7 +63,7 @@ import { incomingKey, nextArrival } from "./arrivalModel";
 import { menuItems, whereLines } from "./gameMenuModel";
 import { arcById, type ArcId, type VariantId } from "./arcs";
 import { createStatusStrip } from "../ui/statusStrip";
-import { createCoachStrip } from "../ui/coachStrip";
+import { createCoachBubble } from "../ui/coachBubble";
 import {
   advanceCoach,
   coachMark,
@@ -282,10 +282,14 @@ export function mountBattle(
   shell.own(help);
   // The coach runs in every fight; its state is the app's, so a mark seen once stays gone for the
   // session, across fights, arcs and starting a fight over.
-  const coachStrip = createCoachStrip(panels.coach, (id) => {
-    env.coach.set(dismissCoach(env.coach.get(), id));
-    refresh();
-  });
+  const coachBubble = createCoachBubble(
+    panels.coach,
+    (id) => {
+      env.coach.set(dismissCoach(env.coach.get(), id));
+      refresh();
+    },
+    () => env.mouth?.() ?? null,
+  );
   const coachPointer = window.matchMedia("(pointer: coarse)");
   const coachInput = (v: StageView): CoachInput => ({
     battle: active().state(),
@@ -698,7 +702,7 @@ export function mountBattle(
       outcomeOverlay.hide();
       storyMenu?.hide();
     }
-    // Not mid-playback: the state is already the next turn's, and the strip is hidden anyway.
+    // Not mid-playback: the state is already the next turn's, and the bubble is empty anyway.
     let mark: CoachMark | null = null;
     if (!playing) {
       const input = coachInput(v);
@@ -706,7 +710,7 @@ export function mountBattle(
       env.coach.set(coach);
       mark = coachMark(coach, input);
     }
-    coachStrip.update(mark);
+    coachBubble.update(mark);
     showStatus({
       tissue: s.tissueHealth,
       damage: forecast?.tissueDamage ?? 0,
@@ -866,6 +870,14 @@ export function mountBattle(
     },
     { signal: shell.signal },
   );
+  // Number keys pick a swarm wherever focus is on the battle screen, so a keyboard player who has
+  // tabbed to Play Turn can still pick one (the board itself takes no focus yet, B7 3.4). Not in a
+  // dialog such as the menu, and not with Ctrl, Meta or Alt, so Cmd+1 still switches browser tabs.
+  const boardKeys = (e: KeyboardEvent) =>
+    !document.activeElement?.closest('[role="dialog"]') &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey;
   window.addEventListener(
     "keydown",
     (e) => {
@@ -880,9 +892,9 @@ export function mountBattle(
         const b = battle();
         if (b?.mode() === "playback") b.skip();
         else if (e.key === "Enter") endTurn();
-      } else if (e.key === "Tab") {
-        e.preventDefault();
-        active().cycle(e.shiftKey ? -1 : 1);
+      } else if (/^[1-9]$/.test(e.key) && boardKeys(e)) {
+        // Tab follows the browser's focus order (B7 3.2), so a number key picks a swarm.
+        if (battle()?.mode() !== "playback") active().pickNumber(Number(e.key));
       } else if (e.key === "w" || e.key === "W") {
         battle()?.wallOff();
       } else if ((e.key === "s" || e.key === "S") && !tutorial) {
@@ -907,7 +919,7 @@ export function mountBattle(
   shell.own(probe);
   if (storyMenu) shell.own(storyMenu);
   shell.own(() => status.clear());
-  shell.own(() => coachStrip.clear());
+  shell.own(() => coachBubble.clear());
   // Last in, first out: the turn in progress is logged before anything is torn down.
   shell.own(flushTurn);
 

@@ -160,6 +160,8 @@ and the facilitator, `?arc=1&part=b` starts Part B directly. The arc picker stay
 > below map to mechanics: A1 `pickSwarm`, A2 and A2b `giveOrder`, A3 `playTurn`, A4 `telegraph`,
 > A5 `shell`, A5b `tryShell`, B1 `medication`, B2 `charge`, B2b `placeCharge`, B3 `stall`,
 > B4 `incoming`, B5 `shellMedicine`. This section is kept as the record of the first design.
+> Since #107 the marks are in a speech bubble from Zoreo at the top of the board, not in `#side`
+> (section 4.1), in a band the board is framed below so a mark never covers a tile or moves the board.
 
 ### 4.1 Mechanism (recommended: a coach line at the top of the side panel)
 

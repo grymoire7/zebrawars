@@ -93,6 +93,17 @@ describe("controller", () => {
     expect(c.orders()).toEqual([]);
   });
 
+  it("picks a swarm by its number key, and ignores a number with no swarm", () => {
+    const c = createController(
+      () => loaded,
+      () => {},
+    );
+    c.pickNumber(2);
+    expect(c.selected()).toBe("s2");
+    c.pickNumber(9);
+    expect(c.selected()).toBe("s2");
+  });
+
   it("ends the battle after the last turn and locks ordering", () => {
     const c = createController(
       () => loaded,

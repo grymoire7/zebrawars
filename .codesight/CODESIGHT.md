@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 83 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,400 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,200 tokens per conversation.**
-> **Last scanned:** 2026-12-20 22:56 — re-run after significant changes
+> **Last scanned:** 2026-12-20 23:38 — re-run after significant changes
 
 ---
 
@@ -21,7 +21,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...5 more_
+  - _...7 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -83,7 +83,13 @@
   - interface PlaybackView
   - const BITE_LABEL
   - const PAIR_LABEL
-- `src/render/scene.ts` — function createScene: (canvas, extent) => SceneContext, interface SceneContext
+- `src/render/scene.ts`
+  - function boardCorners: (extent) => THREE.Vector3[]
+  - function frameBoard: (camera, extent, w, h, reservedTop) => void
+  - function framedBoardBox: (extent, w, h, reservedTop) => void
+  - function createScene: (canvas, extent, reserve?) => SceneContext
+  - interface SceneContext
+  - interface BoardExtent
 - `src/render/skinPieceView.ts` — function createSkinPieceView: (scene, tilePosition) => void, interface SkinPieceView
 - `src/render/swarmView.ts`
   - function createSwarmView: (scene, tilePosition) => void
@@ -383,7 +389,7 @@
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
   - interface BroughtStrip
-- `src/ui/coachStrip.ts` — function createCoachStrip: (root, onDismiss) => void, interface CoachStrip
+- `src/ui/coachBubble.ts` — function createCoachBubble: (root, onDismiss) => void, interface CoachBubble
 - `src/ui/debugPanel.ts`
   - function createDebugPanel: (root, opts) => DebugPanel
   - interface DebugLoadout
@@ -490,7 +496,7 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **89** files
+- `src/sim/params.ts` — imported by **90** files
 - `src/sim/types.ts` — imported by **76** files
 - `src/sim/battle/setup.ts` — imported by **34** files
 - `src/sim/germs.ts` — imported by **31** files
@@ -513,8 +519,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts` +84 more
-- `src/sim/types.ts` ← `e2e/placement.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
+- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts` +85 more
+- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +29 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts` +24 more
@@ -529,7 +535,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 115 test files found
+> 117 test files found
 
 ---
 

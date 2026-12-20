@@ -105,10 +105,12 @@ describe("placing the swarms (#89)", () => {
     ]);
   });
 
-  it("cycles the selection through every swarm, placed or not", () => {
+  it("picks a swarm by its number key, placed or not", () => {
     const c = make();
-    c.cycle();
-    c.cycle();
+    c.pickNumber(2);
+    expect(c.selected()).toBe("s2");
+    // There is no swarm 9: the selection stays.
+    c.pickNumber(9);
     expect(c.selected()).toBe("s2");
     expect(c.statuses().map((s) => s.label)).toEqual([
       UNPLACED_LABEL,

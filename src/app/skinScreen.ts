@@ -293,7 +293,7 @@ export function mountSkin(
         e.preventDefault();
         play(lit);
       } else if (e.key === "Tab" && state.winner === null) {
-        // Tab stays on the board during play (as in the lung battle), and mid-chain or while the
+        // Tab stays on the board during play (the lung battle frees it; this board has no number keys), and mid-chain or while the
         // germ thinks the highlight stays put. Before Start (the handler returns early above) and
         // once the game ends, Tab moves focus as usual, so the card and end buttons are reachable.
         e.preventDefault();

@@ -302,17 +302,13 @@ export function clearOrder(
   return orders.filter((o) => o.swarmId !== swarmId);
 }
 
-/** Next swarm in id order (previous for dir -1); wraps, and starts from the ends when none. */
-export function cycleSelection(
+/** The swarm a number key picks: 1 is s1, 2 is s2 and so on; null when there is no such swarm. */
+export function swarmByNumber(
   swarmIds: readonly SwarmId[],
-  selected: SwarmId | null,
-  dir: 1 | -1 = 1,
+  n: number,
 ): SwarmId | null {
-  const ids = [...swarmIds].sort();
-  if (ids.length === 0) return null;
-  const i = selected ? ids.indexOf(selected) : -1;
-  if (i < 0) return dir === 1 ? ids[0]! : ids[ids.length - 1]!;
-  return ids[(i + dir + ids.length) % ids.length]!;
+  const id = `s${n}`;
+  return swarmIds.includes(id) ? id : null;
 }
 
 export function describeOrder(o: Order): string {
@@ -495,8 +491,8 @@ export interface Controller extends StageControls {
   /** Why the last Play Turn was refused; cleared by any order change. */
   problems(): readonly string[];
   select(id: SwarmId | null): void;
-  /** Tab: select the next (or previous) swarm. */
-  cycle(dir?: 1 | -1): void;
+  /** A number key: select that swarm (1 is s1); a number with no swarm changes nothing. */
+  pickNumber(n: number): void;
   tap(at: Coord | null): void;
   clearOrder(id: SwarmId): void;
   /** Resolves with the pending orders, swaps in the new state and plays the turn. */
@@ -766,16 +762,13 @@ export function createController(
     },
     problems: () => problems,
     select: (id) => set({ ...ui, selected: id, charge: null }),
-    cycle: (dir = 1) =>
-      set({
-        ...ui,
-        selected: cycleSelection(
-          state.swarms.map((s) => s.id),
-          ui.selected,
-          dir,
-        ),
-        charge: null,
-      }),
+    pickNumber(n) {
+      const id = swarmByNumber(
+        state.swarms.map((s) => s.id),
+        n,
+      );
+      if (id) set({ ...ui, selected: id, charge: null });
+    },
     tap(at) {
       if (!playing()) inspected = at ? entityAt(state, at) : null;
       set(tapTile(state, ui, at, options.walls));

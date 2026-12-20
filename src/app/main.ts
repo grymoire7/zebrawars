@@ -49,7 +49,12 @@ initEpilogue(params);
 const extent = battleFromLoadout(
   loadoutFor(DEFAULT_SCENARIO, PARAMS.defaultSeed, parseLoadoutParams(params)),
 ).board;
-const ctx = createScene(canvas, { width: extent.width, depth: extent.height });
+// The coach bubble's band, while a fight shows it, is kept clear of the board.
+const ctx = createScene(
+  canvas,
+  { width: extent.width, depth: extent.height },
+  document.getElementById("coachBand") ?? undefined,
+);
 
 let screen: Screen | null = null;
 let root: THREE.Scene | null = null;

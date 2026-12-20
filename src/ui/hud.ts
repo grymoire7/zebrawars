@@ -140,7 +140,7 @@ export interface HudModel {
   /** The inflammation forecast line (forecastLine), or null. */
   readonly forecast: string | null;
   readonly playback: HudPlayback;
-  /** The control the coach strip points at (Play Turn or a charge), outlined and pulsing. */
+  /** The control the coach bubble points at (Play Turn or a charge), outlined and pulsing. */
   readonly coachTarget?: string | null;
   /** The swarms are being placed before turn 1 (#89): the bar asks for vessels and Place. */
   readonly placing?: boolean;

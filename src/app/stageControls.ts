@@ -22,8 +22,8 @@ export interface StageControls {
   /** Why the last Place or Play Turn was refused; cleared by any change. */
   problems(): readonly string[];
   select(id: SwarmId | null): void;
-  /** Tab: select the next (or previous) swarm. */
-  cycle(dir?: 1 | -1): void;
+  /** A number key: select that swarm (1 is s1); a number with no swarm changes nothing. */
+  pickNumber(n: number): void;
   tap(at: Coord | null): void;
   /** Pointer tile (null = off the board); only changes the odds and info panels. */
   hover(at: Coord | null): void;

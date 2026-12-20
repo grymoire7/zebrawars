@@ -590,3 +590,31 @@ describe("coachMode", () => {
     expect(coachMode(false, false, true)).toBe("placing");
   });
 });
+
+describe("COACH_COPY, Zoreo's lines", () => {
+  // Every line with its longest arguments: the longest germ names, every charge button, both verbs.
+  const lines = (["Tap", "Click"] as const).flatMap((v) => [
+    COACH_COPY.pickSwarm(v),
+    COACH_COPY.brightTiles(v),
+    COACH_COPY.swallow(v, germName("aspergillus")),
+    COACH_COPY.playTurn,
+    COACH_COPY.shell,
+    COACH_COPY.telegraph(true),
+    COACH_COPY.telegraph(false),
+    COACH_COPY.tryShell(germName("aspergillus")),
+    COACH_COPY.medication,
+    ...Object.values(CHARGE_BUTTON).map((b) => COACH_COPY.charge(v, b)),
+    COACH_COPY.placeCharge(v, germName("aspergillus")),
+    COACH_COPY.stall,
+    COACH_COPY.incoming,
+    COACH_COPY.shellMedicine,
+  ]);
+
+  it("fits the bubble beside Zoreo on a phone: 90 characters at most", () => {
+    for (const line of lines) expect(line.length, line).toBeLessThanOrEqual(90);
+  });
+
+  it('says "disease", never "character"', () => {
+    for (const line of lines) expect(line).not.toMatch(/character/i);
+  });
+});

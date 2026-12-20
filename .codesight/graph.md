@@ -2,7 +2,7 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **89** files
+- `src/sim/params.ts` — imported by **90** files
 - `src/sim/types.ts` — imported by **76** files
 - `src/sim/battle/setup.ts` — imported by **34** files
 - `src/sim/germs.ts` — imported by **31** files
@@ -25,8 +25,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts` +84 more
-- `src/sim/types.ts` ← `e2e/placement.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
+- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts` +85 more
+- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +29 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts` +24 more

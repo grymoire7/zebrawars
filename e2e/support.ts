@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
+import type { Coord } from "../src/sim/types";
 
 /**
  * Collects every console error and uncaught exception on the page. Nothing is ignored on purpose:
@@ -193,3 +194,48 @@ export const START_URLS: readonly StartUrl[] = [
   { name: "battle screen", url: "./?mode=battle", board: true },
   { name: "skin screen", url: "./?mode=skin", board: true },
 ];
+
+/** Grid step, in CSS pixels, when sweeping the canvas for tiles. */
+const STEP = 6;
+
+/**
+ * Where to tap for each tile the canvas shows. The page sweeps a pointer over the canvas and reads
+ * the debug readout ("hover x,y"; the `?mode=battle` start is a debug start) after each move.
+ * Points under another element are skipped, as a real tap there never reaches the canvas. Each
+ * tile's point is the hit nearest the middle of its hits, so a tap lands well inside it.
+ */
+export async function tilePoints(page: Page): Promise<Map<string, Coord>> {
+  const hits = await tileHits(page);
+  const points = new Map<string, Coord>();
+  for (const [tile, list] of Object.entries(hits)) {
+    const mx = list.reduce((a, p) => a + p.x, 0) / list.length;
+    const my = list.reduce((a, p) => a + p.y, 0) / list.length;
+    const best = list.reduce((a, p) =>
+      Math.hypot(p.x - mx, p.y - my) < Math.hypot(a.x - mx, a.y - my) ? p : a,
+    );
+    points.set(tile, best);
+  }
+  return points;
+}
+
+/** Every sweep point that lands on a tile, by tile ("x,y"). See tilePoints. */
+export async function tileHits(page: Page): Promise<Record<string, Coord[]>> {
+  return page.evaluate((step) => {
+    const canvas = document.querySelector<HTMLCanvasElement>("#scene");
+    const readout = document.querySelector(".zw-hud-readout");
+    if (!canvas || !readout) throw new Error("no canvas or readout");
+    const r = canvas.getBoundingClientRect();
+    const out: Record<string, { x: number; y: number }[]> = {};
+    for (let y = r.top + step / 2; y < r.bottom; y += step) {
+      for (let x = r.left + step / 2; x < r.right; x += step) {
+        if (document.elementFromPoint(x, y) !== canvas) continue;
+        canvas.dispatchEvent(
+          new PointerEvent("pointermove", { clientX: x, clientY: y }),
+        );
+        const tile = /hover (\d+,\d+)/.exec(readout.textContent ?? "");
+        if (tile) (out[tile[1]] ??= []).push({ x, y });
+      }
+    }
+    return out;
+  }, STEP);
+}

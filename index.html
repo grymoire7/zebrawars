@@ -11,16 +11,21 @@
     <div id="ui"></div>
     <div id="app">
       <div id="stage">
-        <div id="board"><canvas id="scene"></canvas></div>
+        <div id="board">
+          <canvas id="scene"></canvas>
+          <!-- The coach bubble's band: kept clear of the board's tiles while a fight is on. -->
+          <div id="coachBand">
+            <div
+              id="coach"
+              role="status"
+              aria-live="polite"
+              aria-label="Zoreo says"
+            ></div>
+          </div>
+        </div>
         <div id="dock" role="group" aria-label="Battle controls"></div>
       </div>
       <aside id="side" aria-label="Orders and information">
-        <div
-          id="coach"
-          role="status"
-          aria-live="polite"
-          aria-label="Hint"
-        ></div>
         <div id="status"></div>
         <div id="sideScroll"></div>
         <div id="bar"></div>

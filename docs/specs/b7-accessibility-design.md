@@ -611,7 +611,9 @@ list.
 
 ## 11. Open questions for Tracy
 
-1. **Free Tab on the battle screen; number keys pick swarms.** Default: yes.
+1. **Free Tab on the battle screen; number keys pick swarms.** Default: yes. **Decided: yes. Built with #107:**
+   Tab and Shift+Tab follow focus order on the battle screen, and 1 to 9 pick a swarm wherever focus is
+   outside a dialog (the board takes no focus yet, 3.4). The rest of the key map (3.3) is not built yet.
 2. **On the board, Enter acts on the tile; E ends the turn.** Enter with nothing focused still ends
    the turn, as today. Default: yes.
 3. **A keyboard pick moves focus to the next step** (charge or swarm -> board; activity -> first

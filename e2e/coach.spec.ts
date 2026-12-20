@@ -1,0 +1,192 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { COACH_COPY, COACH_GOT_IT } from "../src/app/coachModel";
+import { PLACE_LABEL } from "../src/app/placementModel";
+import { PARAMS } from "../src/sim/params";
+import { HELP_CLOSE_LABEL } from "../src/ui/help";
+import { PLAY_TURN_LABEL } from "../src/ui/hud";
+import { tileHits, tilePoints, watchErrors } from "./support";
+
+// The coach bubble (#107): Zoreo's coach marks at the top of the board, clear of the tiles and the
+// battle bar, without moving the board, read politely and never taking focus.
+
+const VIEWPORTS = [
+  { label: "1280x800", width: 1280, height: 800 },
+  { label: "360x740", width: 360, height: 740 },
+] as const;
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width &&
+  b.x < a.x + a.width &&
+  a.y < b.y + b.height &&
+  b.y < a.y + a.height;
+
+/** `?mode=battle`, past the help card and the placement, on turn 1 with the first mark showing. */
+async function toFirstMark(page: Page): Promise<Locator> {
+  await page.goto("./?mode=battle");
+  await page.getByRole("button", { name: HELP_CLOSE_LABEL }).click();
+  const points = await tilePoints(page);
+  const vessels = PARAMS.battle.full.vessels;
+  for (const v of [vessels[2], vessels[3], vessels[4]]) {
+    const p = points.get(`${v.x},${v.y}`);
+    expect(p, `vessel ${v.x},${v.y} is on screen`).toBeDefined();
+    await page.mouse.click(p!.x, p!.y);
+  }
+  await page.getByRole("button", { name: PLACE_LABEL }).click();
+  await expect(
+    page.getByRole("button", { name: PLAY_TURN_LABEL }),
+  ).toBeVisible();
+  const bubble = page.locator("#coach .zw-coach-bubble");
+  await expect(bubble).toBeVisible();
+  // Its entrance pops it out of his mouth; measure it once it has landed.
+  await bubble.evaluate((el) =>
+    Promise.all(el.getAnimations().map((a) => a.finished)),
+  );
+  return bubble;
+}
+
+/** Each tile's box (from the sweep's hits), with the bubble out of the way of the sweep. */
+async function tileBoxes(page: Page): Promise<Map<string, Box>> {
+  const hide = await page.addStyleTag({
+    content: ".zw-coach-bubble{visibility:hidden}",
+  });
+  const hits = await tileHits(page);
+  await hide.evaluate((el) => (el as HTMLElement).remove());
+  const boxes = new Map<string, Box>();
+  for (const [tile, list] of Object.entries(hits)) {
+    const xs = list.map((p) => p.x);
+    const ys = list.map((p) => p.y);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    boxes.set(tile, {
+      x,
+      y,
+      width: Math.max(...xs) - x,
+      height: Math.max(...ys) - y,
+    });
+  }
+  return boxes;
+}
+
+for (const vp of VIEWPORTS) {
+  test.describe(vp.label, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test(`the bubble stays clear of the tiles and the battle bar, and never moves the board, at ${vp.label}`, async ({
+      page,
+    }) => {
+      const problems = watchErrors(page);
+      const bubble = await toFirstMark(page);
+      const box = (await bubble.boundingBox())!;
+
+      const tiles = await tileBoxes(page);
+      expect(tiles.size, "the sweep finds the tiles").toBeGreaterThan(40);
+      for (const [tile, t] of tiles)
+        expect(overlaps(box, t), `the bubble covers tile ${tile}`).toBe(false);
+      for (const control of await page.locator("#dock button").all()) {
+        const c = await control.boundingBox();
+        if (c)
+          expect(overlaps(box, c), "the bubble covers a control").toBe(false);
+      }
+
+      // Zoreo looks at the board, which faces him toward the bubble on his left; the tail reaches
+      // his mouth.
+      const corner = page.locator("#zoreo-corner");
+      await expect(corner).toHaveAttribute("data-gaze", "board");
+      const head = (await corner.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(head.x);
+      const tip = await page.evaluate(() => {
+        const svg = document.querySelector(".zw-coach-tail")!;
+        const pts = svg
+          .querySelector("polygon")!
+          .getAttribute("points")!
+          .split(" ")
+          .map((p) => p.split(",").map(Number));
+        const r = svg.getBoundingClientRect();
+        const smile = document
+          .querySelector('#zoreo-corner [id$="-smile"]')!
+          .getBoundingClientRect();
+        return {
+          x: r.left + pts[1][0],
+          y: r.top + pts[1][1],
+          mouthX: smile.left + smile.width / 2,
+          mouthY: smile.top + smile.height / 2,
+        };
+      });
+      expect(Math.abs(tip.x - tip.mouthX)).toBeLessThan(2);
+      expect(Math.abs(tip.y - tip.mouthY)).toBeLessThan(2);
+
+      // Put every mark away: the bubble goes, and the board stays where it was.
+      const got = page.getByRole("button", { name: COACH_GOT_IT });
+      for (let i = 0; i < 12 && (await got.isVisible()); i++) await got.click();
+      await expect(bubble).toHaveCount(0);
+      expect(await tileBoxes(page)).toEqual(tiles);
+      expect(problems()).toEqual([]);
+    });
+  });
+}
+
+test("the bubble is a polite live region that never takes focus; Got it works from the keyboard", async ({
+  page,
+}) => {
+  const bubble = await toFirstMark(page);
+  const region = page.locator("#coach");
+  await expect(region).toHaveAttribute("role", "status");
+  await expect(region).toHaveAttribute("aria-live", "polite");
+  await expect(page.locator("#zoreo-corner")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(
+    await page.evaluate(() => !!document.activeElement?.closest("#coachBand")),
+  ).toBe(false);
+
+  // Out of calm mode, a new mark pops in.
+  expect(
+    await bubble.evaluate((el) => getComputedStyle(el).animationName),
+  ).toBe("zw-coach-enter");
+
+  const text = await bubble.locator(".zw-coach-text").innerText();
+  const got = bubble.getByRole("button", { name: COACH_GOT_IT });
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press("Tab");
+    if (await got.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(got).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(region).not.toContainText(text);
+});
+
+test("Tab leaves the swarms alone; a number key picks one", async ({
+  page,
+}) => {
+  await toFirstMark(page);
+  const region = page.locator("#coach");
+  await expect(region).toContainText(COACH_COPY.pickSwarm("Click"));
+  // Tab moves focus, so picking a swarm is still the job to do.
+  await page.keyboard.press("Tab");
+  await expect(region).toContainText(COACH_COPY.pickSwarm("Click"));
+  // Focus is on a button now; 2 still picks swarm s2, which finishes the "pick a swarm" mark.
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
+    "BUTTON",
+  );
+  await page.keyboard.press("2");
+  await expect(region).not.toContainText(COACH_COPY.pickSwarm("Click"));
+});
+
+test.describe("calm mode", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("shows the bubble without its entrance animation", async ({ page }) => {
+    const bubble = await toFirstMark(page);
+    expect(
+      await bubble.evaluate((el) => getComputedStyle(el).animationName),
+    ).toBe("none");
+  });
+});

@@ -11,7 +11,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...5 more_
+  - _...7 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -73,7 +73,13 @@
   - interface PlaybackView
   - const BITE_LABEL
   - const PAIR_LABEL
-- `src/render/scene.ts` — function createScene: (canvas, extent) => SceneContext, interface SceneContext
+- `src/render/scene.ts`
+  - function boardCorners: (extent) => THREE.Vector3[]
+  - function frameBoard: (camera, extent, w, h, reservedTop) => void
+  - function framedBoardBox: (extent, w, h, reservedTop) => void
+  - function createScene: (canvas, extent, reserve?) => SceneContext
+  - interface SceneContext
+  - interface BoardExtent
 - `src/render/skinPieceView.ts` — function createSkinPieceView: (scene, tilePosition) => void, interface SkinPieceView
 - `src/render/swarmView.ts`
   - function createSwarmView: (scene, tilePosition) => void
@@ -373,7 +379,7 @@
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
   - interface BroughtStrip
-- `src/ui/coachStrip.ts` — function createCoachStrip: (root, onDismiss) => void, interface CoachStrip
+- `src/ui/coachBubble.ts` — function createCoachBubble: (root, onDismiss) => void, interface CoachBubble
 - `src/ui/debugPanel.ts`
   - function createDebugPanel: (root, opts) => DebugPanel
   - interface DebugLoadout

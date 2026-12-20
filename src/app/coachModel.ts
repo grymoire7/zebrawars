@@ -46,31 +46,31 @@ export type CoachVerb = "Tap" | "Click";
 /** Every coach mark's copy. Tests import these; nothing else spells the lines out. */
 export const COACH_COPY = {
   pickSwarm: (verb: CoachVerb) =>
-    `These are your cells, in swarms. ${verb} one to pick it.`,
+    `Hi, I'm Zoreo! These swarms are your cells. ${verb} one to pick it.`,
   brightTiles: (verb: CoachVerb) =>
-    `The bright tiles show where it can go. ${verb} one to move closer.`,
+    `See the bright tiles? That's where it can go. ${verb} one to move closer.`,
   swallow: (verb: CoachVerb, germ: string) =>
-    `${verb} the ${germ} to swallow it.`,
+    `Ooh, a ${germ}! ${verb} it to swallow it.`,
   playTurn:
-    "Give the others orders too, or press Play Turn. Everything moves at once.",
+    "Order the others too, or press Play Turn. I love it when everything moves at once!",
   shell:
-    "Swallowed, but not finished. Its shell keeps it alive inside your cells.",
+    "Hmm, swallowed but not finished. Its shell keeps it alive inside your cells.",
   telegraph: (killed: boolean) =>
-    `${killed ? "Nice, your cells finished it. " : ""}The arrows show what each germ will do next turn.`,
+    `${killed ? "Nice, you finished it! " : ""}I watch the arrows: they show what each germ does next.`,
   tryShell: (germs: string) =>
-    `The ${germs} has a shell. Try swallowing it and see what happens.`,
+    `The ${germs} has a shell. I wonder what happens if you swallow it?`,
   medication:
-    "Now you take medicine every day. The green glow is your medicine, slowing germs down.",
+    "You take medicine every day now. See the green glow? It slows germs down.",
   charge: (verb: CoachVerb, button: string) =>
-    `Your medicine also gives you charges. ${verb} ${button}.`,
+    `Your medicine gives you charges too! ${verb} ${button} and I'll show you.`,
   placeCharge: (verb: CoachVerb, germs: string) =>
     `Now ${verb.toLowerCase()} the green diamond on the ${germs}.`,
   stall:
     "See the green pause sign? Your medicine is holding that germ back this turn.",
   incoming:
-    "A ring at the edge means more germs are coming. A swarm standing on it meets them there.",
+    "A ring at the edge means more germs are coming. Park a swarm on it to meet them!",
   shellMedicine:
-    "Swallowed. With your medicine, your cells have a better chance to finish it each turn.",
+    "Swallowed! Your medicine gives your cells a better chance to finish it each turn.",
 } as const;
 
 /** The button that puts a coach mark away for good. */

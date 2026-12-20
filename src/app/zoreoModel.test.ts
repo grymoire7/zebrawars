@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bubbleTail,
   gazeFor,
   nextBlinkDelayMs,
   screenKindFor,
@@ -120,5 +121,35 @@ describe("nextBlinkDelayMs", () => {
       expect(d).toBeGreaterThanOrEqual(2500);
       expect(d).toBeLessThanOrEqual(6000);
     }
+  });
+});
+
+describe("bubbleTail", () => {
+  const bubble = { left: 10, top: 8, width: 200, height: 60 };
+
+  it("runs from the bubble's right edge to Zoreo's mouth", () => {
+    const t = bubbleTail(bubble, { x: 240, y: 50 }, 16);
+    expect(t).not.toBeNull();
+    const [a, tip, b] = t!;
+    // The tip is the mouth, in the bubble's own coordinates.
+    expect(tip).toEqual({ x: 230, y: 42 });
+    // The base is on the right edge, 16 pixels wide, level with the mouth.
+    expect(a.x).toBe(200);
+    expect(b.x).toBe(200);
+    expect(b.y - a.y).toBe(16);
+    expect((a.y + b.y) / 2).toBe(42);
+  });
+
+  it("keeps the base clear of the bubble's rounded corners", () => {
+    const [a, , b] = bubbleTail(bubble, { x: 240, y: 200 }, 16, 12)!;
+    expect(b.y).toBe(60 - 12);
+    expect(a.y).toBe(60 - 12 - 16);
+    const [c, , d] = bubbleTail(bubble, { x: 240, y: -40 }, 16, 12)!;
+    expect(c.y).toBe(12);
+    expect(d.y).toBe(12 + 16);
+  });
+
+  it("draws no tail when the mouth is not to the bubble's right", () => {
+    expect(bubbleTail(bubble, { x: 150, y: 40 }, 16)).toBeNull();
   });
 });

@@ -39,6 +39,7 @@
 - `src/render/pieces.ts` — addBead, dotRadius, dotHalfExtent, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, …
 - `src/render/viewTestKit.ts` — fakeScene, ownedBy, spriteMaterials, watchFreed, vec3, Disposable, …
 - `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, labelWidth, LabelOptions, …
+- `src/render/scene.ts` — boardCorners, frameBoard, framedBoardBox, createScene, SceneContext, BoardExtent
 - `src/render/cellShape.ts` — cellHash, cellOutline, outlineArea, Point2, CELL_POINTS
 - `src/render/boardView.ts` — createBoardView, BoardView, BoardSource, ORDER_COLOR
 - `src/render/playbackView.ts` — createPlaybackView, PlaybackView, BITE_LABEL, PAIR_LABEL
@@ -53,7 +54,6 @@
 - `src/render/glowView.ts` — createGlowView, GlowView
 - `src/render/granulomaView.ts` — createGranulomaView, GranulomaView
 - `src/render/insetView.ts` — createInsetView, InsetView
-- `src/render/scene.ts` — createScene, SceneContext
 - `src/render/skinPieceView.ts` — createSkinPieceView, SkinPieceView
 - `src/render/motion.ts` — calm
 
@@ -72,7 +72,7 @@
 - `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, createTitleScene, TitleScene
 - `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
 - `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
-- `src/ui/coachStrip.ts` — createCoachStrip, CoachStrip
+- `src/ui/coachBubble.ts` — createCoachBubble, CoachBubble
 - `src/ui/download.ts` — downloadText, copyText
 - `src/ui/index.ts` — getUiRoot, getPanels
 - `src/ui/menu.ts` — createMenu, Menu

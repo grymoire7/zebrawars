@@ -165,7 +165,7 @@ The in-game help that runs in every fight on the lung board: the first time the 
 _Avoid_: tutorial (Arc 1 is a story level; the coach teaches in any fight), hint, tip
 
 **Coach mark**:
-One line of coach help, keyed by the mechanic it teaches (picking a swarm, Play Turn, shells, the medication glow, a charge, a stall mark, an incoming ring and so on). It shows at most once at a time and only while the player plans a turn, and once it is finished, put away with "Got it" or retired after two turns, it is seen and does not come back. In code a mark's id is its mechanic (`CoachMarkId`).
+One line of coach help, keyed by the mechanic it teaches (picking a swarm, Play Turn, shells, the medication glow, a charge, a stall mark, an incoming ring and so on). Zoreo says it, in a speech bubble at the top of the board. It shows at most once at a time and only while the player plans a turn, and once it is finished, put away with "Got it" or retired after two turns, it is seen and does not come back. In code a mark's id is its mechanic (`CoachMarkId`).
 _Avoid_: A1, B2 and the other part ids (the first design's names), tooltip
 
 **Cell**:

@@ -11,7 +11,7 @@ import type {
   SimEvent,
   SwarmId,
 } from "../sim/types";
-import { cycleSelection } from "./controller";
+import { swarmByNumber } from "./controller";
 import {
   entityAt,
   infoFor,
@@ -83,8 +83,10 @@ export function createPlacementController(
       selected = id;
       changed();
     },
-    cycle(dir = 1) {
-      selected = cycleSelection(placementIds(), selected, dir);
+    pickNumber(n) {
+      const id = swarmByNumber(placementIds(), n);
+      if (!id) return;
+      selected = id;
       changed();
     },
     tap(at) {

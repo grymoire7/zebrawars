@@ -323,36 +323,8 @@ summary:focus-visible {
   border-top: 1px solid var(--zw-line, #3a4150);
 }
 
-/* ==== Side panel: coach strip, status strip, scroll area and bottom bar; the overlay root ==== */
+/* ==== Side panel: status strip, scroll area and bottom bar; the overlay root ==== */
 
-/* Coach strip (every fight): one line above the status strip; empty means hidden. */
-#coach {
-  flex: none;
-  z-index: 2;
-  box-sizing: border-box;
-  padding: 4px 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--zw-info-bg, #2a3140);
-  border-bottom: 1px solid var(--zw-line, #3a4150);
-}
-#coach:empty {
-  display: none;
-}
-.zw-coach-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--zw-text, #e8eaf0);
-}
-.zw-coach-got {
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
-}
 /* A control the coach points at: a static outline, pulsing only if motion is welcome. */
 .zw-coach-pulse {
   outline: 2px solid var(--zw-focus, #9fd8f0);
@@ -1398,14 +1370,6 @@ button.zw-life-alt:hover:not(:disabled) {
       animation-timeline: scroll(nearest);
     }
   }
-  /* Coach strip: tighter, the 44px Got it button still sets the height. */
-  #coach {
-    padding: 0 6px;
-  }
-  .zw-coach-text {
-    font-size: 12px;
-    line-height: 1.2;
-  }
   /* Bar buttons in one row: Play Turn takes the most room, nothing drops under 44px. */
   #dock .zw-dockrow button {
     min-height: 44px;
@@ -1462,6 +1426,92 @@ button.zw-life-alt:hover:not(:disabled) {
   transition: none;
 }
 
+/* ==== Coach bubble (src/ui/coachBubble.ts): Zoreo's coach marks, at the top of the board ==== */
+
+/*
+ * The band the board's framing keeps clear (src/render/scene.ts reads its bottom edge). It is shown
+ * for a whole fight, empty or not, so a mark showing or hiding never moves the board. It reaches
+ * from the Menu button to Zoreo, and is as tall as his corner head.
+ */
+/* The band's height, on :root so overlays over the board (the "You brought" strip) start below it. */
+:root {
+  --zw-coach-band: 78px;
+}
+#coachBand {
+  --coach-left: 60px;
+  --coach-right: 84px;
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--zw-coach-band);
+  display: none;
+  pointer-events: none;
+}
+#coachBand[data-on] {
+  display: block;
+}
+.zw-coach-bubble {
+  position: absolute;
+  top: 6px;
+  left: var(--coach-left);
+  right: var(--coach-right);
+  max-height: calc(100% - 10px);
+  box-sizing: border-box;
+  padding: 4px 4px 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--zw-coach-bubble, #fffdf4);
+  color: var(--zw-coach-ink, #22303c);
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  pointer-events: auto;
+  transform-origin: right center;
+}
+/* The tail: drawn over the bubble's right edge toward his mouth, in the bubble's own pixels. */
+.zw-coach-tail {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.zw-coach-tail polygon {
+  fill: var(--zw-coach-bubble, #fffdf4);
+}
+.zw-coach-text {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.zw-coach-got {
+  position: relative;
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+}
+/* A new mark pops out of his mouth; never in calm mode. */
+@media (prefers-reduced-motion: no-preference) {
+  .zw-coach-enter:not([data-calm]) {
+    animation: zw-coach-enter 0.22s ease-out;
+  }
+}
+@keyframes zw-coach-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
 /* ==== Wide or landscape layout (breakpoint across areas; must follow the rules above) ==== */
 
 /* Wide or landscape: board left, fixed side panel right. */
@@ -1484,10 +1534,34 @@ button.zw-life-alt:hover:not(:disabled) {
   #zoreo-corner[data-gaze="panel"] svg {
     transform: scaleX(-1);
   }
+  /* Beside the bigger head. */
+  #coachBand {
+    --coach-right: 116px;
+  }
   #side {
     flex: 0 0 clamp(340px, 45vw, 480px);
     border-top: 0;
     border-left: 1px solid var(--zw-line, #3a4150);
+  }
+}
+
+/* A roomy board (not a landscape phone): past the wide Menu button ("☰ Menu"), a line or two of
+   bigger text, so the band can be shorter than his head; the board's top corners are empty. */
+@media (min-width: 900px) and (min-height: 600px) {
+  :root {
+    --zw-coach-band: 74px;
+  }
+  #coachBand {
+    --coach-left: 116px;
+  }
+  .zw-coach-bubble {
+    top: 8px;
+    padding: 6px 6px 6px 14px;
+    gap: 10px;
+  }
+  .zw-coach-text {
+    font-size: 15px;
+    line-height: 1.3;
   }
 }
 
@@ -1761,7 +1835,8 @@ button.zw-life-alt:hover:not(:disabled) {
 .zw-brought {
   position: absolute;
   left: 8px;
-  top: 60px;
+  /* Below the coach bubble's band (#107), so it never covers a mark or its Got it. */
+  top: calc(var(--zw-coach-band) + 4px);
   right: 84px;
   flex-direction: column;
   gap: 6px;
