@@ -13,7 +13,7 @@ import {
 
 export const SKIN_TIERS = ["random", "claim", "press", "ullage"] as const;
 export type SkinTier = (typeof SKIN_TIERS)[number];
-/** Who can play the player's side in the survey: a tier, or the lookahead player (#85). */
+/** Who can play the player's side, in the survey or a campaign week: a tier, or the lookahead player (#85). */
 export type SkinPlayer = SkinTier | "lookahead";
 
 const MOVE_LIMIT = 500;
@@ -178,12 +178,12 @@ export function playGame(
 
 /**
  * A campaign skin week as the skin screen plays it: the germ draws from `seed` alone, so its
- * choices see the same dice a real player's germ does; the player bot draws from its own stream.
- * `playerMoves` is what the screen counts and resolveSkin records.
+ * choices see the same dice a real player's germ does; a tier player draws from its own stream,
+ * the lookahead player from none. `playerMoves` is what the screen counts and resolveSkin records.
  */
 export function playWeekGame(
   board: SkinBoard,
-  player: SkinTier,
+  player: SkinPlayer,
   germ: SkinTier,
   seed: number,
 ): { winner: SkinSide; playerMoves: number } {
@@ -195,6 +195,7 @@ export function playWeekGame(
       germRng = pick.rng;
       return pick.tile;
     }
+    if (player === "lookahead") return lookaheadMove(state);
     const pick = chooseMove(state, player, playerRng);
     playerRng = pick.rng;
     return pick.tile;

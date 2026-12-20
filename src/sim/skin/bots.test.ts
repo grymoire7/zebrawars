@@ -62,6 +62,17 @@ describe("determinism", () => {
         expect(game.playerMoves).toBeGreaterThan(1);
       }
   });
+
+  it("playWeekGame takes the lookahead player, who draws no dice, so the germ rolls as in playGame", () => {
+    for (const board of SKIN_BOARDS)
+      for (let seed = 1; seed <= 3; seed++) {
+        const week = playWeekGame(board, "lookahead", "ullage", seed);
+        const survey = playGame(board, "lookahead", "ullage", seed);
+        expect(week.winner).toBe(survey.winner);
+        // playGame counts both sides' moves; the player moves first, so it makes the odd one.
+        expect(week.playerMoves).toBe(Math.ceil(survey.moves / 2));
+      }
+  });
 });
 
 describe("ties", () => {

@@ -198,8 +198,8 @@
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
-  - function playSkinWeek: (c) => Campaign
-  - function playCampaign: (bot, seed, {...}, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
+  - function playSkinWeek: (c, player) => Campaign
+  - function playCampaign: (bot, seed, {...}, skinPlayer, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
   - interface CampaignPlan
   - interface PlayCampaignOptions
   - _...4 more_

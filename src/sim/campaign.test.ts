@@ -62,6 +62,7 @@ import {
   type SessionLog,
 } from "./sessionLog";
 import { rngFromSeed } from "./rng";
+import type { SkinPlayer } from "./skin/bots";
 import type { BattleState, Order } from "./types";
 import { validateCampaign, validateLife } from "./validate";
 
@@ -490,6 +491,28 @@ describe("campaign transitions", () => {
     // Staying home always skirmishes, so 20 two-week campaigns hold 40 skin weeks.
     expect(skinWeeks).toBe(40);
   });
+
+  it("plays skin weeks with the lookahead player when asked, who clears more than the ullage bot", () => {
+    const cleared = (skinPlayer: SkinPlayer) => {
+      let n = 0;
+      for (let seed = 1; seed <= 20; seed++) {
+        const c = playCampaign(CAMPAIGN_BOTS.home, seed, {
+          skirmish: "skin",
+          skinPlayer,
+        });
+        expect(validateCampaign(c)).toEqual([]);
+        for (const h of c.history)
+          if (
+            h.result.kind === "skirmish" &&
+            h.result.outcome.grade === "cleared"
+          )
+            n++;
+      }
+      return n;
+    };
+    // #85: the lookahead player wins 97-99% of skin games, the ullage bot 56-74%.
+    expect(cleared("lookahead")).toBeGreaterThan(cleared("ullage"));
+  }, 20_000);
 
   it("plays the same skin weeks for the same seed", () => {
     expect(playCampaign(CAMPAIGN_BOTS.mixed, 9, { skirmish: "skin" })).toEqual(

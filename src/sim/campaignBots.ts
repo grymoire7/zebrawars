@@ -32,7 +32,7 @@ import type { OfferedActivityId, LifeState } from "./life/types";
 import { PARAMS } from "./params";
 import { rngFromSeed, rngNext } from "./rng";
 import { boardById } from "./skin/boards";
-import { playWeekGame, type SkinTier } from "./skin/bots";
+import { playWeekGame, type SkinPlayer, type SkinTier } from "./skin/bots";
 import type { SkirmishGame } from "./skirmish";
 import type { BattleGrade, BattleOutcome, BattleState } from "./types";
 
@@ -170,7 +170,11 @@ export function playLifeWeek(c: Campaign, plan: CampaignPlan): Campaign {
 /** Which game the week-end card's skirmish pick takes: the lungs (the default) or the skin. */
 export type SkirmishPolicy = SkirmishGame;
 
-/** The skin player: the strongest skin bot, as thoughtfulPlay is the strongest lung player. */
+/**
+ * The skin player: the strongest skin bot, as thoughtfulPlay is the strongest lung player. The
+ * lookahead player (#85) is stronger still; skirmishLookahead.balance.test.ts runs it report-only
+ * (#104).
+ */
 const SKIN_PLAYER: SkinTier = "ullage";
 
 /**
@@ -178,13 +182,16 @@ const SKIN_PLAYER: SkinTier = "ullage";
  * germ tier and seed the campaign chose, the germ's dice as the skin screen rolls them, and
  * records it.
  */
-export function playSkinWeek(c: Campaign): Campaign {
+export function playSkinWeek(
+  c: Campaign,
+  player: SkinPlayer = SKIN_PLAYER,
+): Campaign {
   const started = startSkin(c).state;
   const skin = started.skin;
   if (!skin) throw new Error("startSkin left no skin game");
   const game = playWeekGame(
     boardById(skin.boardId),
-    SKIN_PLAYER,
+    player,
     skin.tier,
     skin.seed,
   );
@@ -198,6 +205,8 @@ export function playSkinWeek(c: Campaign): Campaign {
 export interface PlayCampaignOptions extends Omit<CampaignOptions, "seed"> {
   /** Omitted = lung, the week-end card's default pick. */
   readonly skirmish?: SkirmishPolicy;
+  /** Who plays the skin skirmishes; omitted = SKIN_PLAYER. */
+  readonly skinPlayer?: SkinPlayer;
 }
 
 /**
@@ -208,7 +217,7 @@ export interface PlayCampaignOptions extends Omit<CampaignOptions, "seed"> {
 export function playCampaign(
   bot: CampaignBot,
   seed: number,
-  { skirmish = "lung", ...opts }: PlayCampaignOptions = {},
+  { skirmish = "lung", skinPlayer, ...opts }: PlayCampaignOptions = {},
   /** Called with each battle's opening state before it is played (for surveys); never for skin. */
   onBattle?: (start: BattleState) => void,
 ): Campaign {
@@ -222,7 +231,7 @@ export function playCampaign(
   while (c.mode !== "done") {
     c = playLifeWeek(c, bot(roll, c.life));
     if (skirmish === "skin" && battleDue(c.life).battleKind === "skirmish") {
-      c = nextCycle(playSkinWeek(c)).state;
+      c = nextCycle(playSkinWeek(c, skinPlayer)).state;
       continue;
     }
     c = endWeek(c).state;

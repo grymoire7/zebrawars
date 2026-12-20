@@ -16,10 +16,10 @@
 - `src/sim/battle/intents.ts` — imported by **23** files
 - `src/sim/germNames.ts` — imported by **23** files
 - `src/sim/life/activities.ts` — imported by **22** files
+- `src/sim/campaign.ts` — imported by **21** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/sim/validate.ts` — imported by **21** files
 - `src/app/arcs.ts` — imported by **20** files
-- `src/sim/campaign.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
 - `src/app/run.ts` — imported by **19** files
 

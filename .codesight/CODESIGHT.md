@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 83 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,400 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,200 tokens per conversation.**
-> **Last scanned:** 2026-12-20 04:25 — re-run after significant changes
+> **Last scanned:** 2026-12-20 04:48 — re-run after significant changes
 
 ---
 
@@ -208,8 +208,8 @@
 - `src/sim/campaignBots.ts`
   - function thoughtfulPlay: (start, seed) => void
   - function playLifeWeek: (c, plan) => Campaign
-  - function playSkinWeek: (c) => Campaign
-  - function playCampaign: (bot, seed, {...}, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
+  - function playSkinWeek: (c, player) => Campaign
+  - function playCampaign: (bot, seed, {...}, skinPlayer, ...opts }, /** Called with each battle's opening state before it is played (for surveys) => void
   - interface CampaignPlan
   - interface PlayCampaignOptions
   - _...4 more_
@@ -504,10 +504,10 @@
 - `src/sim/battle/intents.ts` — imported by **23** files
 - `src/sim/germNames.ts` — imported by **23** files
 - `src/sim/life/activities.ts` — imported by **22** files
+- `src/sim/campaign.ts` — imported by **21** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/sim/validate.ts` — imported by **21** files
 - `src/app/arcs.ts` — imported by **20** files
-- `src/sim/campaign.ts` — imported by **20** files
 - `src/theme/palette.ts` — imported by **20** files
 - `src/app/run.ts` — imported by **19** files
 
@@ -529,7 +529,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 114 test files found
+> 115 test files found
 
 ---
 
