@@ -128,6 +128,10 @@ _Avoid_: spawn point, entry tile, door (a door is where an arriving germ comes i
 The battle's opening, before turn 1, with placement on: the germs in view are shown with what they will do on turn 1, and the player puts each swarm on its own vessel, may pick a placed swarm back up, and taps Place. Placement rolls no dice, so turn 1's telegraph is the same whatever is placed. In code, a `Placement` is also the vessels the swarms were put on, in swarm order, which the session log records with the battle's orders.
 _Avoid_: deployment, setup (setup builds the battle before placement), spawn
 
+**Stage**:
+One of a battle's two parts: placement, when placement is on, then the turns, from turn 1 to the end. Starting a fight over goes back to its first stage.
+_Avoid_: phase (a life phase is part of a week), mode
+
 **Digest turn**:
 The turn after an engulf in a skirmish, when the swarm that engulfed is busy. After a pair fight, every swarm in the pair is busy.
 _Avoid_: rest (that is an activity), cooldown

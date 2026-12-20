@@ -25,7 +25,7 @@ const make = (loadout: Loadout = firstBoardLoadout(1)) =>
 describe("the battle stages (#96)", () => {
   it("opens a placed fight in placement, with no battle controller yet", () => {
     const s = make();
-    expect(s.stage()).toBe("place");
+    expect(s.stage()).toBe("placement");
     expect(s.placement()).not.toBeNull();
     expect(s.battle()).toBeNull();
     expect(s.active()).toBe(s.placement());
@@ -36,7 +36,7 @@ describe("the battle stages (#96)", () => {
       () => firstBoardFixed(1),
       () => {},
     );
-    expect(s.stage()).toBe("battle");
+    expect(s.stage()).toBe("turns");
     expect(s.battle()?.state().turn).toBe(1);
   });
 
@@ -45,10 +45,10 @@ describe("the battle stages (#96)", () => {
     s.placement()!.tap(V.a);
     s.placement()!.tap(V.c);
     expect(s.place()).toBe(false);
-    expect(s.stage()).toBe("place");
+    expect(s.stage()).toBe("placement");
     s.placement()!.tap(V.e);
     expect(s.place()).toBe(true);
-    expect(s.stage()).toBe("battle");
+    expect(s.stage()).toBe("turns");
     expect(s.placement()).toBeNull();
     const b = s.battle()!;
     expect(s.active()).toBe(b);
@@ -105,12 +105,49 @@ describe("the battle stages (#96)", () => {
     s.place();
     s.battle()!.setSpeed(2);
     s.reset();
-    expect(s.stage()).toBe("place");
+    expect(s.stage()).toBe("placement");
     expect(s.placement()!.displayState().swarms).toEqual([]);
     expect(s.announcement()).toBe("");
     for (const at of [V.a, V.c, V.e]) s.placement()!.tap(at);
     s.place();
     // The player's playback speed is kept across a restart.
     expect(s.battle()!.speed()).toBe(2);
+  });
+});
+
+describe("what the screen reads from the stage that is on (#96)", () => {
+  it("reads the placement, with the fight's parts empty, while the swarms are placed", () => {
+    const s = make();
+    s.placement()!.tap(V.a);
+    const v = s.view();
+    expect(v.placing).toBe(true);
+    expect(v.unplaced).toBe(2);
+    expect(v.vessels).toHaveLength(5);
+    expect(v.canEndTurn).toBe(false);
+    expect(v.charges).toEqual([]);
+    expect(v.orders).toEqual([]);
+    expect(v.playback).toBeNull();
+    expect(v.over).toBe(false);
+    expect(v.log).toEqual([]);
+    for (const at of [V.c, V.e]) s.placement()!.tap(at);
+    expect(s.view().canEndTurn).toBe(true);
+  });
+
+  it("reads the fight once the swarms are on the board", () => {
+    const s = make();
+    for (const at of [V.a, V.c, V.e]) s.placement()!.tap(at);
+    s.place();
+    const v = s.view();
+    expect(v.placing).toBe(false);
+    expect(v.unplaced).toBe(0);
+    expect(v.vessels).toEqual([]);
+    expect(v.canEndTurn).toBe(true);
+    expect(v.charges.map((c) => c.charge)).toEqual(
+      s
+        .battle()!
+        .charges()
+        .map((c) => c.charge),
+    );
+    expect(v.charges.length).toBeGreaterThan(0);
   });
 });

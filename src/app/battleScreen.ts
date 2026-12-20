@@ -80,7 +80,7 @@ import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay } from "../ui/outcome";
 import { describeChargeOrder, type Controller } from "./controller";
-import { createBattleStages } from "./battleStages";
+import { createBattleStages, type StageView } from "./battleStages";
 import {
   busyHint,
   endTurnHint,
@@ -90,7 +90,7 @@ import {
   risingCounts,
   waitingHint,
 } from "./info";
-import { placementHint, unplacedCount } from "./placementModel";
+import { placementHint } from "./placementModel";
 import {
   loadoutFor,
   parseLoadoutParams,
@@ -282,22 +282,19 @@ export function mountBattle(
       })
     : null;
   const coachPointer = window.matchMedia("(pointer: coarse)");
-  const coachInput = (part: TutorialPart): CoachInput => {
-    const b = battle();
-    return {
-      part,
-      battle: active().state(),
-      ui: {
-        orders: b?.orders() ?? [],
-        selected: active().selected(),
-        charge: b?.charges().find((c) => c.selected)?.charge ?? null,
-        chargeOrder: b?.chargeOrder() ?? null,
-      },
-      mode: coachMode(b?.mode() === "playback", b?.over() ?? false),
-      events: b?.lastEvents() ?? [],
-      pointer: coachPointer.matches ? "tap" : "click",
-    };
-  };
+  const coachInput = (part: TutorialPart, v: StageView): CoachInput => ({
+    part,
+    battle: active().state(),
+    ui: {
+      orders: v.orders,
+      selected: active().selected(),
+      charge: v.charges.find((c) => c.selected)?.charge ?? null,
+      chargeOrder: v.chargeOrder,
+    },
+    mode: coachMode(v.playback !== null && !v.playback.done, v.over),
+    events: v.events,
+    pointer: coachPointer.matches ? "tap" : "click",
+  });
   const status = createStatusStrip(panels.status);
   let statusIn: BattleStatusInput | null = null;
   let shownTissue = -1;
@@ -551,11 +548,10 @@ export function mountBattle(
     ];
   };
   function refresh() {
-    // The screen asks which stage is on: `placer` while the swarms are placed, `b` once the fight is.
-    const placer = stages.placement();
-    const b = stages.battle();
+    // What to show, from whichever stage is on (placement or the fight).
+    const v = stages.view();
     const a = active();
-    const pb = b?.playback() ?? null;
+    const pb = v.playback;
     let snap = false;
     let began = false;
     if (playing && (playing.done || playing !== pb)) {
@@ -589,13 +585,13 @@ export function mountBattle(
       germView.update(s);
       granulomaView.update(s);
       // A swarm placed or picked up appears or goes at once; it never glides between vessels.
-      swarmView.update(s, snap || placer !== null);
+      swarmView.update(s, snap || v.placing);
       shown = s;
     }
     // The pre-turn telegraph stays up (dimmed) while the turn plays out over it.
     if (!playing || began) telegraphView.update(s, a.marks());
     telegraphView.setDim(playing !== null);
-    germView.setPairs(playing || !b ? new Map() : b.pairs());
+    germView.setPairs(playing ? new Map() : v.pairs);
     germView.setGrowing(
       playing
         ? []
@@ -611,37 +607,27 @@ export function mountBattle(
             .map((m) => m.germId),
     );
     const statuses = a.statuses();
-    const placing = placer !== null;
-    const orders = b?.orders() ?? [];
+    const { placing, orders } = v;
     const idle =
-      playing || b?.over()
+      playing || v.over
         ? []
         : statuses.filter((w) => w.status === "none").map((w) => w.swarmId);
     // The ring nudges until the first Play Turn, then stays steady: a swarm kept still on purpose
     // should not pulse for the rest of the fight.
     orderView.setSteady(s.turn > 1);
-    orderView.update(
-      s,
-      orders,
-      b?.targets() ?? [],
-      idle,
-      b?.dose() ?? { targets: [], queued: null },
-    );
+    orderView.update(s, orders, v.targets, idle, v.dose);
     glowView.setGlow(s.meds.glow);
     const sel = s.swarms.find((w) => w.id === a.selected());
     view.setSelected(sel?.at ?? null);
-    view.setOptions(b?.options() ?? []);
-    view.setVessels(placer?.vessels() ?? []);
-    const forecast = b?.forecast() ?? null;
+    view.setOptions(v.options);
+    view.setVessels(v.vessels);
+    const { forecast, wall, chargeOrderCard, outcome } = v;
     view.setForecast(forecast?.rising ?? [], forecast?.maybeRising ?? []);
     const rising = risingCounts(forecast);
     const heat = heatKey(s, rising.sure, rising.maybe);
     selected = sel?.at ?? null;
     updateReadout();
-    const wall = b?.wallCard() ?? null;
-    const chargeOrder = playing ? null : (b?.chargeOrder() ?? null);
-    const chargeOrderCard = b?.chargeOrderCard() ?? null;
-    const outcome = b?.outcome() ?? null;
+    const chargeOrder = playing ? null : v.chargeOrder;
     if (outcome && !playing) {
       if (!outcomeShown) {
         outcomeShown = true;
@@ -712,7 +698,7 @@ export function mountBattle(
     // Not mid-playback: the state is already the next turn's, and the strip is hidden anyway.
     let mark: CoachMark | null = null;
     if (coachStrip && arcEnd?.part && !playing) {
-      const input = coachInput(arcEnd.part);
+      const input = coachInput(arcEnd.part, v);
       coach = advanceCoach(coach, input);
       mark = coachMark(coach, input);
     }
@@ -727,14 +713,14 @@ export function mountBattle(
       noMedication: arcEnd?.part === "a",
     });
     hud.update({
-      over: b?.over() ?? false,
+      over: v.over,
       turn: s.turn,
       maxTurns: s.maxTurns,
       next: nextArrival(s),
       kind: s.kind,
-      canEndTurn: placer ? placer.canPlace() : b!.canEndTurn(),
-      canSkipAhead: b?.canSkipAhead() ?? false,
-      log: b?.log() ?? [],
+      canEndTurn: v.canEndTurn,
+      canSkipAhead: v.canSkipAhead,
+      log: v.log,
       orders: statuses.map((w) => {
         const o = orders.find((q) => q.swarmId === w.swarmId);
         return {
@@ -750,15 +736,15 @@ export function mountBattle(
       hint: playing
         ? ""
         : placing
-          ? placementHint(unplacedCount(placer!.placement()))
+          ? placementHint(v.unplaced)
           : busyHint(s, a.selected()) ||
             waitingHint(s) ||
             endTurnHint(orderCount(statuses).holding),
       placing,
       announcement: stages.announcement(),
       info: a.info(),
-      charges: playing ? [] : (b?.charges() ?? []),
-      noTargets: b?.noTargets() ?? false,
+      charges: playing ? [] : v.charges,
+      noTargets: v.noTargets,
       chargeOrder: chargeOrder && {
         charge: chargeOrder.charge,
         detail: describeChargeOrder(chargeOrder).replace(/^\w+ /, ""),
@@ -767,7 +753,7 @@ export function mountBattle(
       chargeOrderCard,
       key: {
         glow: s.meds.glow > 0,
-        charges: (b?.charges().length ?? 0) > 0,
+        charges: v.charges.length > 0,
         kinds: GERM_ORDER.filter((k) =>
           s.germs.some((p) => !p.hidden && p.kind === k),
         ),
@@ -783,7 +769,7 @@ export function mountBattle(
         bigGermSize: s.settings.bigGermSize,
         fightHeat: s.settings.fightHeat,
       },
-      odds: b?.odds() ?? [],
+      odds: v.odds,
       problems: a.problems(),
       wall: tutorial
         ? null
@@ -798,7 +784,7 @@ export function mountBattle(
       playback: {
         playing: playing !== null,
         speed: stages.speed(),
-        canReplay: b?.canReplay() ?? false,
+        canReplay: v.canReplay,
         turn: playing?.before.turn ?? s.turn,
       },
     });
