@@ -1,0 +1,32 @@
+import type { TelegraphMark } from "../sim/battle/intents";
+import type { BattleState, Coord, SwarmId } from "../sim/types";
+import type { InfoCard, SwarmStatus } from "./info";
+
+/**
+ * What the battle screen asks of whichever stage is on (placement or the fight): the board, the
+ * selection, taps and the info card. The battle controller and the placement controller both offer
+ * it.
+ */
+export interface StageControls {
+  /** The sim state: the battle being placed, or the fight's (post-turn during playback). */
+  state(): BattleState;
+  /** What the board should show. */
+  displayState(): BattleState;
+  /** Telegraph marks as they will resolve. */
+  marks(): TelegraphMark[];
+  /** One status per swarm, for the swarm list. */
+  statuses(): SwarmStatus[];
+  selected(): SwarmId | null;
+  /** Info card for the hovered, else tapped, else selected germ or swarm. */
+  info(): InfoCard | null;
+  /** Why the last Place or Play Turn was refused; cleared by any change. */
+  problems(): readonly string[];
+  select(id: SwarmId | null): void;
+  /** Tab: select the next (or previous) swarm. */
+  cycle(dir?: 1 | -1): void;
+  tap(at: Coord | null): void;
+  /** Pointer tile (null = off the board); only changes the odds and info panels. */
+  hover(at: Coord | null): void;
+  /** The pointer tile last given to hover. */
+  hovered(): Coord | null;
+}

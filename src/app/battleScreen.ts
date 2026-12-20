@@ -23,7 +23,13 @@ import { GERM_KINDS, type GermKindId } from "../sim/germs";
 import { setItalicText } from "../ui/italics";
 
 const GERM_ORDER = Object.keys(GERM_KINDS) as GermKindId[];
-import type { BattleState, ChargeKind, Coord } from "../sim/types";
+import type {
+  BattleState,
+  ChargeKind,
+  ChargeOrder,
+  Coord,
+  Order,
+} from "../sim/types";
 import type { Screen, ScreenEnv } from "./screen";
 import { battleDueReasons } from "../sim/life/calendar";
 import { createBroughtStrip } from "../ui/broughtStrip";
@@ -73,7 +79,8 @@ import { skirmishFromBattle } from "../sim/skirmish";
 import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay } from "../ui/outcome";
-import { createController, describeChargeOrder } from "./controller";
+import { describeChargeOrder, type Controller } from "./controller";
+import { createBattleStages } from "./battleStages";
 import {
   busyHint,
   endTurnHint,
@@ -149,11 +156,15 @@ export function mountBattle(
     );
 
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const controller = createController(load, () => refresh(), {
+  const stages = createBattleStages(load, () => refresh(), {
     reducedMotion: motionQuery.matches,
     walls: !tutorial,
   });
-  const state = controller.state();
+  // The fight's controller, once its swarms are on the board (null while they are placed).
+  const battle = () => stages.battle();
+  // Whichever stage is on: the board, the selection, taps and the info card.
+  const active = () => stages.active();
+  const state = active().state();
 
   const { board } = state;
   const view = createBoardView(scene, state);
@@ -188,7 +199,7 @@ export function mountBattle(
     },
   });
   const help = createHelp(ui, {
-    lines: () => battleHelpLines(controller.state().settings),
+    lines: () => battleHelpLines(active().state().settings),
   });
   // The debug standalone battle has no title to go back to, so no menu.
   const inPlay = run
@@ -217,7 +228,7 @@ export function mountBattle(
             menuItems({
               arc: inPlay.arc,
               screen: "battle",
-              fightOver: controller.over(),
+              fightOver: battle()?.over() ?? false,
             }),
           on: {
             help: () => help.open(),
@@ -230,22 +241,25 @@ export function mountBattle(
     // A finished fight's card handles its own Escape, so the menu waits for its button then.
     otherOpen: () => outcomeShown || probe.isOpen() || typing(),
     pick: () =>
-      controller.selected() !== null ||
-      controller.charges().some((c) => c.selected),
+      active().selected() !== null ||
+      (battle()
+        ?.charges()
+        .some((c) => c.selected) ??
+        false),
     helpOpen: () => help.isOpen(),
     closeHelp: () => help.close(),
     blocked: () => probe.isOpen(),
-    onPickCancel: () => controller.select(null),
+    onPickCancel: () => active().select(null),
     // Clear a selected swarm or charge, also under the outcome card or with no menu; but not while
     // help or a probe is open, or in a text field.
     onOther: () => {
       if (help.isOpen() || probe.isOpen() || typing()) return;
-      controller.select(null);
+      active().select(null);
     },
   });
   motionQuery.addEventListener(
     "change",
-    (e) => controller.setReducedMotion(e.matches),
+    (e) => stages.setReducedMotion(e.matches),
     { signal: shell.signal },
   );
   // Disposed in reverse: the views last in, the menu, help and the strips first out.
@@ -268,19 +282,22 @@ export function mountBattle(
       })
     : null;
   const coachPointer = window.matchMedia("(pointer: coarse)");
-  const coachInput = (part: TutorialPart): CoachInput => ({
-    part,
-    battle: controller.state(),
-    ui: {
-      orders: controller.orders(),
-      selected: controller.selected(),
-      charge: controller.charges().find((c) => c.selected)?.charge ?? null,
-      chargeOrder: controller.chargeOrder(),
-    },
-    mode: coachMode(controller.mode() === "playback", controller.over()),
-    events: controller.lastEvents(),
-    pointer: coachPointer.matches ? "tap" : "click",
-  });
+  const coachInput = (part: TutorialPart): CoachInput => {
+    const b = battle();
+    return {
+      part,
+      battle: active().state(),
+      ui: {
+        orders: b?.orders() ?? [],
+        selected: active().selected(),
+        charge: b?.charges().find((c) => c.selected)?.charge ?? null,
+        chargeOrder: b?.chargeOrder() ?? null,
+      },
+      mode: coachMode(b?.mode() === "playback", b?.over() ?? false),
+      events: b?.lastEvents() ?? [],
+      pointer: coachPointer.matches ? "tap" : "click",
+    };
+  };
   const status = createStatusStrip(panels.status);
   let statusIn: BattleStatusInput | null = null;
   let shownTissue = -1;
@@ -296,26 +313,28 @@ export function mountBattle(
       onEndTurn: () => endTurn(),
       onSkipAhead: () => skipAhead(),
       onSkip: () => {
-        if (controller.mode() === "playback") {
+        const b = battle();
+        if (b?.mode() === "playback") {
           if (turnLog) turnLog.skipped = true;
           run?.ui("skip", `turn ${turnLog?.turn ?? "?"}`);
         }
-        controller.skip();
+        b?.skip();
       },
       onReplay: () => {
-        if (controller.canReplay()) {
+        const b = battle();
+        if (b?.canReplay()) {
           if (turnLog) turnLog.replays++;
           run?.ui("replay", `turn ${turnLog?.turn ?? "?"}`);
         }
-        controller.replay();
+        b?.replay();
       },
-      onSpeed: (speed) => controller.setSpeed(speed),
+      onSpeed: (speed) => battle()?.setSpeed(speed),
       // The debug battle keeps Reset in its bar; arc play has Start this fight over in the menu.
-      onReset: shell.menu ? undefined : () => controller.reset(),
-      onSelect: (id) => controller.select(id),
-      onWallOff: () => controller.wallOff(),
-      onPickCharge: (charge) => controller.pickCharge(charge as ChargeKind),
-      onClearChargeOrder: () => controller.clearChargeOrder(),
+      onReset: shell.menu ? undefined : () => stages.reset(),
+      onSelect: (id) => active().select(id),
+      onWallOff: () => battle()?.wallOff(),
+      onPickCharge: (charge) => battle()?.pickCharge(charge as ChargeKind),
+      onClearChargeOrder: () => battle()?.clearChargeOrder(),
     },
     { tutorial },
   );
@@ -328,8 +347,8 @@ export function mountBattle(
   let planStart = run?.elapsed() ?? 0;
   interface TurnLog {
     turn: number;
-    orders: ReturnType<typeof controller.orders>;
-    chargeOrder: ReturnType<typeof controller.chargeOrder>;
+    orders: readonly Order[];
+    chargeOrder: ChargeOrder | null;
     planningMs: number;
     startedAt: number;
     doneAt: number | null;
@@ -349,7 +368,7 @@ export function mountBattle(
       chargeOrder: t.chargeOrder,
       planningMs: t.planningMs,
       playbackMs: (t.doneAt ?? run.elapsed()) - t.startedAt,
-      skipped: t.skipped || controller.reducedMotion(),
+      skipped: t.skipped || stages.reducedMotion(),
       replays: t.replays,
       speed: t.speed,
       ...(t.skippedAhead ? { skippedAhead: true } : {}),
@@ -364,6 +383,8 @@ export function mountBattle(
    * orders; the last one keeps the turn log for its playback.
    */
   const resolveTurn = (mode: PlayMode = "play") => {
+    const controller = battle();
+    if (!controller) return;
     const skipping = mode !== "play";
     const turn = controller.state().turn;
     const orders = skipping ? [] : controller.orders();
@@ -416,20 +437,19 @@ export function mountBattle(
    * closes them with an abandoned outcome and opens the fight again, as a Continue does.
    */
   function restartFight() {
-    if (controller.over() || (run && run.campaign().mode !== "battle")) return;
+    if (battle()?.over() || (run && run.campaign().mode !== "battle")) return;
     flushTurn();
-    run?.restartFight(controller.state().turn);
+    run?.restartFight(active().state().turn);
     probed.clear();
     planStart = run?.elapsed() ?? 0;
     strip.hide();
-    controller.reset();
+    stages.reset();
   }
   /** Place: the swarms go on their vessels and turn 1 is planned next. */
-  function play() {
-    const swarms = controller.placement();
+  function place() {
+    const swarms = stages.placement()?.placement() ?? [];
     const now = run?.elapsed() ?? 0;
-    controller.endTurn();
-    if (controller.mode() === "place") return;
+    if (!stages.place()) return;
     run?.placement({
       swarms: swarms.flatMap((c) => (c ? [c] : [])),
       planningMs: now - planStart,
@@ -439,7 +459,7 @@ export function mountBattle(
   /** Asks this turn's probe first if one is due, then plays (resolveTurn). */
   function playTurns(mode: PlayMode) {
     flushTurn();
-    const turn = controller.state().turn;
+    const turn = active().state().turn;
     if (run && probeUnasked(turn)) {
       probe.ask(turn, (answer) => {
         probed.add(turn);
@@ -451,15 +471,16 @@ export function mountBattle(
     resolveTurn(mode);
   }
   function endTurn() {
-    if (!controller.canEndTurn() || probe.isOpen()) return;
-    if (controller.mode() === "place") {
-      play();
+    if (probe.isOpen()) return;
+    const placing = stages.placement();
+    if (placing) {
+      if (placing.canPlace()) place();
       return;
     }
-    playTurns("play");
+    if (battle()?.canEndTurn()) playTurns("play");
   }
   function skipAhead() {
-    if (!controller.canSkipAhead() || probe.isOpen()) return;
+    if (!battle()?.canSkipAhead() || probe.isOpen()) return;
     playTurns("skip");
   }
   /**
@@ -469,11 +490,11 @@ export function mountBattle(
    */
   let playOutQueued = false;
   function queuePlayOut() {
-    if (playOutQueued || !controller.canPlayOut() || probe.isOpen()) return;
+    if (playOutQueued || !battle()?.canPlayOut() || probe.isOpen()) return;
     playOutQueued = true;
     queueMicrotask(() => {
       playOutQueued = false;
-      if (controller.canPlayOut() && !probe.isOpen()) playTurns("playOut");
+      if (battle()?.canPlayOut() && !probe.isOpen()) playTurns("playOut");
     });
   }
   const outcomeOverlay = createOutcomeOverlay(
@@ -486,16 +507,16 @@ export function mountBattle(
         }
         shell.nextWeek();
       },
-      onPlayAgain: () => controller.reset(),
+      onPlayAgain: () => stages.reset(),
       onNewSeed: () => {
         validSeed = Math.floor(Math.random() * 1_000_000);
         const url = new URL(window.location.href);
         url.searchParams.set("seed", String(validSeed));
         window.history.replaceState(null, "", url);
         debug?.setSeed(validSeed);
-        controller.reset();
+        stages.reset();
       },
-      onReplay: () => controller.replay(),
+      onReplay: () => battle()?.replay(),
     },
     shell.signal,
   );
@@ -503,7 +524,7 @@ export function mountBattle(
   const storyMenu = arcEnd?.part === "a" ? createMenu(ui) : null;
   let outcomeShown = false;
   // Part B's table compares against part A's readings; part A's are read off its own fight.
-  const readingsA = () => partAReadings(load(), controller.state());
+  const readingsA = () => partAReadings(load(), active().state());
   const readout = document.createElement("div");
   readout.className = "zw-hud-readout";
   let hovered: Coord | null = null;
@@ -517,9 +538,7 @@ export function mountBattle(
   let playing: Playback | null = null;
   let seen: Playback | null = null;
   let shown: typeof state | null = null;
-  const wallLines = (
-    w: NonNullable<ReturnType<typeof controller.wallCard>>,
-  ) => {
+  const wallLines = (w: NonNullable<ReturnType<Controller["wallCard"]>>) => {
     const n = w.contents.length;
     const what = w.contents.map((c) => germName(c.kind)).join(", ");
     return [
@@ -532,7 +551,11 @@ export function mountBattle(
     ];
   };
   function refresh() {
-    const pb = controller.playback();
+    // The screen asks which stage is on: `placer` while the swarms are placed, `b` once the fight is.
+    const placer = stages.placement();
+    const b = stages.battle();
+    const a = active();
+    const pb = b?.playback() ?? null;
     let snap = false;
     let began = false;
     if (playing && (playing.done || playing !== pb)) {
@@ -559,24 +582,24 @@ export function mountBattle(
         hud.pulse();
       }
     }
-    const s = controller.displayState();
+    const s = a.displayState();
     // During playback the playback view owns the board, tokens and swarms.
     if (!playing && s !== shown) {
       view.update(s);
       germView.update(s);
       granulomaView.update(s);
       // A swarm placed or picked up appears or goes at once; it never glides between vessels.
-      swarmView.update(s, snap || controller.mode() === "place");
+      swarmView.update(s, snap || placer !== null);
       shown = s;
     }
     // The pre-turn telegraph stays up (dimmed) while the turn plays out over it.
-    if (!playing || began) telegraphView.update(s, controller.marks());
+    if (!playing || began) telegraphView.update(s, a.marks());
     telegraphView.setDim(playing !== null);
-    germView.setPairs(playing ? new Map() : controller.pairs());
+    germView.setPairs(playing || !b ? new Map() : b.pairs());
     germView.setGrowing(
       playing
         ? []
-        : controller
+        : a
             .marks()
             .filter(
               (m) =>
@@ -587,10 +610,11 @@ export function mountBattle(
             )
             .map((m) => m.germId),
     );
-    const statuses = controller.statuses();
-    const placing = controller.mode() === "place";
+    const statuses = a.statuses();
+    const placing = placer !== null;
+    const orders = b?.orders() ?? [];
     const idle =
-      playing || controller.over()
+      playing || b?.over()
         ? []
         : statuses.filter((w) => w.status === "none").map((w) => w.swarmId);
     // The ring nudges until the first Play Turn, then stays steady: a swarm kept still on purpose
@@ -598,41 +622,40 @@ export function mountBattle(
     orderView.setSteady(s.turn > 1);
     orderView.update(
       s,
-      controller.orders(),
-      controller.targets(),
+      orders,
+      b?.targets() ?? [],
       idle,
-      controller.dose(),
+      b?.dose() ?? { targets: [], queued: null },
     );
     glowView.setGlow(s.meds.glow);
-    const sel = s.swarms.find((w) => w.id === controller.selected());
+    const sel = s.swarms.find((w) => w.id === a.selected());
     view.setSelected(sel?.at ?? null);
-    view.setOptions(controller.options());
-    view.setVessels(controller.vessels());
-    const forecast = controller.forecast();
+    view.setOptions(b?.options() ?? []);
+    view.setVessels(placer?.vessels() ?? []);
+    const forecast = b?.forecast() ?? null;
     view.setForecast(forecast?.rising ?? [], forecast?.maybeRising ?? []);
     const rising = risingCounts(forecast);
     const heat = heatKey(s, rising.sure, rising.maybe);
     selected = sel?.at ?? null;
     updateReadout();
-    const wall = controller.wallCard();
-    const chargeOrder = playing ? null : controller.chargeOrder();
-    const chargeOrderCard = controller.chargeOrderCard();
-    const outcome = controller.outcome();
+    const wall = b?.wallCard() ?? null;
+    const chargeOrder = playing ? null : (b?.chargeOrder() ?? null);
+    const chargeOrderCard = b?.chargeOrderCard() ?? null;
+    const outcome = b?.outcome() ?? null;
     if (outcome && !playing) {
       if (!outcomeShown) {
         outcomeShown = true;
         let extra;
         if (run) {
           flushTurn();
-          if (run.campaign().mode === "battle")
-            run.finishBattle(controller.state());
+          if (run.campaign().mode === "battle") run.finishBattle(a.state());
           const c = run.campaign();
           extra = outcomeExtraFor(c);
         }
         if (storyMenu && arcEnd) {
           const readings = readingsA();
           arcEnd.onReadings?.(readings);
-          const card = partAStoryCard(partAResult(load(), controller.state()), {
+          const card = partAStoryCard(partAResult(load(), a.state()), {
             outcome: readingsBlock(readings),
           });
           storyMenu.show({
@@ -644,7 +667,7 @@ export function mountBattle(
             ],
           });
         } else {
-          const final = controller.state();
+          const final = a.state();
           const status = battleStatus(final);
           const rows = compareRows(arcEnd?.before, final, outcome.grade);
           if (final.kind === "skirmish") {
@@ -704,16 +727,16 @@ export function mountBattle(
       noMedication: arcEnd?.part === "a",
     });
     hud.update({
-      over: controller.over(),
+      over: b?.over() ?? false,
       turn: s.turn,
       maxTurns: s.maxTurns,
       next: nextArrival(s),
       kind: s.kind,
-      canEndTurn: controller.canEndTurn(),
-      canSkipAhead: controller.canSkipAhead(),
-      log: controller.log(),
+      canEndTurn: placer ? placer.canPlace() : b!.canEndTurn(),
+      canSkipAhead: b?.canSkipAhead() ?? false,
+      log: b?.log() ?? [],
       orders: statuses.map((w) => {
-        const o = controller.orders().find((q) => q.swarmId === w.swarmId);
+        const o = orders.find((q) => q.swarmId === w.swarmId);
         return {
           swarmId: w.swarmId,
           label: w.label,
@@ -727,15 +750,15 @@ export function mountBattle(
       hint: playing
         ? ""
         : placing
-          ? placementHint(unplacedCount(controller.placement()))
-          : busyHint(s, controller.selected()) ||
+          ? placementHint(unplacedCount(placer!.placement()))
+          : busyHint(s, a.selected()) ||
             waitingHint(s) ||
             endTurnHint(orderCount(statuses).holding),
       placing,
-      announcement: controller.announcement(),
-      info: controller.info(),
-      charges: playing ? [] : controller.charges(),
-      noTargets: controller.noTargets(),
+      announcement: stages.announcement(),
+      info: a.info(),
+      charges: playing ? [] : (b?.charges() ?? []),
+      noTargets: b?.noTargets() ?? false,
       chargeOrder: chargeOrder && {
         charge: chargeOrder.charge,
         detail: describeChargeOrder(chargeOrder).replace(/^\w+ /, ""),
@@ -744,7 +767,7 @@ export function mountBattle(
       chargeOrderCard,
       key: {
         glow: s.meds.glow > 0,
-        charges: controller.charges().length > 0,
+        charges: (b?.charges().length ?? 0) > 0,
         kinds: GERM_ORDER.filter((k) =>
           s.germs.some((p) => !p.hidden && p.kind === k),
         ),
@@ -760,8 +783,8 @@ export function mountBattle(
         bigGermSize: s.settings.bigGermSize,
         fightHeat: s.settings.fightHeat,
       },
-      odds: controller.odds(),
-      problems: controller.problems(),
+      odds: b?.odds() ?? [],
+      problems: a.problems(),
       wall: tutorial
         ? null
         : wall && {
@@ -774,8 +797,8 @@ export function mountBattle(
       coachTarget: mark?.target ?? null,
       playback: {
         playing: playing !== null,
-        speed: controller.speed(),
-        canReplay: controller.canReplay(),
+        speed: stages.speed(),
+        canReplay: b?.canReplay() ?? false,
         turn: playing?.before.turn ?? s.turn,
       },
     });
@@ -793,10 +816,10 @@ export function mountBattle(
           const url = new URL(window.location.href);
           writeLoadoutParams(url, o);
           window.history.replaceState(null, "", url);
-          controller.reset();
+          stages.reset();
         },
-        skipPlayback: controller.reducedMotion(),
-        onSkipPlayback: (on) => controller.setReducedMotion(on),
+        skipPlayback: stages.reducedMotion(),
+        onSkipPlayback: (on) => stages.setReducedMotion(on),
         mode: run ? "campaign" : "battle",
         onMode: (m) =>
           env.go(m === "campaign" ? { mode: "campaign" } : { mode: m }),
@@ -839,7 +862,7 @@ export function mountBattle(
       hovered = pickAt(e);
       view.setHover(hovered);
       updateReadout();
-      controller.hover(hovered);
+      active().hover(hovered);
     },
     { signal: shell.signal },
   );
@@ -848,8 +871,8 @@ export function mountBattle(
     (e) => {
       hovered = pickAt(e);
       view.setHover(hovered);
-      controller.hover(hovered);
-      controller.tap(hovered);
+      active().hover(hovered);
+      active().tap(hovered);
     },
     { signal: shell.signal },
   );
@@ -864,13 +887,14 @@ export function mountBattle(
         t?.tagName === "BUTTON" && !(t as HTMLButtonElement).disabled;
       if ((e.key === "Enter" || e.key === " ") && !e.repeat && !onButton) {
         e.preventDefault();
-        if (controller.mode() === "playback") controller.skip();
+        const b = battle();
+        if (b?.mode() === "playback") b.skip();
         else if (e.key === "Enter") endTurn();
       } else if (e.key === "Tab") {
         e.preventDefault();
-        controller.cycle(e.shiftKey ? -1 : 1);
+        active().cycle(e.shiftKey ? -1 : 1);
       } else if (e.key === "w" || e.key === "W") {
-        controller.wallOff();
+        battle()?.wallOff();
       } else if ((e.key === "s" || e.key === "S") && !tutorial) {
         skipAhead();
       }
@@ -884,7 +908,7 @@ export function mountBattle(
       hovered = null;
       view.setHover(null);
       updateReadout();
-      controller.hover(null);
+      active().hover(null);
     },
     { signal: shell.signal },
   );
@@ -900,7 +924,7 @@ export function mountBattle(
   return {
     setStats: (text) => debug?.setStats(text),
     tick(dt) {
-      controller.tick(dt);
+      battle()?.tick(dt);
       if (playing) {
         playbackView.frame(playing.time);
         const tissue = playbackView.tissue();

@@ -19,11 +19,6 @@ import {
   type WallOffPreview,
 } from "../sim/battle/orders";
 import { battleStatus, gradeOutcome } from "../sim/battle/outcome";
-import {
-  placedSwarms,
-  placementProblems,
-  placeSwarms,
-} from "../sim/battle/placement";
 import { PARAMS } from "../sim/params";
 import {
   canSkipAhead,
@@ -46,7 +41,6 @@ import {
   playedOutLine,
   pairOddsLine,
   waitingForPairText,
-  placementStatuses,
   sameRef,
   swarmStatuses,
   type InfoCard,
@@ -54,7 +48,7 @@ import {
   type SwarmStatus,
 } from "./info";
 import { createPlayback, type Playback, type Speed } from "../render/playback";
-import { emptyPlacement, placementIds, tapPlacement } from "./placementModel";
+import type { StageControls } from "./stageControls";
 import type {
   BattleOutcome,
   BattleState,
@@ -62,7 +56,6 @@ import type {
   Coord,
   GermId,
   Order,
-  Placement,
   SimEvent,
   ChargeOrder,
   SwarmId,
@@ -441,8 +434,8 @@ export interface WallCard extends WallOffPreview {
   readonly queued: boolean;
 }
 
-/** "place": the swarms go on vessels before turn 1 (#89); "plan": orders; "playback": a turn plays. */
-export type ControllerMode = "place" | "plan" | "playback";
+/** "plan": orders; "playback": a turn plays. */
+export type ControllerMode = "plan" | "playback";
 
 export interface ChargeChip {
   readonly charge: ChargeKind;
@@ -451,13 +444,14 @@ export interface ChargeChip {
   readonly selected: boolean;
 }
 
-export interface Controller {
+/**
+ * The fight, once its swarms are on the board (a placed battle starts here after Place; see
+ * battleStages): orders, turns and their playback.
+ */
+export interface Controller extends StageControls {
   /** The sim state (already the post-turn state during playback). */
   state(): BattleState;
-  /**
-   * What the board should show: the pre-turn state while a turn plays, the placement so far while
-   * the swarms are placed (nothing revealed until Play), else state().
-   */
+  /** What the board should show: the pre-turn state while a turn plays, else state(). */
   displayState(): BattleState;
   mode(): ControllerMode;
   /** The latest turn's playback (finished ones included); null before the first turn. */
@@ -544,14 +538,11 @@ export interface Controller {
   playOut(stop?: (next: BattleState) => boolean): void;
   /** "What happened": the played-out line (after playOut), then lastEvents as log lines. */
   log(): string[];
-  /** Reloads the scenario with the same seed. */
+  /**
+   * Starts over from `load` (a placed fight: from just after Place, without its reveal events).
+   * The screen restarts a fight through battleStages instead, which goes back to placement.
+   */
   reset(): void;
-  /** The vessels to highlight while the swarms are placed; empty otherwise. */
-  vessels(): readonly Coord[];
-  /** Where each swarm is placed so far, in swarm order (null = not yet). */
-  placement(): Placement;
-  /** The last placement change, for screen readers ("s1 placed on ..."); "" before any. */
-  announcement(): string;
 }
 
 /** What a played turn needs to be replayed. */
@@ -566,36 +557,32 @@ interface PlayedTurn {
 export function createController(
   load: () => BattleState,
   onChange: (c: Controller) => void,
-  options: { reducedMotion?: boolean; walls?: boolean } = {},
+  options: {
+    reducedMotion?: boolean;
+    walls?: boolean;
+    speed?: Speed;
+    /** Events the fight opens with (what Place revealed), in the log until the first turn. */
+    events?: readonly SimEvent[];
+  } = {},
 ): Controller {
   let state = load();
-  let events: readonly SimEvent[] = [];
+  let events: readonly SimEvent[] = options.events ?? [];
   let ui: OrderUi = NONE;
   let problems: readonly string[] = [];
   let hovered: Coord | null = null;
   let inspected: InfoRef | null = null;
   let last: PlayedTurn | null = null;
   let pb: Playback | null = null;
-  let speed: Speed = 1;
+  let speed: Speed = options.speed ?? 1;
   let reduced = options.reducedMotion ?? false;
-  let placement: Placement = emptyPlacement();
-  let said = "";
   // The turns the last playOut played (#103), for the log's opening line; null otherwise.
   let playedOut: { from: number; to: number } | null = null;
-  // The board during placement: the battle with the swarms placed so far, rebuilt on each change.
-  let preview: BattleState | null = null;
-  const placing = () => state.placing === true;
-  const shown = (): BattleState => {
-    if (!placing()) return state;
-    preview ??= { ...state, swarms: placedSwarms(placement) };
-    return preview;
-  };
   const playing = () => pb !== null && !pb.done;
   const hoverTarget = () =>
     hovered ? targetAt(state, ui, hovered) : undefined;
   const hoverChargeOrder = () =>
     hovered ? chargeOrderTargetAt(state, ui, hovered) : undefined;
-  const hoverRef = () => (hovered ? entityAt(shown(), hovered) : null);
+  const hoverRef = () => (hovered ? entityAt(state, hovered) : null);
   const over = () => battleStatus(state).over;
   const set = (next: OrderUi) => {
     if (playing() || over()) return;
@@ -648,8 +635,8 @@ export function createController(
   };
   const c: Controller = {
     state: () => state,
-    displayState: () => (pb && !pb.done ? pb.displayState() : shown()),
-    mode: () => (playing() ? "playback" : placing() ? "place" : "plan"),
+    displayState: () => (pb && !pb.done ? pb.displayState() : state),
+    mode: () => (playing() ? "playback" : "plan"),
     playback: () => pb,
     tick(dt) {
       if (pb && !pb.done && pb.advance(dt)) onChange(c);
@@ -676,10 +663,7 @@ export function createController(
       onChange(c);
     },
     lastEvents: () => (pb && !pb.done ? pb.revealed() : events),
-    canEndTurn: () =>
-      !playing() &&
-      !over() &&
-      (!placing() || placementProblems(state, placement).length === 0),
+    canEndTurn: () => !playing() && !over(),
     over,
     outcome: () => (over() ? gradeOutcome(state) : null),
     wallCard() {
@@ -725,7 +709,7 @@ export function createController(
       });
     },
     charges: () =>
-      (placing() ? [] : availableCharges(state)).map((charge) => ({
+      availableCharges(state).map((charge) => ({
         charge,
         label: CHARGE_BUTTON[charge],
         count: state.meds.charges[charge],
@@ -754,22 +738,16 @@ export function createController(
         queued: ui.chargeOrder ? chargeOrderAt(state, ui.chargeOrder) : null,
       };
     },
-    statuses: () =>
-      placing()
-        ? placementStatuses(
-            placementIds(),
-            (id) => shown().swarms.some((s) => s.id === id),
-            ui.selected,
-          )
-        : swarmStatuses(state, ui.orders, ui.selected),
+    statuses: () => swarmStatuses(state, ui.orders, ui.selected),
     info() {
       if (playing()) return null;
       const ref =
         hoverRef() ??
         inspected ??
         (ui.selected ? { kind: "swarm" as const, id: ui.selected } : null);
-      return ref ? infoFor(shown(), c.marks(), ref, ui.orders) : null;
+      return ref ? infoFor(state, c.marks(), ref, ui.orders) : null;
     },
+    hovered: () => hovered,
     hover(at) {
       if (playing()) return;
       const before = hoverTarget()?.germId;
@@ -789,7 +767,7 @@ export function createController(
     marks: () =>
       playing() && last
         ? telegraph(last.before, last.orders, last.chargeOrder)
-        : telegraph(shown(), ui.orders, ui.chargeOrder),
+        : telegraph(state, ui.orders, ui.chargeOrder),
     pending() {
       const list = ui.orders.map((o) => ({
         swarmId: o.swarmId,
@@ -813,49 +791,18 @@ export function createController(
       set({
         ...ui,
         selected: cycleSelection(
-          placing() ? placementIds() : state.swarms.map((s) => s.id),
+          state.swarms.map((s) => s.id),
           ui.selected,
           dir,
         ),
         charge: null,
       }),
     tap(at) {
-      if (placing()) {
-        if (over()) return;
-        const r = tapPlacement(state, { placement, selected: ui.selected }, at);
-        placement = r.ui.placement;
-        preview = null;
-        if (r.said) said = r.said;
-        inspected = at ? entityAt(shown(), at) : null;
-        set({ ...ui, selected: r.ui.selected });
-        return;
-      }
       if (!playing()) inspected = at ? entityAt(state, at) : null;
       set(tapTile(state, ui, at, options.walls));
     },
     clearOrder: (id) => set({ ...ui, orders: clearOrder(ui.orders, id) }),
     endTurn() {
-      if (placing()) {
-        if (playing() || over()) return;
-        const found = placementProblems(state, placement);
-        if (found.length > 0) {
-          problems = found;
-          onChange(c);
-          return;
-        }
-        const r = placeSwarms(state, placement);
-        state = r.state;
-        events = r.events;
-        // A germ found beside a vessel is the one thing Play changes on the board: say so.
-        if (r.events.length > 0) said = r.events.map(describeEvent).join(". ");
-        placement = emptyPlacement();
-        preview = null;
-        ui = NONE;
-        problems = [];
-        inspected = null;
-        onChange(c);
-        return;
-      }
       if (!c.canEndTurn()) return;
       const found = turnProblems(state, ui.orders, ui.chargeOrder);
       if (found.length > 0) {
@@ -890,9 +837,6 @@ export function createController(
     reset() {
       playedOut = null;
       state = load();
-      placement = emptyPlacement();
-      preview = null;
-      said = "";
       events = [];
       ui = NONE;
       problems = [];
@@ -901,9 +845,6 @@ export function createController(
       pb = null;
       onChange(c);
     },
-    vessels: () => (placing() ? (state.settings.vessels ?? []) : []),
-    placement: () => placement,
-    announcement: () => said,
   };
   return c;
 }
