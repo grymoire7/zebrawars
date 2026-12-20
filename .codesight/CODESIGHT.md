@@ -3,8 +3,8 @@
 > **Stack:** raw-http | none | unknown | typescript
 
 > 0 routes | 0 models | 0 components | 83 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,300 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,300 tokens per conversation.**
-> **Last scanned:** 2026-12-20 03:12 — re-run after significant changes
+> **Token savings:** this file is ~6,300 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,200 tokens per conversation.**
+> **Last scanned:** 2026-12-20 03:26 — re-run after significant changes
 
 ---
 
@@ -402,14 +402,14 @@
   - _...9 more_
 - `src/ui/hud.ts`
   - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
+  - function offeredCharges: (before, string>, charges, turn) => Map<string, string>
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
     Pick<HudModel, "placing">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - function swarmsPlacedHeading
-  - _...24 more_
+  - _...25 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory
@@ -486,14 +486,14 @@
 ## Most Imported Files (change these carefully)
 
 - `src/sim/params.ts` — imported by **89** files
-- `src/sim/types.ts` — imported by **77** files
+- `src/sim/types.ts` — imported by **76** files
 - `src/sim/battle/setup.ts` — imported by **34** files
 - `src/sim/germs.ts` — imported by **31** files
 - `src/sim/rng.ts` — imported by **29** files
 - `src/sim/life/types.ts` — imported by **26** files
 - `src/sim/scenarios.ts` — imported by **26** files
 - `src/sim/battle/testSupport.ts` — imported by **26** files
-- `src/sim/battle/resolve.ts` — imported by **25** files
+- `src/sim/battle/resolve.ts` — imported by **26** files
 - `src/sim/board.ts` — imported by **25** files
 - `src/sim/life/loadout.ts` — imported by **24** files
 - `src/sim/battle/intents.ts` — imported by **23** files
@@ -509,14 +509,14 @@
 ## Import Map (who imports what)
 
 - `src/sim/params.ts` ← `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts` +84 more
-- `src/sim/types.ts` ← `e2e/placement.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/battleStages.ts` +72 more
+- `src/sim/types.ts` ← `e2e/placement.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/controller.test.ts`, `src/app/info.test.ts` +29 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.ts`, `src/app/info.ts` +26 more
 - `src/sim/rng.ts` ← `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts`, `src/sim/battle/engulf.test.ts` +24 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +21 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts` +21 more
 - `src/sim/battle/testSupport.ts` ← `src/app/battleStages.test.ts`, `src/app/outcomeExtra.test.ts`, `src/app/run.test.ts`, `src/render/orderView.test.ts`, `src/render/playback.test.ts` +21 more
-- `src/sim/battle/resolve.ts` ← `src/app/coachModel.test.ts`, `src/app/info.ts`, `src/app/loadoutOptions.test.ts`, `src/app/run.test.ts`, `src/render/playback.test.ts` +20 more
+- `src/sim/battle/resolve.ts` ← `src/app/battleStages.ts`, `src/app/coachModel.test.ts`, `src/app/info.ts`, `src/app/loadoutOptions.test.ts`, `src/app/run.test.ts` +21 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/placementModel.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts` +20 more
 
 ---

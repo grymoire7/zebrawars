@@ -10,6 +10,7 @@ import {
   BUSY_PROMPT,
   dockPrompt,
   endTurnLabel,
+  offeredCharges,
   PLAY_TURN_LABEL,
   swarmKeyRows,
 } from "./hud";
@@ -95,5 +96,30 @@ describe("the Key's swarm rows", () => {
   it("name the battle's move range while the swarms are placed", () => {
     expect(placementKeyText(2)).toMatch(/\b2 tiles\b/);
     expect(placementKeyText(3)).toMatch(/\b3 tiles\b/);
+  });
+});
+
+describe("the charges the bar keeps a place for", () => {
+  const bact = { charge: "antibacterial", label: "Kill bacteria" };
+  const mold = { charge: "antifungal", label: "Kill mold" };
+  const keys = (m: ReadonlyMap<string, string>) => [...m.keys()];
+
+  it("keeps a spent charge, so its button stays in place disabled", () => {
+    const first = offeredCharges(new Map(), [bact, mold], 1);
+    expect(keys(offeredCharges(first, [mold], 3))).toEqual([
+      "antibacterial",
+      "antifungal",
+    ]);
+  });
+
+  it("forgets the spent ones when the fight starts over at turn 1", () => {
+    const spent = offeredCharges(
+      offeredCharges(new Map(), [bact, mold], 1),
+      [],
+      4,
+    );
+    // While the swarms are placed no charge is offered.
+    expect(keys(offeredCharges(spent, [], 1))).toEqual([]);
+    expect(keys(offeredCharges(spent, [mold], 1))).toEqual(["antifungal"]);
   });
 });

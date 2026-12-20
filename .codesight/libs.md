@@ -392,14 +392,14 @@
   - _...9 more_
 - `src/ui/hud.ts`
   - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
+  - function offeredCharges: (before, string>, charges, turn) => Map<string, string>
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
     Pick<HudModel, "placing">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - function swarmsPlacedHeading
-  - _...24 more_
+  - _...25 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

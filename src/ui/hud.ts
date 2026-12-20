@@ -252,6 +252,22 @@ export function swarmKeyRows(
 }
 
 /** The battle bar's prompt when the selected swarm is busy (#102); Play Turn's hint says why. */
+/**
+ * The charge kinds the bar keeps a place for (kind to button label): every one this fight has
+ * offered, a spent one staying in its place, disabled. Nothing is spent before turn 1 plays, so on
+ * turn 1 (placement included) only what is offered now counts: a fight started over forgets the
+ * last one's.
+ */
+export function offeredCharges(
+  before: ReadonlyMap<string, string>,
+  charges: readonly { readonly charge: string; readonly label: string }[],
+  turn: number,
+): Map<string, string> {
+  const next = new Map(turn === 1 ? [] : before);
+  for (const c of charges) next.set(c.charge, c.label);
+  return next;
+}
+
 export const BUSY_PROMPT = "This swarm takes no order this turn.";
 
 /** What the battle bar's prompt says for this model: the instruction for the current step. */
@@ -376,8 +392,8 @@ export function createHud(
   prompt.setAttribute("role", "status");
   prompt.setAttribute("aria-live", "polite");
   const chipRow = el("div", "zw-hud-chips");
-  /** Charge kinds this fight has offered; a spent one stays in its slot, disabled. */
-  const seen = new Map<string, string>();
+  /** Charge kinds this fight has offered (offeredCharges). */
+  let seen = new Map<string, string>();
   const endTurn = button("", handlers.onEndTurn, "zw-btn--go zw-endturn");
   const endLabel = el("span", "zw-endturn-label", PLAY_TURN_LABEL);
   const endHint = el("span", "zw-endturn-hint");
@@ -684,7 +700,8 @@ export function createHud(
       const say = m.announcement ?? "";
       if (spoken.textContent !== say) setItalicText(spoken, say);
 
-      for (const c of m.charges) seen.set(c.charge, c.label);
+      // While a turn plays the bar shows no charges and the turn is the one playing: keep them.
+      if (!pb.playing) seen = offeredCharges(seen, m.charges, m.turn);
       const chips: HTMLElement[] = [];
       if (pb.playing) {
         // The speed and skip buttons take the bar while a turn plays.
