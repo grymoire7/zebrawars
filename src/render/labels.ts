@@ -5,9 +5,15 @@ import { drawLabelText, labelTextWidth } from "./labelText";
 const materials = new Map<string, THREE.SpriteMaterial>();
 let boost = 1;
 
+/** The most a small board enlarges its world labels. */
+export const MAX_LABEL_BOOST = 1.7;
+
 /** Small boards (phones) draw their world labels larger so the text stays readable. */
 export function setLabelBoost(width: number, height: number): void {
-  boost = Math.min(1.7, Math.max(1, 700 / Math.min(width, height * 1.35)));
+  boost = Math.min(
+    MAX_LABEL_BOOST,
+    Math.max(1, 700 / Math.min(width, height * 1.35)),
+  );
 }
 
 export interface LabelOptions {
@@ -62,10 +68,26 @@ export function labelMaterial(
   return mat;
 }
 
-/** Scales a sprite to `height` world units, keeping the label's aspect. */
-export function sizeLabel(sprite: THREE.Sprite, height: number): void {
-  const aspect = (sprite.material.userData.aspect as number | undefined) ?? 1;
-  sprite.scale.set(height * boost * aspect, height * boost, 1);
+const aspectOf = (sprite: THREE.Sprite) =>
+  (sprite.material.userData.aspect as number | undefined) ?? 1;
+
+/** The width of a label drawn `height` world units tall, before any boost. */
+export const labelWidth = (sprite: THREE.Sprite, height: number): number =>
+  height * aspectOf(sprite);
+
+/**
+ * Scales a sprite to `height` world units, keeping the label's aspect. The phone boost enlarges it
+ * only until it is `maxWidth` wide, so crowded labels stop short of their neighbours; it never
+ * makes a label smaller than `height`.
+ */
+export function sizeLabel(
+  sprite: THREE.Sprite,
+  height: number,
+  maxWidth = Infinity,
+): void {
+  const aspect = aspectOf(sprite);
+  const h = Math.max(height, Math.min(height * boost, maxWidth / aspect));
+  sprite.scale.set(h * aspect, h, 1);
 }
 
 export function labelSprite(

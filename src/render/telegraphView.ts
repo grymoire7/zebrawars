@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { telegraph, type TelegraphMark } from "../sim/battle/intents";
-import { labelSprite } from "./labels";
+import { labelSprite, labelWidth, sizeLabel } from "./labels";
 import type { BattleState, Coord } from "../sim/types";
 import { hex } from "../theme/palette";
 import { arrivalMarkModel } from "../app/arrivalModel";
@@ -33,6 +33,12 @@ const RIM_COLOR = hex("sealed-rim");
 
 const LIFT = 0.5;
 const LABEL_HEIGHT = 0.26;
+const GROW_LABEL_HEIGHT = 0.2;
+/** The incoming germ's name and size pill, larger than the other labels. */
+export const ARRIVE_LABEL_HEIGHT = 0.36;
+const CAPTION_HEIGHT = 0.22;
+/** Clear space, in tiles, between two labels on neighbouring tiles of a row. */
+const LABEL_GAP = 0.1;
 const css = (hex: number) => `#${hex.toString(16).padStart(6, "0")}`;
 const UP = new THREE.Vector3(0, 1, 0);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
@@ -146,18 +152,50 @@ export function createTelegraphView(
     mesh.quaternion.setFromUnitVectors(X_AXIS, dir.normalize());
   };
 
-  // Text beside an arrow says what it is; the sprite materials are shared, so dimming tracks them.
+  // The labels standing over a tile, which spaceLabels keeps apart along each row.
+  interface TileLabel {
+    readonly sprite: THREE.Sprite;
+    readonly height: number;
+    readonly tile: Coord;
+  }
+  const tileLabels: TileLabel[] = [];
+
+  /**
+   * Text beside an arrow says what it is; the sprite materials are shared, so dimming tracks them.
+   * A label given its `tile` stands over that tile and is spaced from its neighbours on the row.
+   */
   const label = (
     text: string,
     at: THREE.Vector3,
     color: number,
-    height = LABEL_HEIGHT,
+    { height = LABEL_HEIGHT, tile }: { height?: number; tile?: Coord } = {},
   ) => {
     const sprite = labelSprite(text, height, { color: css(color) });
     if (!baseOpacity.has(sprite.material)) baseOpacity.set(sprite.material, 1);
     sprite.material.opacity = dimmed ? 0.35 : 1;
     sprite.position.copy(at);
     group.add(sprite);
+    if (tile) tileLabels.push({ sprite, height, tile });
+  };
+
+  /**
+   * On a phone the labels are boosted, and side by side on one row they would cover each other
+   * (most on the near row, where an incoming pill can sit between two germs). Two labels on a row
+   * share the room between their anchors in proportion to their unboosted widths, so both stop
+   * short of each other and the bigger one stays bigger; a lone label keeps the full boost.
+   */
+  const spaceLabels = () => {
+    const width = (l: TileLabel) => labelWidth(l.sprite, l.height);
+    for (const l of tileLabels) {
+      let room = Infinity;
+      for (const other of tileLabels) {
+        const dx = Math.abs(other.tile.x - l.tile.x);
+        if (other.tile.y !== l.tile.y || dx === 0) continue;
+        const share = width(l) / (width(l) + width(other));
+        room = Math.min(room, (dx - LABEL_GAP) * share * 2);
+      }
+      sizeLabel(l.sprite, l.height, room);
+    }
   };
 
   const tileY = (c: Coord, y: number) =>
@@ -225,12 +263,10 @@ export function createTelegraphView(
       base.clone().add(new THREE.Vector3(0, 0.03, 0)),
     );
     ring.scale.setScalar(r);
-    label(
-      `grow ${size}\u2192${m.sizeAfter}`,
-      tileY(m.from, 0.95),
-      GROW_COLOR,
-      0.2,
-    );
+    label(`grow ${size}\u2192${m.sizeAfter}`, tileY(m.from, 0.95), GROW_COLOR, {
+      height: GROW_LABEL_HEIGHT,
+      tile: m.from,
+    });
   };
 
   // Held back by medication: a calm pause sign, nothing that reads as an action.
@@ -327,7 +363,7 @@ export function createTelegraphView(
       model.badge,
       tileY(m.from, 0.95),
       model.blocked ? BLOCKED_COLOR : INCOMING_COLOR,
-      0.36,
+      { height: ARRIVE_LABEL_HEIGHT, tile: m.from },
     );
     // The caption sits on the ring's near rim, not under the pill: on the rows nearest the camera
     // (doors on the bottom edge) the steeper view would stack it behind the pill.
@@ -335,7 +371,7 @@ export function createTelegraphView(
       model.caption,
       tileY(m.from, 0.12).add(new THREE.Vector3(0, 0, 0.5)),
       model.blocked ? BLOCKED_COLOR : INCOMING_COLOR,
-      0.22,
+      { height: CAPTION_HEIGHT },
     );
   };
 
@@ -350,7 +386,7 @@ export function createTelegraphView(
       stopBar(end, dir);
       cross(to);
       outline(to, mats.blocked, false);
-      label("blocked", tileY(to, 0.75), BLOCKED_COLOR);
+      label("blocked", tileY(to, 0.75), BLOCKED_COLOR, { tile: to });
       return;
     }
     const tip = b.clone().addScaledVector(dir, -0.3);
@@ -384,7 +420,7 @@ export function createTelegraphView(
       stopBar(at(end), dir);
       cross(to);
       outline(to, mats.blocked, true);
-      label("blocked", tileY(to, 0.75), BLOCKED_COLOR);
+      label("blocked", tileY(to, 0.75), BLOCKED_COLOR, { tile: to });
       return;
     }
     add(diamondGeo, mats.spore, at(1));
@@ -396,6 +432,7 @@ export function createTelegraphView(
     group,
     update(state, marks = telegraph(state)) {
       group.clear();
+      tileLabels.length = 0;
       for (const m of marks) {
         if (m.cancelledBy || m.cancelledByCharge || m.cancelledByBite) continue;
         if (m.type === "arrive") drawArrive(state, m);
@@ -404,6 +441,7 @@ export function createTelegraphView(
         else if (m.type === "spread") drawSpread(m, m.to);
         else drawSpore(m, m.to);
       }
+      spaceLabels();
     },
     setDim(dim) {
       dimmed = dim;
@@ -411,6 +449,7 @@ export function createTelegraphView(
     },
     dispose() {
       group.clear();
+      tileLabels.length = 0;
       scene.remove(group);
       baseOpacity.clear();
       for (const g of [

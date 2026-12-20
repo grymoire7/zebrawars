@@ -3,8 +3,8 @@
 > **Stack:** raw-http | none | unknown | typescript
 
 > 0 routes | 0 models | 0 components | 83 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,300 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,200 tokens per conversation.**
-> **Last scanned:** 2026-12-20 03:26 — re-run after significant changes
+> **Token savings:** this file is ~6,400 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,200 tokens per conversation.**
+> **Last scanned:** 2026-12-20 03:45 — re-run after significant changes
 
 ---
 
@@ -48,9 +48,11 @@
 - `src/render/labels.ts`
   - function setLabelBoost: (width, height) => void
   - function labelMaterial: (text, {...}, background, 28, 34, 0.9) => void
-  - function sizeLabel: (sprite, height) => void
+  - function sizeLabel: (sprite, height, maxWidth) => void
   - function labelSprite: (text, height, opts?) => THREE.Sprite
+  - function labelWidth
   - interface LabelOptions
+  - _...1 more_
 - `src/render/launch.ts`
   - function clientToNdc: (x, y, rect) => void
   - function hitPlane: (origin, dir, y) => Vec3 | null
@@ -87,7 +89,10 @@
   - function createSwarmView: (scene, tilePosition) => void
   - interface SwarmPose
   - interface SwarmView
-- `src/render/telegraphView.ts` — function createTelegraphView: (scene, tilePosition) => void, interface TelegraphView
+- `src/render/telegraphView.ts`
+  - function createTelegraphView: (scene, tilePosition) => void
+  - interface TelegraphView
+  - const ARRIVE_LABEL_HEIGHT
 - `src/render/tissueTexture.ts`
   - function basePlaneUnits: (board) => void
   - function createGlowTexture: (planeUnits) => THREE.CanvasTexture
@@ -524,7 +529,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 113 test files found
+> 114 test files found
 
 ---
 

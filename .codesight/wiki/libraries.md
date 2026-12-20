@@ -38,8 +38,8 @@
 - `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, ResolveStepSpan, Timeline, Playback, …
 - `src/render/pieces.ts` — addBead, dotRadius, dotHalfExtent, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, …
 - `src/render/viewTestKit.ts` — fakeScene, ownedBy, spriteMaterials, watchFreed, vec3, Disposable, …
+- `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, labelWidth, LabelOptions, …
 - `src/render/cellShape.ts` — cellHash, cellOutline, outlineArea, Point2, CELL_POINTS
-- `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, LabelOptions
 - `src/render/boardView.ts` — createBoardView, BoardView, BoardSource, ORDER_COLOR
 - `src/render/playbackView.ts` — createPlaybackView, PlaybackView, BITE_LABEL, PAIR_LABEL
 - `src/render/germView.ts` — createGermView, GermView, KIND_COLOR
@@ -47,6 +47,7 @@
 - `src/render/launch.ts` — clientToNdc, hitPlane, Vec3
 - `src/render/orderView.ts` — createOrderView, DoseMarks, OrderView
 - `src/render/swarmView.ts` — createSwarmView, SwarmPose, SwarmView
+- `src/render/telegraphView.ts` — createTelegraphView, TelegraphView, ARRIVE_LABEL_HEIGHT
 - `src/render/tissueTexture.ts` — basePlaneUnits, createGlowTexture, createTissueTexture
 - `src/render/fxView.ts` — createFxView, FxView
 - `src/render/glowView.ts` — createGlowView, GlowView
@@ -54,7 +55,6 @@
 - `src/render/insetView.ts` — createInsetView, InsetView
 - `src/render/scene.ts` — createScene, SceneContext
 - `src/render/skinPieceView.ts` — createSkinPieceView, SkinPieceView
-- `src/render/telegraphView.ts` — createTelegraphView, TelegraphView
 - `src/render/motion.ts` — calm
 
 ## Ui (19 files)

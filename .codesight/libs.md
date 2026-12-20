@@ -38,9 +38,11 @@
 - `src/render/labels.ts`
   - function setLabelBoost: (width, height) => void
   - function labelMaterial: (text, {...}, background, 28, 34, 0.9) => void
-  - function sizeLabel: (sprite, height) => void
+  - function sizeLabel: (sprite, height, maxWidth) => void
   - function labelSprite: (text, height, opts?) => THREE.Sprite
+  - function labelWidth
   - interface LabelOptions
+  - _...1 more_
 - `src/render/launch.ts`
   - function clientToNdc: (x, y, rect) => void
   - function hitPlane: (origin, dir, y) => Vec3 | null
@@ -77,7 +79,10 @@
   - function createSwarmView: (scene, tilePosition) => void
   - interface SwarmPose
   - interface SwarmView
-- `src/render/telegraphView.ts` — function createTelegraphView: (scene, tilePosition) => void, interface TelegraphView
+- `src/render/telegraphView.ts`
+  - function createTelegraphView: (scene, tilePosition) => void
+  - interface TelegraphView
+  - const ARRIVE_LABEL_HEIGHT
 - `src/render/tissueTexture.ts`
   - function basePlaneUnits: (board) => void
   - function createGlowTexture: (planeUnits) => THREE.CanvasTexture

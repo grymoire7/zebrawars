@@ -38,13 +38,21 @@ export function fakeScene() {
   return scene;
 }
 
-/** A canvas whose 2D context accepts any drawing call, enough to build a texture without a DOM. */
-const anything: unknown = new Proxy(() => anything, {
-  get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : anything),
-  apply: () => anything,
+/**
+ * A canvas whose 2D context accepts any drawing call, enough to build a texture without a DOM.
+ * Text measures roughly as the 40px bold label font does, so a label's width follows its text.
+ */
+const pen: unknown = new Proxy(() => pen, {
+  get: (_, key) =>
+    key === "measureText"
+      ? (text: string) => ({ width: text.length * 20 })
+      : key === Symbol.toPrimitive
+        ? () => 0
+        : pen,
+  apply: () => pen,
   set: () => true,
 });
-const fakeCanvas = () => ({ width: 0, height: 0, getContext: () => anything });
+const fakeCanvas = () => ({ width: 0, height: 0, getContext: () => pen });
 export const fakeDocument = { createElement: fakeCanvas };
 export const fakeWindow = {
   location: { search: "" },
