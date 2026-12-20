@@ -78,7 +78,12 @@ export function mountInterlude(
       leaveNote: FINISHED_NOTE,
       arc: run.arc,
       items: () =>
-        menuItems({ arc: run.arc, screen: "interlude", fightOver: false }),
+        menuItems({
+          arc: run.arc,
+          screen: "interlude",
+          fightOver: false,
+          coachOn: env.coach.get().on,
+        }),
       on: {
         help: () => help.open(),
         restartFight: () => {},

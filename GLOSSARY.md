@@ -161,7 +161,7 @@ The heat a pair fight adds to its germ's tile in the turn's inflammation tick: t
 _Avoid_: pair heat, crowding (crowding heat is a different cause, on the swarms' own tiles)
 
 **Coach**:
-The in-game help that runs in every fight on the lung board: the first time the player meets a mechanic, it shows one coach mark about it. It reads only the battle, the orders and the last turn's events, never which arc or part is playing, and it remembers the marks seen for the whole session, across fights, arcs and starting a fight over.
+The in-game help that runs in every fight on the lung board: the first time the player meets a mechanic, it shows one coach mark about it. It reads only the battle, the orders and the last turn's events, never which arc or part is playing, and it remembers the marks seen across fights, arcs, starting a fight over and later sessions (in `localStorage`; with storage blocked, for the session only). The player can turn it off, or start it over so every mark shows again, from the in-game menu.
 _Avoid_: tutorial (Arc 1 is a story level; the coach teaches in any fight), hint, tip
 
 **Coach mark**:

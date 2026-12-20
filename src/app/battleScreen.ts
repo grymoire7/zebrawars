@@ -236,7 +236,10 @@ export function mountBattle(
               arc: inPlay.arc,
               screen: "battle",
               fightOver: battle()?.over() ?? false,
+              coachOn: env.coach.get().on,
             }),
+          // Switching the coach shows or hides the bubble at once.
+          onCoachChange: () => refresh(),
           on: {
             help: () => help.open(),
             restartFight: () => restartFight(),

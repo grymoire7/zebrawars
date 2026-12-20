@@ -12,6 +12,8 @@ import {
   coachMark,
   coachMode,
   dismissCoach,
+  restartCoach,
+  setCoachOn,
   START_COACH,
   startFight,
   type CoachInput,
@@ -491,6 +493,43 @@ describe("startFight", () => {
   it("keeps the seen marks", () => {
     const st = startFight(doneState("pickSwarm"));
     expect(st.done).toEqual(["pickSwarm"]);
+  });
+});
+
+describe("the coach's switch", () => {
+  it("is on by default", () => {
+    expect(START_COACH.on).toBe(true);
+  });
+  it("shows no mark while it is off, and the same mark once it is back on", () => {
+    const off = setCoachOn(START_COACH, false);
+    expect(idOf(off, input(A()))).toBeNull();
+    expect(advanceCoach(off, input(A())).shownOn).toEqual({});
+    expect(idOf(setCoachOn(off, true), input(A()))).toBe("pickSwarm");
+  });
+  it("does not retire a mark while it is off: turned back on later, the mark shows", () => {
+    // pickSwarm showed on turn 1, then the coach went off for two turns.
+    let st = advanceCoach(START_COACH, input(A()));
+    expect(st.shownOn.pickSwarm).toBe(1);
+    st = setCoachOn(st, false);
+    const later = after(A(), 2);
+    st = advanceCoach(st, input(later));
+    expect(st.done).not.toContain("pickSwarm");
+    st = advanceCoach(setCoachOn(st, true), input(later));
+    expect(st.done).not.toContain("pickSwarm");
+    expect(idOf(st, input(later))).toBe("pickSwarm");
+  });
+  it("keeps the seen marks when turned off and on", () => {
+    const st = setCoachOn(setCoachOn(doneState("pickSwarm"), false), true);
+    expect(st.done).toEqual(["pickSwarm"]);
+  });
+});
+
+describe("restartCoach", () => {
+  it("lets every mark show again, and turns the coach on", () => {
+    const st = restartCoach();
+    expect(st).toEqual(START_COACH);
+    expect(st.on).toBe(true);
+    expect(idOf(st, input(A()))).toBe("pickSwarm");
   });
 });
 

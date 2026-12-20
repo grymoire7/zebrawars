@@ -109,7 +109,12 @@ export function mountSkin(
             arc: run.arc,
             // The "life" item set: the skirmish has no "start this fight over".
             items: () =>
-              menuItems({ arc: run.arc, screen: "life", fightOver: false }),
+              menuItems({
+                arc: run.arc,
+                screen: "life",
+                fightOver: false,
+                coachOn: env.coach.get().on,
+              }),
             on: {
               help: () => help.open(),
               ...runMenuActions(env, run, run.variant),

@@ -5,6 +5,7 @@ import {
 } from "../ui/gameMenu";
 import type { ArcId, VariantId } from "./arcs";
 import { restartRequest, screenAfterWeek } from "./arcModel";
+import { restartCoach, setCoachOn, type CoachState } from "./coachModel";
 import { facilitator, resetForNewPlayer } from "./facilitator";
 import {
   escapeAction,
@@ -43,6 +44,8 @@ export interface ShellMenuConfig {
   };
   /** A small line under the leave items (a finished summer). */
   readonly leaveNote?: string;
+  /** The coach was switched or started over from the menu (a battle redraws its bubble). */
+  readonly onCoachChange?: () => void;
 }
 
 /** What a screen gives the shell. */
@@ -91,14 +94,21 @@ export interface ScreenShell {
   dispose(): void;
 }
 
-/** The facilitator block every screen's menu carries, when facilitator mode is on. */
+/**
+ * The menu every screen gets: the screen's items, the coach items (the shell's, from the app's
+ * coach session) and, when facilitator mode is on, the facilitator block.
+ */
 export function gameMenuOptions(
-  env: Pick<ScreenEnv, "go">,
+  env: Pick<ScreenEnv, "go" | "coach">,
   run: Run | null,
   cfg: ShellMenuConfig,
   facilitatorOn: boolean = facilitator.on,
 ): GameMenuOptions {
   const none = () => {};
+  const coachAction = (change: (s: CoachState) => CoachState) => () => {
+    env.coach.set(change(env.coach.get()));
+    cfg.onCoachChange?.();
+  };
   return {
     where: cfg.where,
     leaveNote: cfg.leaveNote,
@@ -108,13 +118,21 @@ export function gameMenuOptions(
       help: cfg.on.help,
       restartFight: cfg.on.restartFight ?? none,
       restartSummer: cfg.on.restartSummer ?? none,
+      coachOff: coachAction((s) => setCoachOn(s, false)),
+      coachOn: coachAction((s) => setCoachOn(s, true)),
+      coachStartOver: coachAction(restartCoach),
       chooseArc: cfg.on.chooseArc ?? none,
       changeDisease: cfg.on.changeDisease ?? none,
     },
     facilitator: facilitatorOn
       ? {
           session: run ? sessionOptions(run) : undefined,
-          reset: resetForNewPlayer,
+          // A new player starts with the coach fresh too (storage is cleared with the rest).
+          reset: () => {
+            const held = resetForNewPlayer();
+            coachAction(restartCoach)();
+            return held;
+          },
           toTitle: () => env.go({ mode: "title" }),
         }
       : undefined,

@@ -29,20 +29,31 @@ export const FINISHED_NOTE =
 
 /** The items of the in-game menu below Keep playing, in order. */
 export type MenuItem =
-  "help" | "restartFight" | "restartSummer" | "chooseArc" | "changeDisease";
+  | "help"
+  | "restartFight"
+  | "restartSummer"
+  | "coachOff"
+  | "coachOn"
+  | "coachStartOver"
+  | "chooseArc"
+  | "changeDisease";
 
 export const MENU_LABELS: Record<MenuItem, string> = {
   help: "How to play",
   restartFight: "Start this fight over",
   restartSummer: "Start this summer over",
+  coachOff: "Turn off Zoreo's coaching",
+  coachOn: "Turn on Zoreo's coaching",
+  coachStartOver: "Start Zoreo's coaching over",
   chooseArc: "Choose another arc",
   changeDisease: "Change disease",
 };
 
 /**
  * Which items the menu offers. A fight can be started over only on a battle screen and only while
- * it is on; a summer can be started over only in Arc 2. Choosing another arc and changing
- * disease are always offered: neither asks anything, since a summer is held.
+ * it is on; a summer can be started over only in Arc 2. The coach's switch (whichever way turns
+ * it the other way) and starting it over are offered on every screen. Choosing another arc and
+ * changing disease are always offered: neither asks anything, since a summer is held.
  */
 export function menuItems(c: {
   readonly arc: ArcId;
@@ -50,6 +61,8 @@ export function menuItems(c: {
   readonly screen: "life" | "battle" | "interlude";
   /** The fight has ended (its outcome card is up). */
   readonly fightOver: boolean;
+  /** The coach is on: the switch offers to turn it off. */
+  readonly coachOn: boolean;
 }): MenuItem[] {
   const summer =
     c.screen !== "interlude" && arcById(c.arc).play.kind === "campaign";
@@ -57,6 +70,8 @@ export function menuItems(c: {
     "help",
     ...(c.screen === "battle" && !c.fightOver ? ["restartFight" as const] : []),
     ...(summer ? ["restartSummer" as const] : []),
+    c.coachOn ? "coachOff" : "coachOn",
+    "coachStartOver",
     "chooseArc",
     "changeDisease",
   ];

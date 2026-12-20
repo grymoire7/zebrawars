@@ -1,4 +1,5 @@
 import { BEST_KEY } from "./bestScores";
+import { COACH_KEY } from "./coachStore";
 import { HELP_SEEN_KEYS } from "../ui/help";
 
 /** Facilitator mode is on for the page session when the URL says `?facilitator=1`. */
@@ -63,8 +64,12 @@ export interface ClearStorage {
   removeItem(key: string): void;
 }
 
-/** Every localStorage key a new player should not inherit: best scores and the help-seen flags. */
-export const NEW_PLAYER_KEYS: readonly string[] = [BEST_KEY, ...HELP_SEEN_KEYS];
+/** Every localStorage key a new player should not inherit: best scores, the help-seen flags and the coach. */
+export const NEW_PLAYER_KEYS: readonly string[] = [
+  BEST_KEY,
+  COACH_KEY,
+  ...HELP_SEEN_KEYS,
+];
 
 /** Removes the stored data of the last player. Blocked or missing storage is skipped, not fatal. */
 export function clearNewPlayerData(storage: ClearStorage | null): void {

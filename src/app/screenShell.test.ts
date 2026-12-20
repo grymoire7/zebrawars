@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameMenu, GameMenuOptions } from "../ui/gameMenu";
 import type { Run } from "./run";
+import {
+  dismissCoach,
+  setCoachOn,
+  START_COACH,
+  type CoachState,
+} from "./coachModel";
 import type { ScreenEnv } from "./screen";
 import {
   createScreenShell,
@@ -14,6 +20,12 @@ import {
 
 const SLOTS = ["coach", "status", "scroll", "bar", "dock"] as const;
 
+/** A coach session that keeps its state in memory. */
+function memoryCoach(start: CoachState = START_COACH) {
+  let state = start;
+  return { get: () => state, set: (s: CoachState) => void (state = s) };
+}
+
 function fakeEnv() {
   const calls: string[] = [];
   const spy = (name: string) => ({
@@ -22,7 +34,7 @@ function fakeEnv() {
   const panels = Object.fromEntries(SLOTS.map((s) => [s, spy(s)]));
   const ui = spy("ui");
   const go = vi.fn();
-  const env = { panels, ui, go } as unknown as ScreenEnv;
+  const env = { panels, ui, go, coach: memoryCoach() } as unknown as ScreenEnv;
   return { env, panels, ui, go, calls };
 }
 
@@ -414,9 +426,15 @@ describe("gameMenuOptions", () => {
   it("adds the facilitator block only when facilitator mode is on", () => {
     const go = vi.fn();
     expect(
-      gameMenuOptions({ go }, null, CONFIG, false).facilitator,
+      gameMenuOptions({ go, coach: memoryCoach() }, null, CONFIG, false)
+        .facilitator,
     ).toBeUndefined();
-    const f = gameMenuOptions({ go }, null, CONFIG, true).facilitator;
+    const f = gameMenuOptions(
+      { go, coach: memoryCoach() },
+      null,
+      CONFIG,
+      true,
+    ).facilitator;
     expect(f?.session).toBeUndefined();
     f?.toTitle();
     expect(go).toHaveBeenCalledWith({ mode: "title" });
@@ -424,8 +442,54 @@ describe("gameMenuOptions", () => {
 
   it("gives a run's session to the facilitator block", () => {
     const { run } = fakeRun("life");
-    const f = gameMenuOptions({ go: vi.fn() }, run, CONFIG, true).facilitator;
+    const f = gameMenuOptions(
+      { go: vi.fn(), coach: memoryCoach() },
+      run,
+      CONFIG,
+      true,
+    ).facilitator;
     expect(f?.session?.fileName).toBeTruthy();
+  });
+});
+
+describe("gameMenuOptions, the coach items", () => {
+  it("turns the coach off and on, then tells the screen", () => {
+    const coach = memoryCoach(dismissCoach(START_COACH, "pickSwarm"));
+    const onCoachChange = vi.fn();
+    const { on } = gameMenuOptions(
+      { go: vi.fn(), coach },
+      null,
+      { ...CONFIG, onCoachChange },
+      false,
+    );
+    on.coachOff();
+    expect(coach.get().on).toBe(false);
+    expect(onCoachChange).toHaveBeenCalledTimes(1);
+    on.coachOn();
+    expect(coach.get().on).toBe(true);
+    expect(coach.get().done).toEqual(["pickSwarm"]);
+    expect(onCoachChange).toHaveBeenCalledTimes(2);
+  });
+
+  it("starts the coach over: nothing seen, and on", () => {
+    const coach = memoryCoach(
+      setCoachOn(dismissCoach(START_COACH, "pickSwarm"), false),
+    );
+    const { on } = gameMenuOptions({ go: vi.fn(), coach }, null, CONFIG, false);
+    on.coachStartOver();
+    expect(coach.get()).toEqual(START_COACH);
+  });
+
+  it("starts the coach over when the facilitator resets for a new player", () => {
+    const coach = memoryCoach(dismissCoach(START_COACH, "pickSwarm"));
+    const f = gameMenuOptions(
+      { go: vi.fn(), coach },
+      null,
+      CONFIG,
+      true,
+    ).facilitator;
+    f?.reset();
+    expect(coach.get()).toEqual(START_COACH);
   });
 });
 

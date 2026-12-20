@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { BEGIN_LABEL } from "../src/app/arcs";
 import { COACH_COPY, COACH_GOT_IT } from "../src/app/coachModel";
+import { MENU_LABELS } from "../src/app/gameMenuModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
 import { PARAMS } from "../src/sim/params";
 import { HELP_CLOSE_LABEL } from "../src/ui/help";
@@ -188,5 +190,66 @@ test.describe("calm mode", () => {
     expect(
       await bubble.evaluate((el) => getComputedStyle(el).animationName),
     ).toBe("none");
+  });
+});
+
+test.describe("the coach's switch in the menu", () => {
+  /** Arc 1's first fight (it has the game menu; `?mode=battle` has none), on turn 1. */
+  async function startArc1(page: Page) {
+    await page.goto("./?arc=1");
+    await page.getByRole("button", { name: BEGIN_LABEL }).click();
+    // Arc 1 shows no help card; the first "Got it" on screen is the coach's.
+    await expect(
+      page.getByRole("button", { name: PLAY_TURN_LABEL }),
+    ).toBeVisible();
+  }
+
+  test("turning the coach off hides the bubble, and stays off in a new page", async ({
+    page,
+    context,
+  }) => {
+    const problems = watchErrors(page);
+    await startArc1(page);
+    const bubble = page.locator("#coach .zw-coach-bubble");
+    await expect(bubble).toBeVisible();
+
+    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: MENU_LABELS.coachOff }).click();
+    await expect(bubble).toHaveCount(0);
+
+    expect(problems()).toEqual([]);
+
+    // A new page of the same browser reads the stored switch.
+    await page.close();
+    const again = await context.newPage();
+    await startArc1(again);
+    await expect(again.locator("#coach .zw-coach-bubble")).toHaveCount(0);
+
+    // Turning it back on brings the mark back.
+    await again.getByRole("button", { name: "Menu" }).click();
+    await again.getByRole("button", { name: MENU_LABELS.coachOn }).click();
+    await expect(again.locator("#coach .zw-coach-bubble")).toBeVisible();
+  });
+
+  test("a mark put away stays away in a new page until the coach starts over", async ({
+    page,
+    context,
+  }) => {
+    await startArc1(page);
+    const region = page.locator("#coach");
+    const first = await region.locator(".zw-coach-text").innerText();
+    await page.getByRole("button", { name: COACH_GOT_IT }).click();
+    await expect(region).not.toContainText(first);
+
+    await page.close();
+    const again = await context.newPage();
+    await startArc1(again);
+    await expect(again.locator("#coach")).not.toContainText(first);
+
+    await again.getByRole("button", { name: "Menu" }).click();
+    await again
+      .getByRole("button", { name: MENU_LABELS.coachStartOver })
+      .click();
+    await expect(again.locator("#coach")).toContainText(first);
   });
 });

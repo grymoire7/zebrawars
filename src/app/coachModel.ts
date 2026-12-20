@@ -84,12 +84,16 @@ export interface CoachState {
   readonly shownOn: Readonly<Partial<Record<CoachMarkId, number>>>;
   /** A shelled germ has been swallowed this session. */
   readonly swallowed: boolean;
+  /** The player's switch, from the in-game menu: while it is off, no mark shows. */
+  readonly on: boolean;
 }
 
+/** Nothing seen, and the coach on: a new player, or one whose storage is blocked. */
 export const START_COACH: CoachState = {
   done: [],
   shownOn: {},
   swallowed: false,
+  on: true,
 };
 
 /** A mark that is ignored retires after this many turns on screen. */
@@ -310,7 +314,7 @@ const ENTRY = new Map(COACH_CATALOGUE.map((m) => [m.id, m]));
 
 /** The first catalogue mark whose trigger holds and that has not been seen. */
 export function coachMark(state: CoachState, i: CoachInput): CoachMark | null {
-  if (i.mode !== "planning") return null;
+  if (!state.on || i.mode !== "planning") return null;
   for (const entry of COACH_CATALOGUE) {
     if (state.done.includes(entry.id)) continue;
     const shown = entry.trigger(i, state);
@@ -330,6 +334,8 @@ export function advanceCoach(state: CoachState, i: CoachInput): CoachState {
     ...state,
     swallowed: seenSwallowed(state, i),
   };
+  // Switched off, nothing shows, so nothing is finished or retired: a hidden mark is not seen.
+  if (!state.on) return next;
   const done = new Set(next.done);
   if (i.mode === "planning" && i.battle.turn > 1) done.add("playTurn");
   for (const [key, since] of Object.entries(next.shownOn)) {
@@ -368,3 +374,13 @@ export function dismissCoach(state: CoachState, id: CoachMarkId): CoachState {
     ? state
     : { ...state, done: [...state.done, id] };
 }
+
+/**
+ * The menu's switch: off hides every mark until it is back on; seen marks stay seen. A mark that
+ * was showing counts its turns afresh once the coach is back on, so it is not retired at once.
+ */
+export const setCoachOn = (state: CoachState, on: boolean): CoachState =>
+  state.on === on ? state : { ...state, on, shownOn: {} };
+
+/** "Start the coach over": every mark can show again, and the coach is on. */
+export const restartCoach = (): CoachState => START_COACH;
