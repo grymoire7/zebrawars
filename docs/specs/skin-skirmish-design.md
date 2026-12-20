@@ -142,6 +142,15 @@ claim corners/edges, then prioritize full tiles beside the opponent, then an "ul
   most games at every playable tier, and a thoughtful bot wins most games at the easiest playable
   tier.
 
+How much the ullage bot understates a thoughtful player (#85): the balance survey also runs a
+lookahead player (`src/sim/skin/lookahead.ts`), report only. It tries each move against every germ
+reply and keeps the move whose worst reply leaves the best board, scored by tiles held, small and
+full tiles, and tiles a full foe can take. Measured in December 2026, it wins 99%, 98% and 97% pooled
+against claim, press and ullage (50 games per board and germ), where the ullage bot wins 74%, 62%
+and 56%. Rerun with `npx vitest run src/sim/skin/skin.balance.test.ts --silent=false`. So a player who looks
+one reply ahead does much better than the bot's numbers suggest. The skin numbers are a floor for a
+careless player, not what a careful one sees.
+
 ## 5. Choosing the skirmish (plan 3)
 
 A skirmish only happens when nothing landed in the week, so it is only ever after a good week.

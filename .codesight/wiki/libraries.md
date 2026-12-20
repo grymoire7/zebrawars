@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**82 library files** across 6 modules
+**83 library files** across 6 modules
 
-## Sim (39 files)
+## Sim (40 files)
 
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, needsLoadSlot, validateOrders, orderProblems, withOrder, …
 - `src/sim/life/calendar.ts` — lifeRngSeed, activityRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
@@ -30,8 +30,8 @@
 - `src/sim/battle/intents.ts` — landingBlockers, stallChance, generateIntents, initBattle, telegraph, TelegraphMark
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
 - `src/sim/battleDepthSurvey.ts` — survey, printTable, per, pct, num, Acc
-- `src/sim/battle/outcome.ts` — freeGerms, aliveInside, battleStatus, reservoirs, gradeOutcome
-- _…and 14 more files_
+- `src/sim/skin/bots.ts` — chooseMove, playGame, playWeekGame, SkinTier, SkinPlayer, SKIN_TIERS
+- _…and 15 more files_
 
 ## Render (21 files)
 

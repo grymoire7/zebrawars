@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { playGame, type SkinTier } from "./bots";
+import { playGame, type SkinPlayer, type SkinTier } from "./bots";
 import { SKIN_BOARDS, type SkinBoard } from "./boards";
 
 // The skin skirmish balance survey (plan skin-skirmish-1, Task 4; spec section 4). For every board
 // and every germ tier, a random player and an ullage player each play GAMES seeded games, player
 // first, plus an empty-board baseline. The ullage-vs-ullage cell doubles as the first-mover check. See the table with `npx vitest run src/sim/skin/skin.balance.test.ts --silent=false`.
+// The lookahead player (#85) plays LOOKAHEAD_GAMES per cell, a report-only column: it searches two
+// moves ahead and is far slower than the tiers.
 
 const GAMES = 500;
+const LOOKAHEAD_GAMES = 50;
 
 /** A baseline for the table only: no blocked tiles, never offered to players, left out of the pools. */
 const EMPTY: SkinBoard = {
@@ -20,7 +23,11 @@ const GERMS = [
   "press",
   "ullage",
 ] as const satisfies readonly SkinTier[];
-const PLAYERS = ["random", "ullage"] as const satisfies readonly SkinTier[];
+const PLAYERS = [
+  "random",
+  "ullage",
+  "lookahead",
+] as const satisfies readonly SkinPlayer[];
 
 interface Cell {
   wins: number;
@@ -34,12 +41,13 @@ const newCell = (): Cell => ({ wins: 0, games: 0, moves: [], unfinished: 0 });
 
 function play(
   board: SkinBoard,
-  player: SkinTier,
+  player: SkinPlayer,
   germ: SkinTier,
   cell: Cell,
   cellIndex: number,
 ): void {
-  for (let seed = 1; seed <= GAMES; seed++) {
+  const games = player === "lookahead" ? LOOKAHEAD_GAMES : GAMES;
+  for (let seed = 1; seed <= games; seed++) {
     cell.games++;
     try {
       // Offset the seed per cell so cells are independent samples.
@@ -57,12 +65,16 @@ const key = (board: string, player: string, germ: string) =>
 const cells = new Map<string, Cell>();
 const pooled = new Map<string, Cell>();
 
+// The tiers' cells keep the indexes they had before the lookahead column, so its cells take their
+// own range and adding it leaves the asserted numbers alone.
 let cellIndex = 0;
+let lookaheadIndex = 100;
 for (const board of SURVEYED) {
   for (const player of PLAYERS) {
     for (const germ of GERMS) {
       const cell = newCell();
-      play(board, player, germ, cell, cellIndex++);
+      const index = player === "lookahead" ? lookaheadIndex++ : cellIndex++;
+      play(board, player, germ, cell, index);
       cells.set(key(board.id, player, germ), cell);
       if (board === EMPTY) continue;
       const p = pooled.get(key("", player, germ)) ?? newCell();
@@ -87,15 +99,16 @@ const maxOf = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b), 0);
 describe("the skin skirmish balance", () => {
   it("prints the table", () => {
     const lines: string[] = [
-      `${GAMES} seeded games per cell, player first. win% = the player's win rate.`,
-      "board          germ    random win%  ullage win%  moves median p90 max (ullage player's games)",
+      `${GAMES} seeded games per cell (lookahead ${LOOKAHEAD_GAMES}, report only), player first. win% = the player's win rate.`,
+      "board          germ    random win%  ullage win%  lookahead win%  moves median p90 max (ullage player's games)",
     ];
     const row = (label: string, germ: string, get: (p: string) => Cell) => {
       const r = get("random");
       const u = get("ullage");
+      const l = get("lookahead");
       const moves = u.moves;
       lines.push(
-        `${label.padEnd(15)}${germ.padEnd(8)}${pct(rate(r)).padStart(11)}${pct(rate(u)).padStart(13)}` +
+        `${label.padEnd(15)}${germ.padEnd(8)}${pct(rate(r)).padStart(11)}${pct(rate(u)).padStart(13)}${pct(rate(l)).padStart(16)}` +
           `${String(quantile(moves, 0.5)).padStart(15)}${String(quantile(moves, 0.9)).padStart(4)}${String(maxOf(moves)).padStart(4)}`,
       );
     };

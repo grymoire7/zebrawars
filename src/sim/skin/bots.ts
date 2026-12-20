@@ -1,5 +1,6 @@
 import { rngFromSeed, rngInt, type RngState } from "../rng";
 import type { SkinBoard } from "./boards";
+import { lookaheadMove } from "./lookahead";
 import {
   capacityOf,
   legalMoves,
@@ -12,6 +13,8 @@ import {
 
 export const SKIN_TIERS = ["random", "claim", "press", "ullage"] as const;
 export type SkinTier = (typeof SKIN_TIERS)[number];
+/** Who can play the player's side in the survey: a tier, or the lookahead player (#85). */
+export type SkinPlayer = SkinTier | "lookahead";
 
 const MOVE_LIMIT = 500;
 /** Mixed into a week's seed for the player bot's own stream, apart from the germ's. */
@@ -152,20 +155,21 @@ function playOut(
   return { winner: state.winner, moves: state.moves, playerMoves };
 }
 
-/** Both sides draw from one seeded stream (the skin balance survey). */
+/**
+ * Both sides draw from one seeded stream (the skin balance survey). The lookahead player draws
+ * nothing from it.
+ */
 export function playGame(
   board: SkinBoard,
-  player: SkinTier,
+  player: SkinPlayer,
   germ: SkinTier,
   seed: number,
 ): { winner: SkinSide; moves: number } {
   let rng = rngFromSeed(seed);
   const { winner, moves } = playOut(board, (state) => {
-    const pick = chooseMove(
-      state,
-      state.toMove === "player" ? player : germ,
-      rng,
-    );
+    const who = state.toMove === "player" ? player : germ;
+    if (who === "lookahead") return lookaheadMove(state);
+    const pick = chooseMove(state, who, rng);
     rng = pick.rng;
     return pick.tile;
   });

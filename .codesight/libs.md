@@ -323,7 +323,9 @@
   - function playGame: (board, player, germ, seed) => void
   - function playWeekGame: (board, player, germ, seed) => void
   - type SkinTier
+  - type SkinPlayer
   - const SKIN_TIERS
+- `src/sim/skin/lookahead.ts` — function lookaheadMove: (state) => number
 - `src/sim/skin/rules.ts`
   - function newGame: (board) => SkinState
   - function neighborsOf: (state, tile) => number[]
