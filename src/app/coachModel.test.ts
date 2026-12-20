@@ -1,23 +1,34 @@
 import { describe, expect, it } from "vitest";
 import { germName } from "../sim/germNames";
+import { nearestPlacement } from "../sim/battle/bots";
+import { placeSwarms } from "../sim/battle/placement";
 import { resolveTurn } from "../sim/battle/resolve";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent } from "../sim/types";
 import {
   advanceCoach,
+  COACH_CATALOGUE,
+  COACH_COPY,
   coachMark,
   coachMode,
   dismissCoach,
   START_COACH,
-  type CoachId,
+  startFight,
   type CoachInput,
+  type CoachMarkId,
   type CoachState,
 } from "./coachModel";
-import { orderTargets, type OrderUi } from "./controller";
-import type { TutorialPart } from "./tutorialModel";
+import { CHARGE_BUTTON, orderTargets, type OrderUi } from "./controller";
 
+// Arc 1's two boards: part A has no medication, part B has the glow and charges.
 const A = () => loadScenario("tutorial-a", TUTORIAL_SEED) as BattleState;
 const B = () => loadScenario("tutorial-b", TUTORIAL_SEED) as BattleState;
+
+/** An Arc 2 full battle at turn 1, its swarms placed on the nearest vessels. */
+const arc2 = () => {
+  const b = loadScenario("first-board") as BattleState;
+  return placeSwarms(b, nearestPlacement(b)).state;
+};
 
 const NO_UI: OrderUi = {
   orders: [],
@@ -27,12 +38,10 @@ const NO_UI: OrderUi = {
 };
 
 const input = (
-  part: TutorialPart,
   battle: BattleState,
   ui: Partial<OrderUi> = {},
   over: Partial<CoachInput> = {},
 ): CoachInput => ({
-  part,
   battle,
   ui: { ...NO_UI, ...ui },
   mode: "planning",
@@ -45,10 +54,20 @@ const idOf = (s: CoachState, i: CoachInput) => coachMark(s, i)?.id ?? null;
 const textOf = (s: CoachState, i: CoachInput) => coachMark(s, i)?.text ?? null;
 
 /** A state in which these marks are finished. */
-const doneState = (...done: CoachId[]): CoachState => ({
+const doneState = (...done: CoachMarkId[]): CoachState => ({
   ...START_COACH,
   done,
 });
+
+/** The basics, all seen: what a player who finished part A has. */
+const BASICS: CoachMarkId[] = [
+  "pickSwarm",
+  "giveOrder",
+  "playTurn",
+  "telegraph",
+  "shell",
+  "tryShell",
+];
 
 /** The orders that engulf the strep with s1 in the tutorial board. */
 const engulfStrep = (b: BattleState): Order => {
@@ -65,6 +84,13 @@ const engulfStrep = (b: BattleState): Order => {
 const afterTurn1 = (start: BattleState) =>
   resolveTurn(start, [engulfStrep(start)]);
 
+/** The board after `turns` turns with no orders. */
+const after = (start: BattleState, turns: number) => {
+  let b = start;
+  for (let t = 0; t < turns; t++) b = resolveTurn(b, []).state;
+  return b;
+};
+
 const SEALED_ENGULF: SimEvent = {
   type: "Engulfed",
   swarmId: "s2",
@@ -78,215 +104,210 @@ const LEAKY_ENGULF: SimEvent = {
   wall: "leaky",
 };
 
-describe("A1", () => {
-  it("shows when part A starts, with Tap or Click as asked", () => {
-    expect(textOf(START_COACH, input("a", A()))).toBe(
-      "These are your cells, in swarms. Tap one to pick it.",
-    );
-    expect(textOf(START_COACH, input("a", A(), {}, { pointer: "click" }))).toBe(
-      "These are your cells, in swarms. Click one to pick it.",
-    );
-  });
-  it("is done once a swarm is selected, and stays done", () => {
-    const sel = input("a", A(), { selected: "s1" });
-    let s = advanceCoach(START_COACH, input("a", A()));
-    expect(s.shownOn.A1).toBe(1);
-    s = advanceCoach(s, sel);
-    expect(s.done).toContain("A1");
-    expect(idOf(s, input("a", A()))).not.toBe("A1");
+describe("the catalogue", () => {
+  it("has one entry per mechanic", () => {
+    const ids = COACH_CATALOGUE.map((m) => m.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });
 
-describe("A2 and A2b", () => {
-  const s = doneState("A1");
-  it("names the germ in reach when the picked swarm can swallow one", () => {
-    const i = input("a", A(), { selected: "s1" });
-    expect(textOf(s, i)).toBe(`Tap the ${germName("strep")} to swallow it.`);
-  });
-  it("points at the bright tiles when no germ is in reach", () => {
-    const i = input("a", A(), { selected: "s3" });
-    expect(textOf(s, i)).toBe(
-      "The bright tiles show where it can go. Tap one to move closer.",
+describe("pickSwarm", () => {
+  it("shows when the first fight starts, with Tap or Click as asked", () => {
+    expect(textOf(START_COACH, input(A()))).toBe(COACH_COPY.pickSwarm("Tap"));
+    expect(textOf(START_COACH, input(A(), {}, { pointer: "click" }))).toBe(
+      COACH_COPY.pickSwarm("Click"),
     );
   });
-  it("does not show with no selection, or once the swarm has an order", () => {
-    expect(idOf(s, input("a", A()))).toBeNull();
-    const b = A();
-    const i = input("a", b, { selected: "s1", orders: [engulfStrep(b)] });
-    expect(idOf(s, i)).not.toBe("A2");
+  it("is done once a swarm is selected, and stays done", () => {
+    const sel = input(A(), { selected: "s1" });
+    let s = advanceCoach(START_COACH, input(A()));
+    expect(s.shownOn.pickSwarm).toBe(1);
+    s = advanceCoach(s, sel);
+    expect(s.done).toContain("pickSwarm");
+    expect(idOf(s, input(A()))).not.toBe("pickSwarm");
   });
-  it("is done by a queued order, so A2b is done with it", () => {
+});
+
+describe("giveOrder", () => {
+  const s = doneState("pickSwarm");
+  it("names the germ in reach when the picked swarm can swallow one", () => {
+    const i = input(A(), { selected: "s1" });
+    expect(textOf(s, i)).toBe(COACH_COPY.swallow("Tap", germName("strep")));
+  });
+  it("points at the bright tiles when no germ is in reach", () => {
+    const i = input(A(), { selected: "s3" });
+    expect(textOf(s, i)).toBe(COACH_COPY.brightTiles("Tap"));
+  });
+  it("does not show with no selection, or once the swarm has an order", () => {
+    expect(idOf(s, input(A()))).toBeNull();
     const b = A();
-    let st = advanceCoach(s, input("a", b, { selected: "s3" }));
-    expect(st.shownOn.A2).toBe(1);
+    const i = input(b, { selected: "s1", orders: [engulfStrep(b)] });
+    expect(idOf(s, i)).not.toBe("giveOrder");
+  });
+  it("is done by a queued order, whichever text it showed", () => {
+    const b = A();
+    let st = advanceCoach(s, input(b, { selected: "s3" }));
+    expect(st.shownOn.giveOrder).toBe(1);
     st = advanceCoach(
       st,
-      input("a", b, {
+      input(b, {
         selected: "s3",
         orders: [{ type: "move", swarmId: "s3", to: { x: 5, y: 5 } }],
       }),
     );
-    expect(st.done).toContain("A2");
-    expect(idOf(st, input("a", b, { selected: "s1" }))).toBeNull();
+    expect(st.done).toContain("giveOrder");
+    expect(idOf(st, input(b, { selected: "s1" }))).toBeNull();
   });
 });
 
-describe("A3", () => {
-  const s = doneState("A1", "A2");
+describe("playTurn", () => {
+  const s = doneState("pickSwarm", "giveOrder");
   it("shows when an order is queued, pointing at Play Turn", () => {
     const b = A();
-    const m = coachMark(s, input("a", b, { orders: [engulfStrep(b)] }));
+    const m = coachMark(s, input(b, { orders: [engulfStrep(b)] }));
     expect(m).toEqual({
-      id: "A3",
-      text: "Give the others orders too, or press Play Turn. Everything moves at once.",
+      id: "playTurn",
+      text: COACH_COPY.playTurn,
       target: "endTurn",
     });
   });
   it("does not show with no order", () => {
-    expect(idOf(s, input("a", A()))).toBeNull();
+    expect(idOf(s, input(A()))).toBeNull();
   });
   it("is done when the turn ends", () => {
     const b = A();
-    const queued = input("a", b, { orders: [engulfStrep(b)] });
-    let st = advanceCoach(s, queued);
-    expect(st.shownOn.A3).toBe(1);
-    st = advanceCoach(st, input("a", afterTurn1(b).state));
-    expect(st.done).toContain("A3");
+    let st = advanceCoach(s, input(b, { orders: [engulfStrep(b)] }));
+    expect(st.shownOn.playTurn).toBe(1);
+    st = advanceCoach(st, input(afterTurn1(b).state));
+    expect(st.done).toContain("playTurn");
   });
   it("is satisfied by ending turn 1 with no orders", () => {
-    const next = resolveTurn(A(), []).state;
-    const st = advanceCoach(doneState("A1"), input("a", next));
-    expect(st.done).toContain("A3");
+    const st = advanceCoach(doneState("pickSwarm"), input(after(A(), 1)));
+    expect(st.done).toContain("playTurn");
   });
 });
 
-describe("A4", () => {
-  const s = doneState("A1", "A2", "A3");
+describe("telegraph", () => {
+  const s = doneState("pickSwarm", "giveOrder", "playTurn");
   it("shows on turn 2 planning, with a prefix when a germ was killed", () => {
     const r = afterTurn1(A());
     expect(r.state.turn).toBe(2);
-    const i = input("a", r.state, {}, { events: r.events });
-    expect(textOf(s, i)).toBe(
-      "Nice, your cells finished it. The arrows show what each germ will do next turn.",
-    );
+    const i = input(r.state, {}, { events: r.events });
+    expect(textOf(s, i)).toBe(COACH_COPY.telegraph(true));
   });
   it("has no prefix when nothing was killed", () => {
     const r = resolveTurn(A(), []);
-    const i = input("a", r.state, {}, { events: r.events });
-    expect(textOf(s, i)).toBe(
-      "The arrows show what each germ will do next turn.",
-    );
+    const i = input(r.state, {}, { events: r.events });
+    expect(textOf(s, i)).toBe(COACH_COPY.telegraph(false));
+    expect(COACH_COPY.telegraph(true)).not.toBe(COACH_COPY.telegraph(false));
   });
   it("does not show on turn 1, or after an order or Got it", () => {
-    expect(idOf(s, input("a", A()))).toBeNull();
+    expect(idOf(s, input(A()))).toBeNull();
     const r = afterTurn1(A());
-    let st = advanceCoach(s, input("a", r.state, {}, { events: r.events }));
-    expect(st.shownOn.A4).toBe(2);
-    expect(idOf(dismissCoach(st, "A4"), input("a", r.state))).toBeNull();
+    let st = advanceCoach(s, input(r.state, {}, { events: r.events }));
+    expect(st.shownOn.telegraph).toBe(2);
+    expect(idOf(dismissCoach(st, "telegraph"), input(r.state))).toBeNull();
     st = advanceCoach(
       st,
-      input("a", r.state, {
-        orders: [{ type: "hold", swarmId: "s2" }],
-      }),
+      input(r.state, { orders: [{ type: "hold", swarmId: "s2" }] }),
     );
-    expect(st.done).toContain("A4");
+    expect(st.done).toContain("telegraph");
   });
 });
 
-describe("A5", () => {
-  const s = doneState("A1", "A2", "A3");
-  it("shows after a playback in which a shelled germ was swallowed, ahead of A4", () => {
+describe("shell", () => {
+  const s = doneState("pickSwarm", "giveOrder", "playTurn");
+  it("shows after a playback in which a shelled germ was swallowed, ahead of telegraph", () => {
     const r = afterTurn1(A());
-    const i = input(
-      "a",
-      r.state,
-      {},
-      { events: [LEAKY_ENGULF, SEALED_ENGULF] },
-    );
+    const i = input(r.state, {}, { events: [LEAKY_ENGULF, SEALED_ENGULF] });
     expect(coachMark(s, i)).toMatchObject({
-      id: "A5",
-      text: "Swallowed, but not finished. Its shell keeps it alive inside your cells.",
+      id: "shell",
+      text: COACH_COPY.shell,
     });
   });
   it("does not show when only a germ without a shell was swallowed", () => {
     const r = afterTurn1(A());
-    const i = input("a", r.state, {}, { events: [LEAKY_ENGULF] });
-    expect(idOf(s, i)).toBe("A4");
+    expect(idOf(s, input(r.state, {}, { events: [LEAKY_ENGULF] }))).toBe(
+      "telegraph",
+    );
   });
-  it("is done by Got it or an order, then A4 follows", () => {
+  it("is done by Got it or an order, then telegraph follows", () => {
     const r = afterTurn1(A());
-    const i = input("a", r.state, {}, { events: [SEALED_ENGULF] });
-    expect(idOf(dismissCoach(s, "A5"), i)).toBe("A4");
+    const i = input(r.state, {}, { events: [SEALED_ENGULF] });
+    expect(idOf(dismissCoach(s, "shell"), i)).toBe("telegraph");
   });
 });
 
-describe("A5b", () => {
-  const s = doneState("A1", "A2", "A3", "A4");
-  const turn3 = () => {
-    let b = A();
-    for (let t = 1; t < 3; t++) b = resolveTurn(b, []).state;
-    return b;
-  };
+describe("tryShell", () => {
+  const s = doneState("pickSwarm", "giveOrder", "playTurn", "telegraph");
+  const turn3 = () => after(A(), 2);
   it("shows at the start of turn 3 if nothing shelled was swallowed", () => {
     expect(turn3().turn).toBe(3);
-    expect(textOf(s, input("a", turn3()))).toBe(
-      `The ${germName("aspergillus")} has a shell. Try swallowing it and see what happens.`,
+    expect(textOf(s, input(turn3()))).toBe(
+      COACH_COPY.tryShell(germName("aspergillus")),
     );
   });
   it("does not show before turn 3", () => {
-    expect(idOf(s, input("a", resolveTurn(A(), []).state))).toBeNull();
+    expect(idOf(s, input(after(A(), 1)))).toBeNull();
   });
   it("does not show once a shelled germ was swallowed, and is done by that", () => {
-    expect(idOf(s, input("a", turn3(), {}, { events: [SEALED_ENGULF] }))).toBe(
-      "A5",
+    expect(idOf(s, input(turn3(), {}, { events: [SEALED_ENGULF] }))).toBe(
+      "shell",
     );
-    expect(idOf({ ...s, swallowed: true }, input("a", turn3()))).toBeNull();
-    let st = advanceCoach(s, input("a", turn3()));
-    expect(st.shownOn.A5b).toBe(3);
-    st = advanceCoach(st, input("a", turn3(), {}, { events: [SEALED_ENGULF] }));
-    expect(st.done).toContain("A5b");
+    expect(idOf({ ...s, swallowed: true }, input(turn3()))).not.toBe(
+      "tryShell",
+    );
+    let st = advanceCoach(s, input(turn3()));
+    expect(st.shownOn.tryShell).toBe(3);
+    st = advanceCoach(st, input(turn3(), {}, { events: [SEALED_ENGULF] }));
+    expect(st.done).toContain("tryShell");
     expect(st.swallowed).toBe(true);
   });
   it("remembers a swallow from an earlier playback", () => {
     const st = advanceCoach(
       START_COACH,
-      input("a", turn3(), {}, { events: [SEALED_ENGULF] }),
+      input(turn3(), {}, { events: [SEALED_ENGULF] }),
     );
     expect(st.swallowed).toBe(true);
-    expect(
-      idOf(doneState("A1", "A2", "A3", "A4", "A5"), input("a", turn3())),
-    ).toBe("A5b");
-    expect(
-      idOf(
-        { ...doneState("A1", "A2", "A3", "A4", "A5"), swallowed: true },
-        input("a", turn3()),
-      ),
-    ).toBeNull();
-  });
-});
-
-describe("B1", () => {
-  it("shows when part B starts", () => {
-    expect(textOf(START_COACH, input("b", B()))).toBe(
-      "Now you take medicine every day. The green glow is your medicine, slowing germs down.",
+    const seen = doneState(
+      "pickSwarm",
+      "giveOrder",
+      "playTurn",
+      "telegraph",
+      "shell",
+    );
+    expect(idOf(seen, input(turn3()))).toBe("tryShell");
+    expect(idOf({ ...seen, swallowed: true }, input(turn3()))).not.toBe(
+      "tryShell",
     );
   });
+});
+
+describe("medication", () => {
+  const s = doneState(...BASICS);
+  it("shows when a fight has the medication glow", () => {
+    expect(textOf(s, input(B()))).toBe(COACH_COPY.medication);
+  });
+  it("does not show without medication", () => {
+    expect(A().meds.glow).toBe(0);
+    expect(idOf(s, input(after(A(), 2)))).not.toBe("medication");
+  });
   it("is done by a selection, and not shown again", () => {
-    let st = advanceCoach(START_COACH, input("b", B()));
-    st = advanceCoach(st, input("b", B(), { selected: "s1" }));
-    expect(st.done).toContain("B1");
+    let st = advanceCoach(s, input(B()));
+    st = advanceCoach(st, input(B(), { selected: "s1" }));
+    expect(st.done).toContain("medication");
   });
   it("is done by Got it", () => {
-    expect(idOf(dismissCoach(START_COACH, "B1"), input("b", B()))).toBe("B2");
+    expect(idOf(dismissCoach(s, "medication"), input(B()))).toBe("charge");
   });
 });
 
-describe("B2", () => {
-  const s = doneState("B1");
-  it("shows once B1 is done and a charge is available, pointing at the chip", () => {
-    expect(coachMark(s, input("b", B()))).toEqual({
-      id: "B2",
-      text: "Your medicine also gives you charges. Tap Kill mold.",
+describe("charge", () => {
+  const s = doneState(...BASICS, "medication");
+  it("shows once medication is done and a charge is available, pointing at the chip", () => {
+    expect(coachMark(s, input(B()))).toEqual({
+      id: "charge",
+      text: COACH_COPY.charge("Tap", CHARGE_BUTTON.antifungal),
       target: "antifungal",
     });
   });
@@ -299,39 +320,39 @@ describe("B2", () => {
         charges: { antibacterial: 0, antifungal: 0, strong: 0 },
       },
     };
-    expect(idOf(s, input("b", none))).toBe("B3");
+    expect(idOf(s, input(none))).toBe("stall");
   });
-  it("waits for B1", () => {
-    expect(idOf(START_COACH, input("b", B()))).toBe("B1");
+  it("waits for medication", () => {
+    expect(idOf(doneState(...BASICS), input(B()))).toBe("medication");
   });
   it("is done by picking any charge, the antibacterial too", () => {
-    let st = advanceCoach(s, input("b", B()));
-    expect(st.shownOn.B2).toBe(1);
-    st = advanceCoach(st, input("b", B(), { charge: "antibacterial" }));
-    expect(st.done).toContain("B2");
+    let st = advanceCoach(s, input(B()));
+    expect(st.shownOn.charge).toBe(1);
+    st = advanceCoach(st, input(B(), { charge: "antibacterial" }));
+    expect(st.done).toContain("charge");
   });
 });
 
-describe("B2b", () => {
-  const s = doneState("B1", "B2");
+describe("placeCharge", () => {
+  const s = doneState(...BASICS, "medication", "charge");
   it("shows when the antifungal is picked, naming the germ it can finish", () => {
-    expect(textOf(s, input("b", B(), { charge: "antifungal" }))).toBe(
-      `Now tap the green diamond on the ${germName("aspergillus")}.`,
+    expect(textOf(s, input(B(), { charge: "antifungal" }))).toBe(
+      COACH_COPY.placeCharge("Tap", germName("aspergillus")),
     );
   });
   it("does not show for the antibacterial or with no charge picked", () => {
-    expect(idOf(s, input("b", B(), { charge: "antibacterial" }))).not.toBe(
-      "B2b",
+    expect(idOf(s, input(B(), { charge: "antibacterial" }))).not.toBe(
+      "placeCharge",
     );
-    expect(idOf(s, input("b", B()))).not.toBe("B2b");
+    expect(idOf(s, input(B()))).not.toBe("placeCharge");
   });
   it("is done by a queued charge order", () => {
     const b = B();
-    let st = advanceCoach(s, input("b", b, { charge: "antifungal" }));
-    expect(st.shownOn.B2b).toBe(1);
+    let st = advanceCoach(s, input(b, { charge: "antifungal" }));
+    expect(st.shownOn.placeCharge).toBe(1);
     st = advanceCoach(
       st,
-      input("b", b, {
+      input(b, {
         chargeOrder: {
           type: "charge",
           charge: "antifungal",
@@ -340,204 +361,214 @@ describe("B2b", () => {
         },
       }),
     );
-    expect(st.done).toContain("B2b");
+    expect(st.done).toContain("placeCharge");
   });
 });
 
-describe("B3", () => {
-  const s = doneState("B1", "B2", "B2b");
+describe("stall", () => {
+  const s = doneState(...BASICS, "medication", "charge", "placeCharge");
   it("shows in the first planning phase with a stall mark", () => {
-    expect(b3Stalled()).toBe(true);
-    expect(textOf(s, input("b", B()))).toBe(
-      "See the green pause sign? Your medicine is holding that germ back this turn.",
-    );
+    expect(B().intents.some((x) => x.type === "stall")).toBe(true);
+    expect(textOf(s, input(B()))).toBe(COACH_COPY.stall);
   });
-  it("does not show in part A, or with no stall mark", () => {
-    expect(idOf(s, input("a", A()))).not.toBe("B3");
+  it("does not show with no stall mark", () => {
     const b = {
       ...B(),
       intents: B().intents.filter((x) => x.type !== "stall"),
     };
-    expect(idOf(s, input("b", b))).toBeNull();
+    expect(idOf(s, input(b))).toBeNull();
   });
   it("is done by Got it or the next turn", () => {
     const b = B();
-    let st = advanceCoach(s, input("b", b));
-    expect(st.shownOn.B3).toBe(1);
-    expect(idOf(dismissCoach(st, "B3"), input("b", b))).toBeNull();
-    st = advanceCoach(st, input("b", { ...b, turn: 2 }));
-    expect(st.done).toContain("B3");
+    let st = advanceCoach(s, input(b));
+    expect(st.shownOn.stall).toBe(1);
+    expect(idOf(dismissCoach(st, "stall"), input(b))).toBeNull();
+    st = advanceCoach(st, input({ ...b, turn: 2 }));
+    expect(st.done).toContain("stall");
   });
 });
 
-function b3Stalled() {
-  return B().intents.some((x) => x.type === "stall");
-}
-
-describe("B4", () => {
-  const s = doneState("B1", "B2", "B3");
-  const turn3 = () => {
-    let b = B();
-    for (let t = 1; t < 3; t++) b = resolveTurn(b, []).state;
-    return b;
-  };
+describe("incoming", () => {
+  const s = doneState(...BASICS, "medication", "charge", "stall");
+  const turn3 = () => after(B(), 2);
   it("shows in the first planning phase with an incoming ring", () => {
-    expect(textOf(s, input("b", turn3()))).toBe(
-      "A ring at the edge means more germs are coming. A swarm standing on it meets them there.",
-    );
+    expect(textOf(s, input(turn3()))).toBe(COACH_COPY.incoming);
   });
-  it("does not show with no ring, or in part A", () => {
-    expect(idOf(s, input("b", resolveTurn(B(), []).state))).toBeNull();
-    expect(idOf(s, input("a", turn3()))).not.toBe("B4");
+  it("does not show with no ring", () => {
+    expect(idOf(s, input(after(B(), 1)))).toBeNull();
+  });
+  it("shows on a board without medication too", () => {
+    expect(idOf(s, input(after(A(), 2)))).toBe("incoming");
   });
   it("is done by Got it or the next turn", () => {
-    let st = advanceCoach(s, input("b", turn3()));
-    expect(st.shownOn.B4).toBe(3);
-    st = advanceCoach(st, input("b", { ...turn3(), turn: 4 }));
-    expect(st.done).toContain("B4");
+    let st = advanceCoach(s, input(turn3()));
+    expect(st.shownOn.incoming).toBe(3);
+    st = advanceCoach(st, input({ ...turn3(), turn: 4 }));
+    expect(st.done).toContain("incoming");
   });
 });
 
-describe("B5", () => {
-  const s = doneState("B1", "B2", "B3", "B4");
-  it("shows after a playback in which a shelled germ was swallowed in part B", () => {
+describe("shellMedicine", () => {
+  const s = doneState(...BASICS, "medication", "charge", "stall", "incoming");
+  it("shows after a playback in which a shelled germ was swallowed with medication", () => {
     const r = resolveTurn(B(), []);
-    expect(
-      textOf(s, input("b", r.state, {}, { events: [SEALED_ENGULF] })),
-    ).toBe(
-      "Swallowed. With your medicine, your cells have a better chance to finish it each turn.",
+    expect(textOf(s, input(r.state, {}, { events: [SEALED_ENGULF] }))).toBe(
+      COACH_COPY.shellMedicine,
     );
   });
-  it("does not show for a germ without a shell, or in part A", () => {
+  it("does not show for a germ without a shell, or without medication", () => {
     const r = resolveTurn(B(), []);
+    expect(idOf(s, input(r.state, {}, { events: [LEAKY_ENGULF] }))).toBeNull();
     expect(
-      idOf(s, input("b", r.state, {}, { events: [LEAKY_ENGULF] })),
+      idOf(s, input(after(A(), 1), {}, { events: [SEALED_ENGULF] })),
     ).toBeNull();
-    expect(
-      idOf(
-        doneState("A1", "A2", "A3", "A4", "A5b"),
-        input("a", r.state, {}, { events: [SEALED_ENGULF] }),
-      ),
-    ).toBe("A5");
+  });
+  it("follows the shell mark when neither has been seen", () => {
+    const r = resolveTurn(B(), []);
+    const i = input(r.state, {}, { events: [SEALED_ENGULF] });
+    const st = doneState(
+      "pickSwarm",
+      "giveOrder",
+      "playTurn",
+      "telegraph",
+      "medication",
+      "charge",
+      "stall",
+      "incoming",
+    );
+    expect(idOf(st, i)).toBe("shell");
+    expect(idOf(dismissCoach(st, "shell"), i)).toBe("shellMedicine");
   });
   it("is done by Got it or an order", () => {
     const r = resolveTurn(B(), []);
-    const i = input("b", r.state, {}, { events: [SEALED_ENGULF] });
+    const i = input(r.state, {}, { events: [SEALED_ENGULF] });
     let st = advanceCoach(s, i);
-    expect(st.shownOn.B5).toBe(2);
+    expect(st.shownOn.shellMedicine).toBe(2);
     st = advanceCoach(st, {
       ...i,
       ui: { ...NO_UI, orders: [{ type: "hold", swarmId: "s1" }] },
     });
-    expect(st.done).toContain("B5");
-    expect(idOf(dismissCoach(s, "B5"), i)).toBeNull();
+    expect(st.done).toContain("shellMedicine");
+    expect(idOf(dismissCoach(s, "shellMedicine"), i)).toBeNull();
   });
 });
 
 describe("the retire rule", () => {
   it("retires a mark after two turns on screen, and it never comes back", () => {
     let b = A();
-    let st = advanceCoach(START_COACH, input("a", b));
-    expect(idOf(st, input("a", b))).toBe("A1");
+    let st = advanceCoach(START_COACH, input(b));
+    expect(idOf(st, input(b))).toBe("pickSwarm");
     b = resolveTurn(b, []).state; // turn 2: one turn on screen so far
-    st = advanceCoach(st, input("a", b));
-    expect(st.done).not.toContain("A1");
+    st = advanceCoach(st, input(b));
+    expect(st.done).not.toContain("pickSwarm");
     b = resolveTurn(b, []).state; // turn 3: two turns have passed
-    st = advanceCoach(st, input("a", b));
-    expect(st.done).toContain("A1");
-    expect(idOf(st, input("a", b))).not.toBe("A1");
+    st = advanceCoach(st, input(b));
+    expect(st.done).toContain("pickSwarm");
+    expect(idOf(st, input(b))).not.toBe("pickSwarm");
   });
   it("counts a restarted fight's turns afresh", () => {
     const st = advanceCoach(
-      { ...START_COACH, shownOn: { A1: 3 } },
-      input("a", A()),
+      { ...START_COACH, shownOn: { pickSwarm: 3 } },
+      input(A()),
     );
-    expect(st.shownOn.A1).toBe(1);
-    expect(st.done).not.toContain("A1");
+    expect(st.shownOn.pickSwarm).toBe(1);
+    expect(st.done).not.toContain("pickSwarm");
+  });
+});
+
+describe("startFight", () => {
+  it("a mark left showing in one fight is not retired early in the next", () => {
+    // pickSwarm showed on turn 1 of a fight the player left at turn 2.
+    let st = advanceCoach(START_COACH, input(A()));
+    expect(st.shownOn.pickSwarm).toBe(1);
+    st = startFight(st);
+    // The next fight reaches turn 3 before the mark is first in line again: it shows, not retires.
+    const b = after(B(), 2);
+    st = advanceCoach(st, input(b));
+    expect(st.done).not.toContain("pickSwarm");
+    expect(idOf(st, input(b))).toBe("pickSwarm");
+  });
+  it("keeps the seen marks", () => {
+    const st = startFight(doneState("pickSwarm"));
+    expect(st.done).toEqual(["pickSwarm"]);
+  });
+});
+
+describe("one coach for the session", () => {
+  it("a mark seen in one fight does not show in the next, or when a fight starts over", () => {
+    let st = advanceCoach(START_COACH, input(A()));
+    st = advanceCoach(st, input(A(), { selected: "s1" }));
+    expect(st.done).toContain("pickSwarm");
+    // Starting part A over, then part B, then an Arc 2 fight: the coach state carries on.
+    for (const next of [A(), B(), arc2()])
+      expect(idOf(st, input(next))).not.toBe("pickSwarm");
   });
   it("keeps finished marks finished across a restart", () => {
-    const st = doneState("A1", "A2", "A3");
-    expect(idOf(st, input("a", A()))).toBeNull();
+    const st = doneState("pickSwarm", "giveOrder", "playTurn");
+    expect(idOf(st, input(A()))).toBeNull();
+  });
+  it("a first part B fight (part A skipped) starts with the basics", () => {
+    expect(idOf(START_COACH, input(B()))).toBe("pickSwarm");
+    expect(idOf(doneState("pickSwarm"), input(B(), { selected: "s1" }))).toBe(
+      "giveOrder",
+    );
+  });
+  it("a first Arc 2 fight starts with the basics, then the medication", () => {
+    const b = arc2();
+    expect(b.turn).toBe(1);
+    expect(idOf(START_COACH, input(b))).toBe("pickSwarm");
+    expect(idOf(doneState(...BASICS), input(b))).toBe("medication");
   });
 });
 
-describe("part scoping", () => {
-  it("part A never shows a B mark, and part B never shows an A mark", () => {
-    const a = coachMark(START_COACH, input("a", A()));
-    const b = coachMark(START_COACH, input("b", B()));
-    expect(a?.id).toMatch(/^A/);
-    expect(b?.id).toMatch(/^B/);
-    const ids: CoachId[] = [];
-    const st = START_COACH;
-    for (const ui of [
-      {},
-      { selected: "s1" },
-      { charge: "antifungal" as const },
-    ]) {
-      for (const [part, battle] of [
-        ["a", A()],
-        ["b", B()],
-      ] as const) {
-        const m = coachMark(st, input(part, battle, ui));
-        if (m) ids.push(m.id);
-        expect(m === null || m.id.startsWith(part.toUpperCase())).toBe(true);
-      }
-    }
-    expect(ids.length).toBeGreaterThan(0);
-  });
-});
-
-describe("no mark while the turn plays or the fight is over", () => {
-  it("is none in playback and over, in both parts", () => {
-    for (const mode of ["playback", "over"] as const) {
-      expect(coachMark(START_COACH, input("a", A(), {}, { mode }))).toBeNull();
-      expect(coachMark(START_COACH, input("b", B(), {}, { mode }))).toBeNull();
+describe("no mark while placing, while the turn plays or when the fight is over", () => {
+  it("is none while placing, in playback and over", () => {
+    for (const mode of ["placing", "playback", "over"] as const) {
+      expect(coachMark(START_COACH, input(A(), {}, { mode }))).toBeNull();
+      expect(coachMark(START_COACH, input(B(), {}, { mode }))).toBeNull();
     }
   });
   it("is back when planning resumes", () => {
-    expect(idOf(START_COACH, input("a", A()))).toBe("A1");
+    expect(idOf(START_COACH, input(A()))).toBe("pickSwarm");
   });
   it("records nothing while hidden", () => {
-    const st = advanceCoach(
-      START_COACH,
-      input("a", A(), {}, { mode: "playback" }),
-    );
+    const st = advanceCoach(START_COACH, input(A(), {}, { mode: "playback" }));
     expect(st.shownOn).toEqual({});
   });
 });
 
 describe("the real tutorial boards", () => {
-  it("part A turn 1 opens on A1, then A2 naming the strep, then A3 after the order", () => {
+  it("part A turn 1 opens on picking, then the strep, then Play Turn after the order", () => {
     const b = A();
-    let st = advanceCoach(START_COACH, input("a", b));
-    expect(coachMark(st, input("a", b))?.id).toBe("A1");
-    const sel = input("a", b, { selected: "s1" });
+    let st = advanceCoach(START_COACH, input(b));
+    expect(coachMark(st, input(b))?.id).toBe("pickSwarm");
+    const sel = input(b, { selected: "s1" });
     st = advanceCoach(st, sel);
     expect(coachMark(st, sel)).toMatchObject({
-      id: "A2",
-      text: `Tap the ${germName("strep")} to swallow it.`,
+      id: "giveOrder",
+      text: COACH_COPY.swallow("Tap", germName("strep")),
     });
-    const ordered = input("a", b, { selected: "s1", orders: [engulfStrep(b)] });
+    const ordered = input(b, { selected: "s1", orders: [engulfStrep(b)] });
     st = advanceCoach(st, ordered);
-    expect(coachMark(st, ordered)?.id).toBe("A3");
+    expect(coachMark(st, ordered)?.id).toBe("playTurn");
     const next = afterTurn1(b);
-    const t2 = input("a", next.state, {}, { events: next.events });
+    const t2 = input(next.state, {}, { events: next.events });
     st = advanceCoach(st, t2);
-    expect(coachMark(st, t2)?.text).toMatch(/^Nice, your cells finished it\./);
+    expect(coachMark(st, t2)?.text).toBe(COACH_COPY.telegraph(true));
   });
-  it("part B turn 1 opens on B1, then B2, then B2b, then B3 with the stalled mold", () => {
+  it("part B turn 1, after part A, opens on the medication, then the charge, its target and the stall", () => {
     const b = B();
     expect(b.intents.some((x) => x.type === "stall" && x.germId === "p1")).toBe(
       true,
     );
-    let st = advanceCoach(START_COACH, input("b", b));
-    expect(coachMark(st, input("b", b))?.id).toBe("B1");
-    st = dismissCoach(st, "B1");
-    expect(coachMark(st, input("b", b))?.id).toBe("B2");
-    const picked = input("b", b, { charge: "antifungal" });
+    let st = advanceCoach(doneState(...BASICS), input(b));
+    expect(coachMark(st, input(b))?.id).toBe("medication");
+    st = dismissCoach(st, "medication");
+    expect(coachMark(st, input(b))?.id).toBe("charge");
+    const picked = input(b, { charge: "antifungal" });
     st = advanceCoach(st, picked);
-    expect(coachMark(st, picked)?.id).toBe("B2b");
-    const queued = input("b", b, {
+    expect(coachMark(st, picked)?.id).toBe("placeCharge");
+    const queued = input(b, {
       chargeOrder: {
         type: "charge",
         charge: "antifungal",
@@ -546,15 +577,16 @@ describe("the real tutorial boards", () => {
       },
     });
     st = advanceCoach(st, queued);
-    expect(coachMark(st, queued)?.id).toBe("B3");
+    expect(coachMark(st, queued)?.id).toBe("stall");
   });
 });
 
 describe("coachMode", () => {
-  it("is planning only when not playing and not over", () => {
-    expect(coachMode(false, false)).toBe("planning");
-    expect(coachMode(true, false)).toBe("playback");
-    expect(coachMode(false, true)).toBe("over");
-    expect(coachMode(true, true)).toBe("playback");
+  it("is planning only when not placing, not playing and not over", () => {
+    expect(coachMode(false, false, false)).toBe("planning");
+    expect(coachMode(true, false, false)).toBe("playback");
+    expect(coachMode(false, true, false)).toBe("over");
+    expect(coachMode(true, true, false)).toBe("playback");
+    expect(coachMode(false, false, true)).toBe("placing");
   });
 });

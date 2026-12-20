@@ -154,6 +154,13 @@ and the facilitator, `?arc=1&part=b` starts Part B directly. The arc picker stay
 
 ## 4. Coach marks
 
+> **Superseded by #105.** The coach now runs in every fight on the lung board, not only in Arc 1.
+> Its marks are one catalogue keyed by mechanic (`COACH_CATALOGUE` in `src/app/coachModel.ts`),
+> not the A and B lists below, and the app keeps the seen marks for the session (#106). The ids
+> below map to mechanics: A1 `pickSwarm`, A2 and A2b `giveOrder`, A3 `playTurn`, A4 `telegraph`,
+> A5 `shell`, A5b `tryShell`, B1 `medication`, B2 `charge`, B2b `placeCharge`, B3 `stall`,
+> B4 `incoming`, B5 `shellMedicine`. This section is kept as the record of the first design.
+
 ### 4.1 Mechanism (recommended: a coach line at the top of the side panel)
 
 - **Where.** A one-line strip pinned at the top of `#side`, above the status strip, on every layout.

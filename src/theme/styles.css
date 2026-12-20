@@ -325,7 +325,7 @@ summary:focus-visible {
 
 /* ==== Side panel: coach strip, status strip, scroll area and bottom bar; the overlay root ==== */
 
-/* Coach strip (Arc 1 only): one line above the status strip; empty means hidden. */
+/* Coach strip (every fight): one line above the status strip; empty means hidden. */
 #coach {
   flex: none;
   z-index: 2;

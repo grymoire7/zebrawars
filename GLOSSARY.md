@@ -160,6 +160,14 @@ _Avoid_: team, double engulf, gang-up
 The heat a pair fight adds to its germ's tile in the turn's inflammation tick: the battle settings' fight heat (1) for each swarm beyond the first. The inflammation forecast shows it, with the cause "fight", before the turn ends. A lone engulf or a bite adds none.
 _Avoid_: pair heat, crowding (crowding heat is a different cause, on the swarms' own tiles)
 
+**Coach**:
+The in-game help that runs in every fight on the lung board: the first time the player meets a mechanic, it shows one coach mark about it. It reads only the battle, the orders and the last turn's events, never which arc or part is playing, and it remembers the marks seen for the whole session, across fights, arcs and starting a fight over.
+_Avoid_: tutorial (Arc 1 is a story level; the coach teaches in any fight), hint, tip
+
+**Coach mark**:
+One line of coach help, keyed by the mechanic it teaches (picking a swarm, Play Turn, shells, the medication glow, a charge, a stall mark, an incoming ring and so on). It shows at most once at a time and only while the player plans a turn, and once it is finished, put away with "Got it" or retired after two turns, it is seen and does not come back. In code a mark's id is its mechanic (`CoachMarkId`).
+_Avoid_: A1, B2 and the other part ids (the first design's names), tooltip
+
 **Cell**:
 One piece on a skin skirmish tile, the player's neutrophil or a C. acnes. Everywhere else, the player's cells are their immune cells.
 _Avoid_: dot (for a skin piece in player-facing text; it survives only as an internal term in code)

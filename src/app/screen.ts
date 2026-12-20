@@ -5,6 +5,7 @@ import type { ArcId, VariantId } from "./arcs";
 import type { Run } from "./run";
 import type { SkinStart } from "./skinModel";
 import type { TutorialPart } from "./tutorialModel";
+import type { CoachState } from "./coachModel";
 
 /** What a screen (battle or life phase) is given to build on. */
 export interface ScreenEnv {
@@ -25,6 +26,14 @@ export interface ScreenEnv {
   readonly ui: HTMLElement;
   /** Switch screens. */
   readonly go: (to: ScreenRequest) => void;
+  /** The coach's state, held by the app for the whole session (fights, arcs, restarts). */
+  readonly coach: CoachSession;
+}
+
+/** The session's one coach state: a battle screen reads it and writes it back. */
+export interface CoachSession {
+  get(): CoachState;
+  set(state: CoachState): void;
 }
 
 export interface Screen {

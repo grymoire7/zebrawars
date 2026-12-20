@@ -69,10 +69,9 @@ import {
   coachMark,
   coachMode,
   dismissCoach,
-  START_COACH,
+  startFight,
   type CoachInput,
   type CoachMark,
-  type CoachState,
 } from "./coachModel";
 import { weekChoices } from "../sim/score";
 import { skirmishFromBattle } from "../sim/skirmish";
@@ -156,10 +155,18 @@ export function mountBattle(
     );
 
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const stages = createBattleStages(load, () => refresh(), {
-    reducedMotion: motionQuery.matches,
-    walls: !tutorial,
-  });
+  // Each start of the fight (mounting, or starting it over) is a new fight for the coach.
+  const stages = createBattleStages(
+    () => {
+      env.coach.set(startFight(env.coach.get()));
+      return load();
+    },
+    () => refresh(),
+    {
+      reducedMotion: motionQuery.matches,
+      walls: !tutorial,
+    },
+  );
   // The fight's controller, once its swarms are on the board (null while they are placed).
   const battle = () => stages.battle();
   // Whichever stage is on: the board, the selection, taps and the info card.
@@ -273,17 +280,14 @@ export function mountBattle(
   shell.own(fxView);
   shell.own(playbackView);
   shell.own(help);
-  // Arc 1's coach line: its state lives for this part only (a new part mounts a new screen).
-  let coach: CoachState = START_COACH;
-  const coachStrip = tutorial
-    ? createCoachStrip(panels.coach, (id) => {
-        coach = dismissCoach(coach, id);
-        refresh();
-      })
-    : null;
+  // The coach runs in every fight; its state is the app's, so a mark seen once stays gone for the
+  // session, across fights, arcs and starting a fight over.
+  const coachStrip = createCoachStrip(panels.coach, (id) => {
+    env.coach.set(dismissCoach(env.coach.get(), id));
+    refresh();
+  });
   const coachPointer = window.matchMedia("(pointer: coarse)");
-  const coachInput = (part: TutorialPart, v: StageView): CoachInput => ({
-    part,
+  const coachInput = (v: StageView): CoachInput => ({
     battle: active().state(),
     ui: {
       orders: v.orders,
@@ -291,7 +295,7 @@ export function mountBattle(
       charge: v.charges.find((c) => c.selected)?.charge ?? null,
       chargeOrder: v.chargeOrder,
     },
-    mode: coachMode(v.playback !== null && !v.playback.done, v.over),
+    mode: coachMode(v.playback !== null && !v.playback.done, v.over, v.placing),
     events: v.events,
     pointer: coachPointer.matches ? "tap" : "click",
   });
@@ -696,12 +700,13 @@ export function mountBattle(
     }
     // Not mid-playback: the state is already the next turn's, and the strip is hidden anyway.
     let mark: CoachMark | null = null;
-    if (coachStrip && arcEnd?.part && !playing) {
-      const input = coachInput(arcEnd.part, v);
-      coach = advanceCoach(coach, input);
+    if (!playing) {
+      const input = coachInput(v);
+      const coach = advanceCoach(env.coach.get(), input);
+      env.coach.set(coach);
       mark = coachMark(coach, input);
     }
-    coachStrip?.update(mark);
+    coachStrip.update(mark);
     showStatus({
       tissue: s.tissueHealth,
       damage: forecast?.tissueDamage ?? 0,
@@ -902,7 +907,7 @@ export function mountBattle(
   shell.own(probe);
   if (storyMenu) shell.own(storyMenu);
   shell.own(() => status.clear());
-  if (coachStrip) shell.own(() => coachStrip.clear());
+  shell.own(() => coachStrip.clear());
   // Last in, first out: the turn in progress is logged before anything is torn down.
   shell.own(flushTurn);
 

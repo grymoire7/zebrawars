@@ -29,6 +29,7 @@ import { createHistoryGuard } from "./historyGuard";
 import { applyCssTokens } from "../theme/palette";
 import { createBoardBackdrop } from "../ui/titleScene";
 import { createZoreoCorner } from "../ui/zoreoCorner";
+import { START_COACH, type CoachState } from "./coachModel";
 
 applyCssTokens(document.documentElement);
 
@@ -56,6 +57,14 @@ let root: THREE.Scene | null = null;
 let arcFightInPlay = false;
 /** Arc 1: what part A ended on, kept in memory for part B's table. Nothing is stored. */
 let partA: PartAReadings | undefined;
+/** The coach's seen marks, kept for the session in memory (#106): every fight shares them. */
+let coachState: CoachState = START_COACH;
+const coach = {
+  get: () => coachState,
+  set: (s: CoachState) => {
+    coachState = s;
+  },
+};
 
 // Back during play: see createHistoryGuard.
 const guard = createHistoryGuard(
@@ -134,6 +143,7 @@ function mount(req: ScreenRequest) {
     panels,
     ui,
     go,
+    coach,
   };
   guard.setUrl(plan.url);
   const { held, screen: s } = plan;

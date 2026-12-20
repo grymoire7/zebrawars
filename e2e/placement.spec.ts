@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { COACH_COPY, COACH_GOT_IT } from "../src/app/coachModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { PARAMS } from "../src/sim/params";
@@ -67,6 +68,9 @@ for (const vp of VIEWPORTS) {
       const place = page.getByRole("button", { name: PLACE_LABEL });
       await expect(place).toBeVisible();
       await expect(place).toBeDisabled();
+      // The coach waits for turn 1: no coach mark while the swarms are placed.
+      const coach = page.locator("#coach");
+      await expect(coach).toBeEmpty();
 
       // first-board's germs leave these three vessels free.
       const vessels = PARAMS.battle.full.vessels;
@@ -83,6 +87,10 @@ for (const vp of VIEWPORTS) {
       await expect(
         page.getByRole("button", { name: PLAY_TURN_LABEL }),
       ).toBeVisible();
+      // A first fight outside Arc 1 still gets the basics, and "Got it" puts the mark away.
+      await expect(coach).toContainText(COACH_COPY.pickSwarm("Click"));
+      await coach.getByRole("button", { name: COACH_GOT_IT }).click();
+      await expect(coach).not.toContainText(COACH_COPY.pickSwarm("Click"));
       expect(problems()).toEqual([]);
     });
   });
