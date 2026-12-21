@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BOTS, playBattle, CHARGE_BOTS } from "./battle/bots";
 import { resolveTurn } from "./battle/resolve";
+import { placeSwarms } from "./battle/placement";
+import { TUTORIAL_PLACEMENT } from "./battle/testSupport";
 import { battleFromLoadout } from "./battle/setup";
 import { battleStatus } from "./battle/outcome";
 import { PARAMS } from "./params";
@@ -10,12 +12,19 @@ import {
   tutorialALoadout,
   tutorialBLoadout,
 } from "./scenarios";
-import type { BattleOutcome, BattleState, Order } from "./types";
+import type {
+  BattleOutcome,
+  BattleState,
+  Coord,
+  Order,
+  Placement,
+} from "./types";
 import { validateBattle } from "./validate";
 
 // Arc 1's two fights (design: docs/specs/arc1-tutorial-design.md, sections 3.2, 3.3 and 8). Part
 // A is before the diagnosis (no medication, three turns), part B after it (full medication), on
-// the same board and seed. Bot tables: `npx vitest run src/sim/tutorial.test.ts --silent=false`.
+// the same board and seed. Both open with placement, as every fight does (#99); the bots place on
+// the vessels nearest the germs. Bot tables: `npx vitest run src/sim/tutorial.test.ts --silent=false`.
 
 const RESIDUALS = {
   xl: PARAMS.residualByVariant.xl,
@@ -29,6 +38,19 @@ const bFor = (residual: number) =>
     ...tutorialBLoadout(TUTORIAL_SEED),
     residualKillChance: residual,
   });
+/** Every way to put the three swarms on three of the five vessels. */
+const PLACEMENTS: Placement[] = (() => {
+  const vessels = A().settings.vessels as readonly Coord[];
+  return vessels.flatMap((a) =>
+    vessels.flatMap((b) =>
+      vessels.flatMap((c) =>
+        new Set([a, b, c]).size === 3 ? [[a, b, c]] : [],
+      ),
+    ),
+  );
+})();
+const placed = (b: BattleState, placement: Placement = TUTORIAL_PLACEMENT) =>
+  placeSwarms(b, placement).state;
 const intentOf = (b: BattleState, id: string) =>
   b.intents.find((i) => i.germId === id)?.type;
 const unfinished = (o: BattleOutcome) =>
@@ -39,7 +61,10 @@ const RANDOM_RUNS = 100;
 
 describe("the scenarios", () => {
   it("validate, and differ only in medication, residual chance and clock", () => {
-    for (const b of [A(), B()]) expect(validateBattle(b)).toEqual([]);
+    for (const b of [A(), B()]) {
+      expect(validateBattle(b)).toEqual([]);
+      expect(b.placing).toBe(true);
+    }
     expect(A()).toMatchObject({
       kind: "full",
       maxTurns: 3,
@@ -80,7 +105,7 @@ describe("the scenarios", () => {
   });
 
   it("ends the fight on the clock: over after the third resolve with a germ left", () => {
-    let b = A();
+    let b = placed(A());
     for (let t = 1; t <= 3; t++) {
       expect(battleStatus(b).over).toBe(false);
       b = resolveTurn(b, [], null).state;
@@ -95,23 +120,26 @@ describe("the pinned seed", () => {
     expect(intentOf(B(), "p1")).toBe("stall");
   });
 
-  it("telegraphs a spore from the size 3 mold on turn 2 of A, whatever the swarms did", () => {
-    const orderSets: Order[][] = [
-      [],
-      // s1 steps next to the strep and engulfs it, the others walk up.
+  it("telegraphs a spore from the size 3 mold on turn 2 of A when no swarm touched it", () => {
+    // Every placement, nobody moving; then s1 swallowing the strep while the others walk up.
+    const plays: [Placement, Order[]][] = [
+      ...PLACEMENTS.map((p): [Placement, Order[]] => [p, []]),
       [
-        {
-          type: "engulf",
-          swarmId: "s1",
-          germId: "p2",
-          from: { x: 1, y: 4 },
-        },
-        { type: "move", swarmId: "s2", to: { x: 3, y: 4 } },
-        { type: "move", swarmId: "s3", to: { x: 5, y: 4 } },
+        TUTORIAL_PLACEMENT,
+        [
+          {
+            type: "engulf",
+            swarmId: "s1",
+            germId: "p2",
+            from: { x: 0, y: 5 },
+          },
+          { type: "move", swarmId: "s2", to: { x: 3, y: 2 } },
+          { type: "move", swarmId: "s3", to: { x: 5, y: 3 } },
+        ],
       ],
     ];
-    for (const orders of orderSets) {
-      const next = resolveTurn(A(), orders, null).state;
+    for (const [placement, orders] of plays) {
+      const next = resolveTurn(placed(A(), placement), orders, null).state;
       expect(next.turn).toBe(2);
       expect(next.germs.find((p) => p.id === "p1")?.size).toBe(3);
       expect(intentOf(next, "p1")).toBe("spore");
@@ -120,11 +148,20 @@ describe("the pinned seed", () => {
 });
 
 describe("part A, before the diagnosis", () => {
-  it("leaves a do-nothing player at 12 or more tissue with the infection unfinished", () => {
-    const { outcome, final } = playBattle(BOTS.hold, A(), 1);
-    expect(outcome.tissue.health).toBeGreaterThanOrEqual(12);
-    expect(battleStatus(final).reason).toBe("maxTurns");
-    expect(unfinished(outcome)).toBe(true);
+  it("leaves a do-nothing player at 12 or more tissue with the infection unfinished, wherever the swarms went in", () => {
+    for (const placement of PLACEMENTS) {
+      const { outcome, final } = playBattle(
+        {
+          place: () => placement,
+          planTurn: () => ({ orders: [], charge: null }),
+        },
+        A(),
+        1,
+      );
+      expect(outcome.tissue.health).toBeGreaterThanOrEqual(12);
+      expect(battleStatus(final).reason).toBe("maxTurns");
+      expect(unfinished(outcome)).toBe(true);
+    }
   });
 
   it("never finishes the mold for any play: every bot and many random plays", () => {
@@ -154,10 +191,9 @@ describe("part A, before the diagnosis", () => {
       ).toBe(true);
       lowest = Math.min(lowest, outcome.tissue.health);
     }
-    // Careful play strains the tissue a little; only random play ever nears the backup line.
+    // With placement, careful play loses no tissue in A: the strain comes from what is left.
     const careful = playBattle(BOTS.careful, A(), 1).outcome.tissue.health;
-    expect(careful).toBeGreaterThanOrEqual(12);
-    expect(careful).toBeLessThan(PARAMS.maxTissueHealth);
+    expect(careful).toBe(PARAMS.maxTissueHealth);
     log(`A: lowest tissue over all runs ${lowest}, careful ${careful}`);
   });
 
@@ -232,9 +268,7 @@ describe.each(Object.entries(RESIDUALS))(
       rows.push(`B ${_v}: ${total} plays ${JSON.stringify(grades)}`);
       log(rows.join("\n"));
       expect(grades.cleared / total).toBeGreaterThanOrEqual(0.85);
-      // Measured with #87's move range 2 and big germs on the fixed starts: one random play of
-      // 100 needs backup (seed 71, 7 tissue left), every bot clears. The tutorial's update for
-      // placement (#99) revisits this.
+      // Measured with placement (#99): no random play of 100 needs backup, and every bot clears.
       expect(botBackups).toBe(0);
       expect(grades.neededBackup / total).toBeLessThanOrEqual(0.02);
     });

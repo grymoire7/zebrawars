@@ -106,11 +106,12 @@ export function tripWeekLoadout(seed: number, medLevel = 1): Loadout {
 export const TUTORIAL_SEED = 54;
 
 /**
- * Arc 1, part A, "before the diagnosis": no medication, no charges, three turns. s1 can engulf the
- * strep on turn 1 (an easy kill), the mold (p1, size 2) grows and spores, and a second mold
- * arrives at (5,0) as the clock runs out. Residual kill chance is 0 here (the loadout wins over the
- * variant's), so no mold can ever be finished: p1 is always on the board, inside a swarm or walled
- * off at the end, whatever is played. Three turns, not four: two germs on the board drain 10 or
+ * Arc 1, part A, "before the diagnosis": no medication, no charges, three turns. A swarm placed
+ * on the vessel at (1,5) can engulf the strep on turn 1 (an easy kill), the mold (p1, size 2)
+ * grows to a big germ and spores, and a second mold arrives at (6,2) as the clock runs out.
+ * Residual kill chance is 0 here (the loadout wins over the variant's), so no mold can ever be
+ * finished: p1 is always on the board, inside a swarm or walled off at the end, whatever is
+ * played. Three turns, not four: two germs on the board drain 10 or
  * more tissue over four turns even if left alone, and three keeps a do-nothing player at 12 or
  * more (tutorial.test.ts).
  */
@@ -125,23 +126,22 @@ export function tutorialALoadout(seed: number): Loadout {
 }
 
 /**
- * The board both tutorial parts share: same germs, same arrival, same seed. The swarms start on
- * fixed tiles, with no placement stage, until the tutorial is updated for placement (#99); the
- * rest of #87's rules apply.
+ * The board both tutorial parts share: same germs, same arrival, same seed. Every other rule is
+ * regular play's, placement included (#99). The germs and the door are hand-placed, but follow
+ * varied placement's rule: at least two steps from every vessel.
  */
 function tutorialBoard(seed: number): Loadout {
   return {
-    fixedStarts: true,
     handPlaced: true,
     schema: 1,
     scenario: "tutorial",
     seed,
     medLevel: 1,
     exposures: [
-      { kind: "aspergillus", size: 2, at: { x: 4, y: 1 } },
-      { kind: "strep", size: 1, at: { x: 1, y: 3 } },
+      { kind: "aspergillus", size: 2, at: { x: 3, y: 0 } },
+      { kind: "strep", size: 1, at: { x: 0, y: 4 } },
     ],
-    arrivals: [{ turn: 3, kind: "aspergillus", size: 2, door: { x: 5, y: 0 } }],
+    arrivals: [{ turn: 3, kind: "aspergillus", size: 2, door: { x: 6, y: 2 } }],
     load: 0,
     reservoirs: [],
     doctorVisit: false,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { germName } from "../sim/germNames";
 import { nearestPlacement } from "../sim/battle/bots";
 import { placeSwarms } from "../sim/battle/placement";
+import { TUTORIAL_PLACEMENT } from "../sim/battle/testSupport";
 import { resolveTurn } from "../sim/battle/resolve";
 import { PARAMS } from "../sim/params";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
@@ -23,9 +24,17 @@ import {
 } from "./coachModel";
 import { CHARGE_BUTTON, orderTargets, type OrderUi } from "./controller";
 
-// Arc 1's two boards: part A has no medication, part B has the glow and charges.
-const A = () => loadScenario("tutorial-a", TUTORIAL_SEED) as BattleState;
-const B = () => loadScenario("tutorial-b", TUTORIAL_SEED) as BattleState;
+/**
+ * Arc 1's two boards at turn 1, swarms placed: part A has no medication, part B has the glow and
+ * charges.
+ */
+const placedTutorial = (part: "tutorial-a" | "tutorial-b") =>
+  placeSwarms(
+    loadScenario(part, TUTORIAL_SEED) as BattleState,
+    TUTORIAL_PLACEMENT,
+  ).state;
+const A = () => placedTutorial("tutorial-a");
+const B = () => placedTutorial("tutorial-b");
 
 /** An Arc 2 full battle at turn 1, its swarms placed on the nearest vessels. */
 const arc2 = () => {
@@ -116,6 +125,39 @@ describe("the catalogue", () => {
   });
 });
 
+describe("Arc 1's fights", () => {
+  // Either part can be the first fight a player sees: part B is reachable on its own.
+  it.each(["tutorial-a", "tutorial-b"] as const)(
+    "%s opens with placement and the vessels mark, then picking once the swarms are in",
+    (part) => {
+      const start = loadScenario(part, TUTORIAL_SEED) as BattleState;
+      expect(start.placing).toBe(true);
+      const opening = input(
+        start,
+        {},
+        { mode: "placing", unplaced: PARAMS.swarmCount },
+      );
+      expect(textOf(START_COACH, opening)).toBe(COACH_COPY.vessels("Tap"));
+      const s = seenState("vessels", "placeSwarm", "pickUp", "placeButton");
+      expect(textOf(s, input(placedTutorial(part)))).toBe(
+        COACH_COPY.pickSwarm("Tap", false),
+      );
+    },
+  );
+  it("shows the big germ mark in part A after the telegraph, once the mold has grown to big germ size", () => {
+    const r = resolveTurn(A(), []);
+    expect(r.state.germs.find((p) => p.id === "p1")?.size).toBe(
+      r.state.settings.bigGermSize,
+    );
+    const i = input(r.state, {}, { events: r.events });
+    const s = seenState("pickSwarm", "giveOrder", "playTurn");
+    expect(idOf(s, i)).toBe("telegraph");
+    expect(
+      idOf(seenState("pickSwarm", "giveOrder", "playTurn", "telegraph"), i),
+    ).toBe("bigGerm");
+  });
+});
+
 describe("pickSwarm", () => {
   it("shows when the first fight starts, with Tap or Click as asked", () => {
     expect(textOf(START_COACH, input(A()))).toBe(
@@ -164,7 +206,7 @@ describe("giveOrder", () => {
       st,
       input(b, {
         selected: "s3",
-        orders: [{ type: "move", swarmId: "s3", to: { x: 5, y: 5 } }],
+        orders: [{ type: "move", swarmId: "s3", to: { x: 5, y: 4 } }],
       }),
     );
     expect(st.seen).toContain("giveOrder");

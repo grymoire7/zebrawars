@@ -1,6 +1,6 @@
 // Test-only helpers. Production code must never import this file.
 import { firstBoardLoadout, loadScenario } from "../scenarios";
-import type { BattleSettings, BattleState } from "../types";
+import type { BattleSettings, BattleState, Placement } from "../types";
 import { nearestPlacement } from "./bots";
 import { placeSwarms } from "./placement";
 import { battleFromLoadout } from "./setup";
@@ -18,6 +18,16 @@ export const RULES_87_OFF = {
   bigGermSize: null,
   fightHeat: 0,
 } as const satisfies Partial<BattleSettings>;
+
+/**
+ * A placement for the Arc 1 tutorial board: s1 on the vessel by the strep, s2 in the middle and
+ * s3 on the far corner, out of reach of every germ.
+ */
+export const TUTORIAL_PLACEMENT: Placement = [
+  { x: 1, y: 5 },
+  { x: 3, y: 3 },
+  { x: 5, y: 5 },
+];
 
 /** The battle with #87's rules off (RULES_87_OFF). Build it with fixed starts. */
 export const rules87Off = (battle: BattleState): BattleState => ({

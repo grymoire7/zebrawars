@@ -198,14 +198,13 @@ test.describe("calm mode", () => {
 });
 
 test.describe("the coach's switch in the menu", () => {
-  /** Arc 1's first fight (it has the game menu; `?mode=battle` has none), on turn 1. */
+  /** Arc 1's first fight (it has the game menu; `?mode=battle` has none), placing its swarms. */
   async function startArc1(page: Page) {
     await page.goto("./?arc=1");
     await page.getByRole("button", { name: BEGIN_LABEL }).click();
-    // Arc 1 shows no help card; the first "Got it" on screen is the coach's.
-    await expect(
-      page.getByRole("button", { name: PLAY_TURN_LABEL }),
-    ).toBeVisible();
+    // Arc 1 opens with placement, as every fight does, and shows no help card; the first
+    // "Got it" on screen is the coach's.
+    await expect(page.getByRole("button", { name: PLACE_LABEL })).toBeVisible();
   }
 
   test("turning the coach off hides the bubble, and stays off in a new page", async ({

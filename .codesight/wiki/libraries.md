@@ -29,8 +29,8 @@
 - `src/sim/skirmish.ts` — skirmishFromBattle, skinSkirmish, canReplay, hasBattleToShow, showsTissue, SkirmishOutcome, …
 - `src/sim/battle/intents.ts` — landingBlockers, stallChance, generateIntents, initBattle, telegraph, TelegraphMark
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
+- `src/sim/battle/testSupport.ts` — rules87Off, duelBoard, firstBoardFixed, placed, RULES_87_OFF, TUTORIAL_PLACEMENT
 - `src/sim/battleDepthSurvey.ts` — survey, printTable, per, pct, num, Acc
-- `src/sim/skin/bots.ts` — chooseMove, playGame, playWeekGame, SkinTier, SkinPlayer, SKIN_TIERS
 - _…and 15 more files_
 
 ## Render (21 files)

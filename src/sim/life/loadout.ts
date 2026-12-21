@@ -69,9 +69,8 @@ export interface Loadout {
   readonly maxTurns?: number;
   /**
    * Keeps placement and varied germ placement off: the swarms start on
-   * PARAMS.setup.swarmStarts and the germs on their own tiles. The Arc 1 tutorial sets it until
-   * it is updated for placement (#99), and the duel board, the rule tests' fixture. Omitted = the
-   * settings decide.
+   * PARAMS.setup.swarmStarts and the germs on their own tiles. The duel board, the rule tests'
+   * fixture, sets it. Omitted = the settings decide.
    */
   readonly fixedStarts?: true;
   /**

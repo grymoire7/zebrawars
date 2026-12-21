@@ -75,23 +75,21 @@ describe("loadoutFor", () => {
     expect(turnProblems(full, [])).toEqual([PLACE_FIRST]);
   });
 
-  it("starts the tutorial fights on fixed tiles", () => {
+  it("opens the tutorial fights with placement, the germs on the tiles the story needs", () => {
     const o = DEFAULT_OPTIONS;
     for (const name of ["tutorial-a", "tutorial-b"] as const) {
       const b = battleFromLoadout(loadoutFor(name, 54, o));
-      expect(turnProblems(b, [])).toEqual([]);
-      expect(b.settings.vessels).toBeNull();
-      expect(b.swarms.map((s) => s.at)).toEqual([
-        { x: 1, y: 6 },
-        { x: 3, y: 6 },
-        { x: 5, y: 6 },
-      ]);
-      // Its germs and its second mold keep the tiles the tutorial teaches with.
+      expect(b.swarms).toEqual([]);
+      expect(turnProblems(b, [])).toEqual([PLACE_FIRST]);
+      expect(b.settings.vessels).toEqual(
+        battleFromLoadout(loadoutFor("first-board", 54, o)).settings.vessels,
+      );
+      // Its germs and its second mold keep their hand-placed tiles.
       expect(b.germs.map((p) => p.at)).toEqual([
-        { x: 4, y: 1 },
-        { x: 1, y: 3 },
+        { x: 3, y: 0 },
+        { x: 0, y: 4 },
       ]);
-      expect(b.arrivals.map((a) => a.door)).toEqual([{ x: 5, y: 0 }]);
+      expect(b.arrivals.map((a) => a.door)).toEqual([{ x: 6, y: 2 }]);
     }
   });
 

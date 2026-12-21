@@ -80,19 +80,25 @@ and no tissue score.
 Medication 0, so no glow and no charges. Residual kill chance is the variant's, which keeps it
 honest. `maxTurns` is 4. The fight ends at the clock, at the backup line, or (rarely) all clear.
 
+Since #99 both parts open with placement, as every fight does, and the germs sit at least two
+steps from every vessel, as varied placement puts them. (The first draft had fixed starts on the
+near edge, the mold at (4,1), the strep at (1,3) and the door at (5,0).)
+
 ```
      x0  x1  x2  x3  x4  x5  x6
-y0   .   .   .   .   .  [D]  .      [D] door (5,0): Aspergillus size 2 arrives on turn 3
-y1   .   .   .   .   M   .   .      M  Aspergillus size 2 (shelled mold)
-y2   .   .   .   .   .   .   .
-y3   .   S   .   .   .   .   .      S  Streptococcus size 1 (no shell)
-y4   .   .   .   .   .   .   .
-y5   .   .   .   .   .   .   .
-y6   .  s1   .  s2   .  s3   .      swarms on the near edge, as always
+y0   .   .   .   M   .   .   .      M  Aspergillus size 2 (shelled mold)
+y1   .   v   .   .   .   v   .      v  vessel: the swarms enter here
+y2   .   .   .   .   .   .  [D]     [D] door (6,2): Aspergillus size 2 arrives on turn 3
+y3   .   .   .   v   .   .   .
+y4   S   .   .   .   .   .   .      S  Streptococcus size 1 (no shell)
+y5   .   v   .   .   .   v   .
+y6   .   .   .   .   .   .   .
 ```
 
-- **Turn 1.** s1 can move to (1,4) and engulf the strep. That is the easy first win, and it proves
-  the cells work. The mold telegraphs "grow 2 to 3". s2 can get within reach of the mold.
+- **Placement.** The coach's placement marks show here, in the first fight a new player plays.
+- **Turn 1.** A swarm on the vessel at (1,5) can step to (0,5) and engulf the strep. That is the
+  easy first win, and it proves the cells work. The mold telegraphs "grow 2 to 3". A swarm on
+  (3,3) can get within reach of the mold.
 - **Turn 2.** The mold, now size 3, telegraphs a spore (the seed is chosen so it does). Engulfing it
   cancels the spore, and the swarm *loads*: the shell moment.
 - **Turns 3-4.** The second mold arrives at the door. With no charges and a 10% finish chance, a
@@ -131,7 +137,7 @@ The contrast happens without a lecture, in three places the player sees:
    second antifungal finishes the arriving one. If the player swallows the mold instead, the carried
    roll now gets the medicine bonus (35% instead of 10%), and a charge can clear the load.
 
-A careful player gets "All clear" around turn 4. **Outcome card in Part B (my call):** the normal
+A careful player gets "All clear" by turn 4 to 6. **Outcome card in Part B (my call):** the normal
 card, minus the energy and carry-forward lines, with arc copy:
 
 > **All clear**

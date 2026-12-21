@@ -178,6 +178,7 @@
   - function firstBoardFixed
   - function placed
   - const RULES_87_OFF
+  - const TUTORIAL_PLACEMENT: Placement
 - `src/sim/battleDepthSurvey.ts`
   - function survey: (name) => Record<BattleKind, Acc>
   - function printTable: (lines) => void
