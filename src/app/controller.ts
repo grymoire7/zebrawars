@@ -445,8 +445,16 @@ export interface Controller extends StageControls {
   /** Skip playback by default (prefers-reduced-motion), with a summary pulse instead. */
   reducedMotion(): boolean;
   setReducedMotion(on: boolean): void;
-  /** Events from the most recent resolve, as far as playback has revealed them; empty after a reset. */
+  /**
+   * Events from the most recent resolve, as far as playback has revealed them; empty after a
+   * reset. After Skip ahead or a played-out wait, every skipped turn's: the log's source.
+   */
   lastEvents(): readonly SimEvent[];
+  /**
+   * The events the player saw played back, for the coach (#109): lastEvents, except that after
+   * Skip ahead or a played-out wait only the last turn's, since only it was played back.
+   */
+  playedEvents(): readonly SimEvent[];
   canEndTurn(): boolean;
   /** The battle has ended (status over); ordering is off. Playback may still be running. */
   over(): boolean;
@@ -639,6 +647,8 @@ export function createController(
       onChange(c);
     },
     lastEvents: () => (pb && !pb.done ? pb.revealed() : events),
+    playedEvents: () =>
+      pb && !pb.done ? pb.revealed() : (last?.events ?? events),
     canEndTurn: () => !playing() && !over(),
     over,
     outcome: () => (over() ? gradeOutcome(state) : null),

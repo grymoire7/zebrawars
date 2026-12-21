@@ -110,7 +110,7 @@ export interface CoachInput {
   /** Pending orders, the selection and the picked or queued charge. */
   readonly ui: OrderUi;
   readonly mode: CoachMode;
-  /** The events of the last playback (empty before the first turn ends). */
+  /** The events of the turn played back (#109); before the first turn, what Place revealed. */
   readonly events: readonly SimEvent[];
   /** "Tap" on a coarse pointer, "Click" otherwise. */
   readonly pointer: "tap" | "click";

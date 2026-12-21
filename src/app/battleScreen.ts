@@ -302,7 +302,7 @@ export function mountBattle(
       chargeOrder: v.chargeOrder,
     },
     mode: coachMode(v.playback !== null && !v.playback.done, v.over, v.placing),
-    events: v.events,
+    events: v.playedEvents,
     pointer: coachPointer.matches ? "tap" : "click",
   });
   const status = createStatusStrip(panels.status);

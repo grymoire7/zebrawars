@@ -62,7 +62,8 @@ export interface StageView {
   readonly chargeOrder: ChargeOrder | null;
   readonly chargeOrderCard: ChargeOrderCard | null;
   readonly odds: OddsEntry[];
-  readonly events: readonly SimEvent[];
+  /** The events of the turn played back (Controller.playedEvents), for the coach. */
+  readonly playedEvents: readonly SimEvent[];
   readonly log: string[];
 }
 
@@ -189,7 +190,7 @@ function placingView(p: PlacementController): StageView {
     chargeOrder: null,
     chargeOrderCard: null,
     odds: [],
-    events: [],
+    playedEvents: [],
     log: [],
   };
 }
@@ -216,7 +217,7 @@ function fightView(b: Controller): StageView {
     chargeOrder: b.chargeOrder(),
     chargeOrderCard: b.chargeOrderCard(),
     odds: b.odds(),
-    events: b.lastEvents(),
+    playedEvents: b.playedEvents(),
     log: b.log(),
   };
 }

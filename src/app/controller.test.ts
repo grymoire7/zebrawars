@@ -9,6 +9,7 @@ import { battleFromLoadout } from "../sim/battle/setup";
 import { placeSwarms } from "../sim/battle/placement";
 import { firstBoardLoadout } from "../sim/scenarios";
 import { engulfTargets } from "../sim/battle/orders";
+import { skipAhead } from "../sim/battle/resolve";
 import type { BattleState } from "../sim/types";
 import {
   biteOddsText,
@@ -380,6 +381,13 @@ describe("skipping ahead (#101)", () => {
     intents: [],
     arrivals: [{ turn: 4, kind: "strep", size: 1, door: { x: 3, y: 0 } }],
   };
+  // s3 carries a mold: its carried kill roll is made on each of the three skipped turns.
+  const carrying: BattleState = {
+    ...empty,
+    residualKillChance: 0,
+    meds: { ...empty.meds, level: 0 },
+    swarms: loaded.swarms,
+  };
   const make = () =>
     createController(
       () => empty,
@@ -405,13 +413,6 @@ describe("skipping ahead (#101)", () => {
   });
 
   it("shows every skipped turn's events in the log from the first render", () => {
-    // s3 carries a mold: its carried kill roll is made on each of the three skipped turns.
-    const carrying: BattleState = {
-      ...empty,
-      residualKillChance: 0,
-      meds: { ...empty.meds, level: 0 },
-      swarms: loaded.swarms,
-    };
     let seen: string[] = [];
     const c = createController(
       () => carrying,
@@ -422,6 +423,31 @@ describe("skipping ahead (#101)", () => {
     );
     c.skipAhead();
     expect(seen.filter((t) => t === "ResidualKill")).toHaveLength(3);
+  });
+
+  it("gives the coach only the played-back turn's events (#109)", () => {
+    // Three skipped turns, three kill rolls; only the last turn was played back.
+    const c = createController(
+      () => carrying,
+      () => {},
+      { reducedMotion: true },
+    );
+    c.skipAhead();
+    const played = c.playedEvents().map((e) => e.type);
+    expect(played.filter((t) => t === "ResidualKill")).toHaveLength(1);
+    expect(c.playedEvents()).toEqual(skipAhead(carrying).last.events);
+  });
+
+  it("gives the coach what the log shows for a turn played on its own (#109)", () => {
+    const c = createController(
+      () => carrying,
+      () => {},
+      { reducedMotion: true },
+    );
+    c.endTurn();
+    const played = c.playedEvents().map((e) => e.type);
+    expect(played.filter((t) => t === "ResidualKill")).toHaveLength(1);
+    expect(c.playedEvents()).toEqual(c.lastEvents());
   });
 
   it("stops at a turn the caller must see", () => {
@@ -468,6 +494,14 @@ describe("playing out a swallowed-germ wait (#103)", () => {
     expect(c.log().filter((l) => l.includes("residual kill"))).toHaveLength(
       last,
     );
+  });
+
+  it("gives the coach only the last played-out turn's events (#109)", () => {
+    const c = make(waiting);
+    c.playOut();
+    const played = c.playedEvents().map((e) => e.type);
+    expect(played.filter((t) => t === "ResidualKill")).toHaveLength(1);
+    expect(c.playedEvents()).toEqual(skipAhead(waiting).last.events);
   });
 
   it("stops at a turn the caller must see", () => {
