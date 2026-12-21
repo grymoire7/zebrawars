@@ -5,7 +5,7 @@ import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
 import { germList, germName } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
 import { wallOf } from "../sim/germs";
-import { bodyWallsOffNow } from "../sim/battle/carried";
+import { anyWallsOffNow } from "../sim/battle/carried";
 import type {
   BattleState,
   BusyReason,
@@ -491,9 +491,7 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     // resolve, and the coach says nothing once a fight is over.
     id: "wallsOffSoon",
     trigger: (i) =>
-      i.battle.swarms.some((w) => bodyWallsOffNow(i.battle, w))
-        ? { text: COACH_COPY.wallsOffSoon }
-        : null,
+      anyWallsOffNow(i.battle) ? { text: COACH_COPY.wallsOffSoon } : null,
     finished: byNextTurn,
   },
   {

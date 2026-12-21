@@ -25,3 +25,11 @@ can be done now belongs in a GitHub issue instead.
 ## A rain event
 
 - Deferred by plan 2. It needs its own spec lines before it can be built.
+
+## Breakouts switched on (#112's `breakoutChance` above 0)
+
+- Breakouts are built in the sim, and the careful bot can answer them (`sealsBreakout`), but no
+  player-facing UI exists for them. Before you turn them on, draw the breakout mark on the board as a
+  telegraph from the swarm to the target tile. Add a Help line, a Key row and a coach mark for it,
+  and give `BrokeOut`/`BreakoutBlocked` coach mechanics in `coachCoverage.test.ts`, which map to
+  `[]` today. Without these, a breakout comes as a surprise, against the spec's rule 4.

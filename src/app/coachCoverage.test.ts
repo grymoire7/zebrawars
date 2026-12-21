@@ -11,7 +11,7 @@ import { availableCharges } from "../sim/battle/chargeOrder";
 import { RULES_112_OFF } from "../sim/battle/testSupport";
 import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
 import { battleStatus } from "../sim/battle/outcome";
-import { bodyWallsOffNow } from "../sim/battle/carried";
+import { anyWallsOffNow } from "../sim/battle/carried";
 import { placeSwarms } from "../sim/battle/placement";
 import { resolveTurn } from "../sim/battle/resolve";
 import { PARAMS } from "../sim/params";
@@ -169,10 +169,7 @@ const STATE_MECHANICS: readonly (readonly [
     ["wallsOffSoon"],
   ],
   // A load label says "walls off" (#112).
-  [
-    (i) => i.battle.swarms.some((w) => bodyWallsOffNow(i.battle, w)),
-    ["wallsOffSoon"],
-  ],
+  [(i) => anyWallsOffNow(i.battle), ["wallsOffSoon"]],
   // A picked loaded swarm with no order yet: the battle bar offers Wall off.
   [
     (i) =>

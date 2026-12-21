@@ -114,9 +114,9 @@
   - function spendBreakoutMarks: (battle) => BattleState
   - function withoutMark: (g) => LoadedGerm
   - function bodyWallsOffNow: (battle, swarm) => boolean
+  - function anyWallsOffNow: (battle) => boolean
   - function bodyWallsOff: (battle) => void
-  - function runBreakouts: (battle) => void
-  - _...3 more_
+  - _...4 more_
 - `src/sim/battle/chargeOrder.ts`
   - function chargeCovers: (charge, kind) => boolean
   - function chargeMaxSize: (charge) => number
@@ -145,10 +145,6 @@
   - function initBattle: (battle) => BattleState
   - function telegraph: (current, orders, chargeOrder) => TelegraphMark[]
   - interface TelegraphMark
-- `src/sim/battle/lookahead.ts`
-  - function makeLookahead: ({...}, }) => TurnPlanner
-  - interface LookaheadOptions
-  - const lookahead: TurnPlanner
 - `src/sim/battle/orders.ts`
   - function moveRange: (battle, "settings">, swarm, "busyTurns" | "load">, inflammation) => number
   - function swarmMoveRange: (battle, swarm) => number

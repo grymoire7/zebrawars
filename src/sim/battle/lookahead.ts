@@ -58,21 +58,11 @@ function evaluate(battle: BattleState, orders: readonly Order[]): number {
   return score(foreseeTurn(battle, orders, chargeFor(battle, orders)), battle);
 }
 
-/** What the lookahead player may order beyond engulfs and moves. */
-export interface LookaheadOptions {
-  /** It may wall off a loaded swarm (default true). Off for the #112 comparison. */
-  readonly wallOff?: boolean;
-}
-
-/**
- * Every legal order for `swarm` with `others` fixed: each engulf, each move, and wall off when
- * loaded (unless `wallOff` is false).
- */
+/** Every legal order for `swarm` with `others` fixed: each engulf, each move, and wall off when loaded. */
 function candidates(
   battle: BattleState,
   swarm: Swarm,
   others: readonly Order[],
-  wallOff: boolean,
 ): Order[] {
   const out: Order[] = [
     ...engulfTargets(battle, swarm.id, others).map((e): Order => ({
@@ -87,8 +77,7 @@ function candidates(
       to: r.at,
     })),
   ];
-  if (wallOff && swarm.load.length > 0)
-    out.push({ type: "wallOff", swarmId: swarm.id });
+  if (swarm.load.length > 0) out.push({ type: "wallOff", swarmId: swarm.id });
   return out;
 }
 
@@ -101,7 +90,6 @@ const PASSES = 2;
 function bestTurn(
   battle: BattleState,
   passes = PASSES,
-  wallOff = true,
 ): PlannedTurn & { readonly score: number } {
   const chosen = new Map<string, Order>();
   // The chosen orders in swarm order, with `swarmId`'s replaced by `o` (none for null).
@@ -126,7 +114,7 @@ function bestTurn(
     for (const swarm of battle.swarms) {
       if (swarm.busyTurns > 0) continue;
       const others = turnWith(swarm.id);
-      for (const o of [null, ...candidates(battle, swarm, others, wallOff)]) {
+      for (const o of [null, ...candidates(battle, swarm, others)]) {
         const v = scoreOf(turnWith(swarm.id, o));
         if (v <= best) continue;
         best = v;
@@ -137,6 +125,11 @@ function bestTurn(
   }
   const orders = turnWith(null); // just the chosen orders
   return { orders, charge: chargeFor(battle, orders), score: best };
+}
+
+function planTurn(battle: BattleState): PlannedTurn {
+  const { orders, charge } = bestTurn(battle);
+  return { orders, charge };
 }
 
 /** Every way to pick `k` of `vessels`, each in the vessels' order. */
@@ -155,7 +148,7 @@ function combinations(vessels: readonly Coord[], k: number): Coord[][] {
  * on the board as the player sees it: hidden germs are left out, so a placement beside one never
  * reveals it to the score.
  */
-function place(battle: BattleState, wallOff: boolean): Placement {
+function place(battle: BattleState): Placement {
   const seen = { ...battle, germs: battle.germs.filter((p) => !p.hidden) };
   let best: Placement = [];
   let bestScore = -Infinity;
@@ -163,7 +156,7 @@ function place(battle: BattleState, wallOff: boolean): Placement {
     openVessels(battle),
     PARAMS.swarmCount,
   )) {
-    const { score } = bestTurn(placeSwarms(seen, placement).state, 1, wallOff);
+    const { score } = bestTurn(placeSwarms(seen, placement).state, 1);
     if (score > bestScore) {
       best = placement;
       bestScore = score;
@@ -172,18 +165,5 @@ function place(battle: BattleState, wallOff: boolean): Placement {
   return best;
 }
 
-/** A lookahead player with `options`. It ignores the players' random stream. */
-export function makeLookahead({
-  wallOff = true,
-}: LookaheadOptions = {}): TurnPlanner {
-  return {
-    planTurn: (battle) => {
-      const { orders, charge } = bestTurn(battle, PASSES, wallOff);
-      return { orders, charge };
-    },
-    place: (battle) => place(battle, wallOff),
-  };
-}
-
 /** The lookahead player. It ignores the players' random stream. */
-export const lookahead: TurnPlanner = makeLookahead();
+export const lookahead: TurnPlanner = { planTurn, place };

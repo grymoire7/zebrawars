@@ -70,9 +70,20 @@ function mapLoads(
  * turn short of `autoWallAfter`. The board shows it one turn ahead.
  */
 export function bodyWallsOffNow(battle: BattleState, swarm: Swarm): boolean {
+  return loadDue(battle, swarm, 1);
+}
+
+/** Whether the body walls off any swarm's load at the end of the coming resolve (bodyWallsOffNow). */
+export function anyWallsOffNow(battle: BattleState): boolean {
+  return battle.swarms.some((s) => bodyWallsOffNow(battle, s));
+}
+
+/** Whether a germ in `swarm`'s load reaches `autoWallAfter` carried turns after `ahead` more resolves. */
+function loadDue(battle: BattleState, swarm: Swarm, ahead: number): boolean {
   const after = battle.settings.carried.autoWallAfter;
   return (
-    after !== null && swarm.load.some((g) => (g.carriedTurns ?? 0) + 1 >= after)
+    after !== null &&
+    swarm.load.some((g) => (g.carriedTurns ?? 0) + ahead >= after)
   );
 }
 
@@ -87,9 +98,7 @@ export function bodyWallsOff(battle: BattleState): {
   state: BattleState;
   events: SimEvent[];
 } {
-  const after = battle.settings.carried.autoWallAfter;
-  const due = (s: Swarm) =>
-    after !== null && s.load.some((g) => (g.carriedTurns ?? 0) >= after);
+  const due = (s: Swarm) => loadDue(battle, s, 0);
   if (!battle.swarms.some(due)) return { state: battle, events: [] };
   const events: SimEvent[] = [];
   const granulomas: Granuloma[] = [...battle.granulomas];

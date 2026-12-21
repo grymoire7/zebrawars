@@ -1,6 +1,6 @@
 import { shapeNoun, germDescription, germName } from "../sim/germNames";
 import { MED_LABEL } from "../app/lifeOdds";
-import { bigGermKeyText } from "../app/info";
+import { WALLS_OFF_TAG, bigGermKeyText } from "../app/info";
 import { PLACE_LABEL } from "../app/placementModel";
 import { PARAMS, placementOn } from "../sim/params";
 import type { BattleSettings } from "../sim/types";
@@ -82,7 +82,7 @@ export const WALL_OFF_HELP: HelpLine = [
  */
 export const granulomaHelp = (turns: number): HelpLine => [
   "Granulomas",
-  `A shelled germ your swarm carries for ${turns} turns without finishing it gets walled off by your body: the load becomes a granuloma, a blocked tile that keeps the germ sealed in for good and keeps the spot inflamed. The turn before, the swarm's load label says "walls off". Medicine, or a charge on the load, can finish it first. The swarm then rests a turn, with an hourglass badge.`,
+  `A shelled germ your swarm carries for ${turns} turns without finishing it gets walled off by your body: the load becomes a granuloma, a blocked tile that keeps the germ sealed in for good and keeps the spot inflamed. The turn before, the swarm's load label says "${WALLS_OFF_TAG}". Medicine, or a charge on the load, can finish it first. The swarm then rests a turn, with an hourglass badge.`,
 ];
 
 export const BATTLE_LINES: HelpLines = [
