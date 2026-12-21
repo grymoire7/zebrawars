@@ -86,24 +86,25 @@ near edge, the mold at (4,1), the strep at (1,3) and the door at (5,0).)
 
 ```
      x0  x1  x2  x3  x4  x5  x6
-y0   .   .   .   M   .   .   .      M  Aspergillus size 2 (shelled mold)
+y0   .   .   .   .   .   .   S      S  Streptococcus size 1 (no shell)
 y1   .   v   .   .   .   v   .      v  vessel: the swarms enter here
-y2   .   .   .   .   .   .  [D]     [D] door (6,2): Aspergillus size 2 arrives on turn 3
-y3   .   .   .   v   .   .   .
-y4   S   .   .   .   .   .   .      S  Streptococcus size 1 (no shell)
+y2   .   .   .   .   .   .   M      M  Aspergillus size 2 (shelled mold)
+y3  [D]  .   .   v   .   .   .      [D] door (0,3): Aspergillus size 2 arrives on turn 3
+y4   .   .   .   .   .   .   .
 y5   .   v   .   .   .   v   .
 y6   .   .   .   .   .   .   .
 ```
 
 - **Placement.** The coach's placement marks show here, in the first fight a new player plays.
-- **Turn 1.** A swarm on the vessel at (1,5) can step to (0,5) and engulf the strep. That is the
+- **Turn 1.** A swarm on the vessel at (5,1) can step to (5,0) and engulf the strep. That is the
   easy first win, and it proves the cells work. The mold telegraphs "grow 2 to 3". A swarm on
-  (3,3) can get within reach of the mold.
+  (5,1) or (3,3) can get within reach of the mold.
 - **Turn 2.** The mold, now size 3, telegraphs a spore (the seed is chosen so it does). Engulfing it
   cancels the spore, and the swarm *loads*: the shell moment.
 - **Turns 3-4.** The second mold arrives at the door. With no charges and a 10% finish chance, a
   shelled germ almost always remains at the clock. This is "it kept coming back" without any drain.
-- **Tissue.** Target: even a player who does nothing ends at 12 or more out of 20. Tune the
+- **Tissue.** Target: even a player who does nothing ends at 12 or more out of 20, and careful
+  play still loses some (about 15 left, #99), so the mold that won't die is felt. Tune the
   arrival and the seed if a test shows otherwise. The backup stop is a safety net only.
 
 **Ending card (replaces the outcome card in Part A; it is also the bridge to Part B):**

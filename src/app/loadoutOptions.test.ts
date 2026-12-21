@@ -86,10 +86,10 @@ describe("loadoutFor", () => {
       );
       // Its germs and its second mold keep their hand-placed tiles.
       expect(b.germs.map((p) => p.at)).toEqual([
-        { x: 3, y: 0 },
-        { x: 0, y: 4 },
+        { x: 6, y: 2 },
+        { x: 6, y: 0 },
       ]);
-      expect(b.arrivals.map((a) => a.door)).toEqual([{ x: 6, y: 2 }]);
+      expect(b.arrivals.map((a) => a.door)).toEqual([{ x: 0, y: 3 }]);
     }
   });
 

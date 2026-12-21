@@ -24,9 +24,9 @@ export const RULES_87_OFF = {
  * s3 on the far corner, out of reach of every germ.
  */
 export const TUTORIAL_PLACEMENT: Placement = [
-  { x: 1, y: 5 },
+  { x: 5, y: 1 },
   { x: 3, y: 3 },
-  { x: 5, y: 5 },
+  { x: 1, y: 5 },
 ];
 
 /** The battle with #87's rules off (RULES_87_OFF). Build it with fixed starts. */

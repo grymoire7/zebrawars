@@ -107,8 +107,10 @@ export const TUTORIAL_SEED = 54;
 
 /**
  * Arc 1, part A, "before the diagnosis": no medication, no charges, three turns. A swarm placed
- * on the vessel at (1,5) can engulf the strep on turn 1 (an easy kill), the mold (p1, size 2)
- * grows to a big germ and spores, and a second mold arrives at (6,2) as the clock runs out.
+ * on the vessel at (5,1) can engulf the strep on turn 1 (an easy kill), the mold (p1, size 2)
+ * next to it grows to a big germ and spores, and a second mold arrives at (0,3), across the
+ * board, as the clock runs out. The mold sits by the strep so it heats the tissue even for a
+ * careful player (#99): careful play ends A at about 15, a do-nothing player at 12.
  * Residual kill chance is 0 here (the loadout wins over the variant's), so no mold can ever be
  * finished: p1 is always on the board, inside a swarm or walled off at the end, whatever is
  * played. Three turns, not four: two germs on the board drain 10 or
@@ -138,10 +140,10 @@ function tutorialBoard(seed: number): Loadout {
     seed,
     medLevel: 1,
     exposures: [
-      { kind: "aspergillus", size: 2, at: { x: 3, y: 0 } },
-      { kind: "strep", size: 1, at: { x: 0, y: 4 } },
+      { kind: "aspergillus", size: 2, at: { x: 6, y: 2 } },
+      { kind: "strep", size: 1, at: { x: 6, y: 0 } },
     ],
-    arrivals: [{ turn: 3, kind: "aspergillus", size: 2, door: { x: 6, y: 2 } }],
+    arrivals: [{ turn: 3, kind: "aspergillus", size: 2, door: { x: 0, y: 3 } }],
     load: 0,
     reservoirs: [],
     doctorVisit: false,
