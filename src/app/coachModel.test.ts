@@ -49,6 +49,7 @@ const input = (
   mode: "planning",
   events: [],
   pointer: "tap",
+  wallOffOffered: true,
   ...over,
 });
 
@@ -190,7 +191,7 @@ describe("playTurn", () => {
 });
 
 describe("telegraph", () => {
-  const s = seenState("pickSwarm", "giveOrder", "playTurn");
+  const s = seenState("pickSwarm", "giveOrder", "playTurn", "heat");
   it("shows on turn 2 planning, with a prefix when a germ was killed", () => {
     const r = afterTurn1(A());
     expect(r.state.turn).toBe(2);
@@ -241,7 +242,13 @@ describe("shell", () => {
 });
 
 describe("tryShell", () => {
-  const s = seenState("pickSwarm", "giveOrder", "playTurn", "telegraph");
+  const s = seenState(
+    "pickSwarm",
+    "giveOrder",
+    "playTurn",
+    "telegraph",
+    "heat",
+  );
   const turn3 = () => after(A(), 2);
   it("shows at the start of turn 3 if nothing shelled was swallowed", () => {
     expect(turn3().turn).toBe(3);
@@ -391,7 +398,7 @@ describe("stall", () => {
 });
 
 describe("incoming", () => {
-  const s = seenState(...BASICS, "medication", "charge", "stall");
+  const s = seenState(...BASICS, "medication", "charge", "stall", "heat");
   const turn3 = () => after(B(), 2);
   it("shows in the first planning phase with an incoming ring", () => {
     expect(textOf(s, input(turn3()))).toBe(COACH_COPY.incoming);
@@ -411,7 +418,14 @@ describe("incoming", () => {
 });
 
 describe("shellMedicine", () => {
-  const s = seenState(...BASICS, "medication", "charge", "stall", "incoming");
+  const s = seenState(
+    ...BASICS,
+    "medication",
+    "charge",
+    "stall",
+    "incoming",
+    "heat",
+  );
   it("shows after a playback in which a shelled germ was swallowed with medication", () => {
     const r = resolveTurn(B(), []);
     expect(textOf(s, input(r.state, {}, { events: [SEALED_ENGULF] }))).toBe(
@@ -452,6 +466,130 @@ describe("shellMedicine", () => {
     });
     expect(st.seen).toContain("shellMedicine");
     expect(idOf(dismissCoach(s, "shellMedicine"), i)).toBeNull();
+  });
+});
+
+/** Every mark but these, seen: so only these can show. */
+const allSeenBut = (...unseen: CoachMarkId[]): CoachState =>
+  seenState(
+    ...COACH_CATALOGUE.map((m) => m.id).filter((id) => !unseen.includes(id)),
+  );
+
+/** The board with no heat on any tile. */
+const cool = (b: BattleState): BattleState => ({
+  ...b,
+  board: {
+    ...b.board,
+    tiles: b.board.tiles.map((t) => ({ ...t, inflammation: 0 })),
+  },
+});
+
+/** The board with s1 carrying a shelled mold it cannot finish. */
+const loadedS1 = (b: BattleState, busyTurns = 0): BattleState => ({
+  ...b,
+  swarms: b.swarms.map((s) =>
+    s.id === "s1"
+      ? { ...s, load: [{ kind: "aspergillus", size: 2 }], busyTurns }
+      : s,
+  ),
+});
+
+describe("wallOff", () => {
+  const s = allSeenBut("wallOff");
+  it("shows when a loaded swarm is picked, pointing at Wall off", () => {
+    expect(coachMark(s, input(loadedS1(B()), { selected: "s1" }))).toEqual({
+      id: "wallOff",
+      text: COACH_COPY.wallOff("Tap"),
+      target: "wallOff",
+    });
+    expect(
+      textOf(s, input(loadedS1(B()), { selected: "s1" }, { pointer: "click" })),
+    ).toBe(COACH_COPY.wallOff("Click"));
+  });
+  it("does not show where the battle bar offers no Wall off", () => {
+    expect(
+      idOf(
+        s,
+        input(loadedS1(B()), { selected: "s1" }, { wallOffOffered: false }),
+      ),
+    ).toBeNull();
+  });
+  it("does not show for an empty, busy or unpicked swarm", () => {
+    expect(idOf(s, input(B(), { selected: "s1" }))).toBeNull();
+    expect(idOf(s, input(loadedS1(B(), 1), { selected: "s1" }))).toBeNull();
+    expect(idOf(s, input(loadedS1(B())))).toBeNull();
+  });
+  it("is done by an order for the swarm", () => {
+    const b = loadedS1(B());
+    let st = advanceCoach(s, input(b, { selected: "s1" }));
+    expect(st.shownOn.wallOff).toBe(1);
+    st = advanceCoach(
+      st,
+      input(b, {
+        selected: "s1",
+        orders: [{ type: "wallOff", swarmId: "s1" }],
+      }),
+    );
+    expect(st.seen).toContain("wallOff");
+  });
+});
+
+describe("heat", () => {
+  const s = allSeenBut("heat");
+  const hot = (b: BattleState): BattleState => {
+    const c = cool(b);
+    const tiles = [...c.board.tiles];
+    tiles[0] = { inflammation: 1 };
+    return { ...c, board: { ...c.board, tiles } };
+  };
+  it("shows when a tile is hot", () => {
+    expect(textOf(s, input(hot(B())))).toBe(COACH_COPY.heat);
+    expect(idOf(s, input(hot(A())))).toBe("heat");
+  });
+  it("does not show with no heat on the board", () => {
+    expect(idOf(s, input(cool(B())))).toBeNull();
+  });
+  it("comes after the marks a new player needs first", () => {
+    expect(idOf(START_COACH, input(hot(A())))).toBe("pickSwarm");
+  });
+  it("is done by Got it or the next turn", () => {
+    const b = hot(B());
+    let st = advanceCoach(s, input(b));
+    expect(st.shownOn.heat).toBe(1);
+    st = advanceCoach(st, input({ ...b, turn: 2 }));
+    expect(st.seen).toContain("heat");
+    expect(idOf(dismissCoach(s, "heat"), input(b))).toBeNull();
+  });
+});
+
+describe("hiddenGerm", () => {
+  const s = allSeenBut("hiddenGerm");
+  const REVEALED: SimEvent = {
+    type: "Revealed",
+    germId: "p9",
+    at: { x: 2, y: 2 },
+    kind: "staph",
+    size: 1,
+    swarmId: "s2",
+  };
+  it("shows right after a playback in which a hidden germ came into view", () => {
+    expect(textOf(s, input(B(), {}, { events: [REVEALED] }))).toBe(
+      COACH_COPY.hiddenGerm,
+    );
+  });
+  it("does not show without one", () => {
+    expect(idOf(s, input(B(), {}, { events: [LEAKY_ENGULF] }))).toBeNull();
+  });
+  it("is done by Got it or an order", () => {
+    const i = input(B(), {}, { events: [REVEALED] });
+    let st = advanceCoach(s, i);
+    expect(st.shownOn.hiddenGerm).toBe(1);
+    st = advanceCoach(st, {
+      ...i,
+      ui: { ...NO_UI, orders: [{ type: "hold", swarmId: "s1" }] },
+    });
+    expect(st.seen).toContain("hiddenGerm");
+    expect(idOf(dismissCoach(s, "hiddenGerm"), i)).toBeNull();
   });
 });
 

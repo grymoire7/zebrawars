@@ -57,11 +57,6 @@ const KNOWN_GAPS = [
   "grow",
   "spread",
   "spore",
-  // Found by this test, beyond #105's list: walling off (and the granuloma it leaves), inflammation
-  // and the tissue damage it does, and hidden reservoirs revealed on the board.
-  "wallOff",
-  "inflammation",
-  "hiddenGerm",
 ] as const;
 
 type KnownGap = (typeof KNOWN_GAPS)[number];
@@ -104,8 +99,8 @@ const EVENT_MECHANICS: {
   Arrived: () => ["incoming"],
   ArrivalBlocked: () => ["incoming"],
   Walled: () => ["wallOff"],
-  InflammationChanged: () => ["inflammation"],
-  TissueDamaged: () => ["inflammation"],
+  InflammationChanged: () => ["heat"],
+  TissueDamaged: () => ["heat"],
   Revealed: () => ["hiddenGerm"],
   // A charge the player ordered (charge, placeCharge).
   ChargeUsed: () => [],
@@ -173,10 +168,7 @@ const STATE_MECHANICS: readonly (readonly [
       i.battle.granulomas.length > 0,
     ["wallOff"],
   ],
-  [
-    (i) => i.battle.board.tiles.some((t) => t.inflammation > 0),
-    ["inflammation"],
-  ],
+  [(i) => i.battle.board.tiles.some((t) => t.inflammation > 0), ["heat"]],
 ];
 
 /** Every mechanic this input shows the player. */
@@ -214,6 +206,7 @@ const snapshot = (
   mode,
   events,
   pointer: "tap",
+  wallOffOffered: true,
 });
 
 /**

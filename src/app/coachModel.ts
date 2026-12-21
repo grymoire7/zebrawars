@@ -1,4 +1,5 @@
 import { availableCharges } from "../sim/battle/chargeOrder";
+import { wallOffPreview } from "../sim/battle/orders";
 import { germList, germName } from "../sim/germNames";
 import { wallOf } from "../sim/germs";
 import type { BattleState, ChargeKind, SimEvent } from "../sim/types";
@@ -21,17 +22,20 @@ export type CoachMarkId =
   | "giveOrder"
   | "playTurn"
   | "shell"
+  | "hiddenGerm"
   | "telegraph"
   | "tryShell"
+  | "wallOff"
   | "medication"
   | "charge"
   | "placeCharge"
   | "stall"
   | "incoming"
-  | "shellMedicine";
+  | "shellMedicine"
+  | "heat";
 
-/** A control the coach outlines: Play Turn, or a charge chip. */
-export type CoachTarget = "endTurn" | ChargeKind;
+/** A control the coach outlines: Play Turn, Wall off, or a charge chip. */
+export type CoachTarget = "endTurn" | "wallOff" | ChargeKind;
 
 /** The coach mark to show: its mechanic, its line and the control it names. */
 export interface CoachMark {
@@ -71,6 +75,11 @@ export const COACH_COPY = {
     "A ring at the edge means more germs are coming. Park a swarm on it to meet them!",
   shellMedicine:
     "Swallowed! Your medicine gives your cells a better chance to finish it each turn.",
+  hiddenGerm:
+    "Surprise! A germ was hiding there. Some lie low until a swarm comes close.",
+  wallOff: (verb: CoachVerb) =>
+    `Carrying a germ it can't finish? ${verb} Wall off to seal it in a granuloma. One turn's rest, and the swarm travels light again!`,
+  heat: "Dots and stripes mean a tile is hot. Heat wears down the tissue every turn, and slows swarms that start there.",
 } as const;
 
 /** The button that puts a coach mark away for good. */
@@ -114,6 +123,8 @@ export interface CoachInput {
   readonly events: readonly SimEvent[];
   /** "Tap" on a coarse pointer, "Click" otherwise. */
   readonly pointer: "tap" | "click";
+  /** The battle bar offers Wall off (Arc 1's does not). */
+  readonly wallOffOffered: boolean;
 }
 
 /** The coach's mode: planning only when swarms are not being placed, a turn is not playing and the fight is not over. */
@@ -126,6 +137,9 @@ export const coachMode = (
 
 const swallowedShelled = (events: readonly SimEvent[]) =>
   events.some((e) => e.type === "Engulfed" && e.wall === "sealed");
+
+const revealed = (events: readonly SimEvent[]) =>
+  events.some((e) => e.type === "Revealed");
 
 const killed = (events: readonly SimEvent[]) =>
   events.some((e) => e.type === "Killed");
@@ -167,9 +181,9 @@ const byNextTurn: Finished = (i, _s, since) => i.battle.turn > since;
 
 /**
  * Every coach mark, in priority order: when several qualify, the first one not yet seen shows. The
- * order follows how a new player meets things (picking and ordering, Play Turn, shells and the
- * telegraph, then medication, charges, stall marks and incoming rings). Placing a picked charge
- * comes first: it answers what the player just did.
+ * order follows how a new player meets things (picking and ordering, Play Turn, shells, a hidden
+ * germ and the telegraph, walling off, then medication, charges, stall marks, incoming rings and
+ * heat). Placing a picked charge comes first: it answers what the player just did.
  */
 export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
   {
@@ -236,6 +250,13 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: byOrder,
   },
   {
+    // Right after a playback in which a hidden germ came into view.
+    id: "hiddenGerm",
+    trigger: (i) =>
+      revealed(i.events) ? { text: COACH_COPY.hiddenGerm } : null,
+    finished: byOrder,
+  },
+  {
     // Turn 2 planning: the telegraph arrows.
     id: "telegraph",
     trigger: (i) =>
@@ -261,6 +282,19 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
         : { text: COACH_COPY.tryShell(germList(shelled)) };
     },
     finished: (i, s) => seenSwallowed(s, i),
+  },
+  {
+    // A picked swarm, free and loaded, with no order yet, where the battle bar offers Wall off.
+    id: "wallOff",
+    trigger: (i) => {
+      const sel = i.ui.selected;
+      if (!i.wallOffOffered || !sel) return null;
+      if (i.ui.orders.some((o) => o.swarmId === sel)) return null;
+      return wallOffPreview(i.battle, sel)?.reason === null
+        ? { text: COACH_COPY.wallOff(verb(i)), target: "wallOff" }
+        : null;
+    },
+    finished: byOrder,
   },
   {
     // A fight with the medication glow.
@@ -307,6 +341,15 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
         ? { text: COACH_COPY.shellMedicine }
         : null,
     finished: byOrder,
+  },
+  {
+    // A hot tile on the board.
+    id: "heat",
+    trigger: (i) =>
+      i.battle.board.tiles.some((t) => t.inflammation > 0)
+        ? { text: COACH_COPY.heat }
+        : null,
+    finished: byNextTurn,
   },
 ];
 

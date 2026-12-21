@@ -304,6 +304,7 @@ export function mountBattle(
     mode: coachMode(v.playback !== null && !v.playback.done, v.over, v.placing),
     events: v.playedEvents,
     pointer: coachPointer.matches ? "tap" : "click",
+    wallOffOffered: !tutorial,
   });
   const status = createStatusStrip(panels.status);
   let statusIn: BattleStatusInput | null = null;
