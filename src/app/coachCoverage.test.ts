@@ -11,7 +11,7 @@ import { availableCharges } from "../sim/battle/chargeOrder";
 import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
 import { battleStatus } from "../sim/battle/outcome";
 import { placeSwarms } from "../sim/battle/placement";
-import { inflammationPreview, resolveTurn } from "../sim/battle/resolve";
+import { resolveTurn } from "../sim/battle/resolve";
 import { PARAMS } from "../sim/params";
 import { rngFromSeed } from "../sim/rng";
 import { battleFromLoadout } from "../sim/battle/setup";
@@ -32,6 +32,7 @@ import {
   type CoachMarkId,
   type CoachMode,
   type CoachState,
+  visibleFlame,
 } from "./coachModel";
 import type { OrderUi } from "./controller";
 
@@ -167,15 +168,8 @@ const STATE_MECHANICS: readonly (readonly [
     ["wallOff"],
   ],
   [(i) => i.battle.board.tiles.some((t) => t.inflammation > 0), ["heat"]],
-  // The corner flames, painted as the controller's forecast paints them: once an order is pending.
-  [
-    (i) =>
-      i.mode === "planning" &&
-      (i.ui.orders.length > 0 || i.ui.chargeOrder !== null) &&
-      inflammationPreview(i.battle, i.ui.orders, i.ui.chargeOrder).rising
-        .length > 0,
-    ["heatForecast"],
-  ],
+  // A corner flame in view (none hides under an incoming ring), as the forecast paints it.
+  [(i) => i.mode === "planning" && visibleFlame(i), ["heatForecast"]],
 ];
 
 /** Every mechanic this input shows the player. */

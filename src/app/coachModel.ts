@@ -1,3 +1,4 @@
+import { sameCoord } from "../sim/board";
 import { availableCharges } from "../sim/battle/chargeOrder";
 import { telegraph, type TelegraphMark } from "../sim/battle/intents";
 import { inflammationPreview } from "../sim/battle/resolve";
@@ -126,7 +127,7 @@ export const COACH_COPY = {
     `Can't finish a germ? ${verb} Wall off to seal it in a granuloma, then rest a turn.`,
   heat: "Dots and stripes: a hot tile. Heat wears down tissue and slows swarms that start there.",
   heatForecast:
-    "See the flame in a tile's corner? Your orders will heat that tile up this turn.",
+    "See the flame in a tile's corner? That tile heats up when you play this turn.",
 } as const;
 
 /** The button that puts a coach mark away for good. */
@@ -222,6 +223,23 @@ const drawnMarks = (i: CoachInput): TelegraphMark[] =>
   );
 const drawsMark = (i: CoachInput, types: readonly TelegraphMark["type"][]) =>
   drawnMarks(i).some((m) => types.includes(m.type));
+
+/**
+ * Whether the board paints a corner flame the player can see: the forecast (shown once an order or
+ * a charge is pending) heats a tile that no incoming ring covers. A group landing heats its door,
+ * but the ring hides that flame (retest, #99).
+ */
+export function visibleFlame(i: CoachInput): boolean {
+  if (!hasOrder(i)) return false;
+  const doors = drawnMarks(i)
+    .filter((m) => m.type === "arrive")
+    .map((m) => m.from);
+  return inflammationPreview(
+    i.battle,
+    i.ui.orders,
+    i.ui.chargeOrder,
+  ).rising.some((r) => !doors.some((d) => sameCoord(d, r.at)));
+}
 
 /** The queued engulfs on big germs, each with how many swarms it takes: one bites, two or more pair. */
 const bigEngulfs = (i: CoachInput) =>
@@ -532,15 +550,10 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: byNextTurn,
   },
   {
-    // A corner flame: the pending orders will heat a tile. Flames show only once an order or a
-    // charge is pending (the controller's forecast), so the mark waits for one too.
+    // A corner flame the player can see: that tile heats up when the turn plays.
     id: "heatForecast",
     trigger: (i) =>
-      hasOrder(i) &&
-      inflammationPreview(i.battle, i.ui.orders, i.ui.chargeOrder).rising
-        .length > 0
-        ? { text: COACH_COPY.heatForecast }
-        : null,
+      visibleFlame(i) ? { text: COACH_COPY.heatForecast } : null,
     finished: byNextTurn,
   },
 ];
