@@ -19,7 +19,7 @@ Changes to these files have the widest blast radius across the codebase:
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/germs.ts` — imported by **32** files
 - `src/sim/rng.ts` — imported by **30** files
-- `src/sim/battle/testSupport.ts` — imported by **28** files
+- `src/sim/battle/resolve.ts` — imported by **29** files
 
 ## Required Environment Variables
 

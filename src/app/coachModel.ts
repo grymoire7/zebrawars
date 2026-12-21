@@ -1,4 +1,6 @@
 import { availableCharges } from "../sim/battle/chargeOrder";
+import { telegraph, type TelegraphMark } from "../sim/battle/intents";
+import { inflammationPreview } from "../sim/battle/resolve";
 import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
 import { germList, germName } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
@@ -52,7 +54,8 @@ export type CoachMarkId =
   | "stall"
   | "incoming"
   | "shellMedicine"
-  | "heat";
+  | "heat"
+  | "heatForecast";
 
 /** A control the coach outlines: the main button (Place, then Play Turn), Wall off, or a charge chip. */
 export type CoachTarget = "endTurn" | "wallOff" | ChargeKind;
@@ -102,7 +105,7 @@ export const COACH_COPY = {
   shell:
     "Hmm, swallowed but not finished. Its shell keeps it alive inside your cells.",
   telegraph: (killed: boolean) =>
-    `${killed ? "Nice, you finished it! " : ""}I watch the arrows: they show what each germ does next.`,
+    `${killed ? "Nice, you finished it! " : ""}I watch the signs by each germ: they show what it does next.`,
   tryShell: (germs: string) =>
     `The ${germs} has a shell. I wonder what happens if you swallow it?`,
   medication:
@@ -122,6 +125,8 @@ export const COACH_COPY = {
   wallOff: (verb: CoachVerb) =>
     `Can't finish a germ? ${verb} Wall off to seal it in a granuloma, then rest a turn.`,
   heat: "Dots and stripes: a hot tile. Heat wears down tissue and slows swarms that start there.",
+  heatForecast:
+    "See the flame in a tile's corner? Your orders will heat that tile up this turn.",
 } as const;
 
 /** The button that puts a coach mark away for good. */
@@ -206,6 +211,17 @@ const verb = (i: CoachInput): CoachVerb =>
   i.pointer === "tap" ? "Tap" : "Click";
 
 const medicated = (i: CoachInput) => i.battle.meds.glow > 0;
+
+/**
+ * The telegraph marks the board draws now, with the pending orders and charge applied: a mark an
+ * engulf, a bite or a charge cancels is not drawn (telegraphView), so no coach mark may point at it.
+ */
+const drawnMarks = (i: CoachInput): TelegraphMark[] =>
+  telegraph(i.battle, i.ui.orders, i.ui.chargeOrder).filter(
+    (m) => !m.cancelledBy && !m.cancelledByCharge && !m.cancelledByBite,
+  );
+const drawsMark = (i: CoachInput, types: readonly TelegraphMark["type"][]) =>
+  drawnMarks(i).some((m) => types.includes(m.type));
 
 /** The queued engulfs on big germs, each with how many swarms it takes: one bites, two or more pair. */
 const bigEngulfs = (i: CoachInput) =>
@@ -375,10 +391,11 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: byOrder,
   },
   {
-    // Turn 2 planning: the telegraph arrows.
+    // From turn 2 (turn 1 has the basics), once a germ's next move is drawn: grow, spread or spore.
+    // Not tied to turn 2 alone: a skip ahead can pass it, and it may have had nothing to show.
     id: "telegraph",
     trigger: (i) =>
-      i.battle.turn === 2
+      i.battle.turn >= 2 && drawsMark(i, ["grow", "spread", "spore"])
         ? { text: COACH_COPY.telegraph(happened(i.events, "Killed")) }
         : null,
     finished: byOrder,
@@ -483,12 +500,10 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: chargeChosen,
   },
   {
-    // A stall mark on the board.
+    // A pause sign drawn on the board (a charge set on the stalled germ hides it).
     id: "stall",
     trigger: (i) =>
-      i.battle.intents.some((x) => x.type === "stall")
-        ? { text: COACH_COPY.stall }
-        : null,
+      drawsMark(i, ["stall"]) ? { text: COACH_COPY.stall } : null,
     finished: byNextTurn,
   },
   {
@@ -513,6 +528,18 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     trigger: (i) =>
       i.battle.board.tiles.some((t) => t.inflammation > 0)
         ? { text: COACH_COPY.heat }
+        : null,
+    finished: byNextTurn,
+  },
+  {
+    // A corner flame: the pending orders will heat a tile. Flames show only once an order or a
+    // charge is pending (the controller's forecast), so the mark waits for one too.
+    id: "heatForecast",
+    trigger: (i) =>
+      hasOrder(i) &&
+      inflammationPreview(i.battle, i.ui.orders, i.ui.chargeOrder).rising
+        .length > 0
+        ? { text: COACH_COPY.heatForecast }
         : null,
     finished: byNextTurn,
   },

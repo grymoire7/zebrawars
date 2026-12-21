@@ -3,7 +3,7 @@ import { germName } from "../sim/germNames";
 import { nearestPlacement } from "../sim/battle/bots";
 import { placeSwarms } from "../sim/battle/placement";
 import { TUTORIAL_PLACEMENT } from "../sim/battle/testSupport";
-import { resolveTurn } from "../sim/battle/resolve";
+import { inflammationPreview, resolveTurn } from "../sim/battle/resolve";
 import { PARAMS } from "../sim/params";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent } from "../sim/types";
@@ -85,7 +85,10 @@ const BASICS: CoachMarkId[] = [
 
 /** The orders that engulf the strep with s1 in the tutorial board. */
 const engulfStrep = (b: BattleState): Order => {
-  const t = orderTargets(b, { ...NO_UI, selected: "s1" })[0]!;
+  const strep = b.germs.find((p) => p.kind === "strep")!.id;
+  const t = orderTargets(b, { ...NO_UI, selected: "s1" }).find(
+    (x) => x.germId === strep,
+  )!;
   return {
     type: "engulf",
     swarmId: "s1",
@@ -267,6 +270,16 @@ describe("telegraph", () => {
     );
     expect(st.seen).toContain("telegraph");
   });
+  it("does not show when no germ on the board telegraphs anything (playtest, #99)", () => {
+    const r = afterTurn1(A());
+    const empty = { ...r.state, germs: [], intents: [] };
+    expect(idOf(s, input(empty))).toBeNull();
+  });
+  it("shows on a later turn when turn 2 was skipped or had nothing to show", () => {
+    const turn3 = after(A(), 2);
+    expect(turn3.turn).toBe(3);
+    expect(idOf(s, input(turn3))).toBe("telegraph");
+  });
 });
 
 describe("shell", () => {
@@ -438,6 +451,20 @@ describe("stall", () => {
       intents: B().intents.filter((x) => x.type !== "stall"),
     };
     expect(idOf(s, input(b))).toBeNull();
+  });
+  it("does not show while a charge set on the stalled germ hides its pause sign (playtest, #99)", () => {
+    const b = B();
+    const stalled = b.intents.find((x) => x.type === "stall")!.germId;
+    const i = input(b, {
+      charge: "antifungal",
+      chargeOrder: {
+        type: "charge",
+        charge: "antifungal",
+        target: "germ",
+        germId: stalled,
+      },
+    });
+    expect(idOf(s, i)).not.toBe("stall");
   });
   it("is done by Got it or the next turn", () => {
     const b = B();
@@ -619,6 +646,38 @@ describe("heat", () => {
     st = advanceCoach(st, input({ ...b, turn: 2 }));
     expect(st.seen).toContain("heat");
     expect(idOf(dismissCoach(s, "heat"), input(b))).toBeNull();
+  });
+});
+
+describe("heatForecast", () => {
+  const s = allSeenBut("heatForecast");
+  // A loaded swarm holding heats its tile: the order shows a corner flame there.
+  const HOLD_S1: Order = { type: "hold", swarmId: "s1" };
+  const flaming = () => loadedS1(cool(B()));
+  it("shows once a pending order puts a flame on a tile", () => {
+    expect(
+      inflammationPreview(flaming(), [HOLD_S1]).rising.length,
+    ).toBeGreaterThan(0);
+    expect(textOf(s, input(flaming(), { orders: [HOLD_S1] }))).toBe(
+      COACH_COPY.heatForecast,
+    );
+  });
+  it("does not show with no order, as no flame shows then", () => {
+    expect(idOf(s, input(flaming()))).toBeNull();
+  });
+  it("does not show when the orders heat nothing", () => {
+    // No germ and no load: nothing on the board can heat a tile this turn.
+    const calm = { ...cool(B()), germs: [], intents: [], arrivals: [] };
+    const orders: Order[] = [{ type: "hold", swarmId: "s3" }];
+    expect(inflammationPreview(calm, orders).rising).toEqual([]);
+    expect(idOf(s, input(calm, { orders }))).toBeNull();
+  });
+  it("is done by Got it or the next turn", () => {
+    const i = input(flaming(), { orders: [HOLD_S1] });
+    let st = advanceCoach(s, i);
+    expect(st.shownOn.heatForecast).toBe(1);
+    st = advanceCoach(st, input({ ...flaming(), turn: 2 }));
+    expect(st.seen).toContain("heatForecast");
   });
 });
 
@@ -1083,7 +1142,7 @@ describe("the real tutorial boards", () => {
     st = advanceCoach(st, t2);
     expect(coachMark(st, t2)?.text).toBe(COACH_COPY.telegraph(true));
   });
-  it("part B turn 1, after part A, opens on the medication, then the charge, its target and the stall", () => {
+  it("part B turn 1, after part A, opens on the medication, then the charge and its target; the stall waits for a visible pause sign", () => {
     const b = B();
     expect(b.intents.some((x) => x.type === "stall" && x.germId === "p1")).toBe(
       true,
@@ -1104,7 +1163,11 @@ describe("the real tutorial boards", () => {
       },
     });
     st = advanceCoach(st, queued);
-    expect(coachMark(st, queued)?.id).toBe("stall");
+    // The charge on p1 hides its pause sign, so the stall mark has nothing to point at.
+    expect(coachMark(st, queued)?.id).not.toBe("stall");
+    // Taken back, the sign shows again, and the stall mark with it.
+    st = dismissCoach(dismissCoach(st, "charge"), "placeCharge");
+    expect(coachMark(st, input(b))?.id).toBe("stall");
   });
 });
 
@@ -1151,6 +1214,7 @@ describe("COACH_COPY, Zoreo's lines", () => {
     COACH_COPY.hiddenGerm,
     COACH_COPY.wallOff(v),
     COACH_COPY.heat,
+    COACH_COPY.heatForecast,
   ]);
 
   it("fits the bubble beside Zoreo on a phone: 90 characters at most", () => {
