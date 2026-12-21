@@ -180,9 +180,14 @@ export interface BoardView {
   /**
    * Warm flame glows in a tile corner on the `rising` tiles, those that will heat up if the turn
    * ends now (empty clears them). Those in `maybe` (they heat up only if a swallowed germ survives
-   * its kill roll, #82) get a faint one.
+   * its kill roll, #82) get a faint one. Those in `raised` (doors a group lands on this turn) are
+   * drawn over the incoming ring, which would otherwise hide them.
    */
-  setForecast(rising: readonly TileHeat[], maybe?: readonly Coord[]): void;
+  setForecast(
+    rising: readonly TileHeat[],
+    maybe?: readonly Coord[],
+    raised?: readonly Coord[],
+  ): void;
   /** Playback: 0..1 warm tint on a tile (inflammation change or summary pulse). */
   setPulse(coord: Coord, amount: number): void;
   clearPulses(): void;
@@ -306,17 +311,29 @@ export function createBoardView(
   chipGeo.rotateX(-Math.PI / 2);
   // Solid flames for sure heat, faint ones (the Key's .zw-key-flame--maybe) for heat that hangs on
   // a kill roll; one flame or two.
-  const chipMat = (flames: number, opacity: number) =>
+  const chipMat = (flames: number, opacity: number, depthTest = true) =>
     new THREE.MeshBasicMaterial({
       map: chipTexture(flames),
       transparent: true,
       opacity,
       depthWrite: false,
+      depthTest,
     });
   const chipMats = {
     sure: [chipMat(1, 1), chipMat(2, 1)],
     maybe: [chipMat(1, MAYBE_FLAME_OPACITY), chipMat(2, MAYBE_FLAME_OPACITY)],
   };
+  // On a door a group lands on, the flame goes over the incoming ring (telegraphView draws it at
+  // render order 9 and 10 with no depth test, 0.06 above the tile), so these skip the depth test too.
+  const raisedMats = {
+    sure: [chipMat(1, 1, false), chipMat(2, 1, false)],
+    maybe: [
+      chipMat(1, MAYBE_FLAME_OPACITY, false),
+      chipMat(2, MAYBE_FLAME_OPACITY, false),
+    ],
+  };
+  const RAISED_FLAME_ORDER = 11;
+  const RAISED_FLAME_Y = 0.08;
   // A flat decal on the tile surface, drawn before everything else transparent so it never covers
   // tokens, swarms or fx.
   const makeChip = () => {
@@ -515,18 +532,21 @@ export function createBoardView(
         }
       });
     },
-    setForecast(rising, maybe = []) {
+    setForecast(rising, maybe = [], raised = []) {
       while (chips.length < rising.length) chips.push(makeChip());
       chips.forEach((m, i) => {
         const r = rising[i];
         m.visible = r !== undefined;
         if (!r) return;
         const p = toWorld(r.at);
-        m.position.set(p.x + 0.2, 0.009, p.z + 0.2);
+        const over = raised.some((c) => sameCoord(c, r.at));
+        m.position.set(p.x + 0.2, over ? RAISED_FLAME_Y : 0.009, p.z + 0.2);
+        m.renderOrder = over ? RAISED_FLAME_ORDER : -1;
         // Two flames when it climbs two levels or more; faint when it may not heat at all.
+        const mats = over ? raisedMats : chipMats;
         const set = maybe.some((c) => sameCoord(c, r.at))
-          ? chipMats.maybe
-          : chipMats.sure;
+          ? mats.maybe
+          : mats.sure;
         m.material = set[r.after - r.before >= 2 ? 1 : 0]!;
       });
     },
@@ -583,6 +603,8 @@ export function createBoardView(
         ...heatMats,
         ...chipMats.sure,
         ...chipMats.maybe,
+        ...raisedMats.sure,
+        ...raisedMats.maybe,
       ]);
       group.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;

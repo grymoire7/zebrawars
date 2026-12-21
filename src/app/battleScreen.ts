@@ -633,7 +633,18 @@ export function mountBattle(
     view.setOptions(v.options);
     view.setVessels(v.vessels);
     const { forecast, wall, chargeOrderCard, outcome } = v;
-    view.setForecast(forecast?.rising ?? [], forecast?.maybeRising ?? []);
+    // A door a group lands on this turn carries the incoming ring: its flame goes over it.
+    const landing = playing
+      ? []
+      : a
+          .marks()
+          .filter((m) => m.type === "arrive")
+          .map((m) => m.from);
+    view.setForecast(
+      forecast?.rising ?? [],
+      forecast?.maybeRising ?? [],
+      landing,
+    );
     const rising = risingCounts(forecast);
     const heat = heatKey(s, rising.sure, rising.maybe);
     selected = sel?.at ?? null;

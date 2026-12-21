@@ -96,3 +96,43 @@ describe("boardView dispose", () => {
     for (const o of owned) expect(freed.has(o)).toBe(true);
   });
 });
+
+describe("boardView forecast flames", () => {
+  interface Drawn {
+    readonly visible: boolean;
+    readonly renderOrder: number;
+    readonly position: { readonly x: number; readonly y: number };
+    readonly material?: { readonly depthTest?: boolean };
+  }
+  const scene = { add() {}, remove() {} };
+  const flames = (view: ReturnType<typeof createBoardView>) => {
+    const out: Drawn[] = [];
+    view.group.traverse((o) => {
+      const d = o as unknown as Drawn;
+      if (d.visible && (d.renderOrder === -1 || d.renderOrder > 10))
+        out.push(d);
+    });
+    return out;
+  };
+  it("draws a flame over the incoming ring on a door a group lands on, and flat elsewhere", () => {
+    const view = createBoardView(scene as never, { board: createBoard(5, 5) });
+    view.setForecast(
+      [
+        { at: { x: 1, y: 1 }, before: 0, after: 1, causes: [] },
+        { at: { x: 0, y: 2 }, before: 0, after: 1, causes: [] },
+      ],
+      [],
+      [{ x: 0, y: 2 }],
+    );
+    const [flat, raised] = flames(view).sort(
+      (a, b) => b.position.x - a.position.x,
+    );
+    expect(flat).toMatchObject({ renderOrder: -1 });
+    expect(raised!.renderOrder).toBeGreaterThan(10);
+    expect(raised!.material?.depthTest).toBe(false);
+    expect(raised!.position.y).toBeGreaterThan(flat!.position.y);
+    // Without a ring it lies flat again.
+    view.setForecast([{ at: { x: 0, y: 2 }, before: 0, after: 1, causes: [] }]);
+    expect(flames(view).map((f) => f.renderOrder)).toEqual([-1]);
+  });
+});

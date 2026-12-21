@@ -672,7 +672,7 @@ describe("heatForecast", () => {
     expect(inflammationPreview(calm, orders).rising).toEqual([]);
     expect(idOf(s, input(calm, { orders }))).toBeNull();
   });
-  it("does not show when the only flame is under an incoming ring (retest, #99)", () => {
+  it("shows for a flame on a door a group lands on, drawn over its incoming ring (retest, #99)", () => {
     // Part B turn 3 as played: no germ left, a mold due at the door this turn, one swarm moving.
     const b: BattleState = {
       ...cool(after(B(), 2)),
@@ -686,7 +686,7 @@ describe("heatForecast", () => {
     expect(inflammationPreview(b, orders).rising.map((r) => r.at)).toEqual([
       door,
     ]);
-    expect(idOf(s, input(b, { orders }))).toBeNull();
+    expect(idOf(s, input(b, { orders }))).toBe("heatForecast");
   });
   it("is done by Got it or the next turn", () => {
     const i = input(flaming(), { orders: [HOLD_S1] });

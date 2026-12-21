@@ -1,4 +1,3 @@
-import { sameCoord } from "../sim/board";
 import { availableCharges } from "../sim/battle/chargeOrder";
 import { telegraph, type TelegraphMark } from "../sim/battle/intents";
 import { inflammationPreview } from "../sim/battle/resolve";
@@ -225,20 +224,15 @@ const drawsMark = (i: CoachInput, types: readonly TelegraphMark["type"][]) =>
   drawnMarks(i).some((m) => types.includes(m.type));
 
 /**
- * Whether the board paints a corner flame the player can see: the forecast (shown once an order or
- * a charge is pending) heats a tile that no incoming ring covers. A group landing heats its door,
- * but the ring hides that flame (retest, #99).
+ * Whether the board paints a corner flame: the forecast (shown once an order or a charge is
+ * pending) heats a tile. A flame on a door a group lands on is drawn over its incoming ring.
  */
 export function visibleFlame(i: CoachInput): boolean {
-  if (!hasOrder(i)) return false;
-  const doors = drawnMarks(i)
-    .filter((m) => m.type === "arrive")
-    .map((m) => m.from);
-  return inflammationPreview(
-    i.battle,
-    i.ui.orders,
-    i.ui.chargeOrder,
-  ).rising.some((r) => !doors.some((d) => sameCoord(d, r.at)));
+  return (
+    hasOrder(i) &&
+    inflammationPreview(i.battle, i.ui.orders, i.ui.chargeOrder).rising.length >
+      0
+  );
 }
 
 /** The queued engulfs on big germs, each with how many swarms it takes: one bites, two or more pair. */

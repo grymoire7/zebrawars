@@ -168,7 +168,7 @@ const STATE_MECHANICS: readonly (readonly [
     ["wallOff"],
   ],
   [(i) => i.battle.board.tiles.some((t) => t.inflammation > 0), ["heat"]],
-  // A corner flame in view (none hides under an incoming ring), as the forecast paints it.
+  // A corner flame, as the forecast paints it once an order is pending.
   [(i) => i.mode === "planning" && visibleFlame(i), ["heatForecast"]],
 ];
 
