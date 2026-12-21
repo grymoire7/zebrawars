@@ -120,8 +120,8 @@ export const COACH_COPY = {
   hiddenGerm:
     "Surprise! A germ was hiding there. Some lie low until a swarm comes close.",
   wallOff: (verb: CoachVerb) =>
-    `Carrying a germ it can't finish? ${verb} Wall off to seal it in a granuloma. One turn's rest, and the swarm travels light again!`,
-  heat: "Dots and stripes mean a tile is hot. Heat wears down the tissue every turn, and slows swarms that start there.",
+    `Can't finish a germ? ${verb} Wall off to seal it in a granuloma, then rest a turn.`,
+  heat: "Dots and stripes: a hot tile. Heat wears down tissue and slows swarms that start there.",
 } as const;
 
 /** The button that puts a coach mark away for good. */

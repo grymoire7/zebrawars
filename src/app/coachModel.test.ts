@@ -1106,6 +1106,9 @@ describe("COACH_COPY, Zoreo's lines", () => {
     COACH_COPY.spore(germName("aspergillus")),
     COACH_COPY.busySwarm("digesting"),
     COACH_COPY.busySwarm("walledOff"),
+    COACH_COPY.hiddenGerm,
+    COACH_COPY.wallOff(v),
+    COACH_COPY.heat,
   ]);
 
   it("fits the bubble beside Zoreo on a phone: 90 characters at most", () => {
