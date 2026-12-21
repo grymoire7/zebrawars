@@ -21,15 +21,19 @@ for (const vp of VIEWPORTS) {
       const problems = watchErrors(page);
       await page.goto("./?mode=battle");
       // The first-visit help card opens over the board.
-      await page.getByRole("button", { name: HELP_CLOSE_LABEL }).click();
+      // The coach's own "Got it" shows beside it, so look inside the card.
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: HELP_CLOSE_LABEL })
+        .click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
       const place = page.getByRole("button", { name: PLACE_LABEL });
       await expect(place).toBeVisible();
       await expect(place).toBeDisabled();
-      // The coach waits for turn 1: no coach mark while the swarms are placed.
+      // The coach opens on the vessels while the swarms are placed.
       const coach = page.locator("#coach");
-      await expect(coach).toBeEmpty();
+      await expect(coach).toContainText(COACH_COPY.vessels("Click"));
 
       // first-board's germs leave these three vessels free.
       const vessels = PARAMS.battle.full.vessels;
@@ -42,14 +46,19 @@ for (const vp of VIEWPORTS) {
       }
 
       await expect(place).toBeEnabled();
+      // Every swarm is placed: the coach points at Place.
+      await expect(coach).toContainText(COACH_COPY.placeButton("Click"));
+      await expect(place).toHaveClass(/zw-coach-pulse/);
       await place.click();
       await expect(
         page.getByRole("button", { name: PLAY_TURN_LABEL }),
       ).toBeVisible();
       // A first fight outside Arc 1 still gets the basics, and "Got it" puts the mark away.
-      await expect(coach).toContainText(COACH_COPY.pickSwarm("Click"));
+      await expect(coach).toContainText(COACH_COPY.pickSwarm("Click", false));
       await coach.getByRole("button", { name: COACH_GOT_IT }).click();
-      await expect(coach).not.toContainText(COACH_COPY.pickSwarm("Click"));
+      await expect(coach).not.toContainText(
+        COACH_COPY.pickSwarm("Click", false),
+      );
       expect(problems()).toEqual([]);
     });
   });

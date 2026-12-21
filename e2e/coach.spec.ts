@@ -32,7 +32,11 @@ const overlaps = (a: Box, b: Box) =>
 /** `?mode=battle`, past the help card and the placement, on turn 1 with the first mark showing. */
 async function toFirstMark(page: Page): Promise<Locator> {
   await page.goto("./?mode=battle");
-  await page.getByRole("button", { name: HELP_CLOSE_LABEL }).click();
+  // The coach's own "Got it" shows beside the help card while the swarms are placed.
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: HELP_CLOSE_LABEL })
+    .click();
   const points = await tilePoints(page);
   const vessels = PARAMS.battle.full.vessels;
   for (const v of [vessels[2], vessels[3], vessels[4]]) {
@@ -170,16 +174,16 @@ test("Tab leaves the swarms alone; a number key picks one", async ({
 }) => {
   await toFirstMark(page);
   const region = page.locator("#coach");
-  await expect(region).toContainText(COACH_COPY.pickSwarm("Click"));
+  await expect(region).toContainText(COACH_COPY.pickSwarm("Click", false));
   // Tab moves focus, so picking a swarm is still the job to do.
   await page.keyboard.press("Tab");
-  await expect(region).toContainText(COACH_COPY.pickSwarm("Click"));
+  await expect(region).toContainText(COACH_COPY.pickSwarm("Click", false));
   // Focus is on a button now; 2 still picks swarm s2, which finishes the "pick a swarm" mark.
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
     "BUTTON",
   );
   await page.keyboard.press("2");
-  await expect(region).not.toContainText(COACH_COPY.pickSwarm("Click"));
+  await expect(region).not.toContainText(COACH_COPY.pickSwarm("Click", false));
 });
 
 test.describe("calm mode", () => {

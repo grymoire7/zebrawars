@@ -12,6 +12,7 @@ import { engulfsByGerm, isBigGerm } from "../sim/battle/orders";
 import { battleStatus } from "../sim/battle/outcome";
 import { placeSwarms } from "../sim/battle/placement";
 import { resolveTurn } from "../sim/battle/resolve";
+import { PARAMS } from "../sim/params";
 import { rngFromSeed } from "../sim/rng";
 import { battleFromLoadout } from "../sim/battle/setup";
 import {
@@ -37,27 +38,11 @@ import type { OrderUi } from "./controller";
 // The coach's guard against drift (#110). It plays the named scenarios and a spread of bot battles,
 // collects every mechanic the player meets, and checks that each one has a catalogue mark that
 // would show for it. A mechanic is named by the id of the mark that teaches it. Mechanics with no
-// mark yet are listed in KNOWN_GAPS; #111 empties that list.
+// mark yet go in KNOWN_GAPS, which #111 emptied: a new mechanic lands there only with an issue for
+// its mark.
 
 /** Mechanics the game has and the coach does not teach yet. A mark with one of these ids fails the test until it is taken off this list. */
-const KNOWN_GAPS = [
-  // Placement (#89): vessels, placing a swarm, picking one back up, the Place button.
-  "vessels",
-  "placeSwarm",
-  "pickUp",
-  "placeButton",
-  // Big germs (#92), bites, pairs and their fight heat (#93).
-  "bigGerm",
-  "bite",
-  "pair",
-  "fightHeat",
-  // A swarm busy walling off or digesting.
-  "busySwarm",
-  // Germ growth, spread and spores.
-  "grow",
-  "spread",
-  "spore",
-] as const;
+const KNOWN_GAPS = [] as const satisfies readonly string[];
 
 type KnownGap = (typeof KNOWN_GAPS)[number];
 
@@ -84,7 +69,8 @@ const EVENT_MECHANICS: {
         : ["shell"]
       : [],
   Bitten: () => ["bite"],
-  Paired: () => ["pair", "fightHeat"],
+  // The pair mark says what its fight heat does.
+  Paired: () => ["pair"],
   // The end of a swallow or a charge.
   Killed: () => [],
   // What a swallow or a charge left in a swarm.
@@ -126,10 +112,13 @@ const STATE_MECHANICS: readonly (readonly [
   (i: CoachInput) => boolean,
   readonly Mechanic[],
 ])[] = [
+  [(i) => i.mode === "placing", ["vessels"]],
   [
-    (i) => i.mode === "placing",
-    ["vessels", "placeSwarm", "pickUp", "placeButton"],
+    (i) =>
+      i.mode === "placing" && i.unplaced > 0 && i.unplaced < PARAMS.swarmCount,
+    ["placeSwarm", "pickUp"],
   ],
+  [(i) => i.mode === "placing" && i.unplaced === 0, ["placeButton"]],
   [
     (i) => i.mode === "planning" && i.battle.swarms.some((s) => !s.busyTurns),
     ["pickSwarm"],
@@ -160,7 +149,7 @@ const STATE_MECHANICS: readonly (readonly [
       ),
     ["bite"],
   ],
-  [(i) => engulfs(i).some((g) => g.swarmIds.length > 1), ["pair", "fightHeat"]],
+  [(i) => engulfs(i).some((g) => g.swarmIds.length > 1), ["pair"]],
   [(i) => i.battle.swarms.some((s) => s.busyTurns > 0), ["busySwarm"]],
   [
     (i) =>
@@ -200,6 +189,7 @@ const snapshot = (
   mode: CoachMode,
   events: readonly SimEvent[],
   ui: Partial<OrderUi> = {},
+  unplaced = 0,
 ): CoachInput => ({
   battle,
   ui: { ...NO_UI, ...ui },
@@ -207,12 +197,14 @@ const snapshot = (
   events,
   pointer: "tap",
   wallOffOffered: true,
+  unplaced,
 });
 
 /**
- * One fight played by `planner`, as the coach would see it: the placement stage, then on each
- * planning turn the board with nothing picked, each free swarm picked, each charge picked, and the
- * turn's orders queued; and the board when the fight is over. Events are the last turn's (or what
+ * One fight played by `planner`, as the coach would see it: the placement stage as each swarm goes
+ * on a vessel and one is picked back up; then on each planning turn the board with nothing picked,
+ * each free swarm picked, each charge picked, and the turn's orders queued; and the board when the
+ * fight is over. Events are the last turn's (or what
  * Place revealed), as the controller offers them.
  */
 function playedFight(
@@ -224,7 +216,10 @@ function playedFight(
   let battle = start;
   let events: readonly SimEvent[] = [];
   if (battle.placing) {
-    seen.push(snapshot(battle, "placing", events));
+    // One swarm on a vessel at a time, then one picked back up.
+    for (let left = PARAMS.swarmCount; left >= 0; left--)
+      seen.push(snapshot(battle, "placing", events, {}, left));
+    seen.push(snapshot(battle, "placing", events, { selected: "s1" }, 1));
     ({ state: battle, events } = placeSwarms(battle, nearestPlacement(battle)));
   }
   // The players' own random stream, seeded as playBattle seeds it.
@@ -295,11 +290,19 @@ const markIds = (): readonly CoachMarkId[] => COACH_CATALOGUE.map((m) => m.id);
 const isMarkId = (m: string): m is CoachMarkId =>
   (markIds() as readonly string[]).includes(m);
 
-/** A coach that has seen every mark but this one, so priority cannot hide it. */
-const onlyUnseen = (id: CoachMarkId): CoachState => ({
-  ...START_COACH,
-  seen: markIds().filter((m) => m !== id),
-});
+/** Marks that stand down once another mark has taught their mechanic: a bite or a pair says what a big germ takes. */
+const ALSO_TAUGHT_BY: Partial<Record<CoachMarkId, readonly CoachMarkId[]>> = {
+  bigGerm: ["bite", "pair"],
+};
+
+/** A coach that has seen every mark but this one (and the marks that also teach it), so priority cannot hide it. */
+const onlyUnseen = (id: CoachMarkId): CoachState => {
+  const unseen = [id, ...(ALSO_TAUGHT_BY[id] ?? [])];
+  return {
+    ...START_COACH,
+    seen: markIds().filter((m) => !unseen.includes(m)),
+  };
+};
 
 const isGap = (m: Mechanic): m is KnownGap =>
   (KNOWN_GAPS as readonly string[]).includes(m);

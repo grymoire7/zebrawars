@@ -305,6 +305,7 @@ export function mountBattle(
     events: v.playedEvents,
     pointer: coachPointer.matches ? "tap" : "click",
     wallOffOffered: !tutorial,
+    unplaced: v.unplaced,
   });
   const status = createStatusStrip(panels.status);
   let statusIn: BattleStatusInput | null = null;

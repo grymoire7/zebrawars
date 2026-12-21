@@ -3,6 +3,7 @@ import { germName } from "../sim/germNames";
 import { nearestPlacement } from "../sim/battle/bots";
 import { placeSwarms } from "../sim/battle/placement";
 import { resolveTurn } from "../sim/battle/resolve";
+import { PARAMS } from "../sim/params";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent } from "../sim/types";
 import {
@@ -50,6 +51,7 @@ const input = (
   events: [],
   pointer: "tap",
   wallOffOffered: true,
+  unplaced: 0,
   ...over,
 });
 
@@ -116,9 +118,16 @@ describe("the catalogue", () => {
 
 describe("pickSwarm", () => {
   it("shows when the first fight starts, with Tap or Click as asked", () => {
-    expect(textOf(START_COACH, input(A()))).toBe(COACH_COPY.pickSwarm("Tap"));
+    expect(textOf(START_COACH, input(A()))).toBe(
+      COACH_COPY.pickSwarm("Tap", true),
+    );
     expect(textOf(START_COACH, input(A(), {}, { pointer: "click" }))).toBe(
-      COACH_COPY.pickSwarm("Click"),
+      COACH_COPY.pickSwarm("Click", true),
+    );
+  });
+  it("leaves out Zoreo's hello when he already said it while the swarms were placed", () => {
+    expect(textOf(seenState("vessels"), input(arc2()))).toBe(
+      COACH_COPY.pickSwarm("Tap", false),
     );
   });
   it("is done once a swarm is selected, and stays done", () => {
@@ -191,7 +200,7 @@ describe("playTurn", () => {
 });
 
 describe("telegraph", () => {
-  const s = seenState("pickSwarm", "giveOrder", "playTurn", "heat");
+  const s = seenState("pickSwarm", "giveOrder", "playTurn", "bigGerm", "heat");
   it("shows on turn 2 planning, with a prefix when a germ was killed", () => {
     const r = afterTurn1(A());
     expect(r.state.turn).toBe(2);
@@ -247,6 +256,7 @@ describe("tryShell", () => {
     "giveOrder",
     "playTurn",
     "telegraph",
+    "bigGerm",
     "heat",
   );
   const turn3 = () => after(A(), 2);
@@ -398,7 +408,14 @@ describe("stall", () => {
 });
 
 describe("incoming", () => {
-  const s = seenState(...BASICS, "medication", "charge", "stall", "heat");
+  const s = seenState(
+    ...BASICS,
+    "medication",
+    "charge",
+    "stall",
+    "bigGerm",
+    "heat",
+  );
   const turn3 = () => after(B(), 2);
   it("shows in the first planning phase with an incoming ring", () => {
     expect(textOf(s, input(turn3()))).toBe(COACH_COPY.incoming);
@@ -424,6 +441,7 @@ describe("shellMedicine", () => {
     "charge",
     "stall",
     "incoming",
+    "bigGerm",
     "heat",
   );
   it("shows after a playback in which a shelled germ was swallowed with medication", () => {
@@ -593,6 +611,200 @@ describe("hiddenGerm", () => {
   });
 });
 
+/** Arc 2's big strep (p3, size 3), engulfed by `swarms` from either side. */
+const onBigStrep = (...swarms: ("s1" | "s2")[]): Order[] =>
+  swarms.map((swarmId) => ({
+    type: "engulf",
+    swarmId,
+    germId: "p3",
+    from: swarmId === "s1" ? { x: 2, y: 0 } : { x: 4, y: 0 },
+  }));
+
+/** Arc 2's board with every germ smaller than a big germ. */
+const noBigGerms = (b: BattleState): BattleState => ({
+  ...b,
+  germs: b.germs.map((g) => ({ ...g, size: 1 })),
+});
+
+describe("bigGerm", () => {
+  // Bite and pair unseen too: either one says what a big germ takes.
+  const s = allSeenBut("bigGerm", "bite", "pair");
+  it("shows when a big germ is on the board", () => {
+    expect(textOf(s, input(arc2()))).toBe(COACH_COPY.bigGerm);
+  });
+  it("does not show without one, or when the battle has no big germs", () => {
+    expect(idOf(s, input(noBigGerms(arc2())))).toBeNull();
+    const b = arc2();
+    const off = { ...b, settings: { ...b.settings, bigGermSize: null } };
+    expect(idOf(s, input(off))).toBeNull();
+  });
+  it("is not needed once a bite or a pair has said what a big germ takes", () => {
+    for (const told of ["bite", "pair"] as const)
+      expect(idOf(dismissCoach(s, told), input(arc2()))).toBeNull();
+  });
+  it("comes after the telegraph on turn 2", () => {
+    const b = { ...arc2(), turn: 2 };
+    expect(idOf(allSeenBut("bigGerm", "telegraph"), input(b))).toBe(
+      "telegraph",
+    );
+  });
+  it("is done by Got it or the next turn", () => {
+    let st = advanceCoach(s, input(arc2()));
+    expect(st.shownOn.bigGerm).toBe(1);
+    st = advanceCoach(st, input({ ...arc2(), turn: 2 }));
+    expect(st.seen).toContain("bigGerm");
+    expect(idOf(dismissCoach(s, "bigGerm"), input(arc2()))).toBeNull();
+  });
+});
+
+describe("bite", () => {
+  const s = allSeenBut("bite");
+  it("shows when one swarm alone is ordered onto a big germ", () => {
+    expect(textOf(s, input(arc2(), { orders: onBigStrep("s1") }))).toBe(
+      COACH_COPY.bite,
+    );
+  });
+  it("does not show for a pair, or for a swarm on a small germ", () => {
+    expect(
+      idOf(s, input(arc2(), { orders: onBigStrep("s1", "s2") })),
+    ).toBeNull();
+    const small = noBigGerms(arc2());
+    expect(idOf(s, input(small, { orders: onBigStrep("s1") }))).toBeNull();
+  });
+  it("answers the order ahead of the big germ itself", () => {
+    expect(
+      idOf(
+        allSeenBut("bite", "bigGerm"),
+        input(arc2(), { orders: onBigStrep("s1") }),
+      ),
+    ).toBe("bite");
+  });
+  it("is done by a second swarm joining, or the next turn", () => {
+    const st = advanceCoach(s, input(arc2(), { orders: onBigStrep("s1") }));
+    expect(st.shownOn.bite).toBe(1);
+    expect(
+      advanceCoach(st, input(arc2(), { orders: onBigStrep("s1", "s2") })).seen,
+    ).toContain("bite");
+    expect(advanceCoach(st, input({ ...arc2(), turn: 2 })).seen).toContain(
+      "bite",
+    );
+  });
+});
+
+describe("pair", () => {
+  const s = allSeenBut("pair");
+  it("shows when two swarms are ordered onto one germ, with its fight heat", () => {
+    expect(textOf(s, input(arc2(), { orders: onBigStrep("s1", "s2") }))).toBe(
+      COACH_COPY.pair(true),
+    );
+  });
+  it("leaves the heat out where a pair fight adds none", () => {
+    const b = arc2();
+    const cool = { ...b, settings: { ...b.settings, fightHeat: 0 } };
+    expect(textOf(s, input(cool, { orders: onBigStrep("s1", "s2") }))).toBe(
+      COACH_COPY.pair(false),
+    );
+  });
+  it("does not show for one swarm alone", () => {
+    expect(idOf(s, input(arc2(), { orders: onBigStrep("s1") }))).toBeNull();
+  });
+  it("is done by Got it or the next turn", () => {
+    const i = input(arc2(), { orders: onBigStrep("s1", "s2") });
+    let st = advanceCoach(s, i);
+    expect(st.shownOn.pair).toBe(1);
+    st = advanceCoach(st, input({ ...arc2(), turn: 2 }));
+    expect(st.seen).toContain("pair");
+    expect(idOf(dismissCoach(s, "pair"), i)).toBeNull();
+  });
+});
+
+/** Arc 2's board with s1 busy for a turn. */
+const busyS1 = (reason: "digesting" | "walledOff"): BattleState => {
+  const b = arc2();
+  return {
+    ...b,
+    swarms: b.swarms.map((sw) =>
+      sw.id === "s1" ? { ...sw, busyTurns: 1, busyReason: reason } : sw,
+    ),
+  };
+};
+
+describe("busySwarm", () => {
+  const s = allSeenBut("busySwarm");
+  it("says why a busy swarm waits: digesting, or resting after walling off", () => {
+    expect(textOf(s, input(busyS1("digesting")))).toBe(
+      COACH_COPY.busySwarm("digesting"),
+    );
+    expect(textOf(s, input(busyS1("walledOff")))).toBe(
+      COACH_COPY.busySwarm("walledOff"),
+    );
+  });
+  it("does not show while every swarm is free", () => {
+    expect(idOf(s, input(arc2()))).toBeNull();
+  });
+  it("is done by Got it or the next turn", () => {
+    const b = busyS1("digesting");
+    let st = advanceCoach(s, input(b));
+    expect(st.shownOn.busySwarm).toBe(1);
+    st = advanceCoach(st, input({ ...b, turn: 2 }));
+    expect(st.seen).toContain("busySwarm");
+    expect(idOf(dismissCoach(s, "busySwarm"), input(b))).toBeNull();
+  });
+});
+
+const GREW: SimEvent = { type: "Grew", germId: "p1", size: 3 };
+const SPREAD: SimEvent = {
+  type: "Spread",
+  germId: "p1",
+  newGermId: "p9",
+  from: { x: 1, y: 2 },
+  to: { x: 1, y: 3 },
+  size: 1,
+  parentSize: 2,
+};
+const SPORED: SimEvent = {
+  type: "Spored",
+  germId: "p2",
+  newGermId: "p9",
+  from: { x: 5, y: 2 },
+  to: { x: 2, y: 4 },
+  size: 1,
+  parentSize: 2,
+};
+
+describe.each([
+  ["grow", GREW, COACH_COPY.grow],
+  ["spread", SPREAD, COACH_COPY.spread],
+  ["spore", SPORED, COACH_COPY.spore(germName("aspergillus"))],
+] as const)("%s", (id, event, text) => {
+  const s = allSeenBut(id);
+  it("shows right after a playback in which a germ did it", () => {
+    expect(textOf(s, input(arc2(), {}, { events: [event] }))).toBe(text);
+  });
+  it("does not show without one", () => {
+    expect(idOf(s, input(arc2(), {}, { events: [LEAKY_ENGULF] }))).toBeNull();
+  });
+  it("is done by Got it or the next turn", () => {
+    const i = input(arc2(), {}, { events: [event] });
+    let st = advanceCoach(s, i);
+    expect(st.shownOn[id]).toBe(1);
+    st = advanceCoach(st, input({ ...arc2(), turn: 2 }));
+    expect(st.seen).toContain(id);
+    expect(idOf(dismissCoach(s, id), i)).toBeNull();
+  });
+});
+
+describe("the order a new player meets the germs getting worse in", () => {
+  it("the telegraph first, then the growth it warned of", () => {
+    const b = { ...arc2(), turn: 2 };
+    const i = input(b, {}, { events: [GREW, SPREAD, SPORED] });
+    const st = allSeenBut("telegraph", "grow", "spread", "spore");
+    expect(idOf(st, i)).toBe("telegraph");
+    expect(idOf(dismissCoach(st, "telegraph"), i)).toBe("grow");
+    expect(idOf(allSeenBut("spread", "spore"), i)).toBe("spread");
+  });
+});
+
 describe("the retire rule", () => {
   it("retires a mark after two turns on screen, and it never comes back", () => {
     let b = A();
@@ -690,17 +902,18 @@ describe("one coach for the session", () => {
       "giveOrder",
     );
   });
-  it("a first Arc 2 fight starts with the basics, then the medication", () => {
+  it("a first Arc 2 fight starts with the basics, then its big germs, then the medication", () => {
     const b = arc2();
     expect(b.turn).toBe(1);
     expect(idOf(START_COACH, input(b))).toBe("pickSwarm");
-    expect(idOf(seenState(...BASICS), input(b))).toBe("medication");
+    expect(idOf(seenState(...BASICS), input(b))).toBe("bigGerm");
+    expect(idOf(seenState(...BASICS, "bigGerm"), input(b))).toBe("medication");
   });
 });
 
-describe("no mark while placing, while the turn plays or when the fight is over", () => {
-  it("is none while placing, in playback and over", () => {
-    for (const mode of ["placing", "playback", "over"] as const) {
+describe("no mark while the turn plays or when the fight is over", () => {
+  it("is none in playback and over", () => {
+    for (const mode of ["playback", "over"] as const) {
       expect(coachMark(START_COACH, input(A(), {}, { mode }))).toBeNull();
       expect(coachMark(START_COACH, input(B(), {}, { mode }))).toBeNull();
     }
@@ -711,6 +924,101 @@ describe("no mark while placing, while the turn plays or when the fight is over"
   it("records nothing while hidden", () => {
     const st = advanceCoach(START_COACH, input(A(), {}, { mode: "playback" }));
     expect(st.shownOn).toEqual({});
+  });
+});
+
+/** Arc 2's first board while its swarms are placed, with `placed` of them on vessels. */
+const placing = (
+  placed: number,
+  ui: Partial<OrderUi> = {},
+  over: Partial<CoachInput> = {},
+): CoachInput =>
+  input(loadScenario("first-board") as BattleState, ui, {
+    mode: "placing",
+    unplaced: PARAMS.swarmCount - placed,
+    ...over,
+  });
+
+const PLACEMENT_MARKS: CoachMarkId[] = COACH_CATALOGUE.filter(
+  (m) => m.when === "placing",
+).map((m) => m.id);
+
+describe("the placement marks", () => {
+  const range = () =>
+    (loadScenario("first-board") as BattleState).settings.moveRange;
+  it("opens on the vessels, with Tap or Click as asked", () => {
+    expect(textOf(START_COACH, placing(0))).toBe(COACH_COPY.vessels("Tap"));
+    expect(textOf(START_COACH, placing(0, {}, { pointer: "click" }))).toBe(
+      COACH_COPY.vessels("Click"),
+    );
+  });
+  it("shows no planning mark while placing, and no placement mark once the fight is on", () => {
+    expect(idOf(seenState(...PLACEMENT_MARKS), placing(0))).toBeNull();
+    expect(idOf(allSeenBut(...PLACEMENT_MARKS), input(arc2()))).toBeNull();
+  });
+  it("vessels is done once a swarm is on one", () => {
+    let st = advanceCoach(START_COACH, placing(0));
+    expect(st.shownOn.vessels).toBe(1);
+    st = advanceCoach(st, placing(1));
+    expect(st.seen).toContain("vessels");
+  });
+  it("placeSwarm shows with one swarm placed, and is done by the next one", () => {
+    const s = seenState("vessels");
+    expect(idOf(s, placing(0))).toBeNull();
+    expect(textOf(s, placing(1))).toBe(COACH_COPY.placeSwarm(range()));
+    let st = advanceCoach(s, placing(1));
+    st = advanceCoach(st, placing(2));
+    expect(st.seen).toContain("placeSwarm");
+  });
+  it("pickUp shows while some swarms are placed and some are not", () => {
+    const s = seenState("vessels", "placeSwarm");
+    expect(idOf(s, placing(0))).toBeNull();
+    expect(textOf(s, placing(1))).toBe(COACH_COPY.pickUp("Tap"));
+    expect(idOf(s, placing(PARAMS.swarmCount - 1))).toBe("pickUp");
+  });
+  it("pickUp is done by picking a swarm back up, or by placing them all", () => {
+    const s = seenState("vessels", "placeSwarm");
+    const shown = advanceCoach(s, placing(2));
+    expect(shown.shownOn.pickUp).toBe(1);
+    expect(advanceCoach(shown, placing(1, { selected: "s2" })).seen).toContain(
+      "pickUp",
+    );
+    expect(advanceCoach(shown, placing(PARAMS.swarmCount)).seen).toContain(
+      "pickUp",
+    );
+  });
+  it("placeButton shows once every swarm is placed, pointing at Place", () => {
+    const s = seenState("vessels", "placeSwarm", "pickUp");
+    expect(idOf(s, placing(PARAMS.swarmCount - 1))).toBeNull();
+    expect(coachMark(s, placing(PARAMS.swarmCount))).toEqual({
+      id: "placeButton",
+      text: COACH_COPY.placeButton("Tap"),
+      target: "endTurn",
+    });
+  });
+  it("placeButton is done once the fight is on", () => {
+    const s = seenState("vessels", "placeSwarm", "pickUp");
+    let st = advanceCoach(s, placing(PARAMS.swarmCount));
+    expect(st.shownOn.placeButton).toBe(1);
+    st = advanceCoach(st, input(arc2()));
+    expect(st.seen).toContain("placeButton");
+  });
+  it("walks a new player through placing, one swarm at a time, then on to picking", () => {
+    let st = START_COACH;
+    const shown: (CoachMarkId | null)[] = [];
+    for (let placed = 0; placed <= PARAMS.swarmCount; placed++) {
+      st = advanceCoach(st, placing(placed));
+      shown.push(idOf(st, placing(placed)));
+    }
+    st = advanceCoach(st, input(arc2()));
+    shown.push(idOf(st, input(arc2())));
+    expect(shown).toEqual([
+      "vessels",
+      "placeSwarm",
+      "pickUp",
+      "placeButton",
+      "pickSwarm",
+    ]);
   });
 });
 
@@ -771,7 +1079,11 @@ describe("coachMode", () => {
 describe("COACH_COPY, Zoreo's lines", () => {
   // Every line with its longest arguments: the longest germ names, every charge button, both verbs.
   const lines = (["Tap", "Click"] as const).flatMap((v) => [
-    COACH_COPY.pickSwarm(v),
+    COACH_COPY.vessels(v),
+    COACH_COPY.placeSwarm(9),
+    COACH_COPY.pickUp(v),
+    COACH_COPY.placeButton(v),
+    COACH_COPY.pickSwarm(v, true),
     COACH_COPY.brightTiles(v),
     COACH_COPY.swallow(v, germName("aspergillus")),
     COACH_COPY.playTurn,
@@ -785,6 +1097,15 @@ describe("COACH_COPY, Zoreo's lines", () => {
     COACH_COPY.stall,
     COACH_COPY.incoming,
     COACH_COPY.shellMedicine,
+    COACH_COPY.bite,
+    COACH_COPY.pair(true),
+    COACH_COPY.pair(false),
+    COACH_COPY.bigGerm,
+    COACH_COPY.grow,
+    COACH_COPY.spread,
+    COACH_COPY.spore(germName("aspergillus")),
+    COACH_COPY.busySwarm("digesting"),
+    COACH_COPY.busySwarm("walledOff"),
   ]);
 
   it("fits the bubble beside Zoreo on a phone: 90 characters at most", () => {

@@ -1,9 +1,18 @@
 import { availableCharges } from "../sim/battle/chargeOrder";
-import { wallOffPreview } from "../sim/battle/orders";
+import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
 import { germList, germName } from "../sim/germNames";
+import { PARAMS } from "../sim/params";
 import { wallOf } from "../sim/germs";
-import type { BattleState, ChargeKind, SimEvent } from "../sim/types";
+import type {
+  BattleState,
+  BusyReason,
+  ChargeKind,
+  GermId,
+  SimEvent,
+} from "../sim/types";
 import { incomingKey } from "./arrivalModel";
+import { busyReasonOf } from "./info";
+import { PLACE_LABEL } from "./placementModel";
 import {
   CHARGE_BUTTON,
   orderChargeOrderTargets,
@@ -18,9 +27,20 @@ import {
 
 /** A coach mark's mechanic: what it teaches, and its stable id. */
 export type CoachMarkId =
+  | "vessels"
+  | "placeSwarm"
+  | "pickUp"
+  | "placeButton"
   | "pickSwarm"
   | "giveOrder"
   | "playTurn"
+  | "bite"
+  | "pair"
+  | "bigGerm"
+  | "grow"
+  | "spread"
+  | "spore"
+  | "busySwarm"
   | "shell"
   | "hiddenGerm"
   | "telegraph"
@@ -34,7 +54,7 @@ export type CoachMarkId =
   | "shellMedicine"
   | "heat";
 
-/** A control the coach outlines: Play Turn, Wall off, or a charge chip. */
+/** A control the coach outlines: the main button (Place, then Play Turn), Wall off, or a charge chip. */
 export type CoachTarget = "endTurn" | "wallOff" | ChargeKind;
 
 /** The coach mark to show: its mechanic, its line and the control it names. */
@@ -49,14 +69,36 @@ export type CoachVerb = "Tap" | "Click";
 
 /** Every coach mark's copy. Tests import these; nothing else spells the lines out. */
 export const COACH_COPY = {
-  pickSwarm: (verb: CoachVerb) =>
-    `Hi, I'm Zoreo! These swarms are your cells. ${verb} one to pick it.`,
+  vessels: (verb: CoachVerb) =>
+    `Hi, I'm Zoreo! Your swarms leave the blood through vessel walls. ${verb} a red ring!`,
+  placeSwarm: (moveRange: number) =>
+    `One swarm per vessel. A swarm moves up to ${moveRange} tiles a turn, so start near the germs!`,
+  pickUp: (verb: CoachVerb) =>
+    `Changed your mind? ${verb} a placed swarm to pick it back up.`,
+  placeButton: (verb: CoachVerb) =>
+    `All in! ${verb} ${PLACE_LABEL} and your swarms join the fight.`,
+  /** `hello`: Zoreo has not said hi yet (he does on the vessels mark when a fight opens with placement). */
+  pickSwarm: (verb: CoachVerb, hello: boolean) =>
+    `${hello ? "Hi, I'm Zoreo! " : ""}These swarms are your cells. ${verb} one to pick it.`,
   brightTiles: (verb: CoachVerb) =>
     `See the bright tiles? That's where it can go. ${verb} one to move closer.`,
   swallow: (verb: CoachVerb, germ: string) =>
     `Ooh, a ${germ}! ${verb} it to swallow it.`,
   playTurn:
     "Order the others too, or press Play Turn. I love it when everything moves at once!",
+  bite: "One swarm alone only bites a big germ. Add a second swarm to swallow it whole!",
+  pair: (heat: boolean) =>
+    `A pair! Together they swallow it whole${heat ? ", but a fight that big heats the tile" : ""}.`,
+  bigGerm: "Whoa, a big germ! It takes a pair of swarms to swallow one whole.",
+  grow: "Uh-oh, a germ grew! Catch germs early, while they're small.",
+  spread:
+    "A germ spread to the next tile! A swarm standing in its way would have blocked it.",
+  spore: (germ: string) =>
+    `The ${germ} threw a spore a few tiles away. Spores start new germs far from home!`,
+  busySwarm: (reason: BusyReason) =>
+    reason === "digesting"
+      ? "A fork means that swarm is digesting. Swallowing takes time, so it waits."
+      : "An hourglass means that swarm is resting after walling off, so it waits.",
   shell:
     "Hmm, swallowed but not finished. Its shell keeps it alive inside your cells.",
   telegraph: (killed: boolean) =>
@@ -109,8 +151,8 @@ export const START_COACH: CoachState = {
 export const RETIRE_AFTER_TURNS = 2;
 
 /**
- * Marks only show while the player is planning a turn; they are hidden while swarms are placed,
- * during playback and when the fight is over.
+ * Marks show while the swarms are placed (the placement marks) and while the player plans a turn
+ * (the rest); they are hidden during playback and when the fight is over.
  */
 export type CoachMode = "placing" | "planning" | "playback" | "over";
 
@@ -125,7 +167,15 @@ export interface CoachInput {
   readonly pointer: "tap" | "click";
   /** The battle bar offers Wall off (Arc 1's does not). */
   readonly wallOffOffered: boolean;
+  /** Swarms not on a vessel yet while placing; 0 once the fight is on. */
+  readonly unplaced: number;
 }
+
+/** Swarms on a vessel: every swarm once the fight is on. */
+const placed = (i: CoachInput) => PARAMS.swarmCount - i.unplaced;
+
+/** Some swarms are on vessels and some are still to place. */
+const partlyPlaced = (i: CoachInput) => placed(i) > 0 && i.unplaced > 0;
 
 /** The coach's mode: planning only when swarms are not being placed, a turn is not playing and the fight is not over. */
 export const coachMode = (
@@ -135,14 +185,16 @@ export const coachMode = (
 ): CoachMode =>
   playing ? "playback" : over ? "over" : placing ? "placing" : "planning";
 
+/** The playback had an event of this type. */
+const happened = (events: readonly SimEvent[], type: SimEvent["type"]) =>
+  events.some((e) => e.type === type);
+
 const swallowedShelled = (events: readonly SimEvent[]) =>
   events.some((e) => e.type === "Engulfed" && e.wall === "sealed");
 
-const revealed = (events: readonly SimEvent[]) =>
-  events.some((e) => e.type === "Revealed");
-
-const killed = (events: readonly SimEvent[]) =>
-  events.some((e) => e.type === "Killed");
+/** The kind of a germ on the board, or null once it is gone. */
+const germKindOf = (b: BattleState, id: GermId) =>
+  b.germs.find((p) => p.id === id)?.kind ?? null;
 
 const hasOrder = (i: CoachInput) =>
   i.ui.orders.length > 0 || i.ui.chargeOrder !== null;
@@ -154,6 +206,14 @@ const verb = (i: CoachInput): CoachVerb =>
   i.pointer === "tap" ? "Tap" : "Click";
 
 const medicated = (i: CoachInput) => i.battle.meds.glow > 0;
+
+/** The queued engulfs on big germs, each with how many swarms it takes: one bites, two or more pair. */
+const bigEngulfs = (i: CoachInput) =>
+  engulfsByGerm(i.battle, i.ui.orders)
+    .filter((g) => isBigGerm(i.battle, g.germ))
+    .map((g) => g.swarmIds.length);
+
+const pairQueued = (i: CoachInput) => bigEngulfs(i).some((n) => n > 1);
 
 /** A shelled germ has been swallowed: seen in an earlier playback, this one, or a swarm's load now. */
 const seenSwallowed = (state: CoachState, i: CoachInput) =>
@@ -172,6 +232,8 @@ type Finished = (i: CoachInput, state: CoachState, since: number) => boolean;
 
 export interface CoachCatalogueEntry {
   readonly id: CoachMarkId;
+  /** When it can show: while the swarms are placed, or (the default) while a turn is planned. */
+  readonly when?: Extract<CoachMode, "placing" | "planning">;
   readonly trigger: Trigger;
   readonly finished: Finished;
 }
@@ -181,9 +243,11 @@ const byNextTurn: Finished = (i, _s, since) => i.battle.turn > since;
 
 /**
  * Every coach mark, in priority order: when several qualify, the first one not yet seen shows. The
- * order follows how a new player meets things (picking and ordering, Play Turn, shells, a hidden
- * germ and the telegraph, walling off, then medication, charges, stall marks, incoming rings and
- * heat). Placing a picked charge comes first: it answers what the player just did.
+ * order follows how a new player meets things: the placement marks while the swarms are placed;
+ * then picking and ordering, Play Turn, a bite or a pair just ordered, shells, a hidden germ, the
+ * telegraph, big germs, germs growing, spreading and sporing, trying a shell, walling off, busy
+ * swarms, then medication, charges, stall marks, incoming rings and heat. Placing a picked charge
+ * comes first: it answers what the player just did.
  */
 export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
   {
@@ -212,9 +276,47 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: (i) => i.ui.chargeOrder !== null,
   },
   {
+    // Placing, nothing placed yet: the vessels, and where the swarms come in.
+    id: "vessels",
+    when: "placing",
+    trigger: (i) =>
+      placed(i) === 0 ? { text: COACH_COPY.vessels(verb(i)) } : null,
+    finished: (i) => placed(i) > 0,
+  },
+  {
+    // One placed and more to go: one per vessel, and why where they enter matters.
+    id: "placeSwarm",
+    when: "placing",
+    trigger: (i) =>
+      partlyPlaced(i)
+        ? { text: COACH_COPY.placeSwarm(i.battle.settings.moveRange) }
+        : null,
+    finished: (i) => placed(i) >= 2 || i.unplaced === 0,
+  },
+  {
+    // Some placed and more to go: a placed swarm can be picked back up.
+    id: "pickUp",
+    when: "placing",
+    trigger: (i) =>
+      partlyPlaced(i) ? { text: COACH_COPY.pickUp(verb(i)) } : null,
+    finished: (i) => i.ui.selected !== null || i.unplaced === 0,
+  },
+  {
+    // Every swarm placed: the Place button.
+    id: "placeButton",
+    when: "placing",
+    trigger: (i) =>
+      i.unplaced === 0
+        ? { text: COACH_COPY.placeButton(verb(i)), target: "endTurn" }
+        : null,
+    finished: (i) => i.mode !== "placing",
+  },
+  {
     // The first planning turn: pick a swarm.
     id: "pickSwarm",
-    trigger: (i) => ({ text: COACH_COPY.pickSwarm(verb(i)) }),
+    trigger: (i, s) => ({
+      text: COACH_COPY.pickSwarm(verb(i), !s.seen.includes("vessels")),
+    }),
     finished: (i) => i.ui.selected !== null || hasOrder(i),
   },
   {
@@ -243,6 +345,22 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: byNextTurn,
   },
   {
+    // One swarm alone ordered onto a big germ: it only bites.
+    id: "bite",
+    trigger: (i) =>
+      bigEngulfs(i).includes(1) ? { text: COACH_COPY.bite } : null,
+    finished: (i, s, since) => pairQueued(i) || byNextTurn(i, s, since),
+  },
+  {
+    // Two or more swarms ordered onto one big germ: they swallow it whole, and the fight heats.
+    id: "pair",
+    trigger: (i) =>
+      pairQueued(i)
+        ? { text: COACH_COPY.pair(i.battle.settings.fightHeat > 0) }
+        : null,
+    finished: byNextTurn,
+  },
+  {
     // Right after a playback in which a shelled germ was swallowed.
     id: "shell",
     trigger: (i) =>
@@ -253,7 +371,7 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     // Right after a playback in which a hidden germ came into view.
     id: "hiddenGerm",
     trigger: (i) =>
-      revealed(i.events) ? { text: COACH_COPY.hiddenGerm } : null,
+      happened(i.events, "Revealed") ? { text: COACH_COPY.hiddenGerm } : null,
     finished: byOrder,
   },
   {
@@ -261,9 +379,47 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     id: "telegraph",
     trigger: (i) =>
       i.battle.turn === 2
-        ? { text: COACH_COPY.telegraph(killed(i.events)) }
+        ? { text: COACH_COPY.telegraph(happened(i.events, "Killed")) }
         : null,
     finished: byOrder,
+  },
+  {
+    // A big germ on the board, unless a bite or a pair mark already said what one takes.
+    id: "bigGerm",
+    trigger: (i, s) =>
+      !s.seen.includes("bite") &&
+      !s.seen.includes("pair") &&
+      i.battle.germs.some((p) => !p.hidden && isBigGerm(i.battle, p))
+        ? { text: COACH_COPY.bigGerm }
+        : null,
+    finished: byNextTurn,
+  },
+  {
+    // Right after a playback in which a germ grew.
+    id: "grow",
+    trigger: (i) =>
+      happened(i.events, "Grew") ? { text: COACH_COPY.grow } : null,
+    finished: byNextTurn,
+  },
+  {
+    // Right after a playback in which a germ spread to the next tile.
+    id: "spread",
+    trigger: (i) =>
+      happened(i.events, "Spread") ? { text: COACH_COPY.spread } : null,
+    finished: byNextTurn,
+  },
+  {
+    // Right after a playback in which a germ threw a spore; it names the germ.
+    id: "spore",
+    trigger: (i) => {
+      const spored = i.events.find((e) => e.type === "Spored");
+      const kind =
+        spored &&
+        (germKindOf(i.battle, spored.newGermId) ??
+          germKindOf(i.battle, spored.germId));
+      return kind ? { text: COACH_COPY.spore(germName(kind)) } : null;
+    },
+    finished: byNextTurn,
   },
   {
     // Turn 3 and on, if nothing shelled has been swallowed yet.
@@ -295,6 +451,15 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
         : null;
     },
     finished: byOrder,
+  },
+  {
+    // A swarm that cannot take orders this turn: digesting, or resting after walling off.
+    id: "busySwarm",
+    trigger: (i) => {
+      const reason = i.battle.swarms.map(busyReasonOf).find((r) => r !== null);
+      return reason ? { text: COACH_COPY.busySwarm(reason) } : null;
+    },
+    finished: byNextTurn,
   },
   {
     // A fight with the medication glow.
@@ -357,8 +522,9 @@ const ENTRY = new Map(COACH_CATALOGUE.map((m) => [m.id, m]));
 
 /** The first catalogue mark whose trigger holds and that has not been seen. */
 export function coachMark(state: CoachState, i: CoachInput): CoachMark | null {
-  if (!state.on || i.mode !== "planning") return null;
+  if (!state.on) return null;
   for (const entry of COACH_CATALOGUE) {
+    if ((entry.when ?? "planning") !== i.mode) continue;
     if (state.seen.includes(entry.id)) continue;
     const shown = entry.trigger(i, state);
     if (shown) return { id: entry.id, ...shown };

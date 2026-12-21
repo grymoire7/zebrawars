@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 83 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,400 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,200 tokens per conversation.**
-> **Last scanned:** 2026-12-21 06:36 — re-run after significant changes
+> **Last scanned:** 2026-12-21 07:00 — re-run after significant changes
 
 ---
 
@@ -496,8 +496,8 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **90** files
-- `src/sim/types.ts` — imported by **77** files
+- `src/sim/params.ts` — imported by **93** files
+- `src/sim/types.ts` — imported by **76** files
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/germs.ts` — imported by **32** files
 - `src/sim/rng.ts` — imported by **30** files
@@ -519,8 +519,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts` +85 more
-- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +72 more
+- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts` +88 more
+- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/controller.test.ts` +30 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.ts` +27 more
 - `src/sim/rng.ts` ← `src/app/coachCoverage.test.ts`, `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts` +25 more
