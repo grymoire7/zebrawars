@@ -7,15 +7,54 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-21
+
+### Added
+
+- Every battle now opens with placement: you put each of your three neutrophil swarms on one of
+  the red vessel rings (where they come in from the blood), then tap Place. Germs start in
+  different places each battle, and later groups can come in at doors on any edge.
+- Big germs: a germ of size 3 or more takes more than one swarm. A lone swarm bites it down by
+  one; two swarms engulfing it together take it on in one fight, at a cost in heat.
+- Zoreo now coaches you in every fight on the lung board, in a speech bubble at the top of the
+  board. Every mechanic you meet has a mark, and a mark you have seen stays gone across fights
+  and visits. The game menu can turn the coaching off or start it over.
+- In a skirmish, a swarm that engulfs a germ spends the next turn digesting it.
+- A busy swarm (digesting, or walling off) wears a badge on the board, and the battle bar says
+  why it is waiting.
+- "Skip ahead" plays the waiting turns at once when no germ is on the board and nothing is
+  arriving. A fight waiting only on a swallowed germ now plays itself out.
+- The Play Turn button counts the turns ("Play Turn 2 of 6").
+- Six more skin skirmish boards, for twelve in all.
+
 ### Changed
 
 - Granulomas now form on their own: a swarm that carries a shelled germ for three turns without
   finishing it has its load walled off by your body. The turn before, its load label says "walls
   off", so medicine or a charge can still finish the germ first. The Wall off button is gone: it
   never helped, even for the strongest play.
-
+- The lung skirmish is a bigger fight: 4 to 5 strep in place of 2 to 3, over five turns. A
+  missed dose now grows one germ in a skirmish, not every germ.
+- Both Arc 1 tutorial fights open with placement, as regular play does, and part A can cost some
+  tissue even with careful play.
+- The heat forecast says "maybe" where a kill roll still decides it, and its flame now shows on
+  a door where a group is landing.
 - The title screen's disease picker now shows SCID, another immune disease, as the greyed
   "coming later" entry in place of Wilson's disease.
+- The harder variant is now "Arc 2: A harder summer", with its own intro card. The skin skirmish
+  wording is simpler, and its board drops the +/x badges, since the pieces already differ by
+  shape.
+- Scientific germ names are in italics everywhere, the board included.
+- The "Show results" tab sits in the board's top-left corner instead of over Zoreo.
+
+### Fixed
+
+- Pressing Back twice in a row in Chrome could leave the site.
+- Play again on the skin skirmish could deal the board you just played.
+- Enter and Space did nothing on the skin board right after Start.
+- Escape on an outcome screen could act twice.
+- Starting a fight over showed the last attempt's spent charges.
+- On phones, labels on the same row of the board could cover each other.
 
 ## [0.6.1] - 2026-12-04
 
