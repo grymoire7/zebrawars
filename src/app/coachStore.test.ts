@@ -91,7 +91,7 @@ describe("createCoachSession", () => {
     const session = createCoachSession(s);
     expect(session.get()).toEqual({
       ...START_COACH,
-      done: ["charge"],
+      seen: ["charge"],
       on: false,
     });
   });
@@ -100,7 +100,7 @@ describe("createCoachSession", () => {
     const s = fake();
     const one = createCoachSession(s);
     one.set(dismissCoach(one.get(), "pickSwarm"));
-    expect(createCoachSession(s).get().done).toEqual(["pickSwarm"]);
+    expect(createCoachSession(s).get().seen).toEqual(["pickSwarm"]);
   });
 
   it("keeps the switch for the next session", () => {
@@ -118,7 +118,7 @@ describe("createCoachSession", () => {
     const one = createCoachSession(s);
     one.set(dismissCoach(one.get(), "pickSwarm"));
     one.set(restartCoach());
-    expect(createCoachSession(s).get().done).toEqual([]);
+    expect(createCoachSession(s).get().seen).toEqual([]);
   });
 
   it("writes only when the seen marks or the switch change", () => {
@@ -136,7 +136,7 @@ describe("createCoachSession", () => {
     expect(session.get()).toEqual(START_COACH);
     session.set(dismissCoach(session.get(), "pickSwarm"));
     session.set(setCoachOn(session.get(), false));
-    expect(session.get().done).toEqual(["pickSwarm"]);
+    expect(session.get().seen).toEqual(["pickSwarm"]);
     expect(session.get().on).toBe(false);
   });
 });

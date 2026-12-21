@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BEGIN_LABEL } from "../src/app/arcs";
 import { COACH_COPY, COACH_GOT_IT } from "../src/app/coachModel";
-import { MENU_LABELS } from "../src/app/gameMenuModel";
+import { MENU_LABEL, MENU_LABELS } from "../src/app/gameMenuModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
 import { PARAMS } from "../src/sim/params";
 import { HELP_CLOSE_LABEL } from "../src/ui/help";
@@ -213,7 +213,7 @@ test.describe("the coach's switch in the menu", () => {
     const bubble = page.locator("#coach .zw-coach-bubble");
     await expect(bubble).toBeVisible();
 
-    await page.getByRole("button", { name: "Menu" }).click();
+    await page.getByRole("button", { name: MENU_LABEL }).click();
     await page.getByRole("button", { name: MENU_LABELS.coachOff }).click();
     await expect(bubble).toHaveCount(0);
 
@@ -226,7 +226,7 @@ test.describe("the coach's switch in the menu", () => {
     await expect(again.locator("#coach .zw-coach-bubble")).toHaveCount(0);
 
     // Turning it back on brings the mark back.
-    await again.getByRole("button", { name: "Menu" }).click();
+    await again.getByRole("button", { name: MENU_LABEL }).click();
     await again.getByRole("button", { name: MENU_LABELS.coachOn }).click();
     await expect(again.locator("#coach .zw-coach-bubble")).toBeVisible();
   });
@@ -246,7 +246,7 @@ test.describe("the coach's switch in the menu", () => {
     await startArc1(again);
     await expect(again.locator("#coach")).not.toContainText(first);
 
-    await again.getByRole("button", { name: "Menu" }).click();
+    await again.getByRole("button", { name: MENU_LABEL }).click();
     await again
       .getByRole("button", { name: MENU_LABELS.coachStartOver })
       .click();

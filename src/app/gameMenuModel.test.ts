@@ -9,6 +9,7 @@ import {
   startOverConfirm,
   trapIndex,
   whereLines,
+  withCoachItems,
 } from "./gameMenuModel";
 
 describe("whereLines", () => {
@@ -53,118 +54,48 @@ describe("FINISHED_NOTE", () => {
 describe("menuItems", () => {
   it("offers both start-overs in a battle of Arc 2", () => {
     expect(
-      menuItems({
-        arc: "summer",
-        screen: "battle",
-        fightOver: false,
-        coachOn: true,
-      }),
+      menuItems({ arc: "summer", screen: "battle", fightOver: false }),
     ).toEqual([
       "help",
       "restartFight",
       "restartSummer",
-      "coachOff",
-      "coachStartOver",
       "chooseArc",
       "changeDisease",
     ]);
   });
   it("offers only the summer on the life screen", () => {
     expect(
-      menuItems({
-        arc: "summer",
-        screen: "life",
-        fightOver: false,
-        coachOn: true,
-      }),
-    ).toEqual([
-      "help",
-      "restartSummer",
-      "coachOff",
-      "coachStartOver",
-      "chooseArc",
-      "changeDisease",
-    ]);
+      menuItems({ arc: "summer", screen: "life", fightOver: false }),
+    ).toEqual(["help", "restartSummer", "chooseArc", "changeDisease"]);
   });
   it("offers only the fight in Arc 1", () => {
     expect(
-      menuItems({
-        arc: "tutorial",
-        screen: "battle",
-        fightOver: false,
-        coachOn: true,
-      }),
-    ).toEqual([
-      "help",
-      "restartFight",
-      "coachOff",
-      "coachStartOver",
-      "chooseArc",
-      "changeDisease",
-    ]);
+      menuItems({ arc: "tutorial", screen: "battle", fightOver: false }),
+    ).toEqual(["help", "restartFight", "chooseArc", "changeDisease"]);
   });
   it("offers no start-over on the summary or the epilogue", () => {
     expect(
-      menuItems({
-        arc: "summer",
-        screen: "interlude",
-        fightOver: false,
-        coachOn: true,
-      }),
-    ).toEqual([
-      "help",
-      "coachOff",
-      "coachStartOver",
-      "chooseArc",
-      "changeDisease",
-    ]);
+      menuItems({ arc: "summer", screen: "interlude", fightOver: false }),
+    ).toEqual(["help", "chooseArc", "changeDisease"]);
   });
   it("drops the fight once it is over", () => {
     expect(
-      menuItems({
-        arc: "summer",
-        screen: "battle",
-        fightOver: true,
-        coachOn: true,
-      }),
-    ).toEqual([
-      "help",
-      "restartSummer",
-      "coachOff",
-      "coachStartOver",
-      "chooseArc",
-      "changeDisease",
-    ]);
+      menuItems({ arc: "summer", screen: "battle", fightOver: true }),
+    ).toEqual(["help", "restartSummer", "chooseArc", "changeDisease"]);
     expect(
-      menuItems({
-        arc: "tutorial",
-        screen: "battle",
-        fightOver: true,
-        coachOn: true,
-      }),
-    ).toEqual([
-      "help",
-      "coachOff",
-      "coachStartOver",
-      "chooseArc",
-      "changeDisease",
-    ]);
+      menuItems({ arc: "tutorial", screen: "battle", fightOver: true }),
+    ).toEqual(["help", "chooseArc", "changeDisease"]);
   });
   it("always keeps both leave items, with no Back to the title", () => {
     for (const arc of ["summer", "tutorial"] as const)
       for (const screen of ["life", "battle"] as const) {
-        const items = menuItems({
-          arc,
-          screen,
-          fightOver: true,
-          coachOn: true,
-        });
+        const items = menuItems({ arc, screen, fightOver: true });
         expect(items.slice(-2)).toEqual(["chooseArc", "changeDisease"]);
       }
   });
 });
 
-describe("menuItems, the coach", () => {
+describe("withCoachItems", () => {
   const SCREENS = [
     { arc: "summer", screen: "battle", fightOver: false },
     { arc: "summer", screen: "battle", fightOver: true },
@@ -174,10 +105,10 @@ describe("menuItems, the coach", () => {
   ] as const;
   it("offers turning the coach off while it is on, and on while it is off, on every screen", () => {
     for (const c of SCREENS) {
-      const on = menuItems({ ...c, coachOn: true });
+      const on = withCoachItems(menuItems(c), true);
       expect(on).toContain("coachOff");
       expect(on).not.toContain("coachOn");
-      const off = menuItems({ ...c, coachOn: false });
+      const off = withCoachItems(menuItems(c), false);
       expect(off).toContain("coachOn");
       expect(off).not.toContain("coachOff");
     }
@@ -185,17 +116,30 @@ describe("menuItems, the coach", () => {
   it("offers starting the coach over on every screen, whether it is on or off", () => {
     for (const c of SCREENS)
       for (const coachOn of [true, false])
-        expect(menuItems({ ...c, coachOn })).toContain("coachStartOver");
+        expect(withCoachItems(menuItems(c), coachOn)).toContain(
+          "coachStartOver",
+        );
   });
   it("puts the coach items just before the leave items", () => {
     expect(
-      menuItems({
-        arc: "summer",
-        screen: "life",
-        fightOver: false,
-        coachOn: false,
-      }).slice(-4),
-    ).toEqual(["coachOn", "coachStartOver", "chooseArc", "changeDisease"]);
+      withCoachItems(
+        menuItems({ arc: "summer", screen: "battle", fightOver: false }),
+        true,
+      ),
+    ).toEqual([
+      "help",
+      "restartFight",
+      "restartSummer",
+      "coachOff",
+      "coachStartOver",
+      "chooseArc",
+      "changeDisease",
+    ]);
+    expect(withCoachItems(["help"], false)).toEqual([
+      "help",
+      "coachOn",
+      "coachStartOver",
+    ]);
   });
   it("labels them with Zoreo's name, and never says character", () => {
     for (const item of ["coachOff", "coachOn", "coachStartOver"] as const) {

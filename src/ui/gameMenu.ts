@@ -17,6 +17,7 @@ import {
 } from "../app/facilitatorModel";
 import {
   KEEP_PLAYING,
+  MENU_LABEL,
   MENU_LABELS,
   startOverConfirm,
   trapIndex,
@@ -101,13 +102,13 @@ export function createGameMenu(
   const trigger = document.createElement("button");
   trigger.type = "button";
   trigger.className = "zw-btn zw-gm-trigger";
-  trigger.setAttribute("aria-label", "Menu");
+  trigger.setAttribute("aria-label", MENU_LABEL);
   trigger.setAttribute("aria-haspopup", "dialog");
   trigger.setAttribute("aria-expanded", "false");
   const icon = text("div", "zw-gm-icon", "☰");
   icon.setAttribute("aria-hidden", "true");
   // The word shows only wide (a media query in styles.css).
-  const word = text("div", "zw-gm-word", "Menu");
+  const word = text("div", "zw-gm-word", MENU_LABEL);
   word.setAttribute("aria-hidden", "true");
   trigger.append(icon, word);
 
@@ -121,7 +122,7 @@ export function createGameMenu(
   card.setAttribute("aria-labelledby", "game-menu-title");
   card.setAttribute("aria-describedby", "game-menu-where");
   card.tabIndex = -1;
-  const title = text("h2", "zw-gm-title", "Menu");
+  const title = text("h2", "zw-gm-title", MENU_LABEL);
   title.id = "game-menu-title";
   const where = text("p", "zw-gm-p", opts.where.line);
   where.id = "game-menu-where";

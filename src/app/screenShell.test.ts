@@ -453,6 +453,26 @@ describe("gameMenuOptions", () => {
 });
 
 describe("gameMenuOptions, the coach items", () => {
+  it("adds the coach items to every screen's own, following the switch", () => {
+    const coach = memoryCoach();
+    const { items, on } = gameMenuOptions(
+      { go: vi.fn(), coach },
+      null,
+      { ...CONFIG, items: () => ["help", "chooseArc", "changeDisease"] },
+      false,
+    );
+    expect(items()).toEqual([
+      "help",
+      "coachOff",
+      "coachStartOver",
+      "chooseArc",
+      "changeDisease",
+    ]);
+    on.coachOff();
+    expect(items()).toContain("coachOn");
+    expect(items()).not.toContain("coachOff");
+  });
+
   it("turns the coach off and on, then tells the screen", () => {
     const coach = memoryCoach(dismissCoach(START_COACH, "pickSwarm"));
     const onCoachChange = vi.fn();
@@ -467,7 +487,7 @@ describe("gameMenuOptions, the coach items", () => {
     expect(onCoachChange).toHaveBeenCalledTimes(1);
     on.coachOn();
     expect(coach.get().on).toBe(true);
-    expect(coach.get().done).toEqual(["pickSwarm"]);
+    expect(coach.get().seen).toEqual(["pickSwarm"]);
     expect(onCoachChange).toHaveBeenCalledTimes(2);
   });
 

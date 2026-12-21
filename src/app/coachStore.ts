@@ -27,7 +27,7 @@ export interface SavedCoach {
 }
 
 /** Nothing seen, coach on: the model's own start. */
-const FRESH: SavedCoach = { seen: START_COACH.done, on: START_COACH.on };
+const FRESH: SavedCoach = { seen: START_COACH.seen, on: START_COACH.on };
 
 const KNOWN = new Set<string>(COACH_CATALOGUE.map((m) => m.id));
 
@@ -88,7 +88,7 @@ export function createCoachSession(
   storage: CoachStorage | null = browserStorage(),
 ): CoachSession {
   const saved = loadCoach(storage);
-  let state: CoachState = { ...START_COACH, done: saved.seen, on: saved.on };
+  let state: CoachState = { ...START_COACH, seen: saved.seen, on: saved.on };
   return {
     get: () => state,
     set(next) {
@@ -96,10 +96,10 @@ export function createCoachSession(
       state = next;
       if (
         prev.on !== next.on ||
-        prev.done.length !== next.done.length ||
-        prev.done.some((id, i) => next.done[i] !== id)
+        prev.seen.length !== next.seen.length ||
+        prev.seen.some((id, i) => next.seen[i] !== id)
       )
-        saveCoach({ seen: next.done, on: next.on }, storage);
+        saveCoach({ seen: next.seen, on: next.on }, storage);
     },
   };
 }

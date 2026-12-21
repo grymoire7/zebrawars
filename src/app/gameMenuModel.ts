@@ -27,6 +27,9 @@ export function whereLines(w: WhereInput): { line: string; sub: string } {
 export const FINISHED_NOTE =
   "This summer is finished, and your score is saved.";
 
+/** The in-game menu's name: its corner button and its title. */
+export const MENU_LABEL = "Menu";
+
 /** The items of the in-game menu below Keep playing, in order. */
 export type MenuItem =
   | "help"
@@ -50,10 +53,10 @@ export const MENU_LABELS: Record<MenuItem, string> = {
 };
 
 /**
- * Which items the menu offers. A fight can be started over only on a battle screen and only while
- * it is on; a summer can be started over only in Arc 2. The coach's switch (whichever way turns
- * it the other way) and starting it over are offered on every screen. Choosing another arc and
- * changing disease are always offered: neither asks anything, since a summer is held.
+ * Which of the screen's own items the menu offers. A fight can be started over only on a battle
+ * screen and only while it is on; a summer can be started over only in Arc 2. Choosing another
+ * arc and changing disease are always offered: neither asks anything, since a summer is held.
+ * The coach items are added to these by `withCoachItems`.
  */
 export function menuItems(c: {
   readonly arc: ArcId;
@@ -61,8 +64,6 @@ export function menuItems(c: {
   readonly screen: "life" | "battle" | "interlude";
   /** The fight has ended (its outcome card is up). */
   readonly fightOver: boolean;
-  /** The coach is on: the switch offers to turn it off. */
-  readonly coachOn: boolean;
 }): MenuItem[] {
   const summer =
     c.screen !== "interlude" && arcById(c.arc).play.kind === "campaign";
@@ -70,11 +71,30 @@ export function menuItems(c: {
     "help",
     ...(c.screen === "battle" && !c.fightOver ? ["restartFight" as const] : []),
     ...(summer ? ["restartSummer" as const] : []),
-    c.coachOn ? "coachOff" : "coachOn",
-    "coachStartOver",
     "chooseArc",
     "changeDisease",
   ];
+}
+
+/** The items that leave the screen; they always end the menu. */
+const LEAVE_ITEMS: readonly MenuItem[] = ["chooseArc", "changeDisease"];
+
+/**
+ * A screen's items with the coach's two added just before the leave items: the switch (whichever
+ * way turns it the other way) and starting it over. Every screen with the menu offers them.
+ */
+export function withCoachItems(
+  items: readonly MenuItem[],
+  coachOn: boolean,
+): MenuItem[] {
+  const coach: MenuItem[] = [
+    coachOn ? "coachOff" : "coachOn",
+    "coachStartOver",
+  ];
+  const at = items.findIndex((i) => LEAVE_ITEMS.includes(i));
+  return at < 0
+    ? [...items, ...coach]
+    : [...items.slice(0, at), ...coach, ...items.slice(at)];
 }
 
 export interface StartOverConfirm {

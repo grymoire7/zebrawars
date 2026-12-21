@@ -78,8 +78,8 @@ export const COACH_GOT_IT = "Got it";
 
 /** What the coach remembers for the session: across fights, arcs and starting a fight over. */
 export interface CoachState {
-  /** Finished, dismissed with "Got it" or retired: these never come back. */
-  readonly done: readonly CoachMarkId[];
+  /** Seen: finished, dismissed with "Got it" or retired. These never come back. */
+  readonly seen: readonly CoachMarkId[];
   /** The turn each mark first showed on, for the retire rule. */
   readonly shownOn: Readonly<Partial<Record<CoachMarkId, number>>>;
   /** A shelled germ has been swallowed this session. */
@@ -90,7 +90,7 @@ export interface CoachState {
 
 /** Nothing seen, and the coach on: a new player, or one whose storage is blocked. */
 export const START_COACH: CoachState = {
-  done: [],
+  seen: [],
   shownOn: {},
   swallowed: false,
   on: true,
@@ -316,7 +316,7 @@ const ENTRY = new Map(COACH_CATALOGUE.map((m) => [m.id, m]));
 export function coachMark(state: CoachState, i: CoachInput): CoachMark | null {
   if (!state.on || i.mode !== "planning") return null;
   for (const entry of COACH_CATALOGUE) {
-    if (state.done.includes(entry.id)) continue;
+    if (state.seen.includes(entry.id)) continue;
     const shown = entry.trigger(i, state);
     if (shown) return { id: entry.id, ...shown };
   }
@@ -325,7 +325,7 @@ export function coachMark(state: CoachState, i: CoachInput): CoachMark | null {
 
 /**
  * The state after the input changed (call it after every order, selection or charge change, and
- * when a turn starts). Finished marks and marks that have been on screen for two turns become done
+ * when a turn starts). Finished marks and marks that have been on screen for two turns are seen
  * for good; the mark now showing, if new, records the turn it showed on. Ending a turn satisfies
  * playTurn too, so it never shows after turn 1.
  */
@@ -336,18 +336,18 @@ export function advanceCoach(state: CoachState, i: CoachInput): CoachState {
   };
   // Switched off, nothing shows, so nothing is finished or retired: a hidden mark is not seen.
   if (!state.on) return next;
-  const done = new Set(next.done);
-  if (i.mode === "planning" && i.battle.turn > 1) done.add("playTurn");
+  const seen = new Set(next.seen);
+  if (i.mode === "planning" && i.battle.turn > 1) seen.add("playTurn");
   for (const [key, since] of Object.entries(next.shownOn)) {
     const id = key as CoachMarkId;
-    if (done.has(id)) continue;
+    if (seen.has(id)) continue;
     if (
       ENTRY.get(id)!.finished(i, next, since) ||
       i.battle.turn - since >= RETIRE_AFTER_TURNS
     )
-      done.add(id);
+      seen.add(id);
   }
-  next = { ...next, done: [...done] };
+  next = { ...next, seen: [...seen] };
   const mark = coachMark(next, i);
   if (!mark) return next;
   const first = next.shownOn[mark.id];
@@ -370,9 +370,9 @@ export const startFight = (state: CoachState): CoachState => ({
 
 /** "Got it": the mark is seen for good. */
 export function dismissCoach(state: CoachState, id: CoachMarkId): CoachState {
-  return state.done.includes(id)
+  return state.seen.includes(id)
     ? state
-    : { ...state, done: [...state.done, id] };
+    : { ...state, seen: [...state.seen, id] };
 }
 
 /**

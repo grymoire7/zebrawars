@@ -11,6 +11,7 @@ import {
   escapeAction,
   type EscapeAction,
   type MenuItem,
+  withCoachItems,
 } from "./gameMenuModel";
 import { backAction } from "./navGuardModel";
 import type { Run } from "./run";
@@ -113,7 +114,8 @@ export function gameMenuOptions(
     where: cfg.where,
     leaveNote: cfg.leaveNote,
     arc: cfg.arc,
-    items: cfg.items,
+    // Asked each time the menu opens, so the switch reads the coach as it is then.
+    items: () => withCoachItems(cfg.items(), env.coach.get().on),
     on: {
       help: cfg.on.help,
       restartFight: cfg.on.restartFight ?? none,

@@ -113,7 +113,6 @@ export function mountSkin(
                 arc: run.arc,
                 screen: "life",
                 fightOver: false,
-                coachOn: env.coach.get().on,
               }),
             on: {
               help: () => help.open(),

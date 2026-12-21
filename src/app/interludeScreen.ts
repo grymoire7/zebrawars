@@ -82,7 +82,6 @@ export function mountInterlude(
           arc: run.arc,
           screen: "interlude",
           fightOver: false,
-          coachOn: env.coach.get().on,
         }),
       on: {
         help: () => help.open(),

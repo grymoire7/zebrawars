@@ -1,7 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { arcById, BEGIN_LABEL, VARIANTS } from "../src/app/arcs";
 import { BACK_LABEL, TITLE } from "../src/app/arcModel";
-import { KEEP_PLAYING, MENU_LABELS } from "../src/app/gameMenuModel";
+import {
+  KEEP_PLAYING,
+  MENU_LABEL,
+  MENU_LABELS,
+} from "../src/app/gameMenuModel";
 import {
   expectSettled,
   expectColourfulBackdrop,
@@ -10,7 +14,8 @@ import {
 } from "./support";
 
 const dialog = (page: Page) => page.getByRole("dialog");
-const menuButton = (page: Page) => page.getByRole("button", { name: "Menu" });
+const menuButton = (page: Page) =>
+  page.getByRole("button", { name: MENU_LABEL });
 const keepButton = (page: Page) =>
   page.getByRole("button", { name: KEEP_PLAYING });
 
