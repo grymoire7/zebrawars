@@ -655,7 +655,8 @@ export function createController(
     wallCard() {
       const id = ui.selected;
       const pv = id ? wallOffPreview(state, id) : null;
-      if (!id || !pv || over()) return null;
+      // No order to offer where only the body walls off (#112).
+      if (!id || !pv || over() || !state.settings.wallOffOrder) return null;
       const queued = ui.orders.some(
         (o) => o.swarmId === id && o.type === "wallOff",
       );
@@ -877,7 +878,13 @@ export function describeEvent(e: SimEvent): string {
     case "ArrivalBlocked":
       return `${germName(e.kind)} arrival at ${xy(e.at)} ${e.fate === "died" ? "died on" : "delayed by"} ${e.swarmId ?? "something in the way"}`;
     case "Walled":
-      return `${e.swarmId} walled off a granuloma at ${xy(e.at)}`;
+      return e.byBody
+        ? `the body walled off ${e.swarmId}'s load in a granuloma at ${xy(e.at)}`
+        : `${e.swarmId} walled off a granuloma at ${xy(e.at)}`;
+    case "BrokeOut":
+      return `${germName(e.kind)} ${e.germId} (size ${e.size}) broke out of ${e.swarmId} at ${xy(e.to)}`;
+    case "BreakoutBlocked":
+      return `${e.blockedBy} kept ${e.swarmId}'s load from breaking out at ${xy(e.at)}`;
     case "Loaded":
       return `${e.swarmId} loaded (${e.load.length}/${PARAMS.loadCap})`;
     default:

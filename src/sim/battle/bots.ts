@@ -248,10 +248,12 @@ const BREAKOUT_WALL_SIZE = 2;
 
 /**
  * Whether the swarm's load is marked to break out as a germ of BREAKOUT_WALL_SIZE or more, and it
- * can wall the load off (it doesn't stand on a granuloma already). A size-1 germ loose is cheaper
+ * can wall the load off (the settings let the player order it, and it doesn't stand on a granuloma
+ * already). A size-1 germ loose is cheaper
  * than a granuloma, which heats its tile for good and keeps the fight from clearing.
  */
 const sealsBreakout = (t: BotTurn) =>
+  t.battle.settings.wallOffOrder &&
   t.swarm.load.some((g) => g.breakout && g.size >= BREAKOUT_WALL_SIZE) &&
   !t.battle.granulomas.some((g) => sameCoord(g.at, t.swarm.at));
 
@@ -294,7 +296,8 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   const block =
     (heatRules ? blocks.find((to) => !crowded(to)) : undefined) ?? blocks[0];
   if (block) return { type: "move", swarmId: t.swarm.id, to: block };
-  if (full(t.swarm) && !heatRules) return wallOff(t);
+  const walls = t.battle.settings.wallOffOrder;
+  if (full(t.swarm) && !heatRules && walls) return wallOff(t);
   const sealed = engulfIf(
     t,
     (p) =>
@@ -323,6 +326,7 @@ function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   // With the fight kept open by what is swallowed, a loaded swarm with no leaky germ left to
   // chase would just sit heating its tile: wall the load off.
   if (
+    walls &&
     t.swarm.load.length > 0 &&
     !visible(t.battle).some((p) => wallOf(p) === "leaky")
   )

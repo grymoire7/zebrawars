@@ -19,6 +19,7 @@ import {
   isScenarioName,
 } from "../sim/scenarios";
 import { battleStatus } from "../sim/battle/outcome";
+import { bodyWallsOffNow } from "../sim/battle/carried";
 import { GERM_KINDS, type GermKindId } from "../sim/germs";
 import { setItalicText } from "../ui/italics";
 
@@ -791,6 +792,7 @@ export function mountBattle(
           : null,
         bigGermSize: s.settings.bigGermSize,
         fightHeat: s.settings.fightHeat,
+        wallsOff: s.swarms.some((w) => bodyWallsOffNow(s, w)),
       },
       odds: v.odds,
       problems: a.problems(),

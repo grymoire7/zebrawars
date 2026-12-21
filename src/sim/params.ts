@@ -42,12 +42,15 @@ export const CARRIED_OFF = {
 
 /**
  * The carried rules (#112), the same in both kinds (a lung skirmish carries nothing today, so they
- * stay idle there): a germ carried through one resolve may break out, 35% a telegraph, and the
- * body walls a load off once a germ in it has been carried three turns.
+ * stay idle there): the body walls a load off once a germ in it has been carried three turns, and
+ * nothing breaks out. Measured on #112: breakouts (35% a telegraph after one carried turn) were too
+ * rare and too cheap to change play, since medicine finishes most carried germs and the swarm
+ * swallows a breakout straight back. Walling off after two turns cost the strong player 4-6 points
+ * of clears, after four it hardly fires; three walls off in about one risky full battle in eight.
  */
 export const CARRIED_ON = {
   breakoutAfter: 1,
-  breakoutChance: 0.35,
+  breakoutChance: 0,
   autoWallAfter: 3,
 } as const satisfies CarriedRules;
 
@@ -286,6 +289,9 @@ export const PARAMS = {
    *   germ starts, big germs and pairs, fight heat), the same in both kinds (RULES_87).
    * - placementExtraTurns: turns added when placement is on. A skirmish gets a fifth: at move
    *   range 2 in four turns the strong player cleared 93% (#87 decisions, target 95%+).
+   * - carried, wallOffOrder (#112): granulomas form when the body walls a load off on its own
+   *   (CARRIED_ON), and the player never orders it. The wall-off order never paid (the #112
+   *   measurement: the strong player did as well without it), so it is off in both kinds.
    */
   battle: {
     full: {
@@ -299,7 +305,8 @@ export const PARAMS = {
       energy: { cleared: 3, contained: 2, neededBackup: 1 },
       ...RULES_87,
       placementExtraTurns: 0,
-      carried: CARRIED_OFF,
+      carried: CARRIED_ON,
+      wallOffOrder: false,
     },
     skirmish: {
       maxTurns: 4,
@@ -331,7 +338,8 @@ export const PARAMS = {
       },
       ...RULES_87,
       placementExtraTurns: 1,
-      carried: CARRIED_OFF,
+      carried: CARRIED_ON,
+      wallOffOrder: false,
     },
   } satisfies Record<BattleKind, BattleSettings>,
   maxTissueHealth: 20,

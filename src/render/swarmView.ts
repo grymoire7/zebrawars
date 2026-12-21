@@ -8,7 +8,8 @@ import type {
   SwarmId,
 } from "../sim/types";
 import { PALETTE, hex } from "../theme/palette";
-import { busyReasonOf } from "../app/info";
+import { busyReasonOf, loadLabelText } from "../app/info";
+import { bodyWallsOffNow } from "../sim/battle/carried";
 import { sizeLabel } from "./labels";
 import { calm } from "./motion";
 import { NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN } from "./pieces";
@@ -91,9 +92,12 @@ interface Entry {
   busy: BusyReason | null;
   readonly cargo: THREE.Mesh[];
   readonly pose: SwarmPose;
-  labelLoad: number;
+  /** The text the load label shows ("" = hidden), so it is redrawn only when it changes. */
+  labelText: string;
   anchor: THREE.Vector3;
   load: number;
+  /** The body walls the load off this turn (#112), in the state last synced. */
+  wallsOff: boolean;
   /** Eases 0..1 toward the loaded look so dim/swell is not a pop. */
   swell: number;
   snap: boolean;
@@ -116,21 +120,35 @@ function seeded(seed: number): () => number {
   };
 }
 
+/** The load pill's canvas height (pixels), and its width when the text fits the short pill. */
+const PILL_PX = { height: 48, width: 128 } as const;
+
+/**
+ * The load pill's picture: as wide as its text needs, never narrower than PILL_PX.width, so a
+ * plain "load 1/2" keeps its size and a tagged one (#112) grows.
+ */
 function labelTexture(text: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
-  canvas.width = 128;
-  canvas.height = 48;
+  canvas.height = PILL_PX.height;
+  canvas.width = PILL_PX.width;
   const g = canvas.getContext("2d");
   if (g) {
+    const font = "bold 26px sans-serif";
+    g.font = font;
+    canvas.width = Math.max(
+      PILL_PX.width,
+      Math.ceil(g.measureText(text).width) + 28,
+    );
+    // Resizing the canvas resets its state.
     g.fillStyle = "rgba(26,28,34,0.85)";
     g.beginPath();
-    g.roundRect(2, 2, 124, 44, 10);
+    g.roundRect(2, 2, canvas.width - 4, 44, 10);
     g.fill();
     g.fillStyle = PALETTE.text;
-    g.font = "bold 26px sans-serif";
+    g.font = font;
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.fillText(text, 64, 25);
+    g.fillText(text, canvas.width / 2, 25);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -314,7 +332,7 @@ export function createSwarmView(
       label,
       badge,
       busy: null,
-      labelLoad: 0,
+      labelText: "",
       cargo,
       material,
       rest,
@@ -326,19 +344,25 @@ export function createSwarmView(
       pose,
       anchor: tilePosition(swarm.at),
       load: swarm.load.length,
+      wallsOff: false,
       swell: loaded ? 1 : 0,
       snap: true,
     };
   };
 
-  const setLabel = (e: Entry, load: number) => {
-    if (load === e.labelLoad) return;
-    e.labelLoad = load;
+  /** The load pill, tagged "walls off" the turn before the body walls the load off (#112). */
+  const setLabel = (e: Entry, load: number, wallsOff: boolean) => {
+    const text = load > 0 ? loadLabelText(load, wallsOff) : "";
+    if (text === e.labelText) return;
+    e.labelText = text;
     const mat = e.label.material;
     mat.map?.dispose();
-    mat.map = load > 0 ? labelTexture(`load ${load}/${PARAMS.loadCap}`) : null;
+    mat.map = text ? labelTexture(text) : null;
+    const px = (mat.map?.image as HTMLCanvasElement | undefined)?.width;
+    e.label.scale.x =
+      LOAD_PILL_HALF_WIDTH * 2 * ((px ?? PILL_PX.width) / PILL_PX.width);
     mat.needsUpdate = true;
-    e.label.visible = load > 0;
+    e.label.visible = text !== "";
   };
 
   /** Takes one swarm out of the scene and frees what it alone owns. */
@@ -428,7 +452,8 @@ export function createSwarmView(
     // Label and cargo ride with the cells, wrapped or not.
     if (p.wrap > 0) lead.lerp(p.wrapAt, Math.min(1, p.wrap));
     e.label.position.set(lead.x, lead.y + 0.75, lead.z);
-    setLabel(e, load);
+    // A playback pose shows its own load count; the tag follows the state only.
+    setLabel(e, load, p.load < 0 && e.wallsOff);
     e.badge.visible = e.busy !== null;
     if (e.busy) {
       e.badge.material = badgeMats[e.busy];
@@ -467,6 +492,7 @@ export function createSwarmView(
         }
         e.anchor = tilePosition(s.at);
         e.load = s.load.length;
+        e.wallsOff = bodyWallsOffNow(state, s);
         e.busy = busyReasonOf(s);
         if (snap) {
           e.snap = true;

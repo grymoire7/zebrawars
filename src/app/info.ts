@@ -6,6 +6,7 @@ import {
   swarmMoveRange,
 } from "../sim/battle/orders";
 import { PARAMS } from "../sim/params";
+import { bodyWallsOffNow } from "../sim/battle/carried";
 import { germName, germSub } from "../sim/germNames";
 import { germKind } from "../sim/germs";
 import { sameCoord } from "../sim/board";
@@ -66,6 +67,17 @@ export const busyLine = (turns: number): string =>
   `Busy for ${turns} more turn`;
 /** On a digesting swarm's card, beside how long it stays busy: why it is busy. */
 export const DIGESTING_LINE = "Digesting: swallowing a germ takes time.";
+
+/** The load label's tag the turn before the body walls the load off (#112). */
+export const WALLS_OFF_TAG = "walls off";
+
+/** The swarm card's line the turn before the body walls its load off (#112). */
+export const WALLS_OFF_LINE =
+  "Walls off this turn: unless medicine or a charge finishes its germ, your body seals the load in a granuloma.";
+
+/** The pill above a loaded swarm: its load, tagged when the body walls it off this turn. */
+export const loadLabelText = (load: number, wallsOff: boolean): string =>
+  `load ${load}/${PARAMS.loadCap}${wallsOff ? `, ${WALLS_OFF_TAG}` : ""}`;
 /** On a swarm's card once it has an engulf order in a fight with the digest turn. */
 export const DIGEST_AHEAD_LINE = "Busy next turn, digesting what it engulfs.";
 /**
@@ -307,6 +319,7 @@ export function infoFor(
   if (s.busyTurns > 0) lines.push(busyLine(s.busyTurns));
   if (s.busyTurns > 0 && s.busyReason === "digesting")
     lines.push(DIGESTING_LINE);
+  if (bodyWallsOffNow(battle, s)) lines.push(WALLS_OFF_LINE);
   return { title: `Swarm ${s.id}`, sub: "Neutrophils", lines };
 }
 

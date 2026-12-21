@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duelBoard, RULES_87_OFF } from "./testSupport";
+import { duelBoard, RULES_112_OFF, RULES_87_OFF } from "./testSupport";
 import type { BattleKind, BattleState, Coord, Order } from "../types";
 import { battleSettings } from "../params";
 import { validateBattle } from "../validate";
@@ -11,7 +11,11 @@ import { resolveTurn } from "./resolve";
 
 function quiet(kind: BattleKind): BattleState {
   const b = duelBoard(1);
-  const settings = { ...battleSettings(kind), ...RULES_87_OFF };
+  const settings = {
+    ...battleSettings(kind),
+    ...RULES_87_OFF,
+    ...RULES_112_OFF,
+  };
   return {
     ...b,
     kind,

@@ -113,10 +113,10 @@
   - function ageLoads: (before, after) => BattleState
   - function spendBreakoutMarks: (battle) => BattleState
   - function withoutMark: (g) => LoadedGerm
+  - function bodyWallsOffNow: (battle, swarm) => boolean
   - function bodyWallsOff: (battle) => void
   - function runBreakouts: (battle) => void
-  - function rollBreakouts: (battle, taken, rng) => void
-  - _...2 more_
+  - _...3 more_
 - `src/sim/battle/chargeOrder.ts`
   - function chargeCovers: (charge, kind) => boolean
   - function chargeMaxSize: (charge) => number
@@ -156,7 +156,7 @@
   - function validateOrders: (battle, orders) => OrderCheck[]
   - function orderProblems: (battle, orders) => string[]
   - function withOrder: (orders, order) => Order[]
-  - _...24 more_
+  - _...25 more_
 - `src/sim/battle/outcome.ts`
   - function freeGerms: (battle) => number
   - function aliveInside: (battle) => number
@@ -190,7 +190,8 @@
   - function firstBoardFixed
   - function placed
   - const RULES_87_OFF
-  - const TUTORIAL_PLACEMENT: Placement
+  - const RULES_112_OFF
+  - _...1 more_
 - `src/sim/battleDepthSurvey.ts`
   - function survey: (name) => Record<BattleKind, Acc>
   - function printTable: (lines) => void
@@ -413,11 +414,11 @@
   - function createHelp: (root, opts) => Help
   - function placementHelp
   - function bigGermHelp
+  - function granulomaHelp
   - interface Help
-  - interface HelpOptions
-  - _...9 more_
+  - _...13 more_
 - `src/ui/hud.ts`
-  - function swarmKeyRows: (k, "vessels" | "placementMoveRange">) => SwarmKeyRow[]
+  - function swarmKeyRows: (k, "vessels" | "placementMoveRange" | "wallsOff">) => SwarmKeyRow[]
   - function offeredCharges: (before, string>, charges, turn) => Map<string, string>
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
@@ -425,7 +426,7 @@
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - _...25 more_
+  - _...26 more_
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory

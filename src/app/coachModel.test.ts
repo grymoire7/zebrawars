@@ -572,8 +572,10 @@ const cool = (b: BattleState): BattleState => ({
 });
 
 /** The board with s1 carrying a shelled mold it cannot finish. */
+/** s1 loaded, where the player may still order a wall-off (as before #112). */
 const loadedS1 = (b: BattleState, busyTurns = 0): BattleState => ({
   ...b,
+  settings: { ...b.settings, wallOffOrder: true },
   swarms: b.swarms.map((s) =>
     s.id === "s1"
       ? { ...s, load: [{ kind: "aspergillus", size: 2 }], busyTurns }
@@ -600,6 +602,11 @@ describe("wallOff", () => {
         input(loadedS1(B()), { selected: "s1" }, { wallOffOffered: false }),
       ),
     ).toBeNull();
+  });
+  it("does not show where only the body walls off (#112)", () => {
+    const b = loadedS1(B());
+    const bodyOnly = { ...b, settings: { ...b.settings, wallOffOrder: false } };
+    expect(idOf(s, input(bodyOnly, { selected: "s1" }))).toBeNull();
   });
   it("does not show for an empty, busy or unpicked swarm", () => {
     expect(idOf(s, input(B(), { selected: "s1" }))).toBeNull();
@@ -845,6 +852,37 @@ const busyS1 = (reason: "digesting" | "walledOff"): BattleState => {
     ),
   };
 };
+
+/** An Arc 2 battle with s1 carrying a mold `carriedTurns` turns. */
+const carryingS1 = (carriedTurns: number): BattleState => {
+  const b = arc2();
+  return {
+    ...b,
+    swarms: b.swarms.map((w) =>
+      w.id === "s1"
+        ? { ...w, load: [{ kind: "aspergillus", size: 2, carriedTurns }] }
+        : w,
+    ),
+  };
+};
+
+describe("wallsOffSoon", () => {
+  const s = allSeenBut("wallsOffSoon");
+  it("shows while a load says walls off, and names the disease", () => {
+    expect(textOf(s, input(carryingS1(2)))).toBe(COACH_COPY.wallsOffSoon);
+    expect(COACH_COPY.wallsOffSoon).toMatch(/granuloma.*CGD/);
+  });
+  it("does not show a turn early", () => {
+    expect(idOf(s, input(carryingS1(1)))).toBeNull();
+  });
+  it("is done by Got it or the next turn", () => {
+    const b = carryingS1(2);
+    let st = advanceCoach(s, input(b));
+    expect(st.shownOn.wallsOffSoon).toBe(1);
+    st = advanceCoach(st, input({ ...b, turn: 2 }));
+    expect(st.seen).toContain("wallsOffSoon");
+  });
+});
 
 describe("busySwarm", () => {
   const s = allSeenBut("busySwarm");

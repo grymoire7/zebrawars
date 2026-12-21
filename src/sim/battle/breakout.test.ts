@@ -11,6 +11,7 @@ import type {
   Swarm,
 } from "../types";
 import { foreseeTurn, resolveTurn } from "./resolve";
+import { bodyWallsOffNow } from "./carried";
 
 // The carried rules (#112): a swallowed sealed germ the swarm keeps carrying can break out, and
 // the body walls a load off on its own once it has been carried long enough. Duel board: s1 1,6
@@ -193,6 +194,20 @@ describe("the body walls off", () => {
       MOLD,
       { kind: "staph", size: 1 },
     ]);
+  });
+
+  it("says one turn ahead which swarm it walls off", () => {
+    const due = withSwarm(quiet(BODY), "s1", {
+      load: [{ ...MOLD, carriedTurns: 2 }],
+    });
+    const notYet = withSwarm(quiet(BODY), "s1", {
+      load: [{ ...MOLD, carriedTurns: 1 }],
+    });
+    expect(bodyWallsOffNow(due, swarm(due, "s1"))).toBe(true);
+    expect(bodyWallsOffNow(notYet, swarm(notYet, "s1"))).toBe(false);
+    expect(bodyWallsOffNow(due, swarm(due, "s2"))).toBe(false);
+    const off = { ...due, settings: { ...due.settings, carried: CARRIED_OFF } };
+    expect(bodyWallsOffNow(off, swarm(off, "s1"))).toBe(false);
   });
 
   it("adds the load to a granuloma the swarm already stands on", () => {

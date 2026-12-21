@@ -271,6 +271,11 @@ export interface BattleSettings {
   readonly placementExtraTurns: number;
   /** What happens to a swallowed sealed germ the swarm keeps carrying (#112). */
   readonly carried: CarriedRules;
+  /**
+   * Whether the player may order a wall-off. Off (#112), a granuloma forms only when the body walls
+   * a load off on its own (CarriedRules.autoWallAfter).
+   */
+  readonly wallOffOrder: boolean;
 }
 
 /**

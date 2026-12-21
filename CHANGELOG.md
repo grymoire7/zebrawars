@@ -9,6 +9,11 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Granulomas now form on their own: a swarm that carries a shelled germ for three turns without
+  finishing it has its load walled off by your body. The turn before, its load label says "walls
+  off", so medicine or a charge can still finish the germ first. The Wall off button is gone: it
+  never helped, even for the strongest play.
+
 - The title screen's disease picker now shows SCID, another immune disease, as the greyed
   "coming later" entry in place of Wilson's disease.
 

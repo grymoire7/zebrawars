@@ -94,6 +94,21 @@ describe("controller", () => {
     expect(c.orders()).toEqual([]);
   });
 
+  it("offers no wall off where the body walls off on its own (#112)", () => {
+    const bodyOnly: BattleState = {
+      ...loaded,
+      settings: { ...loaded.settings, wallOffOrder: false },
+    };
+    const c = createController(
+      () => bodyOnly,
+      () => {},
+    );
+    c.select("s3");
+    expect(c.wallCard()).toBeNull();
+    c.wallOff();
+    expect(c.orders()).toEqual([]);
+  });
+
   it("picks a swarm by its number key, and ignores a number with no swarm", () => {
     const c = createController(
       () => loaded,

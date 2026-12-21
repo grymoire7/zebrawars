@@ -3,7 +3,7 @@ import { sameCoord, tileId } from "../board";
 import { PARAMS } from "../params";
 import { rngFromSeed, rngInt, type RngState } from "../rng";
 import { loadScenario } from "../scenarios";
-import { duelBoard, placed, RULES_87_OFF } from "./testSupport";
+import { duelBoard, placed, RULES_112_OFF, RULES_87_OFF } from "./testSupport";
 import type {
   BattleState,
   Contained,
@@ -23,6 +23,7 @@ import {
   orderProblems,
   swarmMoveRange,
   validateOrders,
+  WALL_OFF_IS_THE_BODYS,
   wallOffPreview,
   withOrder,
 } from "./orders";
@@ -92,6 +93,18 @@ describe("wall off validation", () => {
     expect(orderProblems(onGranuloma, [wallOff("s1")])).toEqual([
       "s1 already stands on a granuloma",
     ]);
+  });
+
+  it("is refused where the settings leave walling off to the body (#112)", () => {
+    const loaded = withSwarm(quiet(), "s1", { load: [MOLD] });
+    const bodyOnly = {
+      ...loaded,
+      settings: { ...loaded.settings, wallOffOrder: false },
+    };
+    expect(orderProblems(bodyOnly, [wallOff("s1")])).toEqual([
+      WALL_OFF_IS_THE_BODYS,
+    ]);
+    expect(wallOffPreview(bodyOnly, "s1")?.reason).toBe(WALL_OFF_IS_THE_BODYS);
   });
 
   it("previews the granuloma, its heat and cost, and the busy turns", () => {
@@ -402,7 +415,10 @@ describe("inflammationPreview", () => {
     let killed = 0;
     for (let seed = 1; seed <= 150; seed++) {
       let battle = placed(loadScenario("first-board", seed) as BattleState);
-      battle = { ...battle, residualKillChance: 0.3 };
+      // Odd seeds: the player walls off (as before #112); even: only the body does.
+      const settings =
+        seed % 2 ? { ...battle.settings, ...RULES_112_OFF } : battle.settings;
+      battle = { ...battle, settings, residualKillChance: 0.3 };
       while (!battleStatus(battle).over) {
         let orders: Order[] = [];
         for (const s of battle.swarms) {
@@ -417,7 +433,11 @@ describe("inflammationPreview", () => {
               move(s.id, r.at.x, r.at.y),
             ),
           ];
-          if (s.load.length > 0 && s.busyTurns === 0)
+          if (
+            battle.settings.wallOffOrder &&
+            s.load.length > 0 &&
+            s.busyTurns === 0
+          )
             options.push(wallOff(s.id));
           const o = pick([null, ...options]);
           if (o) orders = withOrder(orders, o);

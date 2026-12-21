@@ -5,6 +5,7 @@ import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
 import { germList, germName } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
 import { wallOf } from "../sim/germs";
+import { bodyWallsOffNow } from "../sim/battle/carried";
 import type {
   BattleState,
   BusyReason,
@@ -48,6 +49,7 @@ export type CoachMarkId =
   | "telegraph"
   | "tryShell"
   | "wallOff"
+  | "wallsOffSoon"
   | "medication"
   | "charge"
   | "placeCharge"
@@ -124,6 +126,8 @@ export const COACH_COPY = {
     "Surprise! A germ was hiding there. Some lie low until a swarm comes close.",
   wallOff: (verb: CoachVerb) =>
     `Can't finish a germ? ${verb} Wall off to seal it in a granuloma, then rest a turn.`,
+  wallsOffSoon:
+    "Carried too long! If nothing finishes it this turn, your body walls it off in a granuloma: the G in CGD.",
   heat: "Dots and stripes: a hot tile. Heat wears down tissue and slows swarms that start there.",
   heatForecast:
     "See the flame in a tile's corner? That tile heats up when you play this turn.",
@@ -273,8 +277,8 @@ const byNextTurn: Finished = (i, _s, since) => i.battle.turn > since;
  * Every coach mark, in priority order: when several qualify, the first one not yet seen shows. The
  * order follows how a new player meets things: the placement marks while the swarms are placed;
  * then picking and ordering, Play Turn, a bite or a pair just ordered, shells, a hidden germ, the
- * telegraph, big germs, germs growing, spreading and sporing, trying a shell, walling off, busy
- * swarms, then medication, charges, stall marks, incoming rings and heat. Placing a picked charge
+ * telegraph, big germs, germs growing, spreading and sporing, trying a shell, walling off, a load
+ * the body is about to wall off (#112), busy swarms, then medication, charges, stall marks, incoming rings and heat. Placing a picked charge
  * comes first: it answers what the player just did.
  */
 export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
@@ -480,6 +484,17 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
         : null;
     },
     finished: byOrder,
+  },
+  {
+    // A load label says "walls off": the body walls it off this turn unless it is finished (#112).
+    // It names the disease here, not once the granuloma forms: that is often the fight's last
+    // resolve, and the coach says nothing once a fight is over.
+    id: "wallsOffSoon",
+    trigger: (i) =>
+      i.battle.swarms.some((w) => bodyWallsOffNow(i.battle, w))
+        ? { text: COACH_COPY.wallsOffSoon }
+        : null,
+    finished: byNextTurn,
   },
   {
     // A swarm that cannot take orders this turn: digesting, or resting after walling off.

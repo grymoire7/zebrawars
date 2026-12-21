@@ -1,4 +1,5 @@
 // Test-only helpers. Production code must never import this file.
+import { CARRIED_OFF } from "../params";
 import { firstBoardLoadout, loadScenario } from "../scenarios";
 import type { BattleSettings, BattleState, Placement } from "../types";
 import { nearestPlacement } from "./bots";
@@ -20,6 +21,15 @@ export const RULES_87_OFF = {
 } as const satisfies Partial<BattleSettings>;
 
 /**
+ * #112's rules off, as before it: the player orders wall-offs and the body never walls off on its
+ * own. Rule tests lay these over a kind's settings with RULES_87_OFF (rules87Off).
+ */
+export const RULES_112_OFF = {
+  carried: CARRIED_OFF,
+  wallOffOrder: true,
+} as const satisfies Partial<BattleSettings>;
+
+/**
  * A placement for the Arc 1 tutorial board: s1 on the vessel by the strep, s2 in the middle and
  * s3 on the far corner, out of reach of every germ.
  */
@@ -29,10 +39,13 @@ export const TUTORIAL_PLACEMENT: Placement = [
   { x: 1, y: 5 },
 ];
 
-/** The battle with #87's rules off (RULES_87_OFF). Build it with fixed starts. */
+/**
+ * The battle with #87's rules off (RULES_87_OFF), and #112's (RULES_112_OFF), which came after.
+ * Build it with fixed starts.
+ */
 export const rules87Off = (battle: BattleState): BattleState => ({
   ...battle,
-  settings: { ...battle.settings, ...RULES_87_OFF },
+  settings: { ...battle.settings, ...RULES_87_OFF, ...RULES_112_OFF },
 });
 
 /**

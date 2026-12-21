@@ -8,8 +8,10 @@ import {
   type TurnPlanner,
 } from "../sim/battle/bots";
 import { availableCharges } from "../sim/battle/chargeOrder";
+import { RULES_112_OFF } from "../sim/battle/testSupport";
 import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
 import { battleStatus } from "../sim/battle/outcome";
+import { bodyWallsOffNow } from "../sim/battle/carried";
 import { placeSwarms } from "../sim/battle/placement";
 import { resolveTurn } from "../sim/battle/resolve";
 import { PARAMS } from "../sim/params";
@@ -85,9 +87,11 @@ const EVENT_MECHANICS: {
   Blocked: (e) => [e.intent],
   Arrived: () => ["incoming"],
   ArrivalBlocked: () => ["incoming"],
-  Walled: () => ["wallOff"],
-  BrokeOut: () => ["wallOff"],
-  BreakoutBlocked: () => ["wallOff"],
+  // An order the player gave, or the body's own (#112), which the mark the turn before teaches.
+  Walled: (e) => (e.byBody ? ["wallsOffSoon"] : ["wallOff"]),
+  // Breakouts are off in every kind (#112), so no player meets them; turning them on needs a mark.
+  BrokeOut: () => [],
+  BreakoutBlocked: () => [],
   InflammationChanged: () => ["heat"],
   TissueDamaged: () => ["heat"],
   Revealed: () => ["hiddenGerm"],
@@ -154,11 +158,20 @@ const STATE_MECHANICS: readonly (readonly [
   ],
   [(i) => engulfs(i).some((g) => g.swarmIds.length > 1), ["pair"]],
   [(i) => i.battle.swarms.some((s) => s.busyTurns > 0), ["busySwarm"]],
+  [(i) => i.ui.orders.some((o) => o.type === "wallOff"), ["wallOff"]],
+  // A granuloma on the board: one the player walled off, or (#112) one the body did.
   [
-    (i) =>
-      i.ui.orders.some((o) => o.type === "wallOff") ||
-      i.battle.granulomas.length > 0,
+    (i) => i.battle.granulomas.length > 0 && i.battle.settings.wallOffOrder,
     ["wallOff"],
+  ],
+  [
+    (i) => i.battle.granulomas.length > 0 && !i.battle.settings.wallOffOrder,
+    ["wallsOffSoon"],
+  ],
+  // A load label says "walls off" (#112).
+  [
+    (i) => i.battle.swarms.some((w) => bodyWallsOffNow(i.battle, w)),
+    ["wallsOffSoon"],
   ],
   // A picked loaded swarm with no order yet: the battle bar offers Wall off.
   [
@@ -272,8 +285,8 @@ const PLANNERS: readonly TurnPlanner[] = [
 const SEEDS = [1, 2];
 
 /**
- * The fights: every named scenario at its own seed and two more, and the first board with a hidden
- * mold reservoir (no named scenario has one).
+ * The fights: every named scenario at its own seed and two more, the first board with a hidden
+ * mold reservoir (no named scenario has one), and the first board with the wall-off order on.
  */
 const FIGHTS: readonly { start: BattleState; seed: number }[] = [
   ...SCENARIO_NAMES.flatMap((name: ScenarioName) =>
@@ -289,6 +302,14 @@ const FIGHTS: readonly { start: BattleState; seed: number }[] = [
     }),
     seed,
   })),
+  // The wall-off order, off in every kind since #112 but still a setting.
+  ...SEEDS.map((seed) => {
+    const b = battleFromLoadout(firstBoardLoadout(seed));
+    return {
+      start: { ...b, settings: { ...b.settings, ...RULES_112_OFF } },
+      seed,
+    };
+  }),
 ];
 
 /** Every input the coach would see across the fights and the bots, with what each shows. */

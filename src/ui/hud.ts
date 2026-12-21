@@ -10,6 +10,7 @@ import {
   FLAME_KEY_TEXT,
   MAYBE_FLAME_KEY_TEXT,
   UNPLACED_LABEL,
+  WALLS_OFF_TAG,
 } from "../app/info";
 import {
   PLACE_LABEL,
@@ -84,6 +85,8 @@ export interface HudKey {
   readonly bigGermSize?: number | null;
   /** The battle settings' fight heat (#93), for the big-germ line; omitted = 0. */
   readonly fightHeat?: number;
+  /** A swarm's load label says "walls off" (#112): the body walls its load off this turn. */
+  readonly wallsOff?: boolean;
 }
 
 export interface HudOdds {
@@ -232,21 +235,29 @@ export interface SwarmKeyRow {
   readonly text: string;
 }
 
+/** The Key's line for the load label's "walls off" tag (#112). */
+export const WALLS_OFF_KEY_TEXT = `"${WALLS_OFF_TAG}" on a load: unless its germ is finished this turn, your body seals it in a granuloma`;
+
 /**
- * The Key's rows under "Your swarms", with placement on (#90): while the swarms are placed, the
- * vessel mark and how to place them; once the fight is on, where they came in. None with placement
- * off, so the Key is as it was.
+ * The Key's rows under "Your swarms". With placement on (#90): while the swarms are placed, the
+ * vessel mark and how to place them; once the fight is on, where they came in. Then, while a
+ * swarm's load label says "walls off", what that means (#112). None with neither, so the Key is as
+ * it was.
  */
 export function swarmKeyRows(
-  k: Pick<HudKey, "vessels" | "placementMoveRange">,
+  k: Pick<HudKey, "vessels" | "placementMoveRange" | "wallsOff">,
 ): SwarmKeyRow[] {
   const range = k.placementMoveRange;
-  if (range === undefined || range === null) return [];
+  const walls: SwarmKeyRow[] = k.wallsOff
+    ? [{ vesselMark: false, text: WALLS_OFF_KEY_TEXT }]
+    : [];
+  if (range === undefined || range === null) return walls;
   if (!k.vessels)
-    return [{ vesselMark: false, text: ENTERED_AT_VESSELS_KEY_TEXT }];
+    return [{ vesselMark: false, text: ENTERED_AT_VESSELS_KEY_TEXT }, ...walls];
   return [
     { vesselMark: true, text: VESSEL_KEY_TEXT },
     { vesselMark: false, text: placementKeyText(range) },
+    ...walls,
   ];
 }
 
@@ -477,7 +488,7 @@ export function createHud(
   keyTipRow.append(el("span", "", "Good to know"), keyTip.button);
   let keyText = "";
   const updateKey = (k: HudKey) => {
-    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.forecastMaybe ?? false}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.placementMoveRange ?? ""}|${k.bigGermSize ?? ""}|${k.fightHeat ?? 0}`;
+    const sig = `${k.heatLevels.join()}|${k.forecast}|${k.forecastMaybe ?? false}|${k.glow}|${k.charges}|${k.kinds.join()}|${k.incoming}|${k.incomingBlocked}|${k.vessels ?? false}|${k.placementMoveRange ?? ""}|${k.bigGermSize ?? ""}|${k.fightHeat ?? 0}|${k.wallsOff ?? false}`;
     if (sig === keyText) return;
     keyText = sig;
     const heat = [

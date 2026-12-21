@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { battleSettings } from "../sim/params";
-import { RULES_87_OFF } from "../sim/battle/testSupport";
+import { RULES_112_OFF, RULES_87_OFF } from "../sim/battle/testSupport";
 import {
   ARC_HELP_TEXT,
   BATTLE_LINES,
   battleHelpLines,
   bigGermHelp,
   DIGEST_HELP,
+  granulomaHelp,
   type HelpLines,
+  ORDERS_HELP,
+  ORDERS_HELP_NO_WALL,
   placementHelp,
+  WALL_OFF_HELP,
 } from "./help";
 
 describe("arc help text", () => {
@@ -36,7 +40,7 @@ describe("battle help", () => {
     const at = titles.indexOf("Engulfing");
     expect(titles.slice(at, at + 3)).toEqual([
       "Engulfing",
-      "Wall off",
+      WALL_OFF_HELP[0],
       DIGEST_HELP[0],
     ]);
     expect(BATTLE_LINES).toContainEqual(DIGEST_HELP);
@@ -47,7 +51,11 @@ describe("battle help for #87's rules", () => {
   const titles = (lines: HelpLines) => lines.map(([title]) => title);
 
   it("is the usual help with #87's rules off", () => {
-    const off = { ...battleSettings("full"), ...RULES_87_OFF };
+    const off = {
+      ...battleSettings("full"),
+      ...RULES_87_OFF,
+      ...RULES_112_OFF,
+    };
     expect(battleHelpLines(off)).toEqual(BATTLE_LINES);
   });
 
@@ -81,5 +89,34 @@ describe("battle help for #87's rules", () => {
   it("names the battle's move range", () => {
     expect(placementHelp(2)[1]).toMatch(/\b2 tiles\b/);
     expect(placementHelp(3)[1]).toMatch(/\b3 tiles\b/);
+  });
+});
+
+describe("battle help for #112's rules", () => {
+  const settings = battleSettings("full");
+
+  it("explains granulomas in place of the wall-off order when only the body walls off", () => {
+    const lines = battleHelpLines(settings);
+    const help = granulomaHelp(settings.carried.autoWallAfter!);
+    expect(lines).not.toContainEqual(WALL_OFF_HELP);
+    expect(lines[lines.findIndex(([t]) => t === "Engulfing") + 1]).toEqual(
+      help,
+    );
+    expect(help[1]).toMatch(/\b3 turns\b/);
+  });
+
+  it("drops wall off from the orders a swarm can take", () => {
+    const lines = battleHelpLines(settings);
+    expect(lines).toContainEqual(ORDERS_HELP_NO_WALL);
+    expect(lines).not.toContainEqual(ORDERS_HELP);
+  });
+
+  it("leaves granulomas out when the body never walls off either", () => {
+    const none = {
+      ...settings,
+      carried: { ...settings.carried, autoWallAfter: null },
+    };
+    const lines = battleHelpLines(none);
+    expect(lines.map(([t]) => t)).not.toContain(granulomaHelp(3)[0]);
   });
 });

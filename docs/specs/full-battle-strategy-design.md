@@ -81,3 +81,24 @@ Constraints from #84 still hold: neutrophil count is never a lever (`fodder.md`)
 2. Should walling off become worth it, or go? Today it never pays.
 3. Finishing on time is the only real puzzle. Is the clock plus sealed germs the decision to build on (more sealed germs than the swarms can swallow, charges that answer only some of them)?
 4. The lessons from the lung skirmish and the skin game still apply: more threats than the swarms can answer at once, a cost on each action, a move that can backfire, and an opponent that answers what you do (germs that dodge or move toward a crowd).
+
+## 2. Walling off (#112)
+
+Question 2 above, answered after #87's rules shipped. The numbers come from 300 seeded campaigns per week, full battles. They live in the comments on #112 and in `src/sim/carried.balance.test.ts`.
+
+### 2.1 Re-measured
+
+Under #87's rules, walling off still never paid. The lookahead player walled off in 2-4% of battles and did slightly worse when it did. Careful with the old wall rules lowered backup a little, but lost about 1.5 more tissue and its clears collapsed to single digits. Narrower rules tied careful or did worse. Examples: wall off only when a shelled germ is loose, only when no empty swarm is free, or only in the last turns.
+
+### 2.2 Decision
+
+Tracy kept granulomas, because the disease is named for them. A granuloma that didn't heat would not match reality: in CGD a granuloma stays inflamed and keeps the germs inside alive. What didn't match was that only the player decided when one formed. Two rules were built behind `BattleSettings.carried`:
+
+- **Breakout.** A germ carried a turn may be telegraphed to escape onto a tile next to its swarm. Walling off, a charge on the load, its kill roll or a swarm on the tile stops it. Measured on, it changed almost nothing. Medicine finishes most carried germs before a breakout can happen. The swarm swallows any germ that breaks out straight back, which only gives the medicine another roll. Breakouts that came out 1 or 2 sizes bigger changed nothing either. So breakouts stay off (breakoutChance 0).
+- **The body walls off.** A load carried three turns becomes a granuloma on its own. Measured at 2, 3 and 4 turns: at 2 the strong player loses 4-6 points of clears, and at 4 it hardly ever fires. At 3 it walls off in about one risky full battle in eight and costs 1-2 points of clears. It is on in both kinds; a lung skirmish carries nothing, so the rule is idle there.
+
+With the body walling off, the wall-off order gives the strong player nothing: on risky weeks, 1.19 lost and 68% cleared with it, against 1.18 and 69% without. It is now a setting (`wallOffOrder`), off in both kinds, so the button, its coach mark and its Help line are gone. The #83 targets hold.
+
+### 2.3 What the player sees
+
+The turn before the body walls a load off, the swarm's load label reads "load 1/2, walls off". The swarm card, the Key and a coach mark explain it; the coach mark also says where the disease's name comes from. The outcome card lists the germ as walled off in a granuloma. Arc 1 keeps the rules off.

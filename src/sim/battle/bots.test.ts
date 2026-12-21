@@ -15,7 +15,7 @@ import {
 import { battleSettings } from "../params";
 import { placementProblems } from "./placement";
 import { battleFromLoadout } from "./setup";
-import { rules87Off, RULES_87_OFF } from "./testSupport";
+import { rules87Off, RULES_112_OFF, RULES_87_OFF } from "./testSupport";
 
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const outcomeKey = (o: BattleOutcome) =>
@@ -351,7 +351,11 @@ describe("the bots under placement (#95)", () => {
   const at = (x: number, y: number): Coord => ({ x, y });
   // A placed battle (#87's rules) or one with every #87 rule off (as before #98), with
   // hand-built swarms, germs and arrivals and no telegraph.
-  const RULES_OFF = { ...battleSettings("full"), ...RULES_87_OFF };
+  const RULES_OFF = {
+    ...battleSettings("full"),
+    ...RULES_87_OFF,
+    ...RULES_112_OFF,
+  };
   function board(
     placement: boolean,
     swarms: BattleState["swarms"],
@@ -496,19 +500,35 @@ describe("the bots under placement (#95)", () => {
       }),
     ];
 
+    // Breakouts and the wall-off order are off by default (#112): turn both on.
+    const withBreakouts = (b: BattleState): BattleState => ({
+      ...b,
+      settings: {
+        ...b.settings,
+        carried: { ...b.settings.carried, breakoutChance: 0.35 },
+        wallOffOrder: true,
+      },
+    });
+
     it.each(["careful", "saveForCharge"])(
       "%s walls off a load marked to break out as a germ of size 2 or more",
       (name) => {
-        expect(ordersOf(BOTS[name], board(true, marked(2)))).toEqual([
-          { type: "wallOff", swarmId: "s1" },
-        ]);
+        expect(
+          ordersOf(BOTS[name], withBreakouts(board(true, marked(2)))),
+        ).toEqual([{ type: "wallOff", swarmId: "s1" }]);
       },
     );
 
-    it("lets a size-1 germ break out rather than make a granuloma", () => {
-      expect(ordersOf(BOTS.careful, board(true, marked(1)))).not.toContainEqual(
+    it("never orders a wall-off the settings refuse", () => {
+      expect(ordersOf(BOTS.careful, board(true, marked(2)))).not.toContainEqual(
         { type: "wallOff", swarmId: "s1" },
       );
+    });
+
+    it("lets a size-1 germ break out rather than make a granuloma", () => {
+      expect(
+        ordersOf(BOTS.careful, withBreakouts(board(true, marked(1)))),
+      ).not.toContainEqual({ type: "wallOff", swarmId: "s1" });
     });
   });
 

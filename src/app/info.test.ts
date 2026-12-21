@@ -19,6 +19,9 @@ import {
   busyLine,
   DIGEST_AHEAD_LINE,
   DIGESTING_LINE,
+  loadLabelText,
+  WALLS_OFF_LINE,
+  WALLS_OFF_TAG,
   BUSY_HINT,
   busyHint,
   endTurnHint,
@@ -399,5 +402,29 @@ describe("busyHint", () => {
     expect(busyHint(battle, id)).toBe("");
     expect(busyHint(busy("digesting"), battle.swarms[1]!.id)).toBe("");
     expect(busyHint(busy("digesting"), null)).toBe("");
+  });
+});
+
+describe("the body's wall-off on the swarm (#112)", () => {
+  const carrying = (carriedTurns: number): BattleState => ({
+    ...battle,
+    settings: battleSettings("full"),
+    swarms: battle.swarms.map((s, i) =>
+      i === 0
+        ? { ...s, load: [{ kind: "aspergillus", size: 2, carriedTurns }] }
+        : s,
+    ),
+  });
+  const lines = (b: BattleState) =>
+    infoFor(b, [], { kind: "swarm", id: "s1" }, [])?.lines ?? [];
+
+  it("tags the load label the turn before the body walls it off", () => {
+    expect(loadLabelText(1, false)).toBe("load 1/2");
+    expect(loadLabelText(1, true)).toBe(`load 1/2, ${WALLS_OFF_TAG}`);
+  });
+
+  it("says so on the swarm card, and not a turn early", () => {
+    expect(lines(carrying(2))).toContain(WALLS_OFF_LINE);
+    expect(lines(carrying(1))).not.toContain(WALLS_OFF_LINE);
   });
 });

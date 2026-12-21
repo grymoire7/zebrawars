@@ -180,7 +180,11 @@ function engulfProblem(
   return { reason: null, path };
 }
 
+/** Why a wall-off order is refused where the settings leave walling off to the body (#112). */
+export const WALL_OFF_IS_THE_BODYS = "the body walls off on its own here";
+
 function wallOffProblem(battle: BattleState, swarm: Swarm): string | null {
+  if (!battle.settings.wallOffOrder) return WALL_OFF_IS_THE_BODYS;
   if (swarm.busyTurns > 0) return `${swarm.id} is busy`;
   if (swarm.load.length === 0) return `${swarm.id} has nothing to wall off`;
   if (battle.granulomas.some((g) => sameCoord(g.at, swarm.at))) {

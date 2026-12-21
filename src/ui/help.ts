@@ -58,12 +58,36 @@ export const bigGermHelp = (
   fightHeat: number,
 ): HelpLine => ["Big germs", bigGermKeyText(bigGermSize, fightHeat)];
 
+/** The battle help's line for orders, where the player can order a wall-off. */
+export const ORDERS_HELP: HelpLine = [
+  "Orders",
+  "Each swarm gets one order per turn: move, engulf or wall off. A swarm with no order holds still. You can play the turn with any number of orders.",
+];
+
+/** The orders line where only the body walls off (#112). */
+export const ORDERS_HELP_NO_WALL: HelpLine = [
+  "Orders",
+  "Each swarm gets one order per turn: move or engulf. A swarm with no order holds still. You can play the turn with any number of orders.",
+];
+
+/** The battle help's line for the wall-off order, after Engulfing. */
+export const WALL_OFF_HELP: HelpLine = [
+  "Wall off",
+  "A loaded swarm can wall off, which turns its load into a granuloma: a blocked tile that keeps the germ sealed in. The swarm is busy for a turn, with an hourglass badge.",
+];
+
+/**
+ * The line for granulomas the body makes (#112), in Wall off's place where the player has no such
+ * order. `turns` is the battle settings' autoWallAfter.
+ */
+export const granulomaHelp = (turns: number): HelpLine => [
+  "Granulomas",
+  `A shelled germ your swarm carries for ${turns} turns without finishing it gets walled off by your body: the load becomes a granuloma, a blocked tile that keeps the germ sealed in for good and keeps the spot inflamed. The turn before, the swarm's load label says "walls off". Medicine, or a charge on the load, can finish it first. The swarm then rests a turn, with an hourglass badge.`,
+];
+
 export const BATTLE_LINES: HelpLines = [
   ["Your aim", "Clear the germs from the board before the tissue wears out."],
-  [
-    "Orders",
-    "Each swarm gets one order per turn: move, engulf or wall off. A swarm with no order holds still. You can play the turn with any number of orders.",
-  ],
+  ORDERS_HELP,
   [
     "How to order",
     "Tap a swarm to select it. Then tap a highlighted tile to move there, or tap a germ to engulf it. Tap the swarm again to cancel its order.",
@@ -96,10 +120,7 @@ export const BATTLE_LINES: HelpLines = [
     "Engulfing",
     `${germName("strep")}, ${germDescription("strep")}, is killed when engulfed. A germ with a pale ring (a shell) is not: engulfing it loads your swarm instead, whether it is ${germName("aspergillus")}, ${germName("staph")} or ${germName("burkholderia")}. Loaded swarms move slower.`,
   ],
-  [
-    "Wall off",
-    "A loaded swarm can wall off, which turns its load into a granuloma: a blocked tile that keeps the germ sealed in. The swarm is busy for a turn, with an hourglass badge.",
-  ],
+  WALL_OFF_HELP,
   DIGEST_HELP,
   [
     "Heat",
@@ -109,12 +130,23 @@ export const BATTLE_LINES: HelpLines = [
 
 /**
  * The battle help for a battle with these settings: BATTLE_LINES, plus placement after the aim
- * when it is on, and big germs after the digest turn when they are on.
+ * when it is on, and big germs after the digest turn when they are on. Where the player has no
+ * wall-off order (#112), the orders line leaves it out and granulomas take Wall off's place (or
+ * nothing does, if the body never walls off either).
  */
 export function battleHelpLines(settings: BattleSettings): HelpLines {
   const big = settings.bigGermSize;
+  const walls = settings.wallOffOrder;
+  const body = settings.carried.autoWallAfter;
+  const swap = (line: HelpLine): HelpLine[] => {
+    if (walls) return [line];
+    if (line === ORDERS_HELP) return [ORDERS_HELP_NO_WALL];
+    if (line === WALL_OFF_HELP)
+      return body === null ? [] : [granulomaHelp(body)];
+    return [line];
+  };
   return BATTLE_LINES.flatMap((line, i): HelpLine[] => [
-    line,
+    ...swap(line),
     ...(i === 0 && placementOn(settings)
       ? [placementHelp(settings.moveRange)]
       : []),

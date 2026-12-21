@@ -13,6 +13,7 @@ import {
   offeredCharges,
   PLAY_TURN_LABEL,
   swarmKeyRows,
+  WALLS_OFF_KEY_TEXT,
 } from "./hud";
 
 describe("the battle bar's prompt", () => {
@@ -121,5 +122,18 @@ describe("the charges the bar keeps a place for", () => {
     // While the swarms are placed no charge is offered.
     expect(keys(offeredCharges(spent, [], 1))).toEqual([]);
     expect(keys(offeredCharges(spent, [mold], 1))).toEqual(["antifungal"]);
+  });
+});
+
+describe("the Key's row for the body's wall-off (#112)", () => {
+  it("explains the walls off tag while a swarm shows it", () => {
+    const row = { vesselMark: false, text: WALLS_OFF_KEY_TEXT };
+    expect(
+      swarmKeyRows({ placementMoveRange: 2, wallsOff: true }),
+    ).toContainEqual(row);
+    expect(swarmKeyRows({ placementMoveRange: null, wallsOff: true })).toEqual([
+      row,
+    ]);
+    expect(swarmKeyRows({ placementMoveRange: 2 })).not.toContainEqual(row);
   });
 });

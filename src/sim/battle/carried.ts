@@ -65,6 +65,18 @@ function mapLoads(
 }
 
 /**
+ * Whether the body walls `swarm`'s load off at the end of the coming resolve (bodyWallsOff), unless
+ * a charge or the kill rolls finish the germs that are due first: one of them has been carried one
+ * turn short of `autoWallAfter`. The board shows it one turn ahead.
+ */
+export function bodyWallsOffNow(battle: BattleState, swarm: Swarm): boolean {
+  const after = battle.settings.carried.autoWallAfter;
+  return (
+    after !== null && swarm.load.some((g) => (g.carriedTurns ?? 0) + 1 >= after)
+  );
+}
+
+/**
  * The body walls off (#112): once a germ in a swarm's load has been carried `autoWallAfter` turns
  * (after this turn's ageLoads), the whole load becomes a granuloma on the swarm's tile, as the
  * wall-off order makes one (Walled with byBody; settleBusyTurns makes the swarm busy). A swarm

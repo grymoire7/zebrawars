@@ -140,6 +140,22 @@ _Avoid_: rest (that is an activity), cooldown
 The germs a swarm carries: each sealed germ it engulfed and did not kill. The swarm card shows it as "Load 1/2". Each germ in it cuts the swarm's move range by one, and a charge can clear a germ from it.
 _Avoid_: cargo
 
+**Granuloma**:
+A blocked tile that holds sealed germs for good: what walling off makes. The germs inside stay alive (they carry forward as reservoirs) and the tile never cools below a low heat. Since #112 the body makes them on its own (the body's wall-off); the wall-off order is a battle setting, off in both kinds.
+_Avoid_: wall, cyst
+
+**The body's wall-off**:
+A load carried for the battle settings' autoWallAfter turns (3) without dying becomes a granuloma on the swarm's tile at the end of that turn's resolve, the whole load at once, and the swarm rests a turn (#112). The turn before, the swarm's load label says "walls off". A charge on the load or a carried kill roll that finishes the germ first prevents it.
+_Avoid_: auto-wall (in player-facing text), forced wall-off
+
+**Carried turns**:
+How many resolves a germ has spent in a swarm's load since the one that loaded it (LoadedGerm.carriedTurns). The body's wall-off counts them. Not the same as a reservoir carried between weeks.
+_Avoid_: age
+
+**Breakout**:
+A carried germ escaping its swarm onto a tile next to it, telegraphed the turn before (#112). Built and measured, but off in both kinds (breakoutChance 0): breakouts were too rare and too cheap to change play.
+_Avoid_: escape
+
 **Load slot**:
 Room in a swarm for one germ of its load. A swarm has two; with both taken it is full. Only an engulf that may load the germ needs a free load slot: a leaky germ dies and a bite loads nothing, so a full swarm may still engulf a leaky germ or bite a big one.
 _Avoid_: slot (bare: a time slot is a different thing), capacity

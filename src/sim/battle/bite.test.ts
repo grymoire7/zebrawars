@@ -240,7 +240,9 @@ describe("a bite needs no free load slot", () => {
     expect(engulfTargets(battle, "s3").map((t) => t.germId)).toEqual(["p2"]);
     const { state } = resolveTurn(battle, [engulfP2]);
     expect(state.germs.find((p) => p.id === "p2")?.size).toBe(2);
-    expect(state.swarms[2].load).toEqual(battle.swarms[2].load);
+    // Carried one more turn (#112), but the same germs.
+    expect(state.swarms[2].load).toMatchObject(battle.swarms[2].load);
+    expect(state.swarms[2].load).toHaveLength(battle.swarms[2].load.length);
   });
 
   it("still stops a full swarm engulfing a small sealed germ", () => {
