@@ -36,13 +36,30 @@ export interface Contained {
 }
 
 /**
+ * A swallowed sealed germ in a swarm's load. The two fields exist only while the battle settings'
+ * carried rules are on (#112), so a battle without them keeps the plain Contained shape.
+ */
+export interface LoadedGerm extends Contained {
+  /**
+   * Resolves it has survived in the load since the one that loaded it; omitted = 0. The body
+   * walls the load off once one germ reaches CarriedRules.autoWallAfter.
+   */
+  readonly carriedTurns?: number;
+  /**
+   * Telegraphed breakout: the tile it lands on in the coming resolve, unless walling off, a charge
+   * on the load or its carried kill roll stops it first, or a swarm stands on the tile.
+   */
+  readonly breakout?: Coord;
+}
+
+/**
  * Deliberately no cell count or hit points: neutrophil numbers are normal in CGD and swarms always
  * arrive. What varies is what they carry.
  */
 export interface Swarm {
   readonly id: SwarmId;
   readonly at: Coord;
-  readonly load: readonly Contained[];
+  readonly load: readonly LoadedGerm[];
   /** Turns left before the swarm can act again (walling off, T7, or the digest turn). 0 = free. */
   readonly busyTurns: number;
   /** Why the swarm is busy, while busyTurns > 0. Omitted when free. */
@@ -252,6 +269,20 @@ export interface BattleSettings {
   readonly fightHeat: number;
   /** Turns added to maxTurns when placement is on (vessels set). */
   readonly placementExtraTurns: number;
+  /** What happens to a swallowed sealed germ the swarm keeps carrying (#112). */
+  readonly carried: CarriedRules;
+}
+
+/**
+ * Carrying a swallowed sealed germ (#112). A carried germ can break out: once it has been carried
+ * `breakoutAfter` turns, each telegraph rolls `breakoutChance` and a hit marks the tile it lands
+ * on. Once one has been carried `autoWallAfter` turns, the body walls the whole load off on its
+ * own. breakoutChance 0 and autoWallAfter null turn the rules off.
+ */
+export interface CarriedRules {
+  readonly breakoutAfter: number;
+  readonly breakoutChance: number;
+  readonly autoWallAfter: number | null;
 }
 
 /**
@@ -464,6 +495,28 @@ export type SimEvent =
       readonly swarmId: SwarmId;
       readonly granulomaId: GranulomaId;
       readonly at: Coord;
+      /** The body walled the load off on its own (CarriedRules.autoWallAfter), not an order. */
+      readonly byBody?: true;
+    }
+  | {
+      /**
+       * A carried germ broke out of its swarm (#112) onto `to`, as a visible germ of its carried
+       * size; the swarm's load no longer holds it.
+       */
+      readonly type: "BrokeOut";
+      readonly swarmId: SwarmId;
+      readonly germId: GermId;
+      readonly kind: GermKindId;
+      readonly size: number;
+      readonly from: Coord;
+      readonly to: Coord;
+    }
+  | {
+      /** A swarm standing on a breakout's tile kept the germ in its load (#112). */
+      readonly type: "BreakoutBlocked";
+      readonly swarmId: SwarmId;
+      readonly at: Coord;
+      readonly blockedBy: SwarmId;
     }
   | {
       readonly type: "InflammationChanged";

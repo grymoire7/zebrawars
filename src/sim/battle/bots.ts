@@ -243,16 +243,30 @@ const wallOff = (t: BotTurn): Order => ({
   swarmId: t.swarm.id,
 });
 
+/** The smallest germ the careful line walls off rather than let break out (#112). */
+const BREAKOUT_WALL_SIZE = 2;
+
+/**
+ * Whether the swarm's load is marked to break out as a germ of BREAKOUT_WALL_SIZE or more, and it
+ * can wall the load off (it doesn't stand on a granuloma already). A size-1 germ loose is cheaper
+ * than a granuloma, which heats its tile for good and keeps the fight from clearing.
+ */
+const sealsBreakout = (t: BotTurn) =>
+  t.swarm.load.some((g) => g.breakout && g.size >= BREAKOUT_WALL_SIZE) &&
+  !t.battle.granulomas.some((g) => sameCoord(g.at, t.swarm.at));
+
 /**
  * The careful line (careful and saveForCharge). With placement on (#95) it also follows the heat
  * rules a player can learn from the heat (#84): it never walls off (a full or loaded swarm falls
  * through to biting and chasing instead), no order ends next to another swarm when another way
  * exists (spaceOut), and a loaded swarm keeps moving so its load doesn't heat one tile. It also
  * follows the door rule (towardIncoming). These habits switch on with placement because #87's
- * rules ship together.
+ * rules ship together. Whatever the rules, it walls off a load marked to break out as a germ of
+ * size 2 or more (sealsBreakout, #112): the one wall-off that pays.
  */
 function carefulPlay(t: BotTurn, leave: (p: Germ) => boolean): Order | null {
   if (t.swarm.busyTurns > 0) return null;
+  if (sealsBreakout(t)) return wallOff(t);
   const heatRules = placementOn(t.battle.settings);
   const spaced = (o: Order | null) => (heatRules ? spaceOut(t, o) : o);
   // A pair loads a sealed germ that survives into its lead, so join only when the lead could have

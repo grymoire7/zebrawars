@@ -1,6 +1,6 @@
 import { createBoard, isAdjacent, sameCoord } from "../board";
 import type { Loadout } from "../life/loadout";
-import { battleSettings, PARAMS, turnLimit } from "../params";
+import { battleSettings, CARRIED_OFF, PARAMS, turnLimit } from "../params";
 import { rngFromSeed } from "../rng";
 import type {
   Arrival,
@@ -74,7 +74,7 @@ function doseGrowth(
 
 /**
  * The settings a loadout's battle is built with: its kind's (PARAMS.battle), with placement and
- * varied germ placement off when it keeps fixed starts.
+ * varied germ placement off when it keeps fixed starts, and the carried rules off when it asks.
  */
 function loadoutSettings(loadout: Loadout): BattleSettings {
   return {
@@ -82,6 +82,7 @@ function loadoutSettings(loadout: Loadout): BattleSettings {
     ...(loadout.fixedStarts
       ? { vessels: null, germPlacement: { mode: "fixed" } as const }
       : {}),
+    ...(loadout.carriedOff ? { carried: CARRIED_OFF } : {}),
   };
 }
 

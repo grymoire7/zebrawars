@@ -80,6 +80,11 @@ export interface Loadout {
    * placement draws them all again.
    */
   readonly handPlaced?: true;
+  /**
+   * The carried rules are off (CARRIED_OFF, #112): no carried germ breaks out and the body never
+   * walls off. Arc 1's fights set it, so the tutorial plays as designed. Omitted = the settings decide.
+   */
+  readonly carriedOff?: true;
 }
 
 /** The battle's seed: fixed by the life seed and week, whatever was played. */

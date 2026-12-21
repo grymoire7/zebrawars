@@ -13,6 +13,7 @@ import { PARAMS } from "../params";
 import { wallOf, type GermKindId, type Wall } from "../germs";
 import { rngNext } from "../rng";
 import { fightHeatFor, inflammationAt } from "./inflammation";
+import { sealedContents } from "./carried";
 import type {
   BattleState,
   BusyReason,
@@ -599,7 +600,11 @@ export function applyWallOffs(
   const swarms = after.swarms.map((s): Swarm => {
     if (!walling.has(s.id)) return s;
     const granulomaId = `g${nextId++}`;
-    granulomas.push({ id: granulomaId, at: s.at, contents: s.load });
+    granulomas.push({
+      id: granulomaId,
+      at: s.at,
+      contents: sealedContents(s.load),
+    });
     events.push({ type: "Walled", swarmId: s.id, granulomaId, at: s.at });
     return { ...s, load: [] };
   });
@@ -726,7 +731,7 @@ export function wallOffPreview(
   return {
     reason: wallOffProblem(battle, swarm),
     at: swarm.at,
-    contents: swarm.load,
+    contents: sealedContents(swarm.load),
     inflammation,
     tissuePerTurn:
       Math.max(0, inflammation - I.damageThreshold) * I.damagePerLevel,

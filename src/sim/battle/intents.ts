@@ -30,6 +30,7 @@ import {
   isBigGerm,
 } from "./orders";
 import { chargeOrderProblem } from "./chargeOrder";
+import { rollBreakouts } from "./carried";
 
 /**
  * Tiles a spread or spore may target right now: in bounds and holding no germ (hidden ones
@@ -120,7 +121,8 @@ function rollIntent(
 
 /**
  * Rolls the telegraph for the coming resolve from `rng.intents` only: at most one intent per
- * visible germ, in germ (id) order. Under the med glow a germ may stall instead. Each new target is taken, so no two intents share a
+ * visible germ, in germ (id) order, then the carried germs' breakout marks (rollBreakouts, #112)
+ * on tiles no intent took. Under the med glow a germ may stall instead. Each new target is taken, so no two intents share a
  * tile. A germ at max size with nowhere to go gets no intent.
  */
 export function generateIntents(battle: BattleState): BattleState {
@@ -136,7 +138,13 @@ export function generateIntents(battle: BattleState): BattleState {
     if (r.intent.type === "spread" || r.intent.type === "spore")
       taken.add(tileId(battle.board, r.intent.to));
   }
-  return { ...battle, intents, rng: { ...battle.rng, intents: rng } };
+  const marked = rollBreakouts(battle, taken, rng);
+  return {
+    ...battle,
+    swarms: marked.swarms,
+    intents,
+    rng: { ...battle.rng, intents: marked.rng },
+  };
 }
 
 /** Fills the first telegraph of a freshly set-up battle. */

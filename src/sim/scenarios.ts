@@ -129,12 +129,14 @@ export function tutorialALoadout(seed: number): Loadout {
 
 /**
  * The board both tutorial parts share: same germs, same arrival, same seed. Every other rule is
- * regular play's, placement included (#99). The germs and the door are hand-placed, but follow
+ * regular play's, placement included (#99), except the carried rules (#112), which Arc 1 leaves
+ * off. The germs and the door are hand-placed, but follow
  * varied placement's rule: at least two steps from every vessel.
  */
 function tutorialBoard(seed: number): Loadout {
   return {
     handPlaced: true,
+    carriedOff: true,
     schema: 1,
     scenario: "tutorial",
     seed,

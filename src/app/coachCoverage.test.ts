@@ -86,6 +86,8 @@ const EVENT_MECHANICS: {
   Arrived: () => ["incoming"],
   ArrivalBlocked: () => ["incoming"],
   Walled: () => ["wallOff"],
+  BrokeOut: () => ["wallOff"],
+  BreakoutBlocked: () => ["wallOff"],
   InflammationChanged: () => ["heat"],
   TissueDamaged: () => ["heat"],
   Revealed: () => ["hiddenGerm"],

@@ -482,6 +482,36 @@ describe("the bots under placement (#95)", () => {
     });
   });
 
+  describe("the thoughtful player: breakout marks (#112)", () => {
+    const marked = (size: number) => [
+      swarm("s1", at(3, 3), {
+        load: [
+          {
+            kind: "aspergillus" as const,
+            size,
+            carriedTurns: 1,
+            breakout: at(3, 2),
+          },
+        ],
+      }),
+    ];
+
+    it.each(["careful", "saveForCharge"])(
+      "%s walls off a load marked to break out as a germ of size 2 or more",
+      (name) => {
+        expect(ordersOf(BOTS[name], board(true, marked(2)))).toEqual([
+          { type: "wallOff", swarmId: "s1" },
+        ]);
+      },
+    );
+
+    it("lets a size-1 germ break out rather than make a granuloma", () => {
+      expect(ordersOf(BOTS.careful, board(true, marked(1)))).not.toContainEqual(
+        { type: "wallOff", swarmId: "s1" },
+      );
+    });
+  });
+
   describe("the thoughtful player: the door rule (an idle swarm walks toward the incoming mark)", () => {
     // s1 at 4,3 with nothing on the board; a strep group's door at 0,3, 4 steps away, out of
     // reach this turn (move range 2).

@@ -1,4 +1,4 @@
-import type { BattleKind, BattleSettings } from "./types";
+import type { BattleKind, BattleSettings, CarriedRules } from "./types";
 
 /**
  * What a skirmish pays the next week, in either game (PARAMS.campaign.skirmish.energy): below a
@@ -32,6 +32,24 @@ const RULES_87 = {
   bigGermSize: 3,
   fightHeat: 1,
 } as const satisfies Partial<BattleSettings>;
+
+/** The carried rules turned off (#112): no breakout marks and the body never walls off. */
+export const CARRIED_OFF = {
+  breakoutAfter: 1,
+  breakoutChance: 0,
+  autoWallAfter: null,
+} as const satisfies CarriedRules;
+
+/**
+ * The carried rules (#112), the same in both kinds (a lung skirmish carries nothing today, so they
+ * stay idle there): a germ carried through one resolve may break out, 35% a telegraph, and the
+ * body walls a load off once a germ in it has been carried three turns.
+ */
+export const CARRIED_ON = {
+  breakoutAfter: 1,
+  breakoutChance: 0.35,
+  autoWallAfter: 3,
+} as const satisfies CarriedRules;
 
 /** Every tunable number in one place. Values marked placeholder are unused until their task lands. */
 export const PARAMS = {
@@ -281,6 +299,7 @@ export const PARAMS = {
       energy: { cleared: 3, contained: 2, neededBackup: 1 },
       ...RULES_87,
       placementExtraTurns: 0,
+      carried: CARRIED_OFF,
     },
     skirmish: {
       maxTurns: 4,
@@ -312,6 +331,7 @@ export const PARAMS = {
       },
       ...RULES_87,
       placementExtraTurns: 1,
+      carried: CARRIED_OFF,
     },
   } satisfies Record<BattleKind, BattleSettings>,
   maxTissueHealth: 20,

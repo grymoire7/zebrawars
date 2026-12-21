@@ -1,4 +1,5 @@
 import { PARAMS } from "../params";
+import { sealedContents } from "./carried";
 import type {
   BattleGrade,
   BattleOutcome,
@@ -47,7 +48,11 @@ export function battleStatus(battle: BattleState): BattleStatus {
 export function reservoirs(battle: BattleState): Reservoir[] {
   return [
     ...battle.swarms.flatMap((s) =>
-      s.load.map((c) => ({ ...c, source: "swarm" as const, sourceId: s.id })),
+      sealedContents(s.load).map((c) => ({
+        ...c,
+        source: "swarm" as const,
+        sourceId: s.id,
+      })),
     ),
     ...battle.granulomas.flatMap((g) =>
       g.contents.map((c) => ({

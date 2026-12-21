@@ -109,6 +109,14 @@
   - function playBattle: (player, start, seed, chargeBot) => void
   - interface BotTurn
   - _...6 more_
+- `src/sim/battle/carried.ts`
+  - function ageLoads: (before, after) => BattleState
+  - function spendBreakoutMarks: (battle) => BattleState
+  - function withoutMark: (g) => LoadedGerm
+  - function bodyWallsOff: (battle) => void
+  - function runBreakouts: (battle) => void
+  - function rollBreakouts: (battle, taken, rng) => void
+  - _...2 more_
 - `src/sim/battle/chargeOrder.ts`
   - function chargeCovers: (charge, kind) => boolean
   - function chargeMaxSize: (charge) => number
@@ -137,6 +145,10 @@
   - function initBattle: (battle) => BattleState
   - function telegraph: (current, orders, chargeOrder) => TelegraphMark[]
   - interface TelegraphMark
+- `src/sim/battle/lookahead.ts`
+  - function makeLookahead: ({...}, }) => TurnPlanner
+  - interface LookaheadOptions
+  - const lookahead: TurnPlanner
 - `src/sim/battle/orders.ts`
   - function moveRange: (battle, "settings">, swarm, "busyTurns" | "load">, inflammation) => number
   - function swarmMoveRange: (battle, swarm) => number
@@ -291,6 +303,8 @@
   - function placementOn
   - function turnLimit
   - function battleSettings
+  - const CARRIED_OFF
+  - const CARRIED_ON
   - const PARAMS
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState

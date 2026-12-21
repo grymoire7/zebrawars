@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 83 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,500 tokens. Without it, AI exploration would cost ~31,600 tokens. **Saves ~25,100 tokens per conversation.**
-> **Last scanned:** 2026-12-21 19:20 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 85 lib files | 1 env vars | 3 middleware | 0% test coverage
+> **Token savings:** this file is ~6,600 tokens. Without it, AI exploration would cost ~32,100 tokens. **Saves ~25,500 tokens per conversation.**
+> **Last scanned:** 2026-12-21 22:20 — re-run after significant changes
 
 ---
 
@@ -119,6 +119,14 @@
   - function playBattle: (player, start, seed, chargeBot) => void
   - interface BotTurn
   - _...6 more_
+- `src/sim/battle/carried.ts`
+  - function ageLoads: (before, after) => BattleState
+  - function spendBreakoutMarks: (battle) => BattleState
+  - function withoutMark: (g) => LoadedGerm
+  - function bodyWallsOff: (battle) => void
+  - function runBreakouts: (battle) => void
+  - function rollBreakouts: (battle, taken, rng) => void
+  - _...2 more_
 - `src/sim/battle/chargeOrder.ts`
   - function chargeCovers: (charge, kind) => boolean
   - function chargeMaxSize: (charge) => number
@@ -147,6 +155,10 @@
   - function initBattle: (battle) => BattleState
   - function telegraph: (current, orders, chargeOrder) => TelegraphMark[]
   - interface TelegraphMark
+- `src/sim/battle/lookahead.ts`
+  - function makeLookahead: ({...}, }) => TurnPlanner
+  - interface LookaheadOptions
+  - const lookahead: TurnPlanner
 - `src/sim/battle/orders.ts`
   - function moveRange: (battle, "settings">, swarm, "busyTurns" | "load">, inflammation) => number
   - function swarmMoveRange: (battle, swarm) => number
@@ -301,6 +313,8 @@
   - function placementOn
   - function turnLimit
   - function battleSettings
+  - const CARRIED_OFF
+  - const CARRIED_ON
   - const PARAMS
 - `src/sim/rng.ts`
   - function rngFromSeed: (seed) => RngState
@@ -497,16 +511,16 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **93** files
-- `src/sim/types.ts` — imported by **75** files
+- `src/sim/params.ts` — imported by **95** files
+- `src/sim/types.ts` — imported by **76** files
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/germs.ts` — imported by **32** files
-- `src/sim/rng.ts` — imported by **30** files
-- `src/sim/battle/resolve.ts` — imported by **29** files
-- `src/sim/battle/testSupport.ts` — imported by **28** files
+- `src/sim/battle/resolve.ts` — imported by **31** files
+- `src/sim/rng.ts` — imported by **31** files
+- `src/sim/battle/testSupport.ts` — imported by **29** files
+- `src/sim/board.ts` — imported by **27** files
 - `src/sim/life/types.ts` — imported by **26** files
 - `src/sim/scenarios.ts` — imported by **26** files
-- `src/sim/board.ts` — imported by **25** files
 - `src/sim/battle/intents.ts` — imported by **24** files
 - `src/sim/life/loadout.ts` — imported by **24** files
 - `src/sim/germNames.ts` — imported by **23** files
@@ -520,23 +534,23 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts` +88 more
-- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +70 more
+- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts` +90 more
+- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/controller.test.ts` +30 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.ts` +27 more
-- `src/sim/rng.ts` ← `src/app/coachCoverage.test.ts`, `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts` +25 more
-- `src/sim/battle/resolve.ts` ← `src/app/battleStages.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.test.ts` +24 more
-- `src/sim/battle/testSupport.ts` ← `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts`, `src/app/outcomeExtra.test.ts`, `src/app/run.test.ts`, `src/render/orderView.test.ts` +23 more
+- `src/sim/battle/resolve.ts` ← `src/app/battleStages.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.test.ts` +26 more
+- `src/sim/rng.ts` ← `src/app/coachCoverage.test.ts`, `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts` +26 more
+- `src/sim/battle/testSupport.ts` ← `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts`, `src/app/outcomeExtra.test.ts`, `src/app/run.test.ts`, `src/render/orderView.test.ts` +24 more
+- `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/placementModel.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts` +22 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +21 more
 - `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts` +21 more
-- `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/placementModel.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts` +20 more
 
 ---
 
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 119 test files found
+> 121 test files found
 
 ---
 

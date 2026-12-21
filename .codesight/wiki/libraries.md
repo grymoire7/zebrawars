@@ -2,9 +2,9 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**83 library files** across 6 modules
+**85 library files** across 6 modules
 
-## Sim (40 files)
+## Sim (42 files)
 
 - `src/sim/battle/orders.ts` — moveRange, swarmMoveRange, needsLoadSlot, validateOrders, orderProblems, withOrder, …
 - `src/sim/life/calendar.ts` — lifeRngSeed, activityRoll, createLife, weekStartEvents, findPlaced, blockedBy, …
@@ -23,6 +23,7 @@
 - `src/sim/score.ts` — activityChoices, weekChoices, plannedChoices, weekOutcomeScore, weekScore, campaignScore, …
 - `src/sim/sessionLog.ts` — createSessionLog, appendEntry, entriesFor, logStep, exportSessionLog, parseSessionLog, …
 - `src/sim/life/loadout.ts` — battleSeed, patrolThreats, battleWaves, loadoutFromLife, battleDue, Exposure, …
+- `src/sim/battle/carried.ts` — ageLoads, spendBreakoutMarks, withoutMark, bodyWallsOff, runBreakouts, rollBreakouts, …
 - `src/sim/germs.ts` — isGermKindId, germKind, wallOf, GermKindDef, Wall, GermShape, …
 - `src/sim/life/bots.ts` — planPlacements, placeFitting, bestPlacements, playWeek, Placement, WeekPlan, …
 - `src/sim/skin/boards.ts` — blockedOf, isConnected, boardById, pickBoard, SkinBoard, SKIN_SIZE, …
@@ -30,8 +31,7 @@
 - `src/sim/battle/intents.ts` — landingBlockers, stallChance, generateIntents, initBattle, telegraph, TelegraphMark
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
 - `src/sim/battle/testSupport.ts` — rules87Off, duelBoard, firstBoardFixed, placed, RULES_87_OFF, TUTORIAL_PLACEMENT
-- `src/sim/battleDepthSurvey.ts` — survey, printTable, per, pct, num, Acc
-- _…and 15 more files_
+- _…and 17 more files_
 
 ## Render (21 files)
 

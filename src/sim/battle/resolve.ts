@@ -32,6 +32,12 @@ import {
   validateOrders,
 } from "./orders";
 import { doorTiles } from "./germStarts";
+import {
+  ageLoads,
+  bodyWallsOff,
+  runBreakouts,
+  spendBreakoutMarks,
+} from "./carried";
 import { aliveInside, battleStatus } from "./outcome";
 import {
   applyChargeOrder,
@@ -79,14 +85,20 @@ export function applyOrders(
     walled.state,
     killRolls,
   );
+  const aged = ageLoads(battle, carried.state);
+  const body = bodyWallsOff(aged);
+  const broke = runBreakouts(body.state);
   const events = [
     ...moved.events,
     ...charged.events,
     ...engulfed.events,
     ...walled.events,
     ...carried.events,
+    ...body.events,
+    ...broke.events,
   ];
-  return { state: settleBusyTurns(carried.state, events), events };
+  const state = spendBreakoutMarks(broke.state);
+  return { state: settleBusyTurns(state, events), events };
 }
 
 /**
