@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 87 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,700 tokens. Without it, AI exploration would cost ~32,600 tokens. **Saves ~25,900 tokens per conversation.**
-> **Last scanned:** 2026-12-23 16:12 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 88 lib files | 1 env vars | 3 middleware | 0% test coverage
+> **Token savings:** this file is ~6,700 tokens. Without it, AI exploration would cost ~32,900 tokens. **Saves ~26,200 tokens per conversation.**
+> **Last scanned:** 2026-12-23 16:29 — re-run after significant changes
 
 ---
 
@@ -404,7 +404,7 @@
   - interface BroughtView
   - interface BroughtStrip
 - `src/ui/cardTab.ts` — function createCardTab: (label, onClick) => void
-- `src/ui/coachBubble.ts` — function createCoachBubble: (root, onDismiss) => void, interface CoachBubble
+- `src/ui/coachBubble.ts` — function createCoachBubble: (root, onClose) => void, interface CoachBubble
 - `src/ui/debugPanel.ts`
   - function createDebugPanel: (root, opts) => DebugPanel
   - interface DebugLoadout
@@ -457,6 +457,7 @@
   - function setItalicText: (el, text) => void
   - function plainText
   - interface TextRun
+- `src/ui/keyboardClick.ts` — function byKeyboard
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel

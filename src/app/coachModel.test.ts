@@ -10,13 +10,17 @@ import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent } from "../sim/types";
 import {
   advanceCoach,
+  canRepeat,
+  closeMark,
   COACH_CATALOGUE,
   COACH_COPY,
   coachMark,
   coachMode,
   dismissCoach,
+  repeatMark,
   restartCoach,
   setCoachOn,
+  shownMark,
   START_COACH,
   startFight,
   type CoachInput,
@@ -1031,6 +1035,91 @@ describe("startFight", () => {
   it("keeps the seen marks", () => {
     const st = startFight(seenState("pickSwarm"));
     expect(st.seen).toEqual(["pickSwarm"]);
+  });
+});
+
+describe("repeating the last mark", () => {
+  /** pickSwarm shown on turn 1, then put away by a selection taken back: nothing shows. */
+  const wentAway = () => {
+    const b = A();
+    let st = advanceCoach(seenState("giveOrder", "heatForecast"), input(b));
+    expect(shownMark(st, input(b))?.id).toBe("pickSwarm");
+    expect(canRepeat(st, input(b))).toBe(false); // it is still on screen
+    st = advanceCoach(st, input(b, { selected: "s1" }));
+    st = advanceCoach(st, input(b));
+    expect(shownMark(st, input(b))).toBeNull();
+    return { b, st };
+  };
+  const LAST = COACH_COPY.pickSwarm("Tap", { hello: true, explain: true });
+
+  it("brings back the last mark's line, outlining no control", () => {
+    const { b, st } = wentAway();
+    expect(canRepeat(st, input(b))).toBe(true);
+    const again = repeatMark(st, input(b));
+    expect(shownMark(again, input(b))).toEqual({ id: "pickSwarm", text: LAST });
+    expect(canRepeat(again, input(b))).toBe(false);
+
+    // Play Turn's own mark outlines the button; repeated, it does not.
+    const ordered = input(b, { selected: "s1", orders: [engulfStrep(b)] });
+    let play = advanceCoach(
+      seenState("pickSwarm", "giveOrder", "heatForecast"),
+      ordered,
+    );
+    expect(shownMark(play, ordered)?.target).toBe("endTurn");
+    play = repeatMark(closeMark(play, ordered), ordered);
+    expect(shownMark(play, ordered)).toEqual({
+      id: "playTurn",
+      text: COACH_COPY.playTurn,
+    });
+  });
+  it("brings back a mark the player closed", () => {
+    const i = input(A());
+    const st = closeMark(advanceCoach(START_COACH, i), i);
+    expect(st.seen).toEqual(["pickSwarm"]);
+    expect(shownMark(st, i)).toBeNull();
+    expect(shownMark(repeatMark(st, i), i)?.text).toBe(LAST);
+  });
+  it("changes nothing about which marks are seen or when they retire", () => {
+    // giveOrder shows, then the swarm is let go: the mark is off screen but not yet seen.
+    const b = A();
+    const picked = input(b, { selected: "s1" });
+    let st = advanceCoach(seenState("pickSwarm"), picked);
+    st = advanceCoach(st, input(b));
+    const before = { seen: st.seen, shownOn: st.shownOn };
+    st = advanceCoach(repeatMark(st, input(b)), input(b));
+    expect(shownMark(st, input(b))?.id).toBe("giveOrder");
+    st = advanceCoach(closeMark(st, input(b)), input(b));
+    expect(shownMark(st, input(b))).toBeNull();
+    expect({ seen: st.seen, shownOn: st.shownOn }).toEqual(before);
+  });
+  it("gives way to a new mark, and does not return when that one closes", () => {
+    const { b, st } = wentAway();
+    const ordered = input(b, { selected: "s1", orders: [engulfStrep(b)] });
+    let next = advanceCoach(repeatMark(st, input(b)), ordered);
+    expect(shownMark(next, ordered)?.id).toBe("playTurn");
+    next = advanceCoach(closeMark(next, ordered), ordered);
+    expect(shownMark(next, ordered)).toBeNull();
+    expect(shownMark(repeatMark(next, ordered), ordered)?.id).toBe("playTurn");
+  });
+  it("closes when the turn plays", () => {
+    const { b, st } = wentAway();
+    const all = { ...st, seen: COACH_CATALOGUE.map((m) => m.id) };
+    const open = repeatMark(all, input(b));
+    const next = afterTurn1(b);
+    const t2 = input(next.state, {}, { events: next.events });
+    expect(shownMark(advanceCoach(open, t2), t2)).toBeNull();
+    expect(canRepeat(advanceCoach(open, t2), t2)).toBe(true);
+  });
+  it("is not offered with coaching off, during playback, once the fight is over, or before a mark has shown in this fight", () => {
+    const { b, st } = wentAway();
+    expect(canRepeat(setCoachOn(st, false), input(b))).toBe(false);
+    for (const mode of ["playback", "over"] as const) {
+      const i = input(b, {}, { mode });
+      expect(canRepeat(st, i)).toBe(false);
+      expect(shownMark(repeatMark(st, i), i)).toBeNull();
+    }
+    expect(canRepeat(startFight(st), input(b))).toBe(false);
+    expect(canRepeat(restartCoach(), input(b))).toBe(false);
   });
 });
 

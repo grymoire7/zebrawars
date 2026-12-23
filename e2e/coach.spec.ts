@@ -1,6 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BEGIN_LABEL } from "../src/app/arcs";
-import { COACH_COPY, COACH_GOT_IT } from "../src/app/coachModel";
+import {
+  COACH_CLOSE_LABEL,
+  COACH_COPY,
+  COACH_REPEAT_LABEL,
+} from "../src/app/coachModel";
 import { MENU_LABEL, MENU_LABELS } from "../src/app/gameMenuModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
 import { PARAMS } from "../src/sim/params";
@@ -40,7 +44,6 @@ async function toFirstMark(
   onVessels: readonly number[] = [2, 3, 4],
 ): Promise<Locator> {
   await page.goto(`./?mode=battle${scenario ? `&scenario=${scenario}` : ""}`);
-  // The coach's own "Got it" shows beside the help card while the swarms are placed.
   await page
     .getByRole("dialog")
     .getByRole("button", { name: HELP_CLOSE_LABEL })
@@ -141,8 +144,9 @@ for (const vp of VIEWPORTS) {
       expect(Math.abs(tip.y - tip.mouthY)).toBeLessThan(2);
 
       // Put every mark away: the bubble goes, and the board stays where it was.
-      const got = page.getByRole("button", { name: COACH_GOT_IT });
-      for (let i = 0; i < 12 && (await got.isVisible()); i++) await got.click();
+      const close = page.getByRole("button", { name: COACH_CLOSE_LABEL });
+      for (let i = 0; i < 12 && (await close.isVisible()); i++)
+        await close.click();
       await expect(bubble).toHaveCount(0);
       expect(await tileBoxes(page)).toEqual(tiles);
       expect(problems()).toEqual([]);
@@ -281,14 +285,74 @@ test("the Key pictures each germ on the board with its own piece", async ({
   expect(new Set(seen.map(([, src]) => src)).size).toBe(seen.length);
 });
 
-test("the bubble is a polite live region that never takes focus; Got it works from the keyboard", async ({
+for (const vp of GERM_MARK_VIEWPORTS) {
+  test.describe(`repeating a mark at ${vp.label}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test(`tapping the bubble closes it, and tapping Zoreo brings it back, at ${vp.label}`, async ({
+      page,
+    }) => {
+      const problems = watchErrors(page);
+      const bubble = await toFirstMark(page);
+      const zoreo = page.getByRole("button", { name: COACH_REPEAT_LABEL });
+      const text = bubble.locator(".zw-coach-text");
+      const stored = () =>
+        page.evaluate(() => localStorage.getItem("zebrawars.coach"));
+      await expect(zoreo, "a mark is already showing").toHaveCount(0);
+
+      // Tap the words, not the cross, until nothing more is due.
+      let last = "";
+      for (let i = 0; i < 12 && (await bubble.isVisible()); i++) {
+        last = await text.innerText();
+        const at = (await text.boundingBox())!;
+        await page.mouse.click(at.x + 12, at.y + at.height / 2);
+      }
+      await expect(bubble).toHaveCount(0);
+      const before = await stored();
+
+      // He covers no tile.
+      await expect(zoreo).toBeVisible();
+      const face = (await zoreo.boundingBox())!;
+      const hide = await page.addStyleTag({
+        content: ".zw-zoreo-repeat{visibility:hidden}",
+      });
+      const tiles = await tileBoxes(page);
+      await hide.evaluate((el) => (el as HTMLElement).remove());
+      expect(tiles.size, "the sweep finds the tiles").toBeGreaterThan(40);
+      for (const [tile, t] of tiles)
+        expect(overlaps(face, t), `Zoreo covers tile ${tile}`).toBe(false);
+
+      await zoreo.click();
+      await expect(text).toHaveText(last);
+      await expect(zoreo).toHaveCount(0);
+      await expect(page.locator(".zw-coach-pulse")).toHaveCount(0);
+      await text.click({ force: true });
+      await expect(bubble).toHaveCount(0);
+      expect(await stored()).toBe(before);
+
+      // By keyboard, focus goes between the two, so Enter never falls through to Play Turn.
+      await zoreo.focus();
+      await page.keyboard.press("Enter");
+      await expect(text).toHaveText(last);
+      await expect(
+        bubble.getByRole("button", { name: COACH_CLOSE_LABEL }),
+      ).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(bubble).toHaveCount(0);
+      await expect(zoreo).toBeFocused();
+      expect(problems()).toEqual([]);
+    });
+  });
+}
+
+test("the bubble is a polite live region that never takes focus; it closes from the keyboard", async ({
   page,
 }) => {
   const bubble = await toFirstMark(page);
   const region = page.locator("#coach");
   await expect(region).toHaveAttribute("role", "status");
   await expect(region).toHaveAttribute("aria-live", "polite");
-  await expect(page.locator("#zoreo-corner")).toHaveAttribute(
+  await expect(page.locator("#zoreo-corner svg")).toHaveAttribute(
     "aria-hidden",
     "true",
   );
@@ -302,12 +366,12 @@ test("the bubble is a polite live region that never takes focus; Got it works fr
   ).toBe("zw-coach-enter");
 
   const text = await bubble.locator(".zw-coach-text").innerText();
-  const got = bubble.getByRole("button", { name: COACH_GOT_IT });
+  const close = bubble.getByRole("button", { name: COACH_CLOSE_LABEL });
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press("Tab");
-    if (await got.evaluate((el) => el === document.activeElement)) break;
+    if (await close.evaluate((el) => el === document.activeElement)) break;
   }
-  await expect(got).toBeFocused();
+  await expect(close).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(region).not.toContainText(text);
 });
@@ -345,8 +409,7 @@ test.describe("the coach's switch in the menu", () => {
   async function startArc1(page: Page) {
     await page.goto("./?arc=1");
     await page.getByRole("button", { name: BEGIN_LABEL }).click();
-    // Arc 1 opens with placement, as every fight does, and shows no help card; the first
-    // "Got it" on screen is the coach's.
+    // Arc 1 opens with placement, as every fight does, and shows no help card.
     await expect(page.getByRole("button", { name: PLACE_LABEL })).toBeVisible();
   }
 
@@ -362,6 +425,10 @@ test.describe("the coach's switch in the menu", () => {
     await page.getByRole("button", { name: MENU_LABEL }).click();
     await page.getByRole("button", { name: MENU_LABELS.coachOff }).click();
     await expect(bubble).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: COACH_REPEAT_LABEL }),
+      "Zoreo offers nothing with coaching off",
+    ).toHaveCount(0);
 
     expect(problems()).toEqual([]);
 
@@ -384,7 +451,7 @@ test.describe("the coach's switch in the menu", () => {
     await startArc1(page);
     const region = page.locator("#coach");
     const first = await region.locator(".zw-coach-text").innerText();
-    await page.getByRole("button", { name: COACH_GOT_IT }).click();
+    await page.getByRole("button", { name: COACH_CLOSE_LABEL }).click();
     await expect(region).not.toContainText(first);
 
     await page.close();

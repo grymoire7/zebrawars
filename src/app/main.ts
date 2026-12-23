@@ -139,6 +139,7 @@ function mount(req: ScreenRequest) {
     canvas,
     camera: ctx.camera,
     mouth: corner.mouth,
+    zoreo: corner,
     root,
     panels,
     ui,

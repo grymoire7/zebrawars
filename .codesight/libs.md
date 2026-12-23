@@ -394,7 +394,7 @@
   - interface BroughtView
   - interface BroughtStrip
 - `src/ui/cardTab.ts` — function createCardTab: (label, onClick) => void
-- `src/ui/coachBubble.ts` — function createCoachBubble: (root, onDismiss) => void, interface CoachBubble
+- `src/ui/coachBubble.ts` — function createCoachBubble: (root, onClose) => void, interface CoachBubble
 - `src/ui/debugPanel.ts`
   - function createDebugPanel: (root, opts) => DebugPanel
   - interface DebugLoadout
@@ -447,6 +447,7 @@
   - function setItalicText: (el, text) => void
   - function plainText
   - interface TextRun
+- `src/ui/keyboardClick.ts` — function byKeyboard
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel

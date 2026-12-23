@@ -1,17 +1,22 @@
-import { COACH_GOT_IT, type CoachMark } from "../app/coachModel";
+import { COACH_CLOSE_LABEL, type CoachMark } from "../app/coachModel";
 import { bubbleTail, type Point } from "../app/zoreoModel";
 import { calm } from "../render/motion";
 import { setItalicText } from "./italics";
+import { byKeyboard } from "./keyboardClick";
 
-// The coach bubble (#107): Zoreo says one coach mark's line, with a "Got it" button, in a speech
-// bubble whose tail points at his mouth. `root` is #coach, the polite live region inside
-// #coachBand, a band at the top of the board that the board's framing keeps clear of tiles. The
-// band is shown for the whole fight, so a mark appearing or going never moves the board. Zoreo's
-// corner head looks at the board (left) in a fight, so he faces the bubble. It never takes focus.
+// The coach bubble (#107): Zoreo says one coach mark's line in a speech bubble whose tail points at
+// his mouth. Tapping anywhere on it closes the mark (#121): one button covers the bubble, over the
+// text and not around it, so the live region still reads the line as text. `root` is #coach, the
+// polite live region inside #coachBand, a band at the top of the board that the board's framing
+// keeps clear of tiles. The band is shown for the whole fight, so a mark appearing or going never
+// moves the board. Zoreo's corner head looks at the board (left) in a fight, so he faces the bubble.
+// A mark showing never takes focus.
 
 export interface CoachBubble {
   /** Shows the mark, or empties the bubble with null (the band stays). */
   update(mark: CoachMark | null): void;
+  /** Moves focus to the button that closes the mark, for a player who opened it from the keyboard. */
+  focus(): void;
   /** Empties the bubble and gives the band back to the board. */
   clear(): void;
 }
@@ -23,7 +28,7 @@ const TAIL_CORNER = 10;
 
 export function createCoachBubble(
   root: HTMLElement,
-  onDismiss: (id: CoachMark["id"]) => void,
+  onClose: (byKeyboard: boolean) => void,
   mouth: () => Point | null,
 ): CoachBubble {
   const band = root.parentElement ?? root;
@@ -39,15 +44,19 @@ export function createCoachBubble(
   tail.append(shape);
   const text = document.createElement("p");
   text.className = "zw-coach-text";
-  const got = document.createElement("button");
-  got.type = "button";
-  got.className = "zw-btn zw-coach-got";
-  setItalicText(got, COACH_GOT_IT);
-  bubble.append(tail, text, got);
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "zw-coach-close";
+  close.setAttribute("aria-label", COACH_CLOSE_LABEL);
+  const cross = document.createElement("span");
+  cross.setAttribute("aria-hidden", "true");
+  setItalicText(cross, "\u00d7");
+  close.append(cross);
+  bubble.append(tail, text, close);
 
   let shown: CoachMark | null = null;
-  got.addEventListener("click", () => {
-    if (shown) onDismiss(shown.id);
+  close.addEventListener("click", (e) => {
+    if (shown) onClose(byKeyboard(e));
   });
 
   const aim = () => {
@@ -105,6 +114,7 @@ export function createCoachBubble(
       }
       aim();
     },
+    focus: () => close.focus(),
     clear() {
       shown = null;
       watch.disconnect();

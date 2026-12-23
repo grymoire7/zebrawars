@@ -68,9 +68,11 @@ import { createStatusStrip } from "../ui/statusStrip";
 import { createCoachBubble } from "../ui/coachBubble";
 import {
   advanceCoach,
-  coachMark,
+  canRepeat,
+  closeMark,
   coachMode,
-  dismissCoach,
+  repeatMark,
+  shownMark,
   startFight,
   type CoachInput,
   type CoachMark,
@@ -288,12 +290,20 @@ export function mountBattle(
   // session, across fights, arcs and starting a fight over.
   const coachBubble = createCoachBubble(
     panels.coach,
-    (id) => {
-      env.coach.set(dismissCoach(env.coach.get(), id));
+    (byKeyboard) => {
+      env.coach.set(closeMark(env.coach.get(), coachInput(stages.view())));
       refresh();
+      // The bubble's button may be gone: his is where the closed mark can be opened again.
+      if (byKeyboard) env.zoreo?.focus();
     },
     () => env.mouth?.() ?? null,
   );
+  /** Zoreo is tapped: his last mark opens again (#121). */
+  const repeatLast = (byKeyboard: boolean) => {
+    env.coach.set(repeatMark(env.coach.get(), coachInput(stages.view())));
+    refresh();
+    if (byKeyboard) coachBubble.focus();
+  };
   const coachPointer = window.matchMedia("(pointer: coarse)");
   const coachInput = (v: StageView): CoachInput => ({
     battle: active().state(),
@@ -721,13 +731,16 @@ export function mountBattle(
     }
     // Not mid-playback: the state is already the next turn's, and the bubble is empty anyway.
     let mark: CoachMark | null = null;
+    let repeatable = false;
     if (!playing) {
       const input = coachInput(v);
       const coach = advanceCoach(env.coach.get(), input);
       env.coach.set(coach);
-      mark = coachMark(coach, input);
+      mark = shownMark(coach, input);
+      repeatable = canRepeat(coach, input);
     }
     coachBubble.update(mark);
+    env.zoreo?.offerRepeat(repeatable ? repeatLast : null);
     showStatus({
       tissue: s.tissueHealth,
       damage: forecast?.tissueDamage ?? 0,
@@ -938,6 +951,7 @@ export function mountBattle(
   if (storyMenu) shell.own(storyMenu);
   shell.own(() => status.clear());
   shell.own(() => coachBubble.clear());
+  shell.own(() => env.zoreo?.offerRepeat(null));
   // Last in, first out: the turn in progress is logged before anything is torn down.
   shell.own(flushTurn);
 

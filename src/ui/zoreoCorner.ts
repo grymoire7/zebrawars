@@ -1,9 +1,12 @@
 import { calm } from "../render/motion";
 import { nextBlinkDelayMs, uniquifyIds, type Gaze } from "../app/zoreoModel";
+import type { ZoreoRepeat } from "../app/screen";
+import { COACH_REPEAT_LABEL } from "../app/coachModel";
+import { byKeyboard } from "./keyboardClick";
 import zoreoSvg from "./zoreo/Zoreo.svg?raw";
 
 /** Zoreo's head in the corner of the board; where he looks says which phase the player is in. */
-export interface ZoreoCorner {
+export interface ZoreoCorner extends ZoreoRepeat {
   /** Where his mouth is on the page (client pixels), or null while he is hidden. */
   mouth(): { x: number; y: number } | null;
   /** Look at the panel or the board, or hide. Idempotent; a change of gaze blinks once. */
@@ -25,10 +28,17 @@ let copies = 0;
 export function createZoreoCorner(board: HTMLElement): ZoreoCorner {
   const el = document.createElement("div");
   el.id = "zoreo-corner";
-  el.setAttribute("aria-hidden", "true");
   el.innerHTML = uniquifyIds(zoreoSvg, `zc${++copies}`)
     .replace(ART_VIEWBOX, CORNER_VIEWBOX)
-    .replace("<svg ", '<svg focusable="false" ');
+    .replace("<svg ", '<svg focusable="false" aria-hidden="true" ');
+  let ask: ((byKeyboard: boolean) => void) | null = null;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "zw-zoreo-repeat";
+  button.hidden = true;
+  button.setAttribute("aria-label", COACH_REPEAT_LABEL);
+  button.addEventListener("click", (e) => ask?.(byKeyboard(e)));
+  el.append(button);
   board.append(el);
 
   let gaze: Gaze | null = null;
@@ -61,6 +71,11 @@ export function createZoreoCorner(board: HTMLElement): ZoreoCorner {
         delete el.dataset.gaze;
       }
     },
+    offerRepeat(onAsk) {
+      ask = onAsk;
+      button.hidden = onAsk === null;
+    },
+    focus: () => button.focus(),
     mouth() {
       // The smile path's box follows the layout and the flip, so there is no art maths here.
       const r = el.querySelector('[id$="-smile"]')?.getBoundingClientRect();

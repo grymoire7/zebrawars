@@ -144,12 +144,14 @@ export const COACH_COPY = {
     "See the flame in a tile's corner? That tile heats up when you play this turn.",
 } as const;
 
-/** The button that puts a coach mark away for good. */
-export const COACH_GOT_IT = "Got it";
+/** The bubble's button, which covers it: tapping the bubble closes the mark (#121). */
+export const COACH_CLOSE_LABEL = "Close tip";
+/** Zoreo's button, while he has a mark to repeat. */
+export const COACH_REPEAT_LABEL = "Show Zoreo's last tip again";
 
 /** What the coach remembers for the session: across fights, arcs and starting a fight over. */
 export interface CoachState {
-  /** Seen: finished, dismissed with "Got it" or retired. These never come back. */
+  /** Seen: finished, closed by the player or retired. These never come back. */
   readonly seen: readonly CoachMarkId[];
   /** The turn each mark first showed on, for the retire rule. */
   readonly shownOn: Readonly<Partial<Record<CoachMarkId, number>>>;
@@ -157,6 +159,10 @@ export interface CoachState {
   readonly swallowed: boolean;
   /** The player's switch, from the in-game menu: while it is off, no mark shows. */
   readonly on: boolean;
+  /** The last mark shown in this fight, for Zoreo to repeat (#121). */
+  readonly last: Omit<CoachMark, "target"> | null;
+  /** The turn the player asked for `last` again, while it is open. It closes when a turn plays. */
+  readonly repeatedOn: number | null;
 }
 
 /** Nothing seen, and the coach on: a new player, or one whose storage is blocked. */
@@ -165,6 +171,8 @@ export const START_COACH: CoachState = {
   shownOn: {},
   swallowed: false,
   on: true,
+  last: null,
+  repeatedOn: null,
 };
 
 /** A mark that is ignored retires after this many turns on screen. */
@@ -578,6 +586,35 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
 
 const ENTRY = new Map(COACH_CATALOGUE.map((m) => [m.id, m]));
 
+/** The last mark, while the player has it open again and no new one shows. */
+const repeated = (state: CoachState, i: CoachInput): CoachMark | null =>
+  state.on &&
+  (i.mode === "placing" || i.mode === "planning") &&
+  state.repeatedOn === i.battle.turn
+    ? state.last
+    : null;
+
+/** What the bubble says: a mark that is due, or else the last one if the player asked for it again. */
+export const shownMark = (state: CoachState, i: CoachInput): CoachMark | null =>
+  coachMark(state, i) ?? repeated(state, i);
+
+/** Zoreo has a mark to repeat: nothing shows, and one has shown in this fight. */
+export const canRepeat = (state: CoachState, i: CoachInput): boolean =>
+  state.on &&
+  (i.mode === "placing" || i.mode === "planning") &&
+  state.last !== null &&
+  shownMark(state, i) === null;
+
+/** Opens the last mark again. Display only: what is seen and when marks retire stay as they were. */
+export const repeatMark = (state: CoachState, i: CoachInput): CoachState =>
+  canRepeat(state, i) ? { ...state, repeatedOn: i.battle.turn } : state;
+
+/** Closes what the bubble says: a mark that is due is seen for good, a repeated one just closes. */
+export function closeMark(state: CoachState, i: CoachInput): CoachState {
+  const due = coachMark(state, i);
+  return due ? dismissCoach(state, due.id) : { ...state, repeatedOn: null };
+}
+
 /** The first catalogue mark whose trigger holds and that has not been seen. */
 export function coachMark(state: CoachState, i: CoachInput): CoachMark | null {
   if (!state.on) return null;
@@ -617,6 +654,12 @@ export function advanceCoach(state: CoachState, i: CoachInput): CoachState {
   next = { ...next, seen: [...seen] };
   const mark = coachMark(next, i);
   if (!mark) return next;
+  // A new mark is the one to repeat from now on, and it replaces a repeated one.
+  next = {
+    ...next,
+    last: { id: mark.id, text: mark.text },
+    repeatedOn: null,
+  };
   const first = next.shownOn[mark.id];
   // A restarted or new fight begins at turn 1 again: count its turns afresh.
   if (first !== undefined && first <= i.battle.turn) return next;
@@ -628,14 +671,17 @@ export function advanceCoach(state: CoachState, i: CoachInput): CoachState {
 
 /**
  * A fight begins (mounted or started over): marks left showing in an earlier fight count their
- * turns afresh, so one is never retired in a fight it has not shown in. Seen marks stay seen.
+ * turns afresh, so one is never retired in a fight it has not shown in. Seen marks stay seen. Zoreo
+ * has nothing to repeat yet.
  */
 export const startFight = (state: CoachState): CoachState => ({
   ...state,
   shownOn: {},
+  last: null,
+  repeatedOn: null,
 });
 
-/** "Got it": the mark is seen for good. */
+/** The player closed the mark: it is seen for good. */
 export function dismissCoach(state: CoachState, id: CoachMarkId): CoachState {
   return state.seen.includes(id)
     ? state
@@ -647,7 +693,7 @@ export function dismissCoach(state: CoachState, id: CoachMarkId): CoachState {
  * was showing counts its turns afresh once the coach is back on, so it is not retired at once.
  */
 export const setCoachOn = (state: CoachState, on: boolean): CoachState =>
-  state.on === on ? state : { ...state, on, shownOn: {} };
+  state.on === on ? state : { ...state, on, shownOn: {}, repeatedOn: null };
 
 /** "Start the coach over": every mark can show again, and the coach is on. */
 export const restartCoach = (): CoachState => START_COACH;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { COACH_COPY, COACH_GOT_IT } from "../src/app/coachModel";
+import { COACH_COPY, COACH_CLOSE_LABEL } from "../src/app/coachModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { PARAMS } from "../src/sim/params";
@@ -22,7 +22,7 @@ for (const vp of VIEWPORTS) {
       const problems = watchErrors(page);
       await page.goto("./?mode=battle");
       // The first-visit help card opens over the board.
-      // The coach's own "Got it" shows beside it, so look inside the card.
+      // Zoreo's bubble shows beside it, so look inside the card.
       await page
         .getByRole("dialog")
         .getByRole("button", { name: HELP_CLOSE_LABEL })
@@ -54,9 +54,9 @@ for (const vp of VIEWPORTS) {
       await expect(
         page.getByRole("button", { name: PLAY_TURN_LABEL }),
       ).toBeVisible();
-      // A first fight outside Arc 1 still gets the basics, and "Got it" puts the mark away.
+      // A first fight outside Arc 1 still gets the basics, and closing the mark puts it away.
       await expect(coach).toContainText(PICK_SWARM);
-      await coach.getByRole("button", { name: COACH_GOT_IT }).click();
+      await coach.getByRole("button", { name: COACH_CLOSE_LABEL }).click();
       await expect(coach).not.toContainText(PICK_SWARM);
       expect(problems()).toEqual([]);
     });

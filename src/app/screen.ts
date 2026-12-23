@@ -13,6 +13,8 @@ export interface ScreenEnv {
   readonly camera: THREE.PerspectiveCamera;
   /** Zoreo's mouth in client pixels, or null while he is hidden (a pill starts there). */
   readonly mouth?: () => { x: number; y: number } | null;
+  /** Zoreo's corner head, which can repeat his last coach mark (#121). */
+  readonly zoreo?: ZoreoRepeat;
   /** A fresh child scene for this screen's meshes; removed when the screen is disposed. */
   readonly root: THREE.Scene;
   readonly panels: {
@@ -28,6 +30,17 @@ export interface ScreenEnv {
   readonly go: (to: ScreenRequest) => void;
   /** The coach's state, held by the app for the whole session (fights, arcs, restarts). */
   readonly coach: CoachSession;
+}
+
+/** What a fight asks of Zoreo's corner head. */
+export interface ZoreoRepeat {
+  /**
+   * Makes him a button that repeats his last line (#121), or only a picture again with null. As a
+   * picture he lets clicks through to the board.
+   */
+  offerRepeat(onAsk: ((byKeyboard: boolean) => void) | null): void;
+  /** Moves focus to his button, if he is one. */
+  focus(): void;
 }
 
 /** The session's one coach state: a battle screen reads it and writes it back. */

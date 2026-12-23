@@ -1388,6 +1388,17 @@ button.zw-life-alt:hover:not(:disabled) {
 #zoreo-corner[data-gaze="panel"] {
   top: calc(100% - 76px - 6px);
 }
+/* Covers him, only while he has a line to repeat; otherwise clicks go through him to the board. */
+.zw-zoreo-repeat {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
 #zoreo-corner .zo-lid {
   transition: transform 0.08s linear;
 }
@@ -1446,12 +1457,12 @@ button.zw-life-alt:hover:not(:disabled) {
 /*
  * The band the board's framing keeps clear (src/render/scene.ts reads its bottom edge). It is shown
  * for a whole fight, empty or not, so a mark showing or hiding never moves the board. It reaches
- * from the Menu button to Zoreo, and is tall enough for five rows of text: Zoreo's longest line, what
- * a Burkholderia is, on a 360px phone (#119, e2e/coach.spec.ts).
+ * from the Menu button to Zoreo, and is as tall as his corner head: room for four rows of text, which is
+ * Zoreo's longest line, what a Burkholderia is, on a 360px phone (e2e/coach.spec.ts).
  */
 /* The band's height, on :root so overlays over the board (the "You brought" strip) start below it. */
 :root {
-  --zw-coach-band: 90px;
+  --zw-coach-band: 78px;
 }
 #coachBand {
   --coach-left: calc(var(--zw-menu-right) + 8px);
@@ -1475,10 +1486,11 @@ button.zw-life-alt:hover:not(:disabled) {
   right: var(--coach-right);
   max-height: calc(100% - 10px);
   box-sizing: border-box;
-  padding: 4px 4px 4px 8px;
+  /* The right side is the cross's. */
+  padding: 4px 20px 4px 8px;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  gap: 4px;
   background: var(--zw-coach-bubble, #fffdf4);
   color: var(--zw-coach-ink, #22303c);
   border-radius: 14px;
@@ -1508,12 +1520,22 @@ button.zw-life-alt:hover:not(:disabled) {
   line-height: 1.2;
   font-weight: 600;
 }
-.zw-coach-got {
-  position: relative;
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 4px;
+/* Covers the bubble, so a tap anywhere on it closes the mark; the cross in its corner is the cue. */
+.zw-coach-close {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 700;
+  cursor: pointer;
 }
 /* A new mark pops out of his mouth; never in calm mode. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1570,11 +1592,7 @@ button.zw-life-alt:hover:not(:disabled) {
   }
   .zw-coach-bubble {
     top: 8px;
-    padding: 6px 6px 6px 14px;
-    gap: 10px;
-  }
-  .zw-coach-got {
-    padding: 0 8px;
+    padding: 6px 26px 6px 14px;
   }
   .zw-coach-text {
     font-size: 15px;
@@ -1846,7 +1864,7 @@ button.zw-life-alt:hover:not(:disabled) {
 .zw-brought {
   position: absolute;
   left: 8px;
-  /* Below the coach bubble's band (#107), so it never covers a mark or its Got it. */
+  /* Below the coach bubble's band (#107), so it never covers a mark. */
   top: calc(var(--zw-coach-band) + 4px);
   right: 84px;
   flex-direction: column;
