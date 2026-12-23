@@ -4,6 +4,7 @@ import { MED_LABEL } from "../app/lifeOdds";
 import { createInfoTips } from "./infoTip";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
+import { icon, type IconName } from "./icons";
 import { italicNodes, setItalicText } from "./italics";
 import {
   bigGermKeyText,
@@ -226,12 +227,16 @@ export const swarmsPlacedHeading = (placed: number, total: number): string =>
   `Swarms placed: ${placed} of ${total}`;
 export const swarmOrdersHeading = (ordered: number, total: number): string =>
   `Swarm orders: ${ordered} of ${total}`;
-/** The Key's heading over the vessel line. */
+/** The Key's heading over the swarm and vessel lines. */
 export const KEY_SWARMS_HEADING = "Your swarms";
 
-/** A row of the Key under "Your swarms": its text, after the vessel glyph or with none. */
+/** The Key's line for the swarm picture, in every fight. */
+export const SWARM_KEY_TEXT =
+  "Pale cluster: a neutrophil swarm, a team of your germ-fighting cells";
+
+/** A row of the Key under "Your swarms": its text, after a picture or with none. */
 export interface SwarmKeyRow {
-  readonly vesselMark: boolean;
+  readonly icon: IconName | null;
   readonly text: string;
 }
 
@@ -239,26 +244,25 @@ export interface SwarmKeyRow {
 export const WALLS_OFF_KEY_TEXT = `"${WALLS_OFF_TAG}" on a load: unless its germ is finished this turn, your body seals it in a granuloma`;
 
 /**
- * The Key's rows under "Your swarms". With placement on (#90): while the swarms are placed, the
- * vessel mark and how to place them; once the fight is on, where they came in. Then, while a
- * swarm's load label says "walls off", what that means (#112). None with neither, so the Key is as
- * it was.
+ * The Key's rows under "Your swarms". What a swarm is, in every fight (#118). With placement on
+ * (#90): while the swarms are placed, the vessel picture and how to place them; once the fight is
+ * on, where they came in. Then, while a swarm's load label says "walls off", what that means
+ * (#112).
  */
 export function swarmKeyRows(
   k: Pick<HudKey, "vessels" | "placementMoveRange" | "wallsOff">,
 ): SwarmKeyRow[] {
-  const range = k.placementMoveRange;
-  const walls: SwarmKeyRow[] = k.wallsOff
-    ? [{ vesselMark: false, text: WALLS_OFF_KEY_TEXT }]
-    : [];
-  if (range === undefined || range === null) return walls;
-  if (!k.vessels)
-    return [{ vesselMark: false, text: ENTERED_AT_VESSELS_KEY_TEXT }, ...walls];
-  return [
-    { vesselMark: true, text: VESSEL_KEY_TEXT },
-    { vesselMark: false, text: placementKeyText(range) },
-    ...walls,
-  ];
+  const range = k.placementMoveRange ?? null;
+  const rows: SwarmKeyRow[] = [{ icon: "swarm", text: SWARM_KEY_TEXT }];
+  if (range !== null && k.vessels)
+    rows.push(
+      { icon: "vessel", text: VESSEL_KEY_TEXT },
+      { icon: null, text: placementKeyText(range) },
+    );
+  else if (range !== null)
+    rows.push({ icon: null, text: ENTERED_AT_VESSELS_KEY_TEXT });
+  if (k.wallsOff) rows.push({ icon: null, text: WALLS_OFF_KEY_TEXT });
+  return rows;
 }
 
 /** The battle bar's prompt when the selected swarm is busy (#102); Play Turn's hint says why. */
@@ -320,7 +324,6 @@ type GlyphInk =
   | "warn"
   | "stall"
   | "incoming"
-  | "vessel"
   | "badge"
   | "white"
   | "med";
@@ -460,7 +463,7 @@ export function createHud(
     g.setAttribute("aria-hidden", "true");
     return g;
   };
-  const keyRow = (mark: HTMLElement, text: string) => {
+  const keyRow = (mark: Element, text: string) => {
     const r = el("div", "zw-key-row");
     r.append(mark, ...italicNodes(text));
     return r;
@@ -498,7 +501,6 @@ export function createHud(
         ? [keyRow(chipSwatch(true), MAYBE_FLAME_KEY_TEXT)]
         : []),
     ];
-    const swarmRows = swarmKeyRows(k);
     const germRows = k.kinds.map((id) => {
       const def = GERM_KINDS[id];
       const rod = (def as GermKindDef).look === "rod";
@@ -530,16 +532,10 @@ export function createHud(
             ),
           ]
         : []),
-      ...(swarmRows.length > 0
-        ? [
-            line(KEY_SWARMS_HEADING, "zw-hud-strong zw-hud-gap"),
-            ...swarmRows.map((r) =>
-              r.vesselMark
-                ? keyRow(glyph("◎", "vessel"), r.text)
-                : line(r.text),
-            ),
-          ]
-        : []),
+      line(KEY_SWARMS_HEADING, "zw-hud-strong zw-hud-gap"),
+      ...swarmKeyRows(k).map((r) =>
+        r.icon ? keyRow(icon(r.icon), r.text) : line(r.text),
+      ),
       line("What germs will do next turn", "zw-hud-strong zw-hud-gap"),
       keyRow(glyph("→", "spread"), "Yellow arrow: spread"),
       keyRow(glyph("···", "spore"), "Blue dotted arc: spore"),

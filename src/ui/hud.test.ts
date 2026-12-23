@@ -12,6 +12,7 @@ import {
   endTurnLabel,
   offeredCharges,
   PLAY_TURN_LABEL,
+  SWARM_KEY_TEXT,
   swarmKeyRows,
   WALLS_OFF_KEY_TEXT,
 } from "./hud";
@@ -76,21 +77,25 @@ describe("the main button's label", () => {
 });
 
 describe("the Key's swarm rows", () => {
-  it("are empty with placement off, so the Key is unchanged", () => {
-    expect(swarmKeyRows({})).toEqual([]);
-    expect(swarmKeyRows({ placementMoveRange: null })).toEqual([]);
+  const swarm = { icon: "swarm", text: SWARM_KEY_TEXT };
+
+  it("say what a swarm is, with its picture, even with placement off", () => {
+    expect(swarmKeyRows({})).toEqual([swarm]);
+    expect(swarmKeyRows({ placementMoveRange: null })).toEqual([swarm]);
   });
 
-  it("show the vessel mark and explain placement while the swarms are placed", () => {
+  it("show the vessel's picture and explain placement while the swarms are placed", () => {
     expect(swarmKeyRows({ vessels: true, placementMoveRange: 2 })).toEqual([
-      { vesselMark: true, text: VESSEL_KEY_TEXT },
-      { vesselMark: false, text: placementKeyText(2) },
+      swarm,
+      { icon: "vessel", text: VESSEL_KEY_TEXT },
+      { icon: null, text: placementKeyText(2) },
     ]);
   });
 
-  it("say where the swarms came in once the fight is on, without the vessel mark or the steps", () => {
+  it("say where the swarms came in once the fight is on, without the vessel's picture or the steps", () => {
     expect(swarmKeyRows({ vessels: false, placementMoveRange: 2 })).toEqual([
-      { vesselMark: false, text: ENTERED_AT_VESSELS_KEY_TEXT },
+      swarm,
+      { icon: null, text: ENTERED_AT_VESSELS_KEY_TEXT },
     ]);
   });
 
@@ -127,13 +132,13 @@ describe("the charges the bar keeps a place for", () => {
 
 describe("the Key's row for the body's wall-off (#112)", () => {
   it("explains the walls off tag while a swarm shows it", () => {
-    const row = { vesselMark: false, text: WALLS_OFF_KEY_TEXT };
+    const row = { icon: null, text: WALLS_OFF_KEY_TEXT };
     expect(
       swarmKeyRows({ placementMoveRange: 2, wallsOff: true }),
     ).toContainEqual(row);
-    expect(swarmKeyRows({ placementMoveRange: null, wallsOff: true })).toEqual([
-      row,
-    ]);
+    expect(
+      swarmKeyRows({ placementMoveRange: null, wallsOff: true }),
+    ).toContainEqual(row);
     expect(swarmKeyRows({ placementMoveRange: 2 })).not.toContainEqual(row);
   });
 });

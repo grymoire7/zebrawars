@@ -11,7 +11,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...7 more_
+  - _...8 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -423,7 +423,11 @@
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - _...26 more_
+  - _...27 more_
+- `src/ui/icons.ts`
+  - function icon: (name) => SVGSVGElement
+  - type IconName
+  - const ICON_NAMES
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory
@@ -438,6 +442,7 @@
   - function italicRuns: (text) => TextRun[]
   - function italicNodes: (text) => Node[]
   - function setItalicText: (el, text) => void
+  - function plainText
   - interface TextRun
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string

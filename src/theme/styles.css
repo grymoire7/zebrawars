@@ -901,8 +901,12 @@ summary:focus-visible {
   line-height: 16px;
   background: color-mix(in srgb, var(--zw-bg) 92%, transparent);
 }
-.zw-key-glyph--vessel {
-  color: var(--zw-vessel);
+/* A picture leading a row, at the size of the other marks. */
+.zw-key-row > .zw-icon {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
 }
 .zw-key-glyph--incoming {
   color: var(--zw-incoming);
@@ -1424,6 +1428,31 @@ button.zw-life-alt:hover:not(:disabled) {
 #zoreo-corner[data-calm] svg,
 #zoreo-corner[data-calm] .zo-lid {
   transition: none;
+}
+
+/* ==== Inline pictures (src/ui/icons.ts): beside a word in a line, or a row's mark in the Key ==== */
+
+/* The picture stays on its word's line, with the punctuation after it. */
+.zw-icon-word {
+  white-space: nowrap;
+}
+/* Lower than a line of text, so a picture never makes its line taller. */
+.zw-icon {
+  width: 1.15em;
+  height: 1.15em;
+  margin: -0.1em 0 -0.1em 0.2em;
+  vertical-align: -0.2em;
+}
+/* Pale cells, each with a dark rim so the cluster reads on Zoreo's cream bubble too. */
+.zw-icon--swarm circle {
+  fill: var(--zw-swarm);
+  stroke: var(--zw-btn-ink);
+  stroke-width: 1;
+}
+.zw-icon--vessel circle {
+  fill: none;
+  stroke: var(--zw-vessel);
+  stroke-width: 1.8;
 }
 
 /* ==== Coach bubble (src/ui/coachBubble.ts): Zoreo's coach marks, at the top of the board ==== */

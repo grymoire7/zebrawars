@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 85 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,600 tokens. Without it, AI exploration would cost ~32,100 tokens. **Saves ~25,500 tokens per conversation.**
-> **Last scanned:** 2026-12-23 06:10 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 86 lib files | 1 env vars | 3 middleware | 0% test coverage
+> **Token savings:** this file is ~6,600 tokens. Without it, AI exploration would cost ~32,400 tokens. **Saves ~25,700 tokens per conversation.**
+> **Last scanned:** 2026-12-23 06:27 — re-run after significant changes
 
 ---
 
@@ -21,7 +21,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...7 more_
+  - _...8 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -433,7 +433,11 @@
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - _...26 more_
+  - _...27 more_
+- `src/ui/icons.ts`
+  - function icon: (name) => SVGSVGElement
+  - type IconName
+  - const ICON_NAMES
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
 - `src/ui/infoTip.ts`
   - function createInfoTips: () => InfoTipFactory
@@ -448,6 +452,7 @@
   - function italicRuns: (text) => TextRun[]
   - function italicNodes: (text) => Node[]
   - function setItalicText: (el, text) => void
+  - function plainText
   - interface TextRun
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
@@ -523,12 +528,12 @@
 - `src/sim/life/loadout.ts` — imported by **24** files
 - `src/sim/germNames.ts` — imported by **23** files
 - `src/app/arcs.ts` — imported by **22** files
+- `src/ui/italics.ts` — imported by **22** files
 - `src/sim/life/activities.ts` — imported by **22** files
 - `src/sim/campaign.ts` — imported by **21** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/sim/validate.ts` — imported by **21** files
 - `src/theme/palette.ts` — imported by **20** files
-- `src/app/run.ts` — imported by **19** files
 
 ## Import Map (who imports what)
 

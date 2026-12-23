@@ -13,7 +13,7 @@ import type { BattleState, Coord, Placement, SwarmId } from "../sim/types";
  */
 export const PLACEMENT_PROMPT = `Place each of your ${PARAMS.swarmCount} neutrophil swarms on one of the highlighted vessel entry points, then tap Place.`;
 
-/** The Key's line for the vessel mark. */
+/** The Key's line for the vessel picture. */
 export const VESSEL_KEY_TEXT =
   "Double red ring: a vessel entry point, where a swarm can enter";
 

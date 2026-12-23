@@ -1,6 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
+import { COACH_COPY } from "../src/app/coachModel";
 import type { Coord } from "../src/sim/types";
+
+/** The "pick a swarm" coach mark once the placement marks have said hello and explained a swarm. */
+export const PICK_SWARM = COACH_COPY.pickSwarm("Click", {
+  hello: false,
+  explain: false,
+});
 
 /**
  * Collects every console error and uncaught exception on the page. Nothing is ignored on purpose:

@@ -4,7 +4,8 @@ import { PLACE_LABEL } from "../src/app/placementModel";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { PARAMS } from "../src/sim/params";
 import { HELP_CLOSE_LABEL } from "../src/ui/help";
-import { tilePoints, watchErrors } from "./support";
+import { plainText } from "../src/ui/italics";
+import { PICK_SWARM, tilePoints, watchErrors } from "./support";
 
 const VIEWPORTS = [
   { label: "1280x800", width: 1280, height: 800 },
@@ -33,7 +34,7 @@ for (const vp of VIEWPORTS) {
       await expect(place).toBeDisabled();
       // The coach opens on the vessels while the swarms are placed.
       const coach = page.locator("#coach");
-      await expect(coach).toContainText(COACH_COPY.vessels("Click"));
+      await expect(coach).toContainText(plainText(COACH_COPY.vessels("Click")));
 
       // first-board's germs leave these three vessels free.
       const vessels = PARAMS.battle.full.vessels;
@@ -54,11 +55,9 @@ for (const vp of VIEWPORTS) {
         page.getByRole("button", { name: PLAY_TURN_LABEL }),
       ).toBeVisible();
       // A first fight outside Arc 1 still gets the basics, and "Got it" puts the mark away.
-      await expect(coach).toContainText(COACH_COPY.pickSwarm("Click", false));
+      await expect(coach).toContainText(PICK_SWARM);
       await coach.getByRole("button", { name: COACH_GOT_IT }).click();
-      await expect(coach).not.toContainText(
-        COACH_COPY.pickSwarm("Click", false),
-      );
+      await expect(coach).not.toContainText(PICK_SWARM);
       expect(problems()).toEqual([]);
     });
   });

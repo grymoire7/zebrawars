@@ -6,7 +6,8 @@ import { PLACE_LABEL } from "../src/app/placementModel";
 import { PARAMS } from "../src/sim/params";
 import { HELP_CLOSE_LABEL } from "../src/ui/help";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
-import { tileHits, tilePoints, watchErrors } from "./support";
+import { plainText } from "../src/ui/italics";
+import { PICK_SWARM, tileHits, tilePoints, watchErrors } from "./support";
 
 // The coach bubble (#107): Zoreo's coach marks at the top of the board, clear of the tiles and the
 // battle bar, without moving the board, read politely and never taking focus.
@@ -80,6 +81,16 @@ async function tileBoxes(page: Page): Promise<Map<string, Box>> {
   return boxes;
 }
 
+/** The bubble's box covers no tile and no control in the battle bar. */
+async function expectClearOf(page: Page, box: Box, tiles: Map<string, Box>) {
+  for (const [tile, t] of tiles)
+    expect(overlaps(box, t), `the bubble covers tile ${tile}`).toBe(false);
+  for (const control of await page.locator("#dock button").all()) {
+    const c = await control.boundingBox();
+    if (c) expect(overlaps(box, c), "the bubble covers a control").toBe(false);
+  }
+}
+
 for (const vp of VIEWPORTS) {
   test.describe(vp.label, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
@@ -93,13 +104,7 @@ for (const vp of VIEWPORTS) {
 
       const tiles = await tileBoxes(page);
       expect(tiles.size, "the sweep finds the tiles").toBeGreaterThan(40);
-      for (const [tile, t] of tiles)
-        expect(overlaps(box, t), `the bubble covers tile ${tile}`).toBe(false);
-      for (const control of await page.locator("#dock button").all()) {
-        const c = await control.boundingBox();
-        if (c)
-          expect(overlaps(box, c), "the bubble covers a control").toBe(false);
-      }
+      await expectClearOf(page, box, tiles);
 
       // Zoreo looks at the board, which faces him toward the bubble on his left; the tail reaches
       // his mouth.
@@ -133,6 +138,54 @@ for (const vp of VIEWPORTS) {
       for (let i = 0; i < 12 && (await got.isVisible()); i++) await got.click();
       await expect(bubble).toHaveCount(0);
       expect(await tileBoxes(page)).toEqual(tiles);
+      expect(problems()).toEqual([]);
+    });
+  });
+}
+
+for (const vp of VIEWPORTS) {
+  test.describe(`the placement marks at ${vp.label}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test(`explain a vessel, then a swarm, each with its picture, clear of the tiles and the battle bar, at ${vp.label}`, async ({
+      page,
+    }) => {
+      const problems = watchErrors(page);
+      await page.goto("./?mode=battle");
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: HELP_CLOSE_LABEL })
+        .click();
+      const bubble = page.locator("#coach .zw-coach-bubble");
+      const text = bubble.locator(".zw-coach-text");
+      const tiles = await tileBoxes(page);
+      expect(tiles.size, "the sweep finds the tiles").toBeGreaterThan(40);
+
+      const expectClear = async (line: string, picture: string) => {
+        await expect(text).toHaveText(plainText(line));
+        const icons = text.locator("svg");
+        await expect(icons).toHaveCount(1);
+        await expect(icons).toBeVisible();
+        await expect(icons).toHaveAttribute("data-icon", picture);
+        await expect(icons).toHaveAttribute("aria-hidden", "true");
+        await bubble.evaluate((el) =>
+          Promise.all(el.getAnimations().map((a) => a.finished)),
+        );
+        const box = (await bubble.boundingBox())!;
+        // The bubble's height is capped, so a line that is too long would spill out of it.
+        const words = (await text.boundingBox())!;
+        expect(words.y, "the words start inside").toBeGreaterThanOrEqual(box.y);
+        expect(words.y + words.height, "the words fit").toBeLessThanOrEqual(
+          box.y + box.height,
+        );
+        await expectClearOf(page, box, tiles);
+      };
+
+      await expectClear(COACH_COPY.vessels("Click"), "vessel");
+      const v = PARAMS.battle.full.vessels[2];
+      const at = (await tilePoints(page)).get(`${v.x},${v.y}`)!;
+      await page.mouse.click(at.x, at.y);
+      await expectClear(COACH_COPY.placeSwarm, "swarm");
       expect(problems()).toEqual([]);
     });
   });
@@ -174,16 +227,16 @@ test("Tab leaves the swarms alone; a number key picks one", async ({
 }) => {
   await toFirstMark(page);
   const region = page.locator("#coach");
-  await expect(region).toContainText(COACH_COPY.pickSwarm("Click", false));
+  await expect(region).toContainText(PICK_SWARM);
   // Tab moves focus, so picking a swarm is still the job to do.
   await page.keyboard.press("Tab");
-  await expect(region).toContainText(COACH_COPY.pickSwarm("Click", false));
+  await expect(region).toContainText(PICK_SWARM);
   // Focus is on a button now; 2 still picks swarm s2, which finishes the "pick a swarm" mark.
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
     "BUTTON",
   );
   await page.keyboard.press("2");
-  await expect(region).not.toContainText(COACH_COPY.pickSwarm("Click", false));
+  await expect(region).not.toContainText(PICK_SWARM);
 });
 
 test.describe("calm mode", () => {

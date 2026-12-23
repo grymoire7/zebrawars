@@ -72,19 +72,29 @@ export interface CoachMark {
 /** The word for pressing a control: "Tap" on a coarse pointer, "Click" otherwise. */
 export type CoachVerb = "Tap" | "Click";
 
-/** Every coach mark's copy. Tests import these; nothing else spells the lines out. */
+/**
+ * Every coach mark's copy. Tests import these; nothing else spells the lines out. "swarm[swarm]"
+ * puts a small picture right after a word (src/ui/icons.ts); the line has to read as whole
+ * sentences without it.
+ */
 export const COACH_COPY = {
   vessels: (verb: CoachVerb) =>
-    `Hi, I'm Zoreo! Your swarms leave the blood through vessel walls. ${verb} a red ring!`,
-  placeSwarm: (moveRange: number) =>
-    `One swarm per vessel. A swarm moves up to ${moveRange} tiles a turn, so start near the germs!`,
+    `Hi, I'm Zoreo! Red rings[vessel] are blood vessels, where your cells come in. ${verb} one!`,
+  placeSwarm:
+    "That's a swarm[swarm]: a team of your germ-fighting cells. Start near germs, one per vessel!",
   pickUp: (verb: CoachVerb) =>
     `Changed your mind? ${verb} a placed swarm to pick it back up.`,
   placeButton: (verb: CoachVerb) =>
     `All in! ${verb} ${PLACE_LABEL} and your swarms join the fight.`,
-  /** `hello`: Zoreo has not said hi yet (he does on the vessels mark when a fight opens with placement). */
-  pickSwarm: (verb: CoachVerb, hello: boolean) =>
-    `${hello ? "Hi, I'm Zoreo! " : ""}These swarms are your cells. ${verb} one to pick it.`,
+  /**
+   * `hello`: Zoreo has not said hi yet (he does on the vessels mark when a fight opens with
+   * placement). `explain`: he has not said what a swarm is yet (he does on the placeSwarm mark).
+   */
+  pickSwarm: (verb: CoachVerb, say: { hello: boolean; explain: boolean }) =>
+    (say.hello ? "Hi, I'm Zoreo! " : "") +
+    (say.explain
+      ? `These swarms[swarm] are teams of your germ-fighting cells. ${verb} one!`
+      : `These swarms are your cells. ${verb} one to pick it.`),
   brightTiles: (verb: CoachVerb) =>
     `See the bright tiles? That's where it can go. ${verb} one to move closer.`,
   swallow: (verb: CoachVerb, germ: string) =>
@@ -308,7 +318,7 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: (i) => i.ui.chargeOrder !== null,
   },
   {
-    // Placing, nothing placed yet: the vessels, and where the swarms come in.
+    // Placing, nothing placed yet: what a vessel is, and to pick one.
     id: "vessels",
     when: "placing",
     trigger: (i) =>
@@ -316,13 +326,10 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: (i) => placed(i) > 0,
   },
   {
-    // One placed and more to go: one per vessel, and why where they enter matters.
+    // One placed and more to go: what a swarm is, and one per vessel.
     id: "placeSwarm",
     when: "placing",
-    trigger: (i) =>
-      partlyPlaced(i)
-        ? { text: COACH_COPY.placeSwarm(i.battle.settings.moveRange) }
-        : null,
+    trigger: (i) => (partlyPlaced(i) ? { text: COACH_COPY.placeSwarm } : null),
     finished: (i) => placed(i) >= 2 || i.unplaced === 0,
   },
   {
@@ -347,7 +354,10 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     // The first planning turn: pick a swarm.
     id: "pickSwarm",
     trigger: (i, s) => ({
-      text: COACH_COPY.pickSwarm(verb(i), !s.seen.includes("vessels")),
+      text: COACH_COPY.pickSwarm(verb(i), {
+        hello: !s.seen.includes("vessels"),
+        explain: !s.seen.includes("placeSwarm"),
+      }),
     }),
     finished: (i) => i.ui.selected !== null || hasOrder(i),
   },

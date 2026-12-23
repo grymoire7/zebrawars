@@ -11,7 +11,7 @@ import {
   germShort,
   germSub,
 } from "../sim/germNames";
-import { italicRuns, setItalicText } from "./italics";
+import { italicRuns, plainText, setItalicText } from "./italics";
 
 describe("italicRuns", () => {
   it("leaves text with no germ name as one plain run", () => {
@@ -67,6 +67,51 @@ describe("italicRuns", () => {
     ]);
     expect(runs.map((r) => r.text).join("")).toBe(
       `${acnesShort()} and ${acnesName()} cause acne`,
+    );
+  });
+});
+
+describe("icon runs", () => {
+  const line =
+    "That's a swarm[swarm]: your cells. Red rings[vessel] are vessels.";
+  const spoken = "That's a swarm: your cells. Red rings are vessels.";
+
+  it("splits a line at each named picture, which has no text of its own", () => {
+    expect(italicRuns(line)).toEqual([
+      { text: "That's a swarm", italic: false },
+      { text: "", italic: false, icon: "swarm" },
+      { text: ": your cells. Red rings", italic: false },
+      { text: "", italic: false, icon: "vessel" },
+      { text: " are vessels.", italic: false },
+    ]);
+  });
+  it("leaves brackets that name no picture alone", () => {
+    expect(italicRuns("a [dog]")).toEqual([{ text: "a [dog]", italic: false }]);
+  });
+  it("reads as the sentence without its pictures", () => {
+    expect(plainText(line)).toBe(spoken);
+    const p = document.createElement("p");
+    setItalicText(p, line);
+    expect(p.textContent).toBe(spoken);
+  });
+  it("draws each picture as an SVG hidden from screen readers", () => {
+    const p = document.createElement("p");
+    setItalicText(p, line);
+    const icons = [...p.querySelectorAll("svg")];
+    expect(icons.map((i) => i.getAttribute("data-icon"))).toEqual([
+      "swarm",
+      "vessel",
+    ]);
+    for (const i of icons) expect(i.getAttribute("aria-hidden")).toBe("true");
+  });
+  it("keeps a picture on one line with its word and the punctuation after it", () => {
+    const p = document.createElement("p");
+    setItalicText(p, `${line} ${germName("strep")}[swarm]!`);
+    expect(
+      [...p.querySelectorAll(".zw-icon-word")].map((w) => w.textContent),
+    ).toEqual(["swarm:", "rings", `${germName("strep")}!`]);
+    expect(p.querySelector(".zw-icon-word i")?.textContent).toBe(
+      germName("strep"),
     );
   });
 });

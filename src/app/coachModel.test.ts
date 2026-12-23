@@ -23,6 +23,7 @@ import {
   type CoachState,
 } from "./coachModel";
 import { CHARGE_BUTTON, orderTargets, type OrderUi } from "./controller";
+import { italicRuns, plainText } from "../ui/italics";
 
 /**
  * Arc 1's two boards at turn 1, swarms placed: part A has no medication, part B has the glow and
@@ -143,7 +144,7 @@ describe("Arc 1's fights", () => {
       expect(textOf(START_COACH, opening)).toBe(COACH_COPY.vessels("Tap"));
       const s = seenState("vessels", "placeSwarm", "pickUp", "placeButton");
       expect(textOf(s, input(placedTutorial(part)))).toBe(
-        COACH_COPY.pickSwarm("Tap", false),
+        COACH_COPY.pickSwarm("Tap", { hello: false, explain: false }),
       );
     },
   );
@@ -164,16 +165,24 @@ describe("Arc 1's fights", () => {
 describe("pickSwarm", () => {
   it("shows when the first fight starts, with Tap or Click as asked", () => {
     expect(textOf(START_COACH, input(A()))).toBe(
-      COACH_COPY.pickSwarm("Tap", true),
+      COACH_COPY.pickSwarm("Tap", { hello: true, explain: true }),
     );
     expect(textOf(START_COACH, input(A(), {}, { pointer: "click" }))).toBe(
-      COACH_COPY.pickSwarm("Click", true),
+      COACH_COPY.pickSwarm("Click", { hello: true, explain: true }),
     );
   });
   it("leaves out Zoreo's hello when he already said it while the swarms were placed", () => {
-    expect(textOf(seenState("vessels"), input(arc2()))).toBe(
-      COACH_COPY.pickSwarm("Tap", false),
+    expect(textOf(seenState("vessels", "placeSwarm"), input(arc2()))).toBe(
+      COACH_COPY.pickSwarm("Tap", { hello: false, explain: false }),
     );
+  });
+  it("explains a swarm, with its picture, unless the placeSwarm mark already did", () => {
+    const explains = (s: CoachState) =>
+      textOf(s, input(arc2()))?.includes("[swarm]");
+    expect(explains(START_COACH)).toBe(true);
+    // The hello was said, but the fight went on before a swarm was explained.
+    expect(explains(seenState("vessels"))).toBe(true);
+    expect(explains(seenState("vessels", "placeSwarm"))).toBe(false);
   });
   it("is done once a swarm is selected, and stays done", () => {
     const sel = input(A(), { selected: "s1" });
@@ -1099,8 +1108,6 @@ const PLACEMENT_MARKS: CoachMarkId[] = COACH_CATALOGUE.filter(
 ).map((m) => m.id);
 
 describe("the placement marks", () => {
-  const range = () =>
-    (loadScenario("first-board") as BattleState).settings.moveRange;
   it("opens on the vessels, with Tap or Click as asked", () => {
     expect(textOf(START_COACH, placing(0))).toBe(COACH_COPY.vessels("Tap"));
     expect(textOf(START_COACH, placing(0, {}, { pointer: "click" }))).toBe(
@@ -1120,7 +1127,7 @@ describe("the placement marks", () => {
   it("placeSwarm shows with one swarm placed, and is done by the next one", () => {
     const s = seenState("vessels");
     expect(idOf(s, placing(0))).toBeNull();
-    expect(textOf(s, placing(1))).toBe(COACH_COPY.placeSwarm(range()));
+    expect(textOf(s, placing(1))).toBe(COACH_COPY.placeSwarm);
     let st = advanceCoach(s, placing(1));
     st = advanceCoach(st, placing(2));
     expect(st.seen).toContain("placeSwarm");
@@ -1239,10 +1246,14 @@ describe("COACH_COPY, Zoreo's lines", () => {
   // Every line with its longest arguments: the longest germ names, every charge button, both verbs.
   const lines = (["Tap", "Click"] as const).flatMap((v) => [
     COACH_COPY.vessels(v),
-    COACH_COPY.placeSwarm(9),
+    COACH_COPY.placeSwarm,
     COACH_COPY.pickUp(v),
     COACH_COPY.placeButton(v),
-    COACH_COPY.pickSwarm(v, true),
+    ...[true, false].flatMap((hello) =>
+      [true, false].map((explain) =>
+        COACH_COPY.pickSwarm(v, { hello, explain }),
+      ),
+    ),
     COACH_COPY.brightTiles(v),
     COACH_COPY.swallow(v, germName("aspergillus")),
     COACH_COPY.playTurn,
@@ -1272,7 +1283,29 @@ describe("COACH_COPY, Zoreo's lines", () => {
   ]);
 
   it("fits the bubble beside Zoreo on a phone: 90 characters at most", () => {
-    for (const line of lines) expect(line.length, line).toBeLessThanOrEqual(90);
+    // A picture is about as wide as two characters.
+    for (const line of lines) {
+      const pictures = italicRuns(line).filter((r) => r.icon).length;
+      expect(plainText(line).length + 2 * pictures, line).toBeLessThanOrEqual(
+        90,
+      );
+    }
+  });
+
+  it("shows a picture beside the first mention of a swarm and a vessel, and only there", () => {
+    const icons = (line: string) =>
+      italicRuns(line).flatMap((r) => (r.icon ? [r.icon] : []));
+    expect(icons(COACH_COPY.vessels("Tap"))).toEqual(["vessel"]);
+    expect(icons(COACH_COPY.placeSwarm)).toEqual(["swarm"]);
+    const pick = (explain: boolean) =>
+      icons(COACH_COPY.pickSwarm("Tap", { hello: false, explain }));
+    expect(pick(true)).toEqual(["swarm"]);
+    expect(pick(false)).toEqual([]);
+  });
+
+  it("reads as whole sentences without the pictures", () => {
+    for (const line of lines)
+      expect(plainText(line)).not.toMatch(/[[\]]|\s{2}|\s[.,:!?]/);
   });
 
   it('says "disease", never "character"', () => {
