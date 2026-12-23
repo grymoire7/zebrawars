@@ -345,6 +345,25 @@ for (const vp of GERM_MARK_VIEWPORTS) {
   });
 }
 
+test("the pointer over the bubble or Zoreo leaves them uncovered", async ({
+  page,
+}) => {
+  const bubble = await toFirstMark(page);
+  const background = (button: Locator) =>
+    button.evaluate((el) => getComputedStyle(el).backgroundColor);
+  const clear = "rgba(0, 0, 0, 0)";
+
+  // Each button lies over what it closes or repeats, so a hover colour would hide it.
+  const close = bubble.getByRole("button", { name: COACH_CLOSE_LABEL });
+  await close.hover();
+  expect(await background(close)).toBe(clear);
+
+  for (let i = 0; i < 12 && (await close.isVisible()); i++) await close.click();
+  const zoreo = page.getByRole("button", { name: COACH_REPEAT_LABEL });
+  await zoreo.hover();
+  expect(await background(zoreo)).toBe(clear);
+});
+
 test("the bubble is a polite live region that never takes focus; it closes from the keyboard", async ({
   page,
 }) => {

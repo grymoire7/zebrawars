@@ -1537,6 +1537,11 @@ button.zw-life-alt:hover:not(:disabled) {
   font-weight: 700;
   cursor: pointer;
 }
+/* These buttons lie over the bubble and over Zoreo: the base button's hover colour would hide them. */
+button.zw-coach-close:hover:not(:disabled),
+button.zw-zoreo-repeat:hover:not(:disabled) {
+  background: none;
+}
 /* A new mark pops out of his mouth; never in calm mode. */
 @media (prefers-reduced-motion: no-preference) {
   .zw-coach-enter:not([data-calm]) {
