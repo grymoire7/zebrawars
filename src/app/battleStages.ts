@@ -11,7 +11,6 @@ import type {
 } from "../sim/types";
 import {
   createController,
-  describeEvent,
   type ChargeChip,
   type ChargeOrderCard,
   type Controller,
@@ -24,6 +23,7 @@ import {
   type PlacementController,
 } from "./placementController";
 import type { StageControls } from "./stageControls";
+import { revealAnnouncement } from "./turnAnnouncement";
 
 /**
  * A battle's stage (GLOSSARY): "placement", the swarms go on vessels before turn 1 (#89); "turns",
@@ -33,7 +33,7 @@ export type Stage = "placement" | "turns";
 
 /**
  * What the battle screen reads on each refresh, from the stage that is on: the fight's parts are
- * empty (no orders, charges, playback, log) while the swarms are placed, and the vessels are
+ * empty (no orders, charges, playback) while the swarms are placed, and the vessels are
  * empty once the fight is on.
  */
 export interface StageView {
@@ -64,7 +64,6 @@ export interface StageView {
   readonly odds: OddsEntry[];
   /** The events of the turn played back (Controller.playedEvents), for the coach. */
   readonly playedEvents: readonly SimEvent[];
-  readonly log: string[];
 }
 
 /**
@@ -89,8 +88,8 @@ export interface BattleStages {
   /** Reloads the fight from its start: back to placement if it has one. Speed is kept. */
   reset(): void;
   /**
-   * The last placement change for screen readers; after Place, what Place revealed (else the last
-   * placement line). "" before any.
+   * What just happened, for screen readers: the last placement change; after Place, what Place
+   * revealed (else the last placement line); then what each turn did. "" before any.
    */
   announcement(): string;
   /** Playback speed: the fight's, else the one it will start with. */
@@ -108,18 +107,21 @@ export function createBattleStages(
   let speed: Speed = 1;
   let placer: PlacementController | null = null;
   let battle: Controller | null = null;
-  let said = "";
   const notify = () => onChange();
-  const fight = (start: BattleState, events: readonly SimEvent[] = []) =>
+  const fight = (
+    start: BattleState,
+    events: readonly SimEvent[] = [],
+    announcement = "",
+  ) =>
     createController(() => start, notify, {
       reducedMotion: reduced,
       walls: options.walls,
       speed,
       events,
+      announcement,
     });
   const begin = () => {
     const start = load();
-    said = "";
     if (start.placing) {
       placer = createPlacementController(start, notify);
       battle = null;
@@ -139,13 +141,13 @@ export function createBattleStages(
       const r = placer?.place();
       if (!placer || !r) return false;
       // A germ found beside a vessel is the one thing Place changes on the board: say so.
-      said =
+      const said =
         r.events.length > 0
-          ? r.events.map(describeEvent).join(". ")
+          ? revealAnnouncement(placer.state(), r.events)
           : placer.announcement();
       const pointer = placer.hovered();
       placer = null;
-      battle = fight(r.state, r.events);
+      battle = fight(r.state, r.events, said);
       // The pointer has not moved: the info card goes on showing what it is over.
       battle.hover(pointer);
       notify();
@@ -156,7 +158,7 @@ export function createBattleStages(
       begin();
       notify();
     },
-    announcement: () => (placer ? placer.announcement() : said),
+    announcement: () => s.active().announcement(),
     speed: () => battle?.speed() ?? speed,
     reducedMotion: () => reduced,
     setReducedMotion(on) {
@@ -191,7 +193,6 @@ function placingView(p: PlacementController): StageView {
     chargeOrderCard: null,
     odds: [],
     playedEvents: [],
-    log: [],
   };
 }
 
@@ -218,6 +219,5 @@ function fightView(b: Controller): StageView {
     chargeOrderCard: b.chargeOrderCard(),
     odds: b.odds(),
     playedEvents: b.playedEvents(),
-    log: b.log(),
   };
 }

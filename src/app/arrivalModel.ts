@@ -1,6 +1,6 @@
 import type { TelegraphMark } from "../sim/battle/intents";
 import {
-  germCount,
+  germCountList,
   germCountShort,
   germName,
   germScientific,
@@ -52,7 +52,7 @@ export function nextArrival(battle: BattleState): NextArrival {
   const count = new Map<GermKindId, number>();
   for (const a of group) count.set(a.kind, (count.get(a.kind) ?? 0) + 1);
   const short = [...count].map(([k, n]) => germCountShort(k, n)).join(" + ");
-  const full = [...count].map(([k, n]) => germCount(k, n)).join(" and ");
+  const full = germCountList(count);
   const where = when <= battle.turn ? "this turn" : `turn ${when}`;
   return {
     text: `Next: ${short}, ${where}`,

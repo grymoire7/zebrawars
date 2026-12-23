@@ -104,9 +104,6 @@ export const bigGermKeyText = (bigGermSize: number, fightHeat: number) =>
 /** The engulf preview's text for a lone engulf on a big germ: it bites it to `sizeAfter`. */
 export const biteOddsText = (sizeAfter: number, bigGermSize: number) =>
   `Bites it to size ${sizeAfter}. Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
-/** The log line and announcement for a bite. */
-export const bitLine = (swarmId: SwarmId, germId: string, size: number) =>
-  `${swarmId} bit ${germId} down to size ${size}`;
 const joinSwarms = (ids: readonly SwarmId[]) =>
   ids.length <= 1
     ? (ids[0] ?? "")
@@ -123,9 +120,6 @@ export const fightHeatLine = (heat: number) =>
  */
 export const waitingForPairText = (sizeAfter: number) =>
   `Waiting for a pair: order a second swarm to engulf it too, or this swarm bites it to size ${sizeAfter}.`;
-/** The log line and announcement for a pair fight (#93). */
-export const pairedLine = (germId: string, swarmIds: readonly SwarmId[]) =>
-  `${joinSwarms(swarmIds)} fought ${germId} as a pair`;
 /** On a germ's card: its telegraphed spread or spore will not happen, a bite leaves it too small. */
 export const biteCancelsLine = (swarmId: SwarmId, act: "spread" | "spore") =>
   `nothing, ${swarmId} bites it too small to ${act}`;
@@ -411,7 +405,7 @@ export function forecastLine(pv: InflammationPreview): string | null {
   return parts.length > 0 ? parts.join(". ") : null;
 }
 
-/** The "What happened" line when a swallowed-germ wait plays out without asking (#103). */
+/** How the announcement opens when a swallowed-germ wait plays out without asking (#103). */
 export const playedOutLine = (from: number, to: number) =>
   from === to
     ? `Nothing left to fight: the swallowed germ's rolls played out on turn ${from}.`

@@ -9,23 +9,19 @@ import { battleFromLoadout } from "../sim/battle/setup";
 import { placeSwarms } from "../sim/battle/placement";
 import { firstBoardLoadout } from "../sim/scenarios";
 import { engulfTargets } from "../sim/battle/orders";
-import { skipAhead } from "../sim/battle/resolve";
+import { resolveTurn, skipAhead } from "../sim/battle/resolve";
 import type { BattleState } from "../sim/types";
 import {
   biteOddsText,
-  bitLine,
   DIGEST_AHEAD_LINE,
   fightHeatLine,
   NEEDS_PAIR,
-  pairedLine,
   pairOddsLine,
   playedOutLine,
   waitingForPairText,
 } from "./info";
 import {
   createController,
-  describeEvent,
-  logLines,
   moveRangeLine,
   oddsFor,
   chargeOrderCardFor,
@@ -33,6 +29,7 @@ import {
   toggleWallOff,
   type OrderUi,
 } from "./controller";
+import { TURN_COPY, turnAnnouncement } from "./turnAnnouncement";
 
 const base = firstBoardFixed(1);
 const loaded: BattleState = {
@@ -199,7 +196,7 @@ describe("charge orders", () => {
     expect(c.state().turn).toBe(1);
   });
 
-  it("describes the card and the log lines", () => {
+  it("describes the card", () => {
     const card = chargeOrderCardFor(
       base,
       [],
@@ -212,26 +209,6 @@ describe("charge orders", () => {
       false,
     );
     expect(card?.text).toContain("Kills it, no dice.");
-    expect(
-      describeEvent({
-        type: "ChargeUsed",
-        charge: "antifungal",
-        target: "germ",
-        at: { x: 1, y: 1 },
-        germId: "p2",
-        swarmId: null,
-      }),
-    ).toContain("antifungal");
-    expect(
-      describeEvent({
-        type: "Revealed",
-        germId: "p5",
-        at: { x: 1, y: 1 },
-        kind: "strep",
-        size: 2,
-        swarmId: "s1",
-      }),
-    ).toContain("revealed");
   });
 });
 
@@ -257,7 +234,7 @@ describe("engulf odds with the new rules", () => {
   });
 });
 
-describe("a bite in the engulf odds and the log (#92)", () => {
+describe("a bite in the engulf odds (#92)", () => {
   // Duel: s3 at 5,6; p2 aspergillus at 5,2, made size 3, a big germ with big germs on.
   const duel = duelBoard(1);
   const big: BattleState = {
@@ -284,18 +261,6 @@ describe("a bite in the engulf odds and the log (#92)", () => {
   it("words a small germ as today", () => {
     const small = { ...big, settings: { ...big.settings, bigGermSize: null } };
     expect(odds(small)?.text).toMatch(/^Loads s3/);
-  });
-
-  it("logs and announces a bite", () => {
-    expect(
-      describeEvent({
-        type: "Bitten",
-        swarmId: "s3",
-        germId: "p2",
-        at: { x: 5, y: 2 },
-        size: 2,
-      }),
-    ).toBe(bitLine("s3", "p2", 2));
   });
 });
 
@@ -356,20 +321,6 @@ describe("a pair in the controller (#93)", () => {
     const o = oddsFor(pairBoard(3), [engulfP2("s3")], "s3", "p2", null, true);
     expect(o?.text).toBe(waitingForPairText(2));
   });
-
-  it("logs and announces a pair fight", () => {
-    expect(
-      describeEvent({
-        type: "Paired",
-        germId: "p2",
-        at: p2,
-        swarmIds: ["s2", "s3"],
-      }),
-    ).toBe(pairedLine("p2", ["s2", "s3"]));
-    expect(pairedLine("p2", ["s2", "s3"])).toBe(
-      "s2 and s3 fought p2 as a pair",
-    );
-  });
 });
 
 describe("engulf odds and the digest turn", () => {
@@ -427,17 +378,19 @@ describe("skipping ahead (#101)", () => {
     expect(c.playback()?.before.turn).toBe(3);
   });
 
-  it("shows every skipped turn's events in the log from the first render", () => {
-    let seen: string[] = [];
+  it("announces every skipped turn at once, from the first render", () => {
+    let first: string | null = null;
     const c = createController(
       () => carrying,
       (ctl) => {
-        seen = ctl.lastEvents().map((e) => e.type);
+        first ??= ctl.announcement();
       },
       { reducedMotion: true },
     );
     c.skipAhead();
-    expect(seen.filter((t) => t === "ResidualKill")).toHaveLength(3);
+    const all = skipAhead(carrying);
+    expect(first).toBe(turnAnnouncement(carrying, all.events, 3));
+    expect(first).toContain(TURN_COPY.turns(1, 3));
   });
 
   it("gives the coach only the played-back turn's events (#109)", () => {
@@ -453,7 +406,7 @@ describe("skipping ahead (#101)", () => {
     expect(c.playedEvents()).toEqual(skipAhead(carrying).last.events);
   });
 
-  it("gives the coach what the log shows for a turn played on its own (#109)", () => {
+  it("gives the coach the turn's events for a turn played on its own (#109)", () => {
     const c = createController(
       () => carrying,
       () => {},
@@ -462,7 +415,7 @@ describe("skipping ahead (#101)", () => {
     c.endTurn();
     const played = c.playedEvents().map((e) => e.type);
     expect(played.filter((t) => t === "ResidualKill")).toHaveLength(1);
-    expect(c.playedEvents()).toEqual(c.lastEvents());
+    expect(c.playedEvents()).toEqual(resolveTurn(carrying).events);
   });
 
   it("stops at a turn the caller must see", () => {
@@ -490,25 +443,35 @@ describe("playing out a swallowed-germ wait (#103)", () => {
       { reducedMotion: true },
     );
 
-  it("plays the remaining turns to the end and says so first in the log", () => {
-    let first: string[] | null = null;
+  it("plays the remaining turns to the end and announces why", () => {
+    let first: string | null = null;
     const c = createController(
       () => waiting,
       (ctl) => {
-        first ??= ctl.log();
+        first ??= ctl.announcement();
       },
       { reducedMotion: true },
     );
     expect(c.canPlayOut()).toBe(true);
     c.playOut();
     expect(c.over()).toBe(true);
-    const last = waiting.maxTurns;
-    expect(c.log()[0]).toBe(playedOutLine(1, last));
+    expect(c.announcement()).toMatch(playedOutLine(1, waiting.maxTurns));
     // The line is there from the first render, not a second one.
-    expect(first![0]).toBe(playedOutLine(1, last));
-    expect(c.log().filter((l) => l.includes("residual kill"))).toHaveLength(
-      last,
+    expect(first).toBe(c.announcement());
+  });
+
+  it("still announces the turn before the wait, once", () => {
+    // The screen plays the wait out as soon as that turn ends, before a reader can speak.
+    const c = make(waiting);
+    c.endTurn();
+    const turn = c.announcement();
+    c.playOut((s) => s.turn === 4);
+    expect(c.announcement().startsWith(`${turn} ${playedOutLine(2, 3)}`)).toBe(
+      true,
     );
+    c.playOut();
+    expect(c.announcement()).not.toContain(turn);
+    expect(c.announcement()).not.toContain(playedOutLine(2, 3));
   });
 
   it("gives the coach only the last played-out turn's events (#109)", () => {
@@ -523,7 +486,7 @@ describe("playing out a swallowed-germ wait (#103)", () => {
     const c = make(waiting);
     c.playOut((s) => s.turn === 3);
     expect(c.state().turn).toBe(3);
-    expect(c.log()[0]).toBe(playedOutLine(1, 2));
+    expect(c.announcement()).toContain(playedOutLine(1, 2));
     expect(c.canPlayOut()).toBe(true);
   });
 
@@ -534,6 +497,29 @@ describe("playing out a swallowed-germ wait (#103)", () => {
     });
     expect(c.canPlayOut()).toBe(false);
     c.skipAhead();
-    expect(c.log()).toEqual(logLines(c.lastEvents()));
+    expect(c.announcement().startsWith(TURN_COPY.turns(1, 3))).toBe(true);
+  });
+});
+
+describe("the turn announcement (#116)", () => {
+  it("says what a turn did once it has played, and again after a replay", () => {
+    const c = createController(
+      () => base,
+      () => {},
+      { announcement: "opening" },
+    );
+    expect(c.announcement()).toBe("opening");
+    c.endTurn();
+    expect(c.mode()).toBe("playback");
+    expect(c.announcement()).toBe("");
+    c.skip();
+    const said = turnAnnouncement(base, resolveTurn(base).events);
+    expect(c.announcement()).toBe(said);
+    c.replay();
+    expect(c.announcement()).toBe("");
+    c.skip();
+    expect(c.announcement()).toBe(said);
+    c.reset();
+    expect(c.announcement()).toBe("");
   });
 });

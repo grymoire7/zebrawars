@@ -33,10 +33,7 @@ import {
   entityAt,
   infoFor,
   biteOddsText,
-  bitLine,
   fightHeatLine,
-  pairedLine,
-  playedOutLine,
   pairOddsLine,
   waitingForPairText,
   sameRef,
@@ -47,6 +44,7 @@ import {
 } from "./info";
 import { createPlayback, type Playback, type Speed } from "../render/playback";
 import type { StageControls } from "./stageControls";
+import { playedOutAnnouncement, turnAnnouncement } from "./turnAnnouncement";
 import type {
   BattleOutcome,
   BattleState,
@@ -446,13 +444,9 @@ export interface Controller extends StageControls {
   reducedMotion(): boolean;
   setReducedMotion(on: boolean): void;
   /**
-   * Events from the most recent resolve, as far as playback has revealed them; empty after a
-   * reset. After Skip ahead or a played-out wait, every skipped turn's: the log's source.
-   */
-  lastEvents(): readonly SimEvent[];
-  /**
-   * The events the player saw played back, for the coach (#109): lastEvents, except that after
-   * Skip ahead or a played-out wait only the last turn's, since only it was played back.
+   * The events the player saw played back, for the coach (#109), as far as playback has revealed
+   * them; before the first turn, what the fight opened with. After Skip ahead or a played-out wait
+   * only the last turn's, since only it was played back.
    */
   playedEvents(): readonly SimEvent[];
   canEndTurn(): boolean;
@@ -509,19 +503,17 @@ export interface Controller extends StageControls {
   canSkipAhead(): boolean;
   /**
    * Plays the waiting turns at once (sim skipAhead), every swarm holding; queued orders are
-   * dropped. Stops early after a turn whose state `stop` picks. The log shows every skipped
-   * turn's events; playback and Replay show the last turn.
+   * dropped. Stops early after a turn whose state `stop` picks. The announcement covers every
+   * skipped turn; playback and Replay show the last one.
    */
   skipAhead(stop?: (next: BattleState) => boolean): void;
   /** The fight waits only on a swallowed germ (#103; sim waitingOnSwallowedOnly), no turn playing. */
   canPlayOut(): boolean;
   /**
-   * Plays out a swallowed-germ wait without asking (#103): skipAhead, and the log opens with
-   * playedOutLine for the turns played.
+   * Plays out a swallowed-germ wait without asking (#103): skipAhead, and the
+   * announcement opens with playedOutLine for the turns played.
    */
   playOut(stop?: (next: BattleState) => boolean): void;
-  /** "What happened": the played-out line (after playOut), then lastEvents as log lines. */
-  log(): string[];
   /**
    * Starts over from `load` (a placed fight: from just after Place, without its reveal events).
    * The screen restarts a fight through battleStages instead, which goes back to placement.
@@ -545,8 +537,10 @@ export function createController(
     reducedMotion?: boolean;
     walls?: boolean;
     speed?: Speed;
-    /** Events the fight opens with (what Place revealed), in the log until the first turn. */
+    /** Events the fight opens with (what Place revealed), for the coach until the first turn. */
     events?: readonly SimEvent[];
+    /** What the fight opens with announced (what Place did), until the first turn. */
+    announcement?: string;
   } = {},
 ): Controller {
   let state = load();
@@ -559,8 +553,9 @@ export function createController(
   let pb: Playback | null = null;
   let speed: Speed = options.speed ?? 1;
   let reduced = options.reducedMotion ?? false;
-  // The turns the last playOut played (#103), for the log's opening line; null otherwise.
-  let playedOut: { from: number; to: number } | null = null;
+  let said = options.announcement ?? "";
+  // The last turns were a play-out (#103), so `said` has had its time to be heard.
+  let playedOut = false;
   const playing = () => pb !== null && !pb.done;
   const hoverTarget = () =>
     hovered ? targetAt(state, ui, hovered) : undefined;
@@ -580,31 +575,33 @@ export function createController(
     onChange(c);
   };
   /**
-   * Swaps in a played turn's state, clears the plan and plays it; `all` is what the log shows,
-   * opening with playedOutLine for `out` (#103).
+   * Swaps in a played turn's state, clears the plan and plays it; `announcement` is what the turn
+   * (or every skipped one) did.
    */
-  const commit = (
-    turn: PlayedTurn,
-    all: readonly SimEvent[],
-    out: { from: number; to: number } | null = null,
-  ) => {
+  const commit = (turn: PlayedTurn, announcement: string) => {
     last = turn;
     state = turn.after;
-    events = all;
-    playedOut = out;
+    said = announcement;
     ui = NONE;
     problems = [];
     hovered = null;
     inspected = null;
     play(turn, reduced);
   };
-  /** Skip ahead (sim skipAhead); with `playingOut` the log opens with playedOutLine (#103). */
+  /** Skip ahead (sim skipAhead); with `playingOut` the announcement says why (#103). */
   const skip = (
     stop: ((next: BattleState) => boolean) | undefined,
     playingOut: boolean,
   ) => {
-    const from = state.turn;
-    const r = skipAhead(state, stop);
+    const before = state;
+    const r = skipAhead(before, stop);
+    const to = r.state.turn - 1;
+    // The screen starts a play-out the moment the turn before it ends: say that turn's too.
+    const unheard = playedOut || !said ? "" : `${said} `;
+    const announcement = playingOut
+      ? unheard + playedOutAnnouncement(before, r.events, to)
+      : turnAnnouncement(before, r.events, to);
+    playedOut = playingOut;
     commit(
       {
         before: r.last.before,
@@ -613,8 +610,7 @@ export function createController(
         events: r.last.events,
         after: r.state,
       },
-      r.events,
-      playingOut ? { from, to: r.state.turn - 1 } : null,
+      announcement,
     );
   };
   const c: Controller = {
@@ -646,7 +642,6 @@ export function createController(
       reduced = on;
       onChange(c);
     },
-    lastEvents: () => (pb && !pb.done ? pb.revealed() : events),
     playedEvents: () =>
       pb && !pb.done ? pb.revealed() : (last?.events ?? events),
     canEndTurn: () => !playing() && !over(),
@@ -794,6 +789,7 @@ export function createController(
         return;
       }
       const r = resolveTurn(state, ui.orders, ui.chargeOrder);
+      playedOut = false;
       commit(
         {
           before: state,
@@ -802,7 +798,7 @@ export function createController(
           events: r.events,
           after: r.state,
         },
-        r.events,
+        turnAnnouncement(state, r.events),
       );
     },
     canSkipAhead: () => !playing() && canSkipAhead(state),
@@ -813,12 +809,10 @@ export function createController(
     playOut(stop) {
       if (c.canPlayOut()) skip(stop, true);
     },
-    log: () => [
-      ...(playedOut ? [playedOutLine(playedOut.from, playedOut.to)] : []),
-      ...logLines(c.lastEvents()),
-    ],
+    announcement: () => (playing() ? "" : said),
     reset() {
-      playedOut = null;
+      said = "";
+      playedOut = false;
       state = load();
       events = [];
       ui = NONE;
@@ -833,61 +827,3 @@ export function createController(
 }
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
-
-/** Log lines for a turn's events; per-tile inflammation changes are shown on the board instead. */
-export function logLines(events: readonly SimEvent[]): string[] {
-  return events
-    .filter((e) => e.type !== "InflammationChanged")
-    .map(describeEvent);
-}
-
-export function describeEvent(e: SimEvent): string {
-  switch (e.type) {
-    case "Grew":
-      return `${e.germId} grew to ${e.size}`;
-    case "Spread":
-      return `${e.germId} spread to ${xy(e.to)} (${e.newGermId})`;
-    case "Spored":
-      return `${e.germId} spored to ${xy(e.to)} (${e.newGermId})`;
-    case "Blocked":
-      return `${e.germId} ${e.intent} blocked at ${xy(e.at)} by ${e.swarmId}`;
-    case "TissueDamaged":
-      return `tissue -${e.amount} (${e.tissueHealth})`;
-    case "SwarmMoved":
-      return `${e.swarmId} moved to ${xy(e.path[e.path.length - 1]!)}`;
-    case "Engulfed":
-      return `${e.swarmId} engulfed ${e.germId} (${e.wall})`;
-    case "Bitten":
-      return bitLine(e.swarmId, e.germId, e.size);
-    case "Paired":
-      return pairedLine(e.germId, e.swarmIds);
-    case "Killed":
-      return e.cause === "charge"
-        ? `${e.germId} killed by a charge at ${xy(e.at)}`
-        : `${e.germId} killed at ${xy(e.at)}`;
-    case "ChargeUsed":
-      return e.target === "germ"
-        ? `${e.charge} charge used on ${e.germId}`
-        : `${e.charge} charge used on ${e.swarmId}'s load`;
-    case "Revealed":
-      return `${e.swarmId} revealed a hidden ${germName(e.kind)} ${e.germId} (size ${e.size}) at ${xy(e.at)}`;
-    case "ResidualKill":
-      return `${e.swarmId} residual kill: ${e.success ? "succeeded" : "failed"} (${pct(e.chance)})`;
-    case "Arrived":
-      return `${germName(e.kind)} ${e.germId} (size ${e.size}) arrived at ${xy(e.at)}${e.bonus ? ` (+${e.bonus} from missed doses)` : ""}`;
-    case "ArrivalBlocked":
-      return `${germName(e.kind)} arrival at ${xy(e.at)} ${e.fate === "died" ? "died on" : "delayed by"} ${e.swarmId ?? "something in the way"}`;
-    case "Walled":
-      return e.byBody
-        ? `the body walled off ${e.swarmId}'s load in a granuloma at ${xy(e.at)}`
-        : `${e.swarmId} walled off a granuloma at ${xy(e.at)}`;
-    case "BrokeOut":
-      return `${germName(e.kind)} ${e.germId} (size ${e.size}) broke out of ${e.swarmId} at ${xy(e.to)}`;
-    case "BreakoutBlocked":
-      return `${e.blockedBy} kept ${e.swarmId}'s load from breaking out at ${xy(e.at)}`;
-    case "Loaded":
-      return `${e.swarmId} loaded (${e.load.length}/${PARAMS.loadCap})`;
-    default:
-      return "Something happened";
-  }
-}

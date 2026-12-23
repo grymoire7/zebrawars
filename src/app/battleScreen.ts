@@ -601,7 +601,6 @@ export function mountBattle(
         // Reduced motion: the turn was skipped at once.
         snap = true;
         playbackView.summary(pb);
-        hud.pulse();
       }
     }
     const s = a.displayState();
@@ -760,7 +759,6 @@ export function mountBattle(
       kind: s.kind,
       canEndTurn: v.canEndTurn,
       canSkipAhead: v.canSkipAhead,
-      log: v.log,
       orders: statuses.map((w) => {
         const o = orders.find((q) => q.swarmId === w.swarmId);
         return {

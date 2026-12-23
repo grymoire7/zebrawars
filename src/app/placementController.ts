@@ -37,8 +37,6 @@ export interface PlacementController extends StageControls {
    * the germs it revealed. Null, with problems() set, if the placement is not ready.
    */
   place(): { state: BattleState; events: readonly SimEvent[] } | null;
-  /** The last placement change, for screen readers ("s1 placed on ..."); "" before any. */
-  announcement(): string;
 }
 
 export function createPlacementController(

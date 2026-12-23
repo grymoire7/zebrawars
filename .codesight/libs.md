@@ -234,7 +234,7 @@
   - function germScientific
   - function germShort
   - function germDescription
-  - _...10 more_
+  - _...11 more_
 - `src/sim/germs.ts`
   - function isGermKindId: (kind) => kind is GermKindId
   - function germKind: (kind) => GermKindDef

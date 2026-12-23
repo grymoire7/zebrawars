@@ -29,4 +29,9 @@ export interface StageControls {
   hover(at: Coord | null): void;
   /** The pointer tile last given to hover. */
   hovered(): Coord | null;
+  /**
+   * What just happened, for screen readers: the last placement change, or what the last turn did
+   * once it has played ("" while one plays, so that the same words are spoken again after it).
+   */
+  announcement(): string;
 }

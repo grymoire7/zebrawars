@@ -15,11 +15,11 @@
 Changes to these files have the widest blast radius across the codebase:
 
 - `src/sim/params.ts` — imported by **96** files
-- `src/sim/types.ts` — imported by **76** files
-- `src/sim/germs.ts` — imported by **36** files
+- `src/sim/types.ts` — imported by **78** files
+- `src/sim/germs.ts` — imported by **38** files
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/rng.ts` — imported by **32** files
-- `src/sim/battle/testSupport.ts` — imported by **30** files
+- `src/sim/battle/testSupport.ts` — imported by **31** files
 
 ## Required Environment Variables
 

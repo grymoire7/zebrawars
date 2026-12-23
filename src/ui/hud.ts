@@ -126,7 +126,6 @@ export interface HudModel {
   readonly canEndTurn: boolean;
   /** No turn ahead has anything to decide (#101): Skip ahead shows beside Play Turn. */
   readonly canSkipAhead: boolean;
-  readonly log: readonly string[];
   readonly orders: readonly HudOrder[];
   readonly charges: readonly HudCharge[];
   /** The picked charge has nothing to hit right now. */
@@ -148,7 +147,7 @@ export interface HudModel {
   readonly coachTarget?: string | null;
   /** The swarms are being placed before turn 1 (#89): the bar asks for vessels and Place. */
   readonly placing?: boolean;
-  /** The last placement change, spoken to screen readers ("" for none). */
+  /** The last placement change or what the last turn did, spoken to screen readers ("" for none). */
   readonly announcement?: string;
 }
 
@@ -156,8 +155,6 @@ export interface Hud {
   update(model: HudModel): void;
   /** Cheap per-frame update while a turn plays: progress 0..1. */
   setLive(progress: number): void;
-  /** Brief highlight of the log (the reduced-motion summary). */
-  pulse(): void;
 }
 
 export interface HudHandlers {
@@ -331,7 +328,7 @@ type GlyphInk =
   | "white"
   | "med";
 
-/** Arc 1 teaches less: no wall off button, and the Key and "What happened" start collapsed. */
+/** Arc 1 teaches less: no wall off button, and the Key starts collapsed. */
 export interface HudOptions {
   readonly tutorial?: boolean;
 }
@@ -392,16 +389,7 @@ export function createHud(
   const keyBody = el("div", "zw-key-body");
   key.append(keySummary, keyBody);
 
-  const logBox = el("details", PANEL) as HTMLDetailsElement;
-  logBox.open = !options.tutorial;
-  const logSummary = el("summary", "zw-hud-summary", "What happened");
-  const log = el("div", "zw-hud-log");
-  log.setAttribute("aria-live", "polite");
-  log.tabIndex = 0;
-  log.setAttribute("aria-label", "What happened last turn");
-  logBox.append(logSummary, log);
-
-  scroll.append(stats, ordersBox, problems, infoBox, preview, key, logBox);
+  scroll.append(stats, ordersBox, problems, infoBox, preview, key);
 
   // Pinned controls.
   const prompt = el("div", "zw-hud-prompt");
@@ -449,7 +437,7 @@ export function createHud(
   // Not in the tutorial: its coach walks each turn, and one press could run out the clock.
   if (!options.tutorial) row.insertBefore(skipAhead, endTurn);
   if (reset) row.append(reset);
-  // Placement changes, spoken: placing and picking up happen on the board, out of a reader's sight.
+  // Placement changes and what each turn did, spoken: both happen on the board, out of a reader's sight.
   const spoken = el("div", "zw-sr-only");
   spoken.setAttribute("role", "status");
   spoken.setAttribute("aria-live", "polite");
@@ -815,23 +803,9 @@ export function createHud(
       replay.style.display = pb.playing ? "none" : "";
       replay.disabled = !pb.canReplay;
       if (reset) reset.disabled = pb.playing;
-      logBox.style.display = m.log.length > 0 ? "" : "none";
-      log.replaceChildren(...m.log.map((t) => line(t)));
     },
     setLive(p) {
       progress.style.width = `${Math.round(p * 100)}%`;
-    },
-    pulse() {
-      logBox.animate(
-        [
-          {
-            boxShadow: "0 0 0 2px var(--zw-heat)",
-            background: "rgba(80,48,40,0.9)",
-          },
-          { boxShadow: "0 0 0 0 transparent" },
-        ],
-        { duration: 900, easing: "ease-out" },
-      );
     },
   };
 }

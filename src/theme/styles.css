@@ -213,7 +213,7 @@ summary:focus-visible {
   white-space: normal;
   overflow: visible;
 }
-/* Read by screen readers, never seen (placement announcements). */
+/* Read by screen readers, never seen (placement and turn announcements). */
 .zw-sr-only {
   position: absolute;
   width: 1px;
@@ -783,12 +783,6 @@ summary:focus-visible {
   width: var(--pct);
   height: 100%;
   background: var(--zw-order);
-}
-.zw-hud-log {
-  padding: 0 10px 10px;
-  font: 12px monospace;
-  max-height: 140px;
-  overflow-y: auto;
 }
 /* The debug start's hover and selection readout (src/app/battleScreen.ts). */
 .zw-hud-readout {

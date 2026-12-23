@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { HELP_CLOSE_LABEL } from "../src/ui/help";
 import { PLAY_TURN_LABEL, SHOW_LAST_TURN_LABEL } from "../src/ui/hud";
+import { TURN_COPY } from "../src/app/turnAnnouncement";
 import { placeSwarmsAndStart, watchErrors } from "./support";
 
 // The battle bar's buttons fit once a turn has been played, "Show last turn" among them (#115).
@@ -44,6 +45,28 @@ for (const vp of VIEWPORTS) {
         expect(over.y, `${name} fits its height`).toBeLessThanOrEqual(0);
       }
       expect(problems()).toEqual([]);
+    });
+
+    test(`a turn is announced to screen readers only, at ${vp.label} (#116)`, async ({
+      page,
+    }) => {
+      await page.goto("./?mode=battle&seed=1");
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: HELP_CLOSE_LABEL })
+        .click();
+      await placeSwarmsAndStart(page);
+      await page.getByRole("button", { name: PLAY_TURN_LABEL }).click();
+
+      const region = page
+        .getByRole("status")
+        .filter({ hasText: TURN_COPY.turn(1) });
+      await expect(region).toHaveCount(1);
+      await expect(region).toHaveAttribute("aria-live", "polite");
+      const box = await region.boundingBox();
+      expect(box?.width).toBeLessThanOrEqual(1);
+      expect(box?.height).toBeLessThanOrEqual(1);
+      await expect(page.getByText("What happened")).toHaveCount(0);
     });
   });
 }

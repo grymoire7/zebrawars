@@ -4,8 +4,9 @@ import { battleFromLoadout } from "../sim/battle/setup";
 import { firstBoardLoadout } from "../sim/scenarios";
 import type { Loadout } from "../sim/life/loadout";
 import { createBattleStages } from "./battleStages";
-import { describeEvent } from "./controller";
 import { placedLine } from "./placementModel";
+import { germCount } from "../sim/germNames";
+import { TURN_COPY } from "./turnAnnouncement";
 
 // first-board's vessels with the new rules (see placementController.test.ts).
 const V = {
@@ -75,7 +76,7 @@ describe("the battle stages (#96)", () => {
     expect(s.battle()!.info()?.title).toBe(card!.title);
   });
 
-  it("announces a hidden germ that Place finds beside a vessel, and logs it", () => {
+  it("announces a hidden germ that Place finds beside a vessel, then each turn", () => {
     const s = make({
       ...firstBoardLoadout(1),
       reservoirs: [
@@ -90,10 +91,12 @@ describe("the battle stages (#96)", () => {
     s.place();
     const b = s.battle()!;
     expect(b.state().germs.find((g) => g.kind === "staph")?.hidden).toBe(false);
-    expect(b.lastEvents()).toMatchObject([
+    expect(b.playedEvents()).toMatchObject([
       { type: "Revealed", swarmId: "s3", at: { x: 1, y: 4 } },
     ]);
-    expect(s.announcement()).toBe(describeEvent(b.lastEvents()[0]!));
+    expect(s.announcement()).toBe(TURN_COPY.found(germCount("staph", 1)));
+    b.endTurn();
+    expect(s.announcement().startsWith(TURN_COPY.turn(1))).toBe(true);
   });
 
   it("goes back to placement with every swarm off the board on reset", () => {
@@ -128,7 +131,6 @@ describe("what the screen reads from the stage that is on (#96)", () => {
     expect(v.orders).toEqual([]);
     expect(v.playback).toBeNull();
     expect(v.over).toBe(false);
-    expect(v.log).toEqual([]);
     for (const at of [V.c, V.e]) s.placement()!.tap(at);
     expect(s.view().canEndTurn).toBe(true);
   });

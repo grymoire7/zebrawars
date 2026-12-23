@@ -2,7 +2,7 @@ import { GERM_KINDS, type GermShape, type GermKindId } from "./germs";
 
 /**
  * The one place that names germs to the player. Every player-facing string that says what a
- * germ is (key, info cards, arrival marks, life-screen lines, outcome, battle log) goes through
+ * germ is (key, info cards, arrival marks, life-screen lines, outcome, turn announcement) goes through
  * here; src/app/germNames.test.ts fails if a germ-kind word turns up in a string literal elsewhere.
  *
  * It lives under src/sim only because sim text (card blurbs, charge order errors) needs it too: it is
@@ -80,10 +80,17 @@ export const germAria = (kind: GermKindId) =>
 
 /** A list of names: "Streptococcus", "Streptococcus and Staphylococcus", "A, B and C". */
 export function germList(kinds: readonly GermKindId[]): string {
-  const names = kinds.map(germName);
-  if (names.length <= 1) return names.join("");
-  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return joined(kinds.map(germName));
 }
+
+/** Counted names: "2 Streptococcus and 1 Staphylococcus". */
+export const germCountList = (counts: ReadonlyMap<GermKindId, number>) =>
+  joined([...counts].map(([kind, n]) => germCount(kind, n)));
+
+const joined = (names: readonly string[]): string =>
+  names.length <= 1
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 // Grouping words, for places that talk about a whole family rather than one germ.
 
