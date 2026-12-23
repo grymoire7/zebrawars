@@ -1,5 +1,6 @@
 import {
   createTitleScene,
+  betaBadgeMarkup,
   wordmarkMarkup,
   type TitleScene,
 } from "./titleScene";
@@ -150,7 +151,7 @@ export function createMenu(root: HTMLElement): Menu {
       if (m.scene?.wordmark) {
         // The logo is a picture; the heading keeps the words for screen readers.
         title.className = "zs-wm";
-        title.innerHTML = `<span class="zs-sr"></span>${wordmarkMarkup()}`;
+        title.innerHTML = `<span class="zs-sr"></span>${wordmarkMarkup()}${m.scene.beta ? betaBadgeMarkup() : ""}`;
         setItalicText(title.firstElementChild as HTMLElement, m.title);
       } else if (sceneOn) {
         title.className = "zs-title";

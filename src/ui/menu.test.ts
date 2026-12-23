@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest";
-import { REPLACE_CONFIRM } from "../app/arcModel";
+import { REPLACE_CONFIRM, TITLE, TITLE_BETA, titleFor } from "../app/arcModel";
 import { SKIN_INTRO_OPENER } from "../app/skinModel";
 import { acnesName } from "../sim/germNames";
 import { createMenu, type Menu, type MenuModel } from "./menu";
@@ -42,6 +42,32 @@ describe("menu focus", () => {
   it("puts focus on the card itself when the card is not a question", () => {
     show(twoButtonCard(false));
     expect(document.activeElement?.getAttribute("role")).toBe("dialog");
+  });
+});
+
+describe("the logo's Beta sticker", () => {
+  afterEach(() => document.body.replaceChildren());
+
+  const logo = (beta: boolean) => {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const menu = createMenu(root);
+    menu.show({ title: titleFor(beta), scene: { wordmark: true, beta } });
+    const heading = root.querySelector("h1")!;
+    const seen = {
+      sticker: heading.querySelector(".zs-beta") !== null,
+      text: heading.textContent,
+    };
+    menu.dispose();
+    return seen;
+  };
+
+  it("shows in a beta, and the heading says so in words", () => {
+    expect(logo(true)).toEqual({ sticker: true, text: TITLE_BETA });
+  });
+
+  it("is gone after the beta", () => {
+    expect(logo(false)).toEqual({ sticker: false, text: TITLE });
   });
 });
 

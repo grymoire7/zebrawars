@@ -2277,12 +2277,20 @@ button.zw-zoreo-repeat:hover:not(:disabled) {
   pointer-events: none;
 }
 .zs-wm {
+  position: relative;
   margin: -6px -6px 0;
   line-height: 0;
 }
 .zs-wm svg {
   width: 100%;
   height: auto;
+}
+/* The Beta sticker laps the top of the logo's final "s" and hangs over the card's right edge. */
+.zs-wm svg.zs-beta {
+  position: absolute;
+  right: -11%;
+  bottom: 54%;
+  width: 24%;
 }
 .zs-sr {
   position: absolute;

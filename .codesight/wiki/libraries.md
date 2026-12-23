@@ -68,10 +68,10 @@
 - `src/ui/debugPanel.ts` — createDebugPanel, DebugLoadout, SessionDebug, DebugPanelOptions, DebugPanel, DebugMode
 - `src/ui/statusStrip.ts` — createStatusStrip, cellLabel, StatusCell, StatusModel, StatusStrip, StatusBar
 - `src/ui/italics.ts` — italicRuns, italicNodes, setItalicText, plainText, TextRun
+- `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, betaBadgeMarkup, createTitleScene, TitleScene
 - `src/ui/gameMenu.ts` — createGameMenu, GameMenuOptions, FacilitatorMenu, GameMenu
 - `src/ui/icons.ts` — setIconPicture, icon, IconName, ICON_NAMES
 - `src/ui/interlude.ts` — createInterlude, ScoreCardModel, InterludeModel, Interlude
-- `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, createTitleScene, TitleScene
 - `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
 - `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
 - `src/ui/coachBubble.ts` — createCoachBubble, CoachBubble

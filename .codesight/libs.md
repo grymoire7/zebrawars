@@ -477,6 +477,7 @@
 - `src/ui/titleScene.ts`
   - function createBoardBackdrop: (board) => void
   - function wordmarkMarkup: () => string
+  - function betaBadgeMarkup: () => string
   - function createTitleScene: (root, before) => TitleScene
   - interface TitleScene
 - `src/ui/zoreoCorner.ts` — function createZoreoCorner: (board) => ZoreoCorner, interface ZoreoCorner

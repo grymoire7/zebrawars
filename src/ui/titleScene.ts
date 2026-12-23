@@ -7,6 +7,7 @@ import germTeal from "./titleScene/pieces/germ-teal.svg?raw";
 import germOrange from "./titleScene/pieces/germ-orange.svg?raw";
 import hero from "./titleScene/pieces/B-zoreo-popup-hole.svg?raw";
 import wordmark from "./titleScene/pieces/wordmark.svg?raw";
+import betaBadge from "./titleScene/pieces/beta.svg?raw";
 
 /** The pop-up title scene: a fixed, decorative layer behind the menu card (docs/specs/title-zoreo-design.md). */
 export interface TitleScene {
@@ -47,6 +48,11 @@ export function createBoardBackdrop(board: HTMLElement): void {
 /** The glossy "Zebra Wars" wordmark as inline markup (decorative; the heading keeps the text). */
 export function wordmarkMarkup(): string {
   return piece(wordmark, "zwm", "zs-wordmark");
+}
+
+/** The Beta sticker on the wordmark as inline markup (decorative; the heading says it in words). */
+export function betaBadgeMarkup(): string {
+  return piece(betaBadge, "zbt", "zs-beta");
 }
 
 // The opening beat (Zoreo pops up, the volley fires and freezes) plays once per page load; its

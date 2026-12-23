@@ -26,6 +26,9 @@ import { MENU_LABELS } from "./gameMenuModel";
 // choice leads to, and the text. The screens in menuScreens.ts only draw it.
 
 export const TITLE = "Zebra Wars";
+/** The title while the game is in beta, for screen readers: the logo shows it as a sticker. */
+export const TITLE_BETA = "Zebra Wars, beta";
+export const titleFor = (beta: boolean): string => (beta ? TITLE_BETA : TITLE);
 export const TAGLINE = "Live your life, manage your disease, win the day.";
 export const VARIANT_HEADING = "Choose your disease";
 /** Free of variant names and comparisons on purpose, so one line fits every variant (spec 6.1). */

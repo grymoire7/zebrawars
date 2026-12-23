@@ -13,7 +13,6 @@ import {
   ARC_PICKER_HEADING,
   BACK_LABEL,
   TAGLINE,
-  TITLE,
   VARIANT_ACK,
   VARIANT_HEADING,
   arcCompleteTitle,
@@ -23,7 +22,9 @@ import {
   pickerChoices,
   diseaseChoices,
   replaceConfirmCard,
+  titleFor,
 } from "./arcModel";
+import { IS_BETA } from "./beta";
 import { introCardFor, partAfterIntro } from "./tutorialModel";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv, ScreenRequest } from "./screen";
@@ -59,10 +60,10 @@ function modelFor(
           onClick: () => saveLog(held),
         };
       return {
-        title: TITLE,
+        title: titleFor(IS_BETA),
         tagline: TAGLINE,
         heading: VARIANT_HEADING,
-        scene: { wordmark: true },
+        scene: { wordmark: true, beta: IS_BETA },
         items: [
           ...(cont
             ? [

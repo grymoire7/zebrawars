@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- The logo on the title screen wears a "Beta" sticker until version 1.0.0.
+
 ## [0.7.0] - 2026-12-21
 
 ### Added

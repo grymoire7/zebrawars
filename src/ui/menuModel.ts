@@ -35,9 +35,10 @@ export interface MenuModel {
   readonly overBoard?: { readonly look: string; readonly show: string };
   /**
    * Show the bright title scene behind the card and style the card and buttons to match; with
-   * `wordmark` the title is drawn as the game's logo (the heading keeps the text for readers).
+   * `wordmark` the title is drawn as the game's logo (the heading keeps the text for readers),
+   * and `beta` puts the Beta sticker on the logo.
    */
-  readonly scene?: { readonly wordmark: boolean };
+  readonly scene?: { readonly wordmark: boolean; readonly beta?: boolean };
   readonly buttons?: readonly {
     readonly label: string;
     readonly primary?: boolean;

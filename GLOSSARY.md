@@ -257,3 +257,7 @@ _Avoid_: hidden token, hidden pathogen, spot or carried-over spot (a sore spot i
 **Early visit**:
 A doctor visit within a day of a symptom showing, before the hidden germ can grow. It costs less energy than a late visit, which is any later one; a late visit is not a failure, only costlier.
 _Avoid_: prompt visit, timely visit
+
+**Beta**:
+A release of the whole game before 1.0.0: playable and shared, but still in testing. It describes the release, not one disease.
+_Avoid_: preview, early access, prototype (that was the stage before the beta)
