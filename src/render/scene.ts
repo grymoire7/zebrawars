@@ -10,7 +10,7 @@ export interface SceneContext {
 }
 
 /** Fixed viewing direction (from the board centre toward the camera): near edge is at the bottom. */
-const VIEW_DIR = new THREE.Vector3(0, 7, 6).normalize();
+export const VIEW_DIR = new THREE.Vector3(0, 7, 6).normalize();
 const FRAME_MARGIN = 0.94;
 
 export interface BoardExtent {
@@ -117,6 +117,16 @@ export function framedBoardBox(
   };
 }
 
+/** The board's lights, shared with the pictures of its pieces (pieceIcons.ts). */
+export function addBoardLights(scene: THREE.Scene): void {
+  scene.add(
+    new THREE.HemisphereLight(hex("white"), hex("region-lung-bg"), 1.3),
+  );
+  const sun = new THREE.DirectionalLight(hex("white"), 2.2);
+  sun.position.set(-3, 9, 5);
+  scene.add(sun);
+}
+
 /**
  * `extent` is the board footprint in world units; the camera backs off until all of it fits in
  * the canvas's container (not the window). `reserve`, a band at the top of that container, is
@@ -145,12 +155,7 @@ export function createScene(
 
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
 
-  scene.add(
-    new THREE.HemisphereLight(hex("white"), hex("region-lung-bg"), 1.3),
-  );
-  const sun = new THREE.DirectionalLight(hex("white"), 2.2);
-  sun.position.set(-3, 9, 5);
-  scene.add(sun);
+  addBoardLights(scene);
 
   const host = canvas.parentElement ?? document.body;
   const resize = () => {

@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**86 library files** across 6 modules
+**87 library files** across 6 modules
 
 ## Sim (41 files)
 
@@ -33,13 +33,13 @@
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
 - _…and 16 more files_
 
-## Render (21 files)
+## Render (22 files)
 
 - `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, ResolveStepSpan, Timeline, Playback, …
 - `src/render/pieces.ts` — addBead, dotRadius, dotHalfExtent, dotSlots, NEUTROPHIL_COLOR, NEUTROPHIL_FLATTEN, …
+- `src/render/scene.ts` — boardCorners, frameBoard, framedBoardBox, addBoardLights, createScene, SceneContext, …
 - `src/render/viewTestKit.ts` — fakeScene, ownedBy, spriteMaterials, watchFreed, vec3, Disposable, …
 - `src/render/labels.ts` — setLabelBoost, labelMaterial, sizeLabel, labelSprite, labelWidth, LabelOptions, …
-- `src/render/scene.ts` — boardCorners, frameBoard, framedBoardBox, createScene, SceneContext, BoardExtent
 - `src/render/cellShape.ts` — cellHash, cellOutline, outlineArea, Point2, CELL_POINTS
 - `src/render/boardView.ts` — createBoardView, BoardView, BoardSource, ORDER_COLOR
 - `src/render/playbackView.ts` — createPlaybackView, PlaybackView, BITE_LABEL, PAIR_LABEL
@@ -54,6 +54,7 @@
 - `src/render/glowView.ts` — createGlowView, GlowView
 - `src/render/granulomaView.ts` — createGranulomaView, GranulomaView
 - `src/render/insetView.ts` — createInsetView, InsetView
+- `src/render/pieceIcons.ts` — takePieceIcons, paintedSquare
 - `src/render/skinPieceView.ts` — createSkinPieceView, SkinPieceView
 - `src/render/motion.ts` — calm
 
@@ -68,10 +69,10 @@
 - `src/ui/statusStrip.ts` — createStatusStrip, cellLabel, StatusCell, StatusModel, StatusStrip, StatusBar
 - `src/ui/italics.ts` — italicRuns, italicNodes, setItalicText, plainText, TextRun
 - `src/ui/gameMenu.ts` — createGameMenu, GameMenuOptions, FacilitatorMenu, GameMenu
+- `src/ui/icons.ts` — setIconPicture, icon, IconName, ICON_NAMES
 - `src/ui/interlude.ts` — createInterlude, ScoreCardModel, InterludeModel, Interlude
 - `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, createTitleScene, TitleScene
 - `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
-- `src/ui/icons.ts` — icon, IconName, ICON_NAMES
 - `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
 - `src/ui/coachBubble.ts` — createCoachBubble, CoachBubble
 - `src/ui/download.ts` — downloadText, copyText

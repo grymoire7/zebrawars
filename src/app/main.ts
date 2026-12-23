@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { takePieceIcons } from "../render/pieceIcons";
 import { createScene } from "../render/scene";
 import { battleFromLoadout } from "../sim/battle/setup";
 import { PARAMS } from "../sim/params";
@@ -148,6 +149,9 @@ function mount(req: ScreenRequest) {
   const { held, screen: s } = plan;
   if (held.kind === "clear") clearHeld();
   else if (held.kind === "clearRun") clearHeld(held.run);
+  // Before the fight builds its Key and coach bubble, which show them.
+  if (s.kind === "battle" || s.kind === "arcFight")
+    takePieceIcons(ctx.renderer);
   switch (s.kind) {
     case "menu":
       screen = mountMenu(env, s.req);

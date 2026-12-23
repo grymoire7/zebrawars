@@ -163,7 +163,7 @@ for (const vp of VIEWPORTS) {
 
       const expectClear = async (line: string, picture: string) => {
         await expect(text).toHaveText(plainText(line));
-        const icons = text.locator("svg");
+        const icons = text.locator(".zw-icon");
         await expect(icons).toHaveCount(1);
         await expect(icons).toBeVisible();
         await expect(icons).toHaveAttribute("data-icon", picture);
@@ -186,6 +186,26 @@ for (const vp of VIEWPORTS) {
       const at = (await tilePoints(page)).get(`${v.x},${v.y}`)!;
       await page.mouse.click(at.x, at.y);
       await expectClear(COACH_COPY.placeSwarm, "swarm");
+      // The swarm is a picture of the board's own cells, not the stand-in drawing: it has pale
+      // pixels, and clear ones around them.
+      const alphas = await text.locator("img.zw-icon").evaluate((el) => {
+        const img = el as HTMLImageElement;
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const g = c.getContext("2d")!;
+        g.drawImage(img, 0, 0);
+        const { data } = g.getImageData(0, 0, c.width, c.height);
+        const all = Array.from({ length: data.length / 4 }, (_, i) =>
+          data.slice(i * 4, i * 4 + 4),
+        );
+        return {
+          pale: all.filter((p) => p[3] > 200 && p[2] > 150).length / all.length,
+          clear: all.filter((p) => p[3] === 0).length / all.length,
+        };
+      });
+      expect(alphas.pale).toBeGreaterThan(0.3);
+      expect(alphas.clear).toBeGreaterThan(0.1);
       expect(problems()).toEqual([]);
     });
   });

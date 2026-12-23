@@ -1443,7 +1443,12 @@ button.zw-life-alt:hover:not(:disabled) {
   margin: -0.1em 0 -0.1em 0.2em;
   vertical-align: -0.2em;
 }
-/* Pale cells, each with a dark rim so the cluster reads on Zoreo's cream bubble too. */
+/* A picture of a board piece: a thin dark rim, so pale cells read on Zoreo's cream bubble. */
+.zw-icon--picture {
+  filter: drop-shadow(0 0 0.5px var(--zw-btn-ink))
+    drop-shadow(0 0 0.5px var(--zw-btn-ink));
+}
+/* The swarm's stand-in drawing: pale cells, each with a dark rim. */
 .zw-icon--swarm circle {
   fill: var(--zw-swarm);
   stroke: var(--zw-btn-ink);

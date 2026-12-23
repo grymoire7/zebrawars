@@ -52,6 +52,7 @@
   - function createOrderView: (scene, tilePosition) => void
   - interface DoseMarks
   - interface OrderView
+- `src/render/pieceIcons.ts` — function takePieceIcons: (renderer) => void, function paintedSquare: (image, "data" | "width" | "height">) => void
 - `src/render/pieces.ts`
   - function addBead: (body, fill, outline, sphere, x, y, z, r) => void
   - function dotRadius: (n) => number
@@ -77,9 +78,10 @@
   - function boardCorners: (extent) => THREE.Vector3[]
   - function frameBoard: (camera, extent, w, h, reservedTop) => void
   - function framedBoardBox: (extent, w, h, reservedTop) => void
+  - function addBoardLights: (scene) => void
   - function createScene: (canvas, extent, reserve?) => SceneContext
   - interface SceneContext
-  - interface BoardExtent
+  - _...2 more_
 - `src/render/skinPieceView.ts` — function createSkinPieceView: (scene, tilePosition) => void, interface SkinPieceView
 - `src/render/swarmView.ts`
   - function createSwarmView: (scene, tilePosition) => void
@@ -425,7 +427,8 @@
   - function endTurnLabel
   - _...27 more_
 - `src/ui/icons.ts`
-  - function icon: (name) => SVGSVGElement
+  - function setIconPicture: (name, url) => void
+  - function icon: (name) => HTMLImageElement | SVGSVGElement
   - type IconName
   - const ICON_NAMES
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void

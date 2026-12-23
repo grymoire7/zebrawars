@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 86 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,600 tokens. Without it, AI exploration would cost ~32,400 tokens. **Saves ~25,700 tokens per conversation.**
-> **Last scanned:** 2026-12-23 06:27 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 87 lib files | 1 env vars | 3 middleware | 0% test coverage
+> **Token savings:** this file is ~6,700 tokens. Without it, AI exploration would cost ~32,600 tokens. **Saves ~25,900 tokens per conversation.**
+> **Last scanned:** 2026-12-23 06:46 — re-run after significant changes
 
 ---
 
@@ -62,6 +62,7 @@
   - function createOrderView: (scene, tilePosition) => void
   - interface DoseMarks
   - interface OrderView
+- `src/render/pieceIcons.ts` — function takePieceIcons: (renderer) => void, function paintedSquare: (image, "data" | "width" | "height">) => void
 - `src/render/pieces.ts`
   - function addBead: (body, fill, outline, sphere, x, y, z, r) => void
   - function dotRadius: (n) => number
@@ -87,9 +88,10 @@
   - function boardCorners: (extent) => THREE.Vector3[]
   - function frameBoard: (camera, extent, w, h, reservedTop) => void
   - function framedBoardBox: (extent, w, h, reservedTop) => void
+  - function addBoardLights: (scene) => void
   - function createScene: (canvas, extent, reserve?) => SceneContext
   - interface SceneContext
-  - interface BoardExtent
+  - _...2 more_
 - `src/render/skinPieceView.ts` — function createSkinPieceView: (scene, tilePosition) => void, interface SkinPieceView
 - `src/render/swarmView.ts`
   - function createSwarmView: (scene, tilePosition) => void
@@ -435,7 +437,8 @@
   - function endTurnLabel
   - _...27 more_
 - `src/ui/icons.ts`
-  - function icon: (name) => SVGSVGElement
+  - function setIconPicture: (name, url) => void
+  - function icon: (name) => HTMLImageElement | SVGSVGElement
   - type IconName
   - const ICON_NAMES
 - `src/ui/index.ts` — function getUiRoot: () => HTMLElement, function getPanels: () => void
@@ -515,15 +518,15 @@
 ## Most Imported Files (change these carefully)
 
 - `src/sim/params.ts` — imported by **96** files
-- `src/sim/types.ts` — imported by **76** files
+- `src/sim/types.ts` — imported by **77** files
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/germs.ts` — imported by **32** files
 - `src/sim/rng.ts` — imported by **31** files
 - `src/sim/battle/testSupport.ts` — imported by **30** files
 - `src/sim/battle/resolve.ts` — imported by **30** files
+- `src/sim/scenarios.ts` — imported by **27** files
 - `src/sim/board.ts` — imported by **27** files
 - `src/sim/life/types.ts` — imported by **26** files
-- `src/sim/scenarios.ts` — imported by **26** files
 - `src/sim/battle/intents.ts` — imported by **24** files
 - `src/sim/life/loadout.ts` — imported by **24** files
 - `src/sim/germNames.ts` — imported by **23** files
@@ -538,22 +541,22 @@
 ## Import Map (who imports what)
 
 - `src/sim/params.ts` ← `e2e/card-return.spec.ts`, `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts` +91 more
-- `src/sim/types.ts` ← `e2e/card-return.spec.ts`, `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts` +71 more
+- `src/sim/types.ts` ← `e2e/card-return.spec.ts`, `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts` +72 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/controller.test.ts` +30 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.ts` +27 more
 - `src/sim/rng.ts` ← `src/app/coachCoverage.test.ts`, `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts` +26 more
 - `src/sim/battle/testSupport.ts` ← `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/outcomeExtra.test.ts`, `src/app/run.test.ts` +25 more
 - `src/sim/battle/resolve.ts` ← `src/app/battleStages.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.test.ts` +25 more
+- `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts` +22 more
 - `src/sim/board.ts` ← `src/app/controller.ts`, `src/app/info.ts`, `src/app/placementModel.ts`, `src/app/skinModel.ts`, `src/app/skinScreen.ts` +22 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +21 more
-- `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts` +21 more
 
 ---
 
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 122 test files found
+> 124 test files found
 
 ---
 

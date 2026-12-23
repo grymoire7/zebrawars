@@ -57,9 +57,9 @@ function wordNode(text: string, italic: boolean): Node {
 }
 
 /**
- * `text` as DOM nodes, germ names in <i> and pictures as SVG: for appending after other children.
+ * `text` as DOM nodes, germ names in <i> and pictures as icons: for appending after other children.
  * A picture shares a no-wrap span with the word before it and any punctuation after it, since a
- * line may otherwise break on either side of an SVG.
+ * line may otherwise break on either side of a picture.
  */
 export function italicNodes(text: string): Node[] {
   const nodes: Node[] = [];
@@ -97,7 +97,7 @@ export function italicNodes(text: string): Node[] {
 }
 
 /**
- * Sets `el`'s text, with germ names in <i> and pictures as SVG. Its textContent is
+ * Sets `el`'s text, with germ names in <i> and pictures as icons. Its textContent is
  * plainText(text). DOM text goes through here (italics.test.ts fails on a `.textContent =`
  * anywhere else), or through italicNodes when it is appended after other children; the test cannot
  * see a raw append(text).
