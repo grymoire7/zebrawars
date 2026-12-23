@@ -36,12 +36,15 @@ export const ENTERED_AT_VESSELS_KEY_TEXT =
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
 
+/** A swarm by its number, for spoken lines: s1 is "Swarm 1" (the number key that picks it). */
+const swarmName = (id: SwarmId): string => `Swarm ${id.replace(/^s/, "")}`;
+
 /** Announced when a swarm goes on a vessel. */
 export const placedLine = (id: SwarmId, at: Coord): string =>
-  `${id} placed on the vessel at ${xy(at)}.`;
+  `${swarmName(id)} placed on the vessel at ${xy(at)}.`;
 /** Announced when a placed swarm is taken back off its vessel. */
 export const pickedUpLine = (id: SwarmId, at: Coord): string =>
-  `${id} picked up from the vessel at ${xy(at)}.`;
+  `${swarmName(id)} picked up from the vessel at ${xy(at)}.`;
 
 /** Beside Play while swarms are still to place; "" once every swarm is on a vessel. */
 export function placementHint(left: number): string {

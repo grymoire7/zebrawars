@@ -119,3 +119,13 @@ describe("placing the swarms (#89)", () => {
     ]);
   });
 });
+
+describe("the placement lines", () => {
+  it("name a swarm by its number, not its id", () => {
+    const at = { x: 1, y: 5 };
+    expect(placedLine("s1", at)).toBe("Swarm 1 placed on the vessel at 1,5.");
+    expect(pickedUpLine("s3", at)).toBe(
+      "Swarm 3 picked up from the vessel at 1,5.",
+    );
+  });
+});
