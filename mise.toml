@@ -41,9 +41,13 @@ run = "npm run format:check"
 description = "Reformat the whole tree with Prettier (prefer formatting only files you edited)"
 run = "npm run format"
 
+[tasks."check:fast"]
+description = "check without the balance suites: typecheck, lint, format:check, test, build"
+depends = ["typecheck", "lint", "format:check", "test", "build"]
+
 [tasks.check]
-description = "Everything CI-like: typecheck, lint, format:check, test, test:balance, build"
-depends = ["typecheck", "lint", "format:check", "test", "test:balance", "build"]
+description = "Everything CI-like: check:fast plus test:balance"
+depends = ["check:fast", "test:balance"]
 
 [tasks.demo]
 description = "Offline demo: build if stale, serve dist/ on :4173, keep the Mac awake, open the Zebra Wars Chrome profile"

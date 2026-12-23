@@ -1,4 +1,30 @@
 #!/bin/sh
 # Nothing runs on push to main (CI only runs on a version tag), so this is the gate before a
-# change leaves the machine: the full check, the same one the deploy workflow runs.
-exec mise run check
+# change leaves the machine. The balance suites are slow and depend only on src/sim/ and the
+# toolchain, so they run only when the push touches those. The deploy workflow always runs the
+# full check. ZW_SKIP_BALANCE_TESTS=1 skips them regardless.
+inputs="src/sim package.json package-lock.json vite.config.ts mise.toml tsconfig.json"
+zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+
+# Git passes one line per pushed ref: <local ref> <local sha> <remote ref> <remote sha>.
+needs_balance() {
+  while read -r _ local_sha _ remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue # deleting a ref
+    base=$remote_sha
+    # New branch or tag: compare with what main already has on the remote.
+    [ "$base" = "$zero" ] && base=$(git merge-base origin/main "$local_sha")
+    # shellcheck disable=SC2086
+    git diff --quiet "$base" "$local_sha" -- $inputs || return 0 # changed, or can't tell
+  done
+  return 1
+}
+
+task=check
+if [ "$ZW_SKIP_BALANCE_TESTS" = 1 ]; then
+  echo "pre-push: skipping balance suites (ZW_SKIP_BALANCE_TESTS=1)"
+  task=check:fast
+elif ! needs_balance; then
+  echo "pre-push: skipping balance suites (no changes to src/sim or the toolchain)"
+  task=check:fast
+fi
+exec mise run "$task"

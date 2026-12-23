@@ -1,6 +1,6 @@
 #!/bin/sh
 # Fast checks only (a few seconds), so committing never feels expensive. The slow ones (the
-# balance suites, typecheck, build) run in pre-push through `mise run check`.
+# balance suites, typecheck, build) run in pre-push.
 set -e
 
 # Regular files only: prettier refuses symlinks (CLAUDE.md links to AGENTS.md).
