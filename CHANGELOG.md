@@ -7,9 +7,31 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
 ### Added
 
 - The logo on the title screen wears a "Beta" sticker until version 1.0.0.
+- Zoreo explains what a vessel, a swarm and a germ are the first time you need to know, each with
+  a small picture. The Key uses the same pictures.
+- Tap Zoreo to see the last tip of the fight again.
+- Screen readers now hear what happened after each turn, in plain language.
+
+### Changed
+
+- Tap anywhere on Zoreo's speech bubble to close a tip. The "Got it" button is gone.
+- The tip about heat comes sooner, and says that heat wears down the Tissue meter.
+- Arc 1 now says it is one story told in two short fights, before and after the diagnosis, and
+  that planning your weeks starts in Arc 2.
+- "Replay last turn" is now "Show last turn", and the harder arc is listed as "Arc 2, harder".
+- The "What happened" card is gone from the side panel.
+
+### Fixed
+
+- Messages in a fight call swarms and germs by name ("Swarm 1"), never by an internal code
+  ("s1").
+- "Show the story" and "Show results" no longer sit underneath the Menu button.
+- Zoreo's speech bubble stays readable when the pointer is over it.
 
 ## [0.7.0] - 2026-12-21
 
