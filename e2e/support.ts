@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
 import { COACH_COPY } from "../src/app/coachModel";
+import { PLACE_LABEL } from "../src/app/placementModel";
+import { PARAMS } from "../src/sim/params";
 import type { Coord } from "../src/sim/types";
 
 /** The "pick a swarm" coach mark once the placement marks have said hello and explained a swarm. */
@@ -223,6 +225,25 @@ export async function tilePoints(page: Page): Promise<Map<string, Coord>> {
     points.set(tile, best);
   }
   return points;
+}
+
+/** Puts the swarms on the first free vessels, then presses Place to start the fight. */
+export async function placeSwarmsAndStart(page: Page): Promise<void> {
+  const place = page.getByRole("button", { name: PLACE_LABEL });
+  await expect(place).toBeVisible();
+  // Until the board draws its first frame (seconds, with software WebGL) the sweep finds one tile
+  // at most, in the wrong place.
+  let points = new Map<string, Coord>();
+  await expect(async () => {
+    points = await tilePoints(page);
+    expect(points.size, "the sweep finds the tiles").toBeGreaterThan(40);
+  }).toPass();
+  for (const v of PARAMS.battle.full.vessels ?? []) {
+    if (await place.isEnabled()) break;
+    const p = points.get(`${v.x},${v.y}`);
+    if (p) await page.mouse.click(p.x, p.y);
+  }
+  await place.click();
 }
 
 /** Every sweep point that lands on a tile, by tile ("x,y"). See tilePoints. */

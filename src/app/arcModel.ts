@@ -70,6 +70,9 @@ export const diseaseChoices = (): MenuChoice[] => [
 /** The arc picker's words: each arc's label and its best-score lines. */
 export const ARC_PICKER_COPY = {
   arc: (number: number, title: string): string => `Arc ${number}: ${title}`,
+  /** The same arc at the harder difficulty, so it keeps the arc's number. */
+  harderArc: (number: number, title: string): string =>
+    `Arc ${number}, harder: ${title}`,
   bestsHead: "Best scores",
   best: (total: number, choices: number, outcomeScore: number): string =>
     `${total} score (${CHOICES_SCORE_LABEL} ${choices}, ${OUTCOME_SCORE_LABEL} ${outcomeScore})`,
@@ -116,7 +119,7 @@ export function arcChoices(
       ? [
           standard,
           {
-            label: ARC_PICKER_COPY.arc(a.number, a.harder.title),
+            label: ARC_PICKER_COPY.harderArc(a.number, a.harder.title),
             sub: a.harder.blurb,
             // No part or introSeen on purpose: the intro path supplies them.
             to: { mode: "arcPlay", arc: a.id, variant, difficulty: "harder" },

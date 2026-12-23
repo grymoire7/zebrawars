@@ -204,6 +204,9 @@ export const SKIP_AHEAD_LABEL = "Skip ahead (S)";
 export const SKIP_AHEAD_TITLE =
   "No germ is on the board and nothing arrives this turn: play the waiting turns at once, every swarm holding";
 
+/** Plays the last turn's animation again; it does not play the turn again. The outcome card shares it. */
+export const SHOW_LAST_TURN_LABEL = "Show last turn";
+
 /** The main button's label once the fight is on (PLACE_LABEL while the swarms are placed). */
 export const PLAY_TURN_LABEL = "Play Turn";
 /**
@@ -434,7 +437,7 @@ export function createHud(
   const skip = button("Skip", handlers.onSkip, "zw-dock-flex3");
   skip.title = "Skip to the end of the turn (Enter or Space)";
   const replay = button(
-    "Replay last turn",
+    SHOW_LAST_TURN_LABEL,
     handlers.onReplay,
     "zw-dock-flex1 zw-dock-shrink",
   );

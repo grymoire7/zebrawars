@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 88 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,700 tokens. Without it, AI exploration would cost ~32,900 tokens. **Saves ~26,200 tokens per conversation.**
-> **Last scanned:** 2026-12-23 17:08 — re-run after significant changes
+> **Last scanned:** 2026-12-23 17:16 — re-run after significant changes
 
 ---
 
@@ -21,7 +21,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...8 more_
+  - _...9 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -435,7 +435,7 @@
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - _...27 more_
+  - _...28 more_
 - `src/ui/icons.ts`
   - function setIconPicture: (name, url) => void
   - function icon: (name) => HTMLImageElement | SVGSVGElement
@@ -519,7 +519,7 @@
 ## Most Imported Files (change these carefully)
 
 - `src/sim/params.ts` — imported by **96** files
-- `src/sim/types.ts` — imported by **77** files
+- `src/sim/types.ts` — imported by **76** files
 - `src/sim/germs.ts` — imported by **36** files
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/rng.ts` — imported by **32** files
@@ -541,8 +541,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/card-return.spec.ts`, `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts` +91 more
-- `src/sim/types.ts` ← `e2e/card-return.spec.ts`, `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts` +72 more
+- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `e2e/support.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts` +91 more
+- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +71 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts` +31 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/controller.test.ts` +30 more
 - `src/sim/rng.ts` ← `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts` +27 more
@@ -557,7 +557,7 @@
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 124 test files found
+> 125 test files found
 
 ---
 

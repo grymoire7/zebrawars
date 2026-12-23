@@ -1,13 +1,10 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { BEGIN_LABEL } from "../src/app/arcs";
 import { MENU_LABEL } from "../src/app/gameMenuModel";
-import { PLACE_LABEL } from "../src/app/placementModel";
 import { STORY_SHOW } from "../src/app/tutorialModel";
-import { PARAMS } from "../src/sim/params";
-import type { Coord } from "../src/sim/types";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { OUTCOME_BUTTONS } from "../src/ui/outcome";
-import { tilePoints, watchErrors } from "./support";
+import { placeSwarmsAndStart, watchErrors } from "./support";
 
 // "Look at the board" hides a finished fight's card and leaves a button that brings it back (#114).
 
@@ -28,21 +25,7 @@ const FIGHTS = [
 
 /** Places the swarms, then plays every turn with no orders until the ending card opens. */
 async function playOut(page: Page): Promise<void> {
-  const place = page.getByRole("button", { name: PLACE_LABEL });
-  await expect(place).toBeVisible();
-  // Until the board draws its first frame (seconds, with software WebGL) the sweep finds one tile
-  // at most, in the wrong place.
-  let points = new Map<string, Coord>();
-  await expect(async () => {
-    points = await tilePoints(page);
-    expect(points.size, "the sweep finds the tiles").toBeGreaterThan(40);
-  }).toPass();
-  for (const v of PARAMS.battle.full.vessels ?? []) {
-    if (await place.isEnabled()) break;
-    const p = points.get(`${v.x},${v.y}`);
-    if (p) await page.mouse.click(p.x, p.y);
-  }
-  await place.click();
+  await placeSwarmsAndStart(page);
   const card = page.getByRole("dialog");
   const play = page.getByRole("button", { name: PLAY_TURN_LABEL });
   for (let i = 0; i < 20; i++) {

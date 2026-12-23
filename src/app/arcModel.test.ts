@@ -143,7 +143,7 @@ describe("arcChoices", () => {
     });
     // `harder!` fails the test, rather than matching undefined, if the summer loses its harder variant.
     const harder = arcById("summer").harder!;
-    expect(c[2]!.label).toBe(ARC_PICKER_COPY.arc(2, harder.title));
+    expect(c[2]!.label).toBe(ARC_PICKER_COPY.harderArc(2, harder.title));
     expect(c[2]!.label).not.toBe(c[1]!.label);
     expect(c[1]!.label).toBe(ARC_PICKER_COPY.arc(2, arcById("summer").title));
     expect(c[2]!.sub).toBe(harder.blurb);
@@ -156,6 +156,10 @@ describe("arcChoices", () => {
     });
     expect(c[2]!.lines).toHaveLength(1);
     expect(c[0]!.label).not.toMatch(/harder/);
+  });
+  it("gives no two entries the same arc label before the title", () => {
+    const prefixes = arcChoices("xl", []).map((c) => c.label.split(":")[0]);
+    expect(new Set(prefixes).size).toBe(prefixes.length);
   });
   it("shows only harder bests under the harder item", () => {
     const list = [{ id: "5|summer|xl|1", entry: entry(80) }];

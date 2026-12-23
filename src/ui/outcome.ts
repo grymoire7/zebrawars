@@ -2,6 +2,7 @@ import { germName, germSub } from "../sim/germNames";
 import { canReplay, type SkirmishOutcome } from "../sim/skirmish";
 import type { BattleGrade, BattleOutcome, BattleStatus } from "../sim/types";
 import { createCardTab } from "./cardTab";
+import { SHOW_LAST_TURN_LABEL } from "./hud";
 import { setItalicText } from "./italics";
 
 export interface OutcomeHandlers {
@@ -221,7 +222,7 @@ export function outcomeCardView(
 export const OUTCOME_BUTTONS = {
   again: "Play again (same seed)",
   fresh: "New seed",
-  replay: "Replay last turn",
+  replay: SHOW_LAST_TURN_LABEL,
   peek: "Look at the board",
   next: "Next",
   showResults: "Show results",

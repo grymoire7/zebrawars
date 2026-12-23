@@ -11,7 +11,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...8 more_
+  - _...9 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -425,7 +425,7 @@
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - _...27 more_
+  - _...28 more_
 - `src/ui/icons.ts`
   - function setIconPicture: (name, url) => void
   - function icon: (name) => HTMLImageElement | SVGSVGElement
