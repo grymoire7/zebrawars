@@ -14,6 +14,7 @@ import type {
   SimEvent,
 } from "../sim/types";
 import { incomingKey } from "./arrivalModel";
+import { BATTLE_STATUS_COPY } from "./battleModel";
 import { busyReasonOf } from "./info";
 import { PLACE_LABEL } from "./placementModel";
 import {
@@ -139,7 +140,7 @@ export const COACH_COPY = {
     `Can't finish a germ? ${verb} Wall off to seal it in a granuloma, then rest a turn.`,
   wallsOffSoon:
     "Carried too long! If nothing finishes it this turn, your body walls it off in a granuloma: the G in CGD.",
-  heat: "Dots and stripes: a hot tile. Heat wears down tissue and slows swarms that start there.",
+  heat: `Dots and stripes: a hot tile. Heat wears down your ${BATTLE_STATUS_COPY.tissue.label} meter and slows swarms that start there.`,
   heatForecast:
     "See the flame in a tile's corner? That tile heats up when you play this turn.",
 } as const;
@@ -296,9 +297,10 @@ const byNextTurn: Finished = (i, _s, since) => i.battle.turn > since;
  * Every coach mark, in priority order: when several qualify, the first one not yet seen shows. The
  * order follows how a new player meets things: the placement marks while the swarms are placed;
  * then picking and ordering, Play Turn, a bite or a pair just ordered, shells, a hidden germ, the
- * telegraph, big germs, germs growing, spreading and sporing, trying a shell, walling off, a load
- * the body is about to wall off (#112), busy swarms, then medication, charges, stall marks, incoming rings and heat. Placing a picked charge
- * comes first: it answers what the player just did.
+ * telegraph, hot tiles, big germs, germs growing, spreading and sporing, trying a shell, walling
+ * off, a load the body is about to wall off (#112), busy swarms, then medication, charges, stall
+ * marks, incoming rings and the heat forecast. Placing a picked charge comes first: it answers what
+ * the player just did.
  */
 export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
   {
@@ -436,6 +438,15 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
     finished: byOrder,
   },
   {
+    // A hot tile on the board. This early so that a three-turn fight reaches it (#120).
+    id: "heat",
+    trigger: (i) =>
+      i.battle.board.tiles.some((t) => t.inflammation > 0)
+        ? { text: COACH_COPY.heat }
+        : null,
+    finished: byNextTurn,
+  },
+  {
     // A big germ on the board, unless a bite or a pair mark already said what one takes.
     id: "bigGerm",
     trigger: (i, s) =>
@@ -565,15 +576,6 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
         ? { text: COACH_COPY.shellMedicine }
         : null,
     finished: byOrder,
-  },
-  {
-    // A hot tile on the board.
-    id: "heat",
-    trigger: (i) =>
-      i.battle.board.tiles.some((t) => t.inflammation > 0)
-        ? { text: COACH_COPY.heat }
-        : null,
-    finished: byNextTurn,
   },
   {
     // A corner flame the player can see: that tile heats up when the turn plays.

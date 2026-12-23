@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { germName } from "../sim/germNames";
-import { nearestPlacement } from "../sim/battle/bots";
+import { BOTS, nearestPlacement, planFromBots } from "../sim/battle/bots";
+import { battleStatus } from "../sim/battle/outcome";
 import { placeSwarms } from "../sim/battle/placement";
 import { TUTORIAL_PLACEMENT } from "../sim/battle/testSupport";
 import { inflammationPreview, resolveTurn } from "../sim/battle/resolve";
 import { GERM_KIND_IDS } from "../sim/germs";
 import { PARAMS } from "../sim/params";
+import { rngFromSeed } from "../sim/rng";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent } from "../sim/types";
 import {
@@ -27,6 +29,7 @@ import {
   type CoachMarkId,
   type CoachState,
 } from "./coachModel";
+import { BATTLE_STATUS_COPY } from "./battleModel";
 import { CHARGE_BUTTON, orderTargets, type OrderUi } from "./controller";
 import { italicRuns, plainText } from "../ui/italics";
 
@@ -153,7 +156,7 @@ describe("Arc 1's fights", () => {
       );
     },
   );
-  it("shows the big germ mark in part A after the telegraph, once the mold has grown to big germ size", () => {
+  it("shows the big germ mark in part A after the telegraph and heat, once the mold has grown to big germ size", () => {
     const r = resolveTurn(A(), []);
     expect(r.state.germs.find((p) => p.id === "p1")?.size).toBe(
       r.state.settings.bigGermSize,
@@ -162,8 +165,56 @@ describe("Arc 1's fights", () => {
     const s = seenState("pickSwarm", "giveOrder", "playTurn");
     expect(idOf(s, i)).toBe("telegraph");
     expect(
-      idOf(seenState("pickSwarm", "giveOrder", "playTurn", "telegraph"), i),
+      idOf(
+        seenState("pickSwarm", "giveOrder", "playTurn", "telegraph", "heat"),
+        i,
+      ),
     ).toBe("bigGerm");
+  });
+  it("shows a new player the heat mark before the first fight ends, while a tile is hot (#120)", () => {
+    const start = loadScenario("tutorial-a", TUTORIAL_SEED) as BattleState;
+    let coach = startFight(START_COACH);
+    const shown: { id: CoachMarkId; hot: boolean }[] = [];
+    // The player closes no mark: each goes away only by what they do next.
+    const see = (i: CoachInput) => {
+      coach = advanceCoach(coach, i);
+      const mark = coachMark(coach, i);
+      if (mark) shown.push({ id: mark.id, hot: isHot(i.battle) });
+    };
+    for (let unplaced = PARAMS.swarmCount; unplaced >= 0; unplaced--)
+      see(input(start, {}, { mode: "placing", unplaced }));
+    let battle = A();
+    let events: readonly SimEvent[] = [];
+    const player = planFromBots(BOTS.careful!);
+    const rng = { state: rngFromSeed(TUTORIAL_SEED) };
+    while (!battleStatus(battle).over) {
+      const over = { events, wallOffOffered: false };
+      const { orders } = player.planTurn(battle, rng);
+      see(input(battle, {}, over));
+      orders.forEach((o, n) => {
+        const before = orders.slice(0, n);
+        see(input(battle, { orders: before, selected: o.swarmId }, over));
+        see(input(battle, { orders: orders.slice(0, n + 1) }, over));
+      });
+      ({ state: battle, events } = resolveTurn(battle, orders));
+    }
+    const heat = shown.filter((m) => m.id === "heat");
+    expect(heat.length).toBeGreaterThan(0);
+    expect(heat.every((m) => m.hot)).toBe(true);
+    const ids = shown.map((m) => m.id);
+    const beforeHeat = ids.slice(0, ids.indexOf("heat"));
+    expect(beforeHeat).toEqual(
+      expect.arrayContaining([
+        "vessels",
+        "placeSwarm",
+        "placeButton",
+        "pickSwarm",
+        "giveOrder",
+        "playTurn",
+        "telegraph",
+        "shell",
+      ]),
+    );
   });
 });
 
@@ -386,6 +437,7 @@ describe("tryShell", () => {
       "playTurn",
       "telegraph",
       "shell",
+      "heat",
     );
     expect(idOf(seen, input(turn3()))).toBe("tryShell");
     expect(idOf({ ...seen, swallowed: true }, input(turn3()))).not.toBe(
@@ -575,6 +627,7 @@ describe("shellMedicine", () => {
       "charge",
       "stall",
       "incoming",
+      "heat",
     );
     expect(idOf(st, i)).toBe("shell");
     expect(idOf(dismissCoach(st, "shell"), i)).toBe("shellMedicine");
@@ -598,6 +651,8 @@ const allSeenBut = (...unseen: CoachMarkId[]): CoachState =>
   seenState(
     ...COACH_CATALOGUE.map((m) => m.id).filter((id) => !unseen.includes(id)),
   );
+
+const isHot = (b: BattleState) => b.board.tiles.some((t) => t.inflammation > 0);
 
 /** The board with no heat on any tile. */
 const cool = (b: BattleState): BattleState => ({
@@ -682,6 +737,21 @@ describe("heat", () => {
   });
   it("comes after the marks a new player needs first", () => {
     expect(idOf(START_COACH, input(hot(A())))).toBe("pickSwarm");
+  });
+  it("comes right after the telegraph, ahead of the marks about single germs (#120)", () => {
+    // Turn 2, after a shelled swallow and a germ growing: a mark from each side of heat is due.
+    const r = resolveTurn(A(), []);
+    const i = input(hot(r.state), {}, { events: [...r.events, SEALED_ENGULF] });
+    let st = seenState("pickSwarm", "giveOrder", "playTurn");
+    for (const id of ["shell", "telegraph", "heat", "bigGerm"] as const) {
+      expect(idOf(st, i)).toBe(id);
+      st = dismissCoach(st, id);
+    }
+  });
+  it("names the Tissue meter by the meter's own label", () => {
+    expect(COACH_COPY.heat).toContain(
+      `your ${BATTLE_STATUS_COPY.tissue.label} meter`,
+    );
   });
   it("is done by Got it or the next turn", () => {
     const b = hot(B());
@@ -1394,23 +1464,24 @@ describe("COACH_COPY, Zoreo's lines", () => {
     COACH_COPY.busySwarm("walledOff"),
     COACH_COPY.hiddenGerm,
     COACH_COPY.wallOff(v),
-    COACH_COPY.heat,
     COACH_COPY.heatForecast,
   ]);
-  const lines = [...otherLines, ...germLines];
+  /** Lines that may run past 90 characters: what a germ is, what heat does (#120) and the body walling off. */
+  const longLines = [...germLines, COACH_COPY.heat, COACH_COPY.wallsOffSoon];
+  const lines = [...otherLines, ...longLines];
 
   /** A line's length on screen: a picture is about as wide as two characters. */
   const width = (line: string) =>
     plainText(line).length + 2 * italicRuns(line).filter((r) => r.icon).length;
 
-  it("keeps to 90 characters at most, but for what a germ is", () => {
+  it("keeps to 90 characters at most, but for the few long lines", () => {
     for (const line of otherLines)
       expect(width(line), line).toBeLessThanOrEqual(90);
   });
 
-  it("describes no germ at more length than the Burkholderia, which e2e/coach.spec.ts fits in a phone's bubble", () => {
+  it("has no line longer than the Burkholderia, which e2e/coach.spec.ts fits in a phone's bubble", () => {
     const longest = width(COACH_COPY.swallow("Click", "burkholderia"));
-    for (const line of germLines)
+    for (const line of longLines)
       expect(width(line), line).toBeLessThanOrEqual(longest);
   });
 
