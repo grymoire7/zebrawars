@@ -917,36 +917,6 @@ summary:focus-visible {
 .zw-key-glyph--med {
   color: var(--zw-med);
 }
-/* A germ kind's mark: hud.ts sets --germ to its colour token. */
-.zw-key-germ {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  flex: none;
-  box-sizing: border-box;
-  background: var(--germ);
-  border-radius: 50%;
-}
-.zw-key-germ--rod {
-  width: 26px;
-}
-.zw-key-germ--spiky {
-  border-radius: 0;
-  clip-path: polygon(
-    50% 0,
-    62% 30%,
-    100% 50%,
-    62% 70%,
-    50% 100%,
-    38% 70%,
-    0 50%,
-    38% 30%
-  );
-}
-.zw-key-germ--sealed {
-  outline: 2px solid var(--zw-sealed-rim);
-  outline-offset: 1px;
-}
 
 /* ==== Life side panel (src/ui/lifePanel.ts): notes, calendar, activities, log and key ==== */
 
@@ -1454,6 +1424,17 @@ button.zw-life-alt:hover:not(:disabled) {
   stroke: var(--zw-btn-ink);
   stroke-width: 1;
 }
+/* A germ's stand-in drawing: beads in its colour (icons.ts sets --germ), and a pale ring for a shell. */
+.zw-icon--germ circle {
+  fill: var(--germ);
+  stroke: var(--zw-btn-ink);
+  stroke-width: 0.6;
+}
+.zw-icon--germ .zw-icon-shell {
+  fill: none;
+  stroke: var(--zw-sealed-rim);
+  stroke-width: 1.4;
+}
 .zw-icon--vessel circle {
   fill: none;
   stroke: var(--zw-vessel);
@@ -1465,11 +1446,12 @@ button.zw-life-alt:hover:not(:disabled) {
 /*
  * The band the board's framing keeps clear (src/render/scene.ts reads its bottom edge). It is shown
  * for a whole fight, empty or not, so a mark showing or hiding never moves the board. It reaches
- * from the Menu button to Zoreo, and is as tall as his corner head.
+ * from the Menu button to Zoreo, and is tall enough for five rows of text: Zoreo's longest line, what
+ * a Burkholderia is, on a 360px phone (#119, e2e/coach.spec.ts).
  */
 /* The band's height, on :root so overlays over the board (the "You brought" strip) start below it. */
 :root {
-  --zw-coach-band: 78px;
+  --zw-coach-band: 90px;
 }
 #coachBand {
   --coach-left: calc(var(--zw-menu-right) + 8px);
@@ -1493,10 +1475,10 @@ button.zw-life-alt:hover:not(:disabled) {
   right: var(--coach-right);
   max-height: calc(100% - 10px);
   box-sizing: border-box;
-  padding: 4px 4px 4px 10px;
+  padding: 4px 4px 4px 8px;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   background: var(--zw-coach-bubble, #fffdf4);
   color: var(--zw-coach-ink, #22303c);
   border-radius: 14px;
@@ -1531,7 +1513,7 @@ button.zw-life-alt:hover:not(:disabled) {
   flex: none;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 4px;
 }
 /* A new mark pops out of his mouth; never in calm mode. */
 @media (prefers-reduced-motion: no-preference) {
@@ -1579,9 +1561,10 @@ button.zw-life-alt:hover:not(:disabled) {
   }
 }
 
-/* A roomy board (not a landscape phone): a line or two of bigger text, so the band can be
-   shorter than his head; the board's top corners are empty. */
-@media (min-width: 900px) and (min-height: 600px) {
+/* A roomy board (not a landscape phone, nor a small window whose side panel leaves the bubble
+   narrow): a line or two of bigger text, so the band can be shorter than his head; the board's top
+   corners are empty. */
+@media (min-width: 1180px) and (min-height: 600px) {
   :root {
     --zw-coach-band: 74px;
   }
@@ -1589,6 +1572,9 @@ button.zw-life-alt:hover:not(:disabled) {
     top: 8px;
     padding: 6px 6px 6px 14px;
     gap: 10px;
+  }
+  .zw-coach-got {
+    padding: 0 8px;
   }
   .zw-coach-text {
     font-size: 15px;

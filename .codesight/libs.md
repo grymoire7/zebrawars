@@ -242,7 +242,7 @@
   - interface GermKindDef
   - type Wall
   - type GermShape
-  - _...2 more_
+  - _...3 more_
 - `src/sim/life/activities.ts`
   - function exposureKind: (activity, i) => GermKindId
   - function offeredFor: (week) => readonly OfferedActivityId[]

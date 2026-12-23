@@ -505,14 +505,8 @@ export function createHud(
       const def = GERM_KINDS[id];
       const rod = (def as GermKindDef).look === "rod";
       const sealed = def.wall === "sealed";
-      const mark = el("span", "zw-key-germ");
-      mark.classList.toggle("zw-key-germ--spiky", def.shape === "mold");
-      mark.classList.toggle("zw-key-germ--rod", rod);
-      mark.classList.toggle("zw-key-germ--sealed", sealed);
-      mark.style.setProperty("--germ", `var(--zw-${id})`);
-      mark.setAttribute("aria-hidden", "true");
       return keyRow(
-        mark,
+        icon(id),
         `${GERM_COLOR_WORD[id]} ${def.shape === "mold" ? "spiky dots" : rod ? "rod-shaped dots" : "round dots"}` +
           (sealed ? " with a ring" : "") +
           `: ${germKeyText(id)}`,

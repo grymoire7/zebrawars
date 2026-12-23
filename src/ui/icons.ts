@@ -1,16 +1,25 @@
 // The small pictures that sit beside a word in Zoreo's coach marks and lead a row of the Key (#118). Each
 // differs from the others by shape as well as colour. The vessel, a flat symbol on the board, is a
-// drawing in palette colours (classes in src/theme/styles.css, "Inline pictures"). The swarm is a
-// picture of the board's own cells (src/render/pieceIcons.ts), with a drawing to stand in until one
-// has been taken.
+// drawing in palette colours (classes in src/theme/styles.css, "Inline pictures"). The swarm and each
+// germ (#119) are pictures of the board's own pieces (src/render/pieceIcons.ts), with a drawing to
+// stand in until one has been taken.
+
+import { GERM_KIND_IDS, GERM_KINDS, isGermKindId } from "../sim/germs";
 
 const SVG = "http://www.w3.org/2000/svg";
 
 /** Every picture's name: copy places one with its name in brackets, as in "swarm[swarm]". */
-export const ICON_NAMES = ["swarm", "vessel"] as const;
+export const ICON_NAMES = ["swarm", "vessel", ...GERM_KIND_IDS] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 
-/** Each drawing's circles in a 16 by 16 box: centre x, centre y, radius. */
+/** A round bacterium's stand-in: a tight cluster of beads. */
+const CLUSTER = [
+  [5.6, 6.2, 2.6],
+  [10.4, 6.2, 2.6],
+  [8, 10.4, 2.6],
+] as const;
+
+/** Each drawing's circles in a 16 by 16 box: centre x, centre y, radius. A shell is drawn on top. */
 const CIRCLES: Readonly<
   Record<IconName, readonly (readonly [number, number, number])[]>
 > = {
@@ -29,7 +38,26 @@ const CIRCLES: Readonly<
     [8, 8, 7],
     [8, 8, 3.8],
   ],
+  strep: CLUSTER,
+  staph: CLUSTER,
+  burkholderia: [
+    [4, 8, 2],
+    [8, 8, 2],
+    [12, 8, 2],
+  ],
+  // A small body with spike tips around it.
+  aspergillus: [
+    [8, 8, 2.4],
+    [8, 3.6, 1],
+    [11.8, 5.8, 1],
+    [11.8, 10.2, 1],
+    [8, 12.4, 1],
+    [4.2, 10.2, 1],
+    [4.2, 5.8, 1],
+  ],
 };
+/** The ring of a germ with a shell. */
+const SHELL = [8, 8, 7.2] as const;
 
 const pictures = new Map<IconName, string>();
 
@@ -57,17 +85,30 @@ function picture(name: IconName, url: string): HTMLImageElement {
 
 function drawing(name: IconName): SVGSVGElement {
   const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("class", `zw-icon zw-icon--${name}`);
+  const germ = isGermKindId(name);
+  svg.setAttribute("class", `zw-icon zw-icon--${germ ? "germ" : name}`);
+  if (germ) svg.style.setProperty("--germ", `var(--zw-${name})`);
   svg.setAttribute("data-icon", name);
   svg.setAttribute("viewBox", "0 0 16 16");
   svg.setAttribute("aria-hidden", "true");
   svg.setAttribute("focusable", "false");
-  for (const [cx, cy, r] of CIRCLES[name]) {
-    const c = document.createElementNS(SVG, "circle");
-    c.setAttribute("cx", String(cx));
-    c.setAttribute("cy", String(cy));
-    c.setAttribute("r", String(r));
-    svg.append(c);
+  for (const at of CIRCLES[name]) svg.append(circle(at));
+  if (germ && GERM_KINDS[name].wall === "sealed") {
+    const shell = circle(SHELL);
+    shell.setAttribute("class", "zw-icon-shell");
+    svg.append(shell);
   }
   return svg;
+}
+
+function circle([cx, cy, r]: readonly [
+  number,
+  number,
+  number,
+]): SVGCircleElement {
+  const c = document.createElementNS(SVG, "circle");
+  c.setAttribute("cx", String(cx));
+  c.setAttribute("cy", String(cy));
+  c.setAttribute("r", String(r));
+  return c;
 }

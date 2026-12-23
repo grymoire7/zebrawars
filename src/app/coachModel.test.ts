@@ -4,6 +4,7 @@ import { nearestPlacement } from "../sim/battle/bots";
 import { placeSwarms } from "../sim/battle/placement";
 import { TUTORIAL_PLACEMENT } from "../sim/battle/testSupport";
 import { inflammationPreview, resolveTurn } from "../sim/battle/resolve";
+import { GERM_KIND_IDS } from "../sim/germs";
 import { PARAMS } from "../sim/params";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState, Order, SimEvent } from "../sim/types";
@@ -198,7 +199,30 @@ describe("giveOrder", () => {
   const s = seenState("pickSwarm");
   it("names the germ in reach when the picked swarm can swallow one", () => {
     const i = input(A(), { selected: "s1" });
-    expect(textOf(s, i)).toBe(COACH_COPY.swallow("Tap", germName("strep")));
+    expect(textOf(s, i)).toBe(COACH_COPY.swallow("Tap", "strep"));
+  });
+  it("names, describes and pictures the germ, for every germ kind", () => {
+    const lines = {
+      strep:
+        "Ooh, Streptococcus! That's a round bacterium with no shell. Tap it to swallow it.",
+      staph:
+        "Ooh, Staphylococcus! That's a round bacterium in a shell. Tap it to swallow it.",
+      burkholderia:
+        "Ooh, Burkholderia! That's a rod-shaped bacterium in a shell, found in soil and muddy water. Tap it to swallow it.",
+      aspergillus:
+        "Ooh, Aspergillus! That's a mold in a shell, found in soil and compost. Tap it to swallow it.",
+    };
+    expect(Object.keys(lines).sort()).toEqual([...GERM_KIND_IDS].sort());
+    for (const kind of GERM_KIND_IDS) {
+      const b = A();
+      const germs = b.germs.map((g) => ({ ...g, kind }));
+      const text = textOf(s, input({ ...b, germs }, { selected: "s1" }))!;
+      expect(plainText(text)).toBe(lines[kind]);
+      const runs = italicRuns(text);
+      const picture = runs.findIndex((r) => r.icon);
+      expect(runs[picture]!.icon).toBe(kind);
+      expect(runs[picture - 1]).toEqual({ text: germName(kind), italic: true });
+    }
   });
   it("points at the bright tiles when no germ is in reach", () => {
     const i = input(A(), { selected: "s3" });
@@ -1193,7 +1217,7 @@ describe("the real tutorial boards", () => {
     st = advanceCoach(st, sel);
     expect(coachMark(st, sel)).toMatchObject({
       id: "giveOrder",
-      text: COACH_COPY.swallow("Tap", germName("strep")),
+      text: COACH_COPY.swallow("Tap", "strep"),
     });
     const ordered = input(b, { selected: "s1", orders: [engulfStrep(b)] });
     st = advanceCoach(st, ordered);
@@ -1243,8 +1267,12 @@ describe("coachMode", () => {
 });
 
 describe("COACH_COPY, Zoreo's lines", () => {
+  /** What each germ is: the longest lines. */
+  const germLines = (["Tap", "Click"] as const).flatMap((v) =>
+    GERM_KIND_IDS.map((kind) => COACH_COPY.swallow(v, kind)),
+  );
   // Every line with its longest arguments: the longest germ names, every charge button, both verbs.
-  const lines = (["Tap", "Click"] as const).flatMap((v) => [
+  const otherLines = (["Tap", "Click"] as const).flatMap((v) => [
     COACH_COPY.vessels(v),
     COACH_COPY.placeSwarm,
     COACH_COPY.pickUp(v),
@@ -1255,7 +1283,6 @@ describe("COACH_COPY, Zoreo's lines", () => {
       ),
     ),
     COACH_COPY.brightTiles(v),
-    COACH_COPY.swallow(v, germName("aspergillus")),
     COACH_COPY.playTurn,
     COACH_COPY.shell,
     COACH_COPY.telegraph(true),
@@ -1281,15 +1308,21 @@ describe("COACH_COPY, Zoreo's lines", () => {
     COACH_COPY.heat,
     COACH_COPY.heatForecast,
   ]);
+  const lines = [...otherLines, ...germLines];
 
-  it("fits the bubble beside Zoreo on a phone: 90 characters at most", () => {
-    // A picture is about as wide as two characters.
-    for (const line of lines) {
-      const pictures = italicRuns(line).filter((r) => r.icon).length;
-      expect(plainText(line).length + 2 * pictures, line).toBeLessThanOrEqual(
-        90,
-      );
-    }
+  /** A line's length on screen: a picture is about as wide as two characters. */
+  const width = (line: string) =>
+    plainText(line).length + 2 * italicRuns(line).filter((r) => r.icon).length;
+
+  it("keeps to 90 characters at most, but for what a germ is", () => {
+    for (const line of otherLines)
+      expect(width(line), line).toBeLessThanOrEqual(90);
+  });
+
+  it("describes no germ at more length than the Burkholderia, which e2e/coach.spec.ts fits in a phone's bubble", () => {
+    const longest = width(COACH_COPY.swallow("Click", "burkholderia"));
+    for (const line of germLines)
+      expect(width(line), line).toBeLessThanOrEqual(longest);
   });
 
   it("shows a picture beside the first mention of a swarm and a vessel, and only there", () => {

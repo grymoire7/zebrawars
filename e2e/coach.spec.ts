@@ -30,9 +30,16 @@ const overlaps = (a: Box, b: Box) =>
   a.y < b.y + b.height &&
   b.y < a.y + a.height;
 
-/** `?mode=battle`, past the help card and the placement, on turn 1 with the first mark showing. */
-async function toFirstMark(page: Page): Promise<Locator> {
-  await page.goto("./?mode=battle");
+/**
+ * `?mode=battle` (with a named scenario, or the default one), past the help card and the placement,
+ * on turn 1 with the first mark showing. Each swarm goes on a vessel, given by its place in the list.
+ */
+async function toFirstMark(
+  page: Page,
+  scenario?: string,
+  onVessels: readonly number[] = [2, 3, 4],
+): Promise<Locator> {
+  await page.goto(`./?mode=battle${scenario ? `&scenario=${scenario}` : ""}`);
   // The coach's own "Got it" shows beside the help card while the swarms are placed.
   await page
     .getByRole("dialog")
@@ -40,7 +47,7 @@ async function toFirstMark(page: Page): Promise<Locator> {
     .click();
   const points = await tilePoints(page);
   const vessels = PARAMS.battle.full.vessels;
-  for (const v of [vessels[2], vessels[3], vessels[4]]) {
+  for (const v of onVessels.map((i) => vessels[i])) {
     const p = points.get(`${v.x},${v.y}`);
     expect(p, `vessel ${v.x},${v.y} is on screen`).toBeDefined();
     await page.mouse.click(p!.x, p!.y);
@@ -210,6 +217,69 @@ for (const vp of VIEWPORTS) {
     });
   });
 }
+
+// Also either side of the width where the bubble's text gets bigger (1180px, styles.css).
+const GERM_MARK_VIEWPORTS = [
+  ...VIEWPORTS,
+  { label: "900x600", width: 900, height: 600 },
+  { label: "1180x820", width: 1180, height: 820 },
+];
+
+for (const vp of GERM_MARK_VIEWPORTS) {
+  test.describe(`the germ mark at ${vp.label}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+
+    test(`says what the germ is, with the Key's picture of it, clear of the tiles and the battle bar, at ${vp.label}`, async ({
+      page,
+    }) => {
+      const problems = watchErrors(page);
+      // Swarm 1 starts beside a Burkholderia, the germ with the longest description.
+      const bubble = await toFirstMark(page, "trip-week", [0, 1, 2]);
+      const tiles = await tileBoxes(page);
+      expect(tiles.size, "the sweep finds the tiles").toBeGreaterThan(40);
+      await page.keyboard.press("1");
+      const text = bubble.locator(".zw-coach-text");
+      await expect(text).toHaveText(
+        plainText(COACH_COPY.swallow("Click", "burkholderia")),
+      );
+      await bubble.evaluate((el) =>
+        Promise.all(el.getAnimations().map((a) => a.finished)),
+      );
+      const picture = text.locator("img.zw-icon");
+      await expect(picture).toHaveAttribute("data-icon", "burkholderia");
+      await expect(picture).toHaveAttribute("aria-hidden", "true");
+      const inKey = page.locator('.zw-key-row > img[data-icon="burkholderia"]');
+      expect(await picture.getAttribute("src")).toBe(
+        await inKey.getAttribute("src"),
+      );
+      const box = (await bubble.boundingBox())!;
+      const words = (await text.boundingBox())!;
+      expect(words.y, "the words start inside").toBeGreaterThanOrEqual(box.y);
+      expect(words.y + words.height, "the words fit").toBeLessThanOrEqual(
+        box.y + box.height,
+      );
+      await expectClearOf(page, box, tiles);
+      expect(problems()).toEqual([]);
+    });
+  });
+}
+
+test("the Key pictures each germ on the board with its own piece", async ({
+  page,
+}) => {
+  await toFirstMark(page, "lake-week", [0, 1, 2]);
+  const pictures = page.locator(".zw-key-row > img.zw-icon");
+  const seen = await pictures.evaluateAll((els) =>
+    els.map((el) => [
+      (el as HTMLElement).dataset.icon,
+      (el as HTMLImageElement).src,
+    ]),
+  );
+  expect(seen.map(([name]) => name)).toEqual(
+    expect.arrayContaining(["strep", "staph", "aspergillus", "swarm"]),
+  );
+  expect(new Set(seen.map(([, src]) => src)).size).toBe(seen.length);
+});
 
 test("the bubble is a polite live region that never takes focus; Got it works from the keyboard", async ({
   page,

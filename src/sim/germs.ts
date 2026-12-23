@@ -46,6 +46,9 @@ export const GERM_KINDS = {
 
 export type GermKindId = keyof typeof GERM_KINDS;
 
+/** Every germ kind. */
+export const GERM_KIND_IDS = Object.keys(GERM_KINDS) as GermKindId[];
+
 export function isGermKindId(kind: string): kind is GermKindId {
   return Object.hasOwn(GERM_KINDS, kind);
 }

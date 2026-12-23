@@ -2,9 +2,9 @@ import { availableCharges } from "../sim/battle/chargeOrder";
 import { telegraph, type TelegraphMark } from "../sim/battle/intents";
 import { inflammationPreview } from "../sim/battle/resolve";
 import { engulfsByGerm, isBigGerm, wallOffPreview } from "../sim/battle/orders";
-import { germList, germName } from "../sim/germNames";
+import { germDescription, germList, germName } from "../sim/germNames";
 import { PARAMS } from "../sim/params";
-import { wallOf } from "../sim/germs";
+import { wallOf, type GermKindId } from "../sim/germs";
 import { anyWallsOffNow } from "../sim/battle/carried";
 import type {
   BattleState,
@@ -97,8 +97,9 @@ export const COACH_COPY = {
       : `These swarms are your cells. ${verb} one to pick it.`),
   brightTiles: (verb: CoachVerb) =>
     `See the bright tiles? That's where it can go. ${verb} one to move closer.`,
-  swallow: (verb: CoachVerb, germ: string) =>
-    `Ooh, a ${germ}! ${verb} it to swallow it.`,
+  /** Says what the germ is, with its picture. No "a" before the name: "a Aspergillus" is wrong. */
+  swallow: (verb: CoachVerb, kind: GermKindId) =>
+    `Ooh, ${germName(kind)}[${kind}]! That's ${germDescription(kind)}. ${verb} it to swallow it.`,
   playTurn:
     "Order the others too, or press Play Turn. I love it when everything moves at once!",
   bite: "One swarm alone only bites a big germ. Add a second swarm to swallow it whole!",
@@ -375,7 +376,7 @@ export const COACH_CATALOGUE: readonly CoachCatalogueEntry[] = [
         targets.some((t) => t.germId === p.id),
       );
       const germ = inReach.find((p) => wallOf(p) === "leaky") ?? inReach[0]!;
-      return { text: COACH_COPY.swallow(verb(i), germName(germ.kind)) };
+      return { text: COACH_COPY.swallow(verb(i), germ.kind) };
     },
     finished: byOrder,
   },

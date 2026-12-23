@@ -1,13 +1,15 @@
 import * as THREE from "three";
+import { GERM_KIND_IDS } from "../sim/germs";
 import { loadScenario } from "../sim/scenarios";
 import type { BattleState } from "../sim/types";
 import { setIconPicture } from "../ui/icons";
+import { createGermView } from "./germView";
 import { addBoardLights, VIEW_DIR } from "./scene";
 import { createSwarmView } from "./swarmView";
 
-// Pictures of board pieces for Zoreo's coach marks and the Key (#118), drawn by the views that draw
-// the board, so a picture always matches its piece. They are taken once, before the first fight
-// mounts, in a corner of the board's own canvas: no second WebGL context and no image requests.
+// Pictures of board pieces for Zoreo's coach marks and the Key (#118, #119), drawn by the views
+// that draw the board, so a picture always matches its piece. They are taken once, before the first
+// fight mounts, in a corner of the board's own canvas: no second WebGL context and no image requests.
 
 /** The picture's size in pixels: a 16px icon on a dense screen, with room to scale down smoothly. */
 const PICTURE_PX = 96;
@@ -15,6 +17,8 @@ const PICTURE_PX = 96;
 const DRAW_PX = 256;
 /** A narrow lens from far off, so a piece looks as it does mid-board, without perspective. */
 const LENS = { degrees: 8, distance: 9 } as const;
+/** Half a germ's height: it stands on its tile, and is lowered by this to sit mid-picture. */
+const GERM_MIDDLE = 0.15;
 /** Clear pixels kept around the cropped piece. */
 const CROP_MARGIN = 3;
 
@@ -38,6 +42,18 @@ export function takePieceIcons(renderer: THREE.WebGLRenderer): void {
   swarms.update({ ...duel, swarms: duel.swarms.slice(0, 1) }, true);
   setIconPicture("swarm", photograph(renderer, scene, size));
   swarms.dispose();
+
+  const germs = createGermView(
+    scene,
+    () => new THREE.Vector3(0, -GERM_MIDDLE, 0),
+    { badges: false },
+  );
+  const [model] = duel.germs;
+  for (const kind of GERM_KIND_IDS) {
+    germs.update(duel, [{ ...model!, kind, size: 1, hidden: false }]);
+    setIconPicture(kind, photograph(renderer, scene, size));
+  }
+  germs.dispose();
 }
 
 /** The piece at the scene's centre, seen from the board camera's angle, as a cropped data URL. */

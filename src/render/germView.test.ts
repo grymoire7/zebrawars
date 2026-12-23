@@ -72,3 +72,32 @@ describe("a big germ's token", () => {
     expect(sprites).toBe(1);
   });
 });
+
+describe("a germ view without badges", () => {
+  it("draws each germ, with its shell's ring, and no size badge", () => {
+    const parts = (kind: (typeof KINDS)[number], badges: boolean) => {
+      const view = createGermView(
+        fakeScene() as never,
+        (c) => vec3(c.x, 0, c.y),
+        { badges },
+      );
+      view.update({
+        settings: { bigGermSize: null },
+        germs: [{ id: "p1", kind, size: 1, at: { x: 0, y: 0 }, hidden: false }],
+      } as never);
+      let sprites = 0;
+      let meshes = 0;
+      view.group.traverse((o) => {
+        if ((o as { isSprite?: boolean }).isSprite) sprites++;
+        if ((o as { isMesh?: boolean }).isMesh) meshes++;
+      });
+      return { sprites, meshes };
+    };
+    for (const kind of KINDS) {
+      const pictured = parts(kind, false);
+      const onBoard = parts(kind, true);
+      expect(onBoard.sprites).toBe(1);
+      expect(pictured).toEqual({ sprites: 0, meshes: onBoard.meshes });
+    }
+  });
+});

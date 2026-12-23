@@ -77,6 +77,8 @@ const bodyScale = (size: number) => 0.7 + 0.2 * Math.min(size, 3);
 export function createGermView(
   scene: THREE.Scene,
   tilePosition: (c: Coord) => THREE.Vector3,
+  /** `badges: false` leaves off the size badges, for a picture of a germ (pieceIcons.ts). */
+  { badges = true }: { readonly badges?: boolean } = {},
 ): GermView {
   const group = new THREE.Group();
   scene.add(group);
@@ -119,7 +121,7 @@ export function createGermView(
   interface Token {
     readonly root: THREE.Group;
     readonly body: THREE.Group;
-    readonly badge: THREE.Sprite;
+    readonly badge: THREE.Sprite | null;
     readonly home: THREE.Vector3;
     size: number;
   }
@@ -177,6 +179,7 @@ export function createGermView(
   const sizeToken = (t: Token, size: number) => {
     t.size = size;
     t.body.scale.setScalar(bodyScale(size));
+    if (!t.badge) return;
     t.badge.material = labelMaterial(String(size), {
       background: "rgba(20,22,28,0.92)",
       round: true,
@@ -195,10 +198,12 @@ export function createGermView(
       rim.position.y = 0.05;
       root.add(rim);
     }
-    const badge = new THREE.Sprite();
-    badge.position.set(-0.3, 0.3, 0.32);
-    badge.renderOrder = 12;
-    root.add(badge);
+    const badge = badges ? new THREE.Sprite() : null;
+    if (badge) {
+      badge.position.set(-0.3, 0.3, 0.32);
+      badge.renderOrder = 12;
+      root.add(badge);
+    }
     root.userData.germId = p.id;
     const home = tilePosition(p.at);
     root.position.copy(home);
