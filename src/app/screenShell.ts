@@ -191,7 +191,14 @@ export function runMenuActions(
   };
 }
 
-const PANEL_SLOTS = ["coach", "status", "scroll", "bar", "dock"] as const;
+const PANEL_SLOTS = [
+  "coach",
+  "fightLabel",
+  "status",
+  "scroll",
+  "bar",
+  "dock",
+] as const;
 
 /**
  * What the four play screens share: the game menu, Escape and Back, "Next" after a week, and the

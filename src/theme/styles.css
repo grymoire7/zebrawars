@@ -299,7 +299,8 @@ summary:focus-visible {
     flex: 1 1 100%;
   }
   #app:has(#dock:not(:empty)) #stage {
-    flex-basis: calc(48% + 88px);
+    /* The label's row comes out of the panel below, so the board keeps its size. */
+    flex-basis: calc(48% + 88px + var(--zw-fight-label-row));
   }
 }
 /* Life phase: the calendar needs the room, so the body inset shrinks on a phone. */
@@ -1463,6 +1464,11 @@ button.zw-life-alt:hover:not(:disabled) {
 /* The band's height, on :root so overlays over the board (the "You brought" strip) start below it. */
 :root {
   --zw-coach-band: 78px;
+  /* The row under the bubble for #fightLabel, only while it says something (Arc 1's fights). */
+  --zw-fight-label-row: 0px;
+}
+:root:has(#fightLabel:not(:empty)) {
+  --zw-fight-label-row: 26px;
 }
 #coachBand {
   --coach-left: calc(var(--zw-menu-right) + 8px);
@@ -1472,19 +1478,38 @@ button.zw-life-alt:hover:not(:disabled) {
   top: 0;
   left: 0;
   right: 0;
-  height: var(--zw-coach-band);
+  /* The label's row is part of the band, so no tile is under the label. */
+  height: calc(var(--zw-coach-band) + var(--zw-fight-label-row));
   display: none;
   pointer-events: none;
 }
 #coachBand[data-on] {
   display: block;
 }
+/* Which side of the diagnosis the fight is on: a small plate in the band's last row. */
+#fightLabel {
+  position: absolute;
+  bottom: 2px;
+  /* Under Menu, not centred: Arc 1's germs start on the right, and their tags rise above the board. */
+  left: max(8px, env(safe-area-inset-left));
+  padding: 0 10px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--zw-surface) 85%, transparent);
+  color: var(--zw-text);
+  font:
+    600 13px/22px system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+#fightLabel:empty {
+  display: none;
+}
 .zw-coach-bubble {
   position: absolute;
   top: 6px;
   left: var(--coach-left);
   right: var(--coach-right);
-  max-height: calc(100% - 10px);
+  max-height: calc(var(--zw-coach-band) - 10px);
   box-sizing: border-box;
   /* The right side is the cross's. */
   padding: 4px 20px 4px 8px;

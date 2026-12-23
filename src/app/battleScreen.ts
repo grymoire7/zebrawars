@@ -59,6 +59,7 @@ import {
   SKIPPED_LINE,
   STORY_SHOW,
   type PartAReadings,
+  FIGHT_LABEL,
   type TutorialPart,
 } from "./tutorialModel";
 import { incomingKey, nextArrival } from "./arrivalModel";
@@ -132,6 +133,7 @@ export function mountBattle(
 
   // Arc 1 teaches less: no first-time How to play, no wall off, a quieter side panel and outcome.
   const tutorial = arcEnd?.part !== undefined;
+  if (arcEnd?.part) setItalicText(panels.fightLabel, FIGHT_LABEL[arcEnd.part]);
   const params = new URLSearchParams(window.location.search);
   const requested = params.get("scenario") ?? DEFAULT_SCENARIO;
   if (!isScenarioName(requested)) {

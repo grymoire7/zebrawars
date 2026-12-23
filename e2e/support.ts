@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
 import { COACH_COPY } from "../src/app/coachModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
+import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { PARAMS } from "../src/sim/params";
 import type { Coord } from "../src/sim/types";
 
@@ -244,6 +245,43 @@ export async function placeSwarmsAndStart(page: Page): Promise<void> {
     if (p) await page.mouse.click(p.x, p.y);
   }
   await place.click();
+}
+
+/** No part of `a` lies over `b`; both are on screen. `what` names the pair in a failure. */
+export async function expectApart(
+  a: Locator,
+  b: Locator,
+  what: string,
+): Promise<void> {
+  const p = await a.boundingBox();
+  const q = await b.boundingBox();
+  if (!p || !q) throw new Error(`not on screen: ${what}`);
+  const apart =
+    p.x + p.width <= q.x ||
+    q.x + q.width <= p.x ||
+    p.y + p.height <= q.y ||
+    q.y + q.height <= p.y;
+  expect(apart, `${what}: they overlap`).toBe(true);
+}
+
+/**
+ * Places the swarms, then plays every turn with no orders until the ending card opens. `eachTurn`
+ * runs before each turn is played.
+ */
+export async function playOut(
+  page: Page,
+  eachTurn?: () => Promise<void>,
+): Promise<void> {
+  await placeSwarmsAndStart(page);
+  const card = page.getByRole("dialog");
+  const play = page.getByRole("button", { name: PLAY_TURN_LABEL });
+  for (let i = 0; i < 20; i++) {
+    await expect(card.or(play).first()).toBeVisible();
+    if (await card.isVisible()) return;
+    await eachTurn?.();
+    await play.click();
+  }
+  await expect(card).toBeVisible();
 }
 
 /** Every sweep point that lands on a tile, by tile ("x,y"). See tilePoints. */

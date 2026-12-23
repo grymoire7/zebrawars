@@ -3,10 +3,12 @@ import { BOTS, playBattle } from "../sim/battle/bots";
 import { germList, germName } from "../sim/germNames";
 import { loadScenario, TUTORIAL_SEED } from "../sim/scenarios";
 import type { BattleState } from "../sim/types";
-import { ARCS, BEGIN_LABEL } from "./arcs";
+import { ARC_1_INTRO, ARCS, BEGIN_LABEL } from "./arcs";
 import {
   afterPart,
+  FIGHT_LABEL,
   introCardFor,
+  PART_LABEL,
   parseTutorialPart,
   partAResult,
   partAStoryCard,
@@ -64,16 +66,17 @@ describe("the intro card", () => {
     expect(harder.begin).toBe(standard.begin);
     expect(introCardFor(arc, "standard")).toEqual(standard);
   });
-  it("Arc 1's card is unchanged", () => {
-    expect(introCardFor(ARCS[0]!)).toEqual({
-      title: "Before you knew it",
-      paragraphs: [
-        "Some people remember a time before they knew they had CGD. Some were too little to remember. Either way, it often goes something like this.",
-        "Some germs attacked and you got a lung infection, and your cells rushed in to deal with it. Then...",
-      ],
-      begin: BEGIN_LABEL,
-      skip: "Skip to after the diagnosis",
-    });
+  it("Arc 1's card says what the arc is, then tells the story", () => {
+    const card = introCardFor(ARCS[0]!);
+    expect(card.paragraphs).toEqual([
+      ARC_1_INTRO.shape,
+      ARC_1_INTRO.before,
+      ARC_1_INTRO.infection,
+    ]);
+    expect(ARC_1_INTRO.shape).toMatch(/one story/i);
+    expect(ARC_1_INTRO.shape).toMatch(/two short fights/i);
+    expect(ARC_1_INTRO.shape).toMatch(/before and after a diagnosis/i);
+    expect(ARC_1_INTRO.shape).toMatch(/your own weeks.*Arc 2/i);
   });
 });
 
@@ -91,7 +94,20 @@ describe("what follows what", () => {
   });
 });
 
+describe("the label on each fight", () => {
+  it("says which side of the diagnosis the fight is on, in the menu's words", () => {
+    for (const part of ["a", "b"] as const)
+      expect(FIGHT_LABEL[part].toLowerCase()).toBe(PART_LABEL[part]);
+  });
+});
+
 describe("part A's story card", () => {
+  it("puts the unfinished infection down to the missing tool, not the player", () => {
+    const line = STORY_COPY.keptComing(germName("aspergillus"));
+    expect(line).toMatch(/missing one tool/i);
+    expect(line).toMatch(/no one could have/i);
+    expect(line).not.toMatch(/you (should|could|failed|lost)|your fault/i);
+  });
   it("names the finished strep and the unfinished mold for a player who acts", () => {
     const initial = A();
     const final = playBattle(BOTS.engulfAll!, A(), 1);

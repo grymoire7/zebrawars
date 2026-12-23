@@ -16,7 +16,7 @@ import {
 } from "./help";
 
 describe("arc help text", () => {
-  it("does not claim every arc has weeks, since Arc 1 is a single fight", () => {
+  it("does not claim every arc has weeks, since Arc 1 is two short fights", () => {
     expect(ARC_HELP_TEXT).not.toMatch(/one or more weeks/i);
   });
 
@@ -31,6 +31,10 @@ describe("arc help text", () => {
   it("says only Arc 2 has a campaign of weeks", () => {
     expect(ARC_HELP_TEXT).toMatch(/Arc 2/);
     expect(ARC_HELP_TEXT).toMatch(/Arc 1/);
+  });
+
+  it("agrees with Arc 1's intro that it is two short fights", () => {
+    expect(ARC_HELP_TEXT).toMatch(/Arc 1 is one story in two short fights/);
   });
 });
 

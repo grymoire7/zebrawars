@@ -160,7 +160,7 @@ export function battleHelpLines(settings: BattleSettings): HelpLines {
 export const HELP_CLOSE_LABEL = "Got it";
 
 export const ARC_HELP_TEXT =
-  "Arc 1 is a single fight. Arc 2 is a campaign of weeks. The basic pattern in a week is Plan, Battle, Reflect. You plan your week, battle in the body, then look back at how it went.";
+  "Arc 1 is one story in two short fights. Arc 2 is a campaign of weeks. The basic pattern in a week is Plan, Battle, Reflect. You plan your week, battle in the body, then look back at how it went.";
 
 export const LIFE_LINES: HelpLines = [
   ["An arc", ARC_HELP_TEXT],

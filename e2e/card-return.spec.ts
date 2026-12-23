@@ -1,10 +1,9 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { BEGIN_LABEL } from "../src/app/arcs";
 import { MENU_LABEL } from "../src/app/gameMenuModel";
 import { STORY_SHOW } from "../src/app/tutorialModel";
-import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { OUTCOME_BUTTONS } from "../src/ui/outcome";
-import { placeSwarmsAndStart, watchErrors } from "./support";
+import { expectApart, playOut, watchErrors } from "./support";
 
 // "Look at the board" hides a finished fight's card and leaves a button that brings it back (#114).
 
@@ -22,31 +21,6 @@ const FIGHTS = [
     intro: false,
   },
 ] as const;
-
-/** Places the swarms, then plays every turn with no orders until the ending card opens. */
-async function playOut(page: Page): Promise<void> {
-  await placeSwarmsAndStart(page);
-  const card = page.getByRole("dialog");
-  const play = page.getByRole("button", { name: PLAY_TURN_LABEL });
-  for (let i = 0; i < 20; i++) {
-    await expect(card.or(play).first()).toBeVisible();
-    if (await card.isVisible()) return;
-    await play.click();
-  }
-  await expect(card).toBeVisible();
-}
-
-/** No part of `a` lies over `b`. */
-async function expectApart(a: Locator, b: Locator, what: string) {
-  const p = (await a.boundingBox())!;
-  const q = (await b.boundingBox())!;
-  const apart =
-    p.x + p.width <= q.x ||
-    q.x + q.width <= p.x ||
-    p.y + p.height <= q.y ||
-    q.y + q.height <= p.y;
-  expect(apart, `the button is clear of ${what}`).toBe(true);
-}
 
 test.use({ reducedMotion: "reduce" });
 

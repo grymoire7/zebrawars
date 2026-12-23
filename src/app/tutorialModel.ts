@@ -20,6 +20,12 @@ export const PART_LABEL: Record<TutorialPart, string> = {
   b: "after the diagnosis",
 };
 
+/** The label over the board for the whole of a part's fight: "Before the diagnosis". */
+export const FIGHT_LABEL: Record<TutorialPart, string> = {
+  a: "Before the diagnosis",
+  b: "After the diagnosis",
+};
+
 /** `?part=b` (debug) starts Part B; anything else starts at the intro. */
 export const parseTutorialPart = (
   params: URLSearchParams,
@@ -97,7 +103,7 @@ export function partAResult(
 }
 
 export const STORY_TITLE = "The day it got a name";
-export const STORY_BUTTON = "See what changes";
+export const STORY_BUTTON = "Fight it again, with medicine";
 /** Brings the story card back after looking at the board. */
 export const STORY_SHOW = "Show the story";
 
@@ -108,7 +114,7 @@ export const STORY_COPY = {
   finished: (germs: string): string =>
     `They finished off the ${germs} with no trouble.`,
   keptComing: (germs: string): string =>
-    `But the ${germs} kept coming back. Your cells were missing one tool to finish it.`,
+    `But the ${germs} kept coming back. Your cells were missing one tool, and without it no one could have finished this fight.`,
   tookEverything: "They got there in the end, but it took everything they had.",
   diagnosis:
     "The doctors helped your body clear it, and ran some tests. The missing tool had a name: CGD. And with a name came a plan.",

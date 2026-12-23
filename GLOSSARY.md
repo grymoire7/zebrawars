@@ -63,11 +63,11 @@ _Avoid_: carry-over, carried load (a germ's load inside a swarm is a different t
 ## Campaign
 
 **Arc**:
-A self-contained story the player picks from the arc picker. Arc 1 is the tutorial fight and Arc 2 is the summer.
+A self-contained story the player picks from the arc picker. Arc 1 is the tutorial, one infection fought twice, before and after the diagnosis, and Arc 2 is the summer.
 _Avoid_: scenario (the internal name for a battle setup)
 
 **Campaign**:
-The run of weeks played inside an arc. Only Arc 2 has one; Arc 1 is a single fight with no weeks.
+The run of weeks played inside an arc. Only Arc 2 has one; Arc 1 is two short fights with no weeks.
 
 ## Planning
 

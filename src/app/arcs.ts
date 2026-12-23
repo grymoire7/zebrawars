@@ -80,6 +80,16 @@ export interface ArcDef {
   };
 }
 
+/** Arc 1's intro card, a paragraph each: what the arc is, then the story's opening. */
+export const ARC_1_INTRO = {
+  shape:
+    "This is one story in two short fights, before and after a diagnosis. You start planning your own weeks in Arc 2.",
+  before:
+    "Some people remember a time before they knew they had CGD. Some were too little to remember. Either way, it often goes something like this.",
+  infection:
+    "Some germs attacked and you got a lung infection, and your cells rushed in to deal with it. Then...",
+} as const;
+
 /** In play order. */
 export const ARCS: readonly ArcDef[] = [
   {
@@ -87,8 +97,7 @@ export const ARCS: readonly ArcDef[] = [
     number: 1,
     title: "First infection",
     blurb: "Two short fights, before and after a diagnosis.",
-    intro:
-      "Some people remember a time before they knew they had CGD. Some were too little to remember. Either way, it often goes something like this.",
+    intro: ARC_1_INTRO.shape,
     completion:
       "That is how it started. From here on, medicine is part of your routine, and the fights are yours to plan.",
     play: {
@@ -96,9 +105,7 @@ export const ARCS: readonly ArcDef[] = [
       partA: "tutorial-a",
       partB: "tutorial-b",
       introTitle: "Before you knew it",
-      introMore: [
-        "Some germs attacked and you got a lung infection, and your cells rushed in to deal with it. Then...",
-      ],
+      introMore: [ARC_1_INTRO.before, ARC_1_INTRO.infection],
       begin: BEGIN_LABEL,
       skip: "Skip to after the diagnosis",
       endClear:

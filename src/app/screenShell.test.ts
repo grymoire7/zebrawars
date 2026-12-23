@@ -18,7 +18,14 @@ import {
   type ShellOptions,
 } from "./screenShell";
 
-const SLOTS = ["coach", "status", "scroll", "bar", "dock"] as const;
+const SLOTS = [
+  "coach",
+  "fightLabel",
+  "status",
+  "scroll",
+  "bar",
+  "dock",
+] as const;
 
 /** A coach session that keeps its state in memory. */
 function memoryCoach(start: CoachState = START_COACH) {

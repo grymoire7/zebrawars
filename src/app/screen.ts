@@ -19,6 +19,8 @@ export interface ScreenEnv {
   readonly root: THREE.Scene;
   readonly panels: {
     readonly coach: HTMLElement;
+    /** Over the board, under the coach bubble; empty (and hidden) but in Arc 1's fights. */
+    readonly fightLabel: HTMLElement;
     readonly status: HTMLElement;
     readonly scroll: HTMLElement;
     readonly bar: HTMLElement;
