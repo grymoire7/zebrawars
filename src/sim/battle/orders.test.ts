@@ -135,7 +135,7 @@ describe("validateOrders", () => {
     ).toEqual([
       "0,3 is 4 steps away, max 3",
       "7,6 is off the board",
-      "s3 is already there",
+      "Swarm 3 is already there",
     ]);
   });
 
@@ -172,7 +172,9 @@ describe("validateOrders", () => {
       { x: 1, y: 6 },
       { x: 2, y: 6 },
     ]);
-    expect(reasons(battle, [move("s1", 1, 6)])).toEqual(["s2 stands on 1,6"]);
+    expect(reasons(battle, [move("s1", 1, 6)])).toEqual([
+      "Swarm 2 stands on 1,6",
+    ]);
     const options = moveOptions(battle, "s1").map((r) => r.at);
     expect(options).toContainEqual({ x: 2, y: 6 });
     expect(options).not.toContainEqual({ x: 1, y: 6 });
@@ -182,11 +184,11 @@ describe("validateOrders", () => {
     const battle = load();
     expect(reasons(battle, [move("s1", 2, 5), move("s2", 2, 5)])).toEqual([
       null,
-      "s1 is already moving to 2,5",
+      "Swarm 1 is already moving to 2,5",
     ]);
     expect(reasons(battle, [move("s2", 2, 5), move("s1", 2, 5)])).toEqual([
       null,
-      "s2 is already moving to 2,5",
+      "Swarm 2 is already moving to 2,5",
     ]);
     // A rejected move claims nothing.
     expect(reasons(battle, [move("s1", 0, 3), move("s2", 0, 3)])).toEqual([
@@ -199,11 +201,11 @@ describe("validateOrders", () => {
     const battle = load();
     expect(reasons(battle, [move("s2", 3, 4), move("s1", 3, 6)])).toEqual([
       null,
-      "s2 stands on 3,6",
+      "Swarm 2 stands on 3,6",
     ]);
     expect(reasons(battle, [move("s1", 3, 6), move("s2", 1, 6)])).toEqual([
-      "s2 stands on 3,6",
-      "s1 stands on 1,6",
+      "Swarm 2 stands on 3,6",
+      "Swarm 1 stands on 1,6",
     ]);
   });
 
@@ -213,7 +215,7 @@ describe("validateOrders", () => {
       ...base,
       swarms: [{ ...base.swarms[0], busyTurns: 1 }, ...base.swarms.slice(1)],
     };
-    expect(reasons(battle, [move("s1", 1, 5)])).toEqual(["s1 is busy"]);
+    expect(reasons(battle, [move("s1", 1, 5)])).toEqual(["Swarm 1 is busy"]);
     expect(reasons(battle, [{ type: "hold", swarmId: "s1" }])).toEqual([null]);
     expect(moveOptions(battle, "s1")).toEqual([]);
     expect(movePath(battle, "s1", { x: 1, y: 5 })).toBeNull();
@@ -231,10 +233,10 @@ describe("validateOrders", () => {
       ]),
     ).toEqual([
       null,
-      "two orders for s1",
+      "two orders for Swarm 1",
       "no swarm s9",
-      "p1 is not next to 3,6",
-      "s3 has nothing to wall off",
+      "Streptococcus is not next to 3,6",
+      "Swarm 3 has nothing to wall off",
     ]);
   });
 });
@@ -357,11 +359,11 @@ describe("resolveTurn with moves", () => {
     const before = JSON.parse(JSON.stringify(battle)) as BattleState;
     const orders = [move("s1", 1, 4), move("s2", 1, 6), move("s3", 0, 0)];
     expect(orderProblems(battle, orders)).toEqual([
-      "s1 stands on 1,6",
+      "Swarm 1 stands on 1,6",
       "0,0 is 11 steps away, max 3",
     ]);
     expect(() => resolveTurn(battle, orders)).toThrow(
-      "invalid orders: s1 stands on 1,6; 0,0 is 11 steps away, max 3",
+      "invalid orders: Swarm 1 stands on 1,6; 0,0 is 11 steps away, max 3",
     );
     expect(battle).toEqual(before);
   });

@@ -2,6 +2,7 @@ import type { BattleKind } from "../sim/types";
 import { turnText } from "../app/arrivalModel";
 import { MED_LABEL } from "../app/lifeOdds";
 import { createInfoTips } from "./infoTip";
+import { swarmName } from "../sim/names";
 import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import { icon, type IconName } from "./icons";
@@ -42,7 +43,7 @@ export interface HudCharge {
 /** The queued charge order, shown beside the swarm orders. */
 export interface HudChargeOrder {
   readonly charge: string;
-  /** e.g. "-> p2". */
+  /** e.g. "-> Streptococcus at 3,4". */
   readonly detail: string;
   /** Why it would be refused, or null. */
   readonly problem: string | null;
@@ -591,7 +592,7 @@ export function createHud(
     const pick = el("button", "zw-btn zw-hud-pick") as HTMLButtonElement;
     pick.type = "button";
     pick.setAttribute("aria-pressed", String(o.selected));
-    pick.append(el("strong", "", o.swarmId), chip(o.label, o.ready));
+    pick.append(el("strong", "", swarmName(o.swarmId)), chip(o.label, o.ready));
     pick.addEventListener("click", () => handlers.onSelect(o.swarmId));
     r.append(pick);
     return r;
@@ -758,7 +759,7 @@ export function createHud(
       if (w) {
         const c = previewCard("order", w.queued);
         c.append(
-          line(`Wall off ${w.swarmId}`, "zw-hud-strong"),
+          line(`Wall off ${swarmName(w.swarmId)}`, "zw-hud-strong"),
           ...w.lines.map((t) => line(t)),
           ...(w.reason ? [line(`Cannot: ${w.reason}.`, "zw-hud-warn")] : []),
         );

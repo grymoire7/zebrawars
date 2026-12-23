@@ -140,7 +140,7 @@ describe("infoFor", () => {
 
   it("describes a swarm with load and move range", () => {
     const card = infoFor(battle, marks, { kind: "swarm", id: "s1" });
-    expect(card?.title).toBe("Swarm s1");
+    expect(card?.title).toBe("Swarm 1");
     expect(card?.lines).toContain(movesUpToLine(3));
   });
 
@@ -391,10 +391,10 @@ describe("busyHint", () => {
   it("says why a selected busy swarm cannot move", () => {
     expect(busyHint(busy("digesting"), id)).toBe(BUSY_HINT(id, "digesting", 1));
     expect(BUSY_HINT("s1", "digesting", 1)).toBe(
-      "(s1 is digesting: wait a turn)",
+      "(Swarm 1 is digesting: wait a turn)",
     );
     expect(BUSY_HINT("s2", "walledOff", 2)).toBe(
-      "(s2 is walling off: wait 2 turns)",
+      "(Swarm 2 is walling off: wait 2 turns)",
     );
   });
 

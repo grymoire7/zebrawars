@@ -269,16 +269,18 @@ describe("engulf validation", () => {
         engulf("s1", "p1", null),
         engulf("s3", "p2", { x: 5, y: 2 }),
       ]),
-    ).toEqual(["p1 is not next to 1,6", "5,2 is blocked"]);
+    ).toEqual(["Streptococcus is not next to 1,6", "5,2 is blocked"]);
     expect(reasons(battle, [engulf("s1", "p1", { x: 0, y: 2 })])).toEqual([
       "0,2 is 5 steps away, max 3",
     ]);
     expect(reasons(battle, [engulf("s1", "p1", { x: 1, y: 4 })])).toEqual([
-      "p1 is not next to 1,4",
+      "Streptococcus is not next to 1,4",
     ]);
     expect(reasons(battle, [engulf("s1", "p9", null)])).toEqual(["no germ p9"]);
     expect(reasons(battle, [engulf("s1", "p7", null)])).toEqual(["no germ p7"]);
-    expect(reasons(battle, [engulf("s2", "p1", null)])).toEqual(["s2 is busy"]);
+    expect(reasons(battle, [engulf("s2", "p1", null)])).toEqual([
+      "Swarm 2 is busy",
+    ]);
   });
 
   it("gives a target to the earlier engulf only, and a from tile counts as a destination", () => {
@@ -288,20 +290,20 @@ describe("engulf validation", () => {
         engulf("s1", "p1", { x: 1, y: 3 }),
         engulf("s2", "p1", { x: 2, y: 2 }),
       ]),
-    ).toEqual([null, "s1 is already engulfing p1"]);
+    ).toEqual([null, "Swarm 1 is already engulfing Streptococcus"]);
     expect(
       reasons(battle, [
         engulf("s1", "p1", { x: 1, y: 3 }),
         { type: "move", swarmId: "s2", to: { x: 1, y: 3 } },
       ]),
-    ).toEqual([null, "s1 is already moving to 1,3"]);
+    ).toEqual([null, "Swarm 1 is already moving to 1,3"]);
     // One engulf per swarm.
     expect(
       reasons(battle, [
         engulf("s2", "p1", { x: 2, y: 2 }),
         engulf("s2", "p1", null),
       ]),
-    ).toEqual([null, "two orders for s2"]);
+    ).toEqual([null, "two orders for Swarm 2"]);
   });
 
   it("refuses a sealed engulf at the load cap but still allows a leaky one", () => {
@@ -315,7 +317,7 @@ describe("engulf validation", () => {
       { at: { x: 1, y: 4 }, load: [MOLD, MOLD] },
     );
     expect(reasons(battle, [engulf("s3", "p2", null)])).toEqual([
-      "s3 is full (2/2)",
+      "Swarm 3 is full (2/2)",
     ]);
     expect(engulfTargets(battle, "s3")).toEqual([]);
     const { state, events } = resolveTurn(battle, [
@@ -337,10 +339,10 @@ describe("engulf validation", () => {
       engulf("s1", "p2", null),
     ];
     expect(orderProblems(battle, orders)).toEqual([
-      "s3 is already engulfing p2",
+      "Swarm 3 is already engulfing Aspergillus",
     ]);
     expect(() => resolveTurn(battle, orders)).toThrow(
-      "invalid orders: s3 is already engulfing p2",
+      "invalid orders: Swarm 3 is already engulfing Aspergillus",
     );
     expect(battle).toEqual(before);
   });
@@ -457,7 +459,10 @@ describe("engulfTargets and engulfPreview", () => {
         [],
         engulf("s3", "p2", null),
       ),
-    ).toMatchObject({ outcome: "loads", reason: "p2 is not next to 5,6" });
+    ).toMatchObject({
+      outcome: "loads",
+      reason: "Aspergillus is not next to 5,6",
+    });
     expect(
       engulfPreview(
         { ...battle, residualKillChance: 1 },
@@ -469,7 +474,7 @@ describe("engulfTargets and engulfPreview", () => {
     const pending = [engulf("s3", "p2", { x: 5, y: 3 })];
     expect(
       engulfPreview(battle, pending, engulf("s1", "p2", null))?.reason,
-    ).toBe("s3 is already engulfing p2");
+    ).toBe("Swarm 3 is already engulfing Aspergillus");
     expect(
       engulfPreview(battle, pending, engulf("s3", "p2", { x: 4, y: 2 }))
         ?.reason,

@@ -1,6 +1,7 @@
 import { sameCoord } from "../sim/board";
 import { vesselTaken } from "../sim/battle/placement";
 import { swarmIdAt } from "../sim/battle/setup";
+import { swarmName } from "../sim/names";
 import { PARAMS } from "../sim/params";
 import type { BattleState, Coord, Placement, SwarmId } from "../sim/types";
 
@@ -35,9 +36,6 @@ export const ENTERED_AT_VESSELS_KEY_TEXT =
   "Your swarms came in at vessel entry points: neutrophils leave the blood through the walls of small vessels.";
 
 const xy = (c: Coord) => `${c.x},${c.y}`;
-
-/** A swarm by its number, for spoken lines: s1 is "Swarm 1" (the number key that picks it). */
-const swarmName = (id: SwarmId): string => `Swarm ${id.replace(/^s/, "")}`;
 
 /** Announced when a swarm goes on a vessel. */
 export const placedLine = (id: SwarmId, at: Coord): string =>

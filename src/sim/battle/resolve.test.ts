@@ -230,7 +230,7 @@ describe("resolveTurn", () => {
     );
     expect(() =>
       resolveTurn(battle, [{ type: "wallOff", swarmId: "s1" }]),
-    ).toThrow(/s1 has nothing to wall off/);
+    ).toThrow(/Swarm 1 has nothing to wall off/);
     expect(() =>
       resolveTurn(battle, [
         { type: "hold", swarmId: "s1" },

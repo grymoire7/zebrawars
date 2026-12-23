@@ -1,3 +1,4 @@
+import { joinNames } from "./names";
 import { GERM_KINDS, type GermShape, type GermKindId } from "./germs";
 
 /**
@@ -80,17 +81,12 @@ export const germAria = (kind: GermKindId) =>
 
 /** A list of names: "Streptococcus", "Streptococcus and Staphylococcus", "A, B and C". */
 export function germList(kinds: readonly GermKindId[]): string {
-  return joined(kinds.map(germName));
+  return joinNames(kinds.map(germName));
 }
 
 /** Counted names: "2 Streptococcus and 1 Staphylococcus". */
 export const germCountList = (counts: ReadonlyMap<GermKindId, number>) =>
-  joined([...counts].map(([kind, n]) => germCount(kind, n)));
-
-const joined = (names: readonly string[]): string =>
-  names.length <= 1
-    ? names.join("")
-    : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  joinNames([...counts].map(([kind, n]) => germCount(kind, n)));
 
 // Grouping words, for places that talk about a whole family rather than one germ.
 

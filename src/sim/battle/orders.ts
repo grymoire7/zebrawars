@@ -1,3 +1,5 @@
+import { germName } from "../germNames";
+import { swarmName } from "../names";
 import {
   compareCoords,
   inBounds,
@@ -73,16 +75,18 @@ function moveProblem(
 ): { reason: string | null; path: Coord[] | null } {
   const fail = (reason: string) => ({ reason, path: null });
   const { board } = battle;
-  if (swarm.busyTurns > 0) return fail(`${swarm.id} is busy`);
+  if (swarm.busyTurns > 0) return fail(`${swarmName(swarm.id)} is busy`);
   if (!inBounds(board, to)) return fail(`${key(to)} is off the board`);
-  if (sameCoord(swarm.at, to)) return fail(`${swarm.id} is already there`);
+  if (sameCoord(swarm.at, to))
+    return fail(`${swarmName(swarm.id)} is already there`);
   const blockers = swarmBlockers(battle, swarm.id);
   const target = tileId(board, to);
   if (blockers.blocked.has(target)) return fail(`${key(to)} is blocked`);
   const other = battle.swarms.find((s) => sameCoord(s.at, to));
-  if (other) return fail(`${other.id} stands on ${key(to)}`);
+  if (other) return fail(`${swarmName(other.id)} stands on ${key(to)}`);
   const claimer = claimed.get(key(to));
-  if (claimer) return fail(`${claimer} is already moving to ${key(to)}`);
+  if (claimer)
+    return fail(`${swarmName(claimer)} is already moving to ${key(to)}`);
   // Search only as far as the swarm can go (planners check many moves); a breadth-first search
   // finds the same path either way. The whole-board search only words a rejection.
   const range = swarmMoveRange(battle, swarm);
@@ -112,7 +116,7 @@ function loadSlotProblem(
   p: Germ,
 ): string | null {
   return needsLoadSlot(battle, p) && swarm.load.length >= PARAMS.loadCap
-    ? `${swarm.id} is full (${swarm.load.length}/${PARAMS.loadCap})`
+    ? `${swarmName(swarm.id)} is full (${swarm.load.length}/${PARAMS.loadCap})`
     : null;
 }
 
@@ -133,7 +137,7 @@ function pairLoadProblem(
   if (wallOf(p) !== "sealed") return null;
   const lead = battle.swarms.find((s) => s.id === leadOf(swarmIds));
   return lead && lead.load.length >= PARAMS.loadCap
-    ? `${lead.id} is full (${lead.load.length}/${PARAMS.loadCap}), so a pair can't load ${p.id}`
+    ? `${swarmName(lead.id)} is full (${lead.load.length}/${PARAMS.loadCap}), so a pair can't load ${germName(p.kind)}`
     : null;
 }
 
@@ -149,7 +153,8 @@ function joinProblem(
   others: readonly SwarmId[],
 ): string | null {
   if (others.length === 0) return loadSlotProblem(battle, swarm, p);
-  if (!isBigGerm(battle, p)) return `${others[0]} is already engulfing ${p.id}`;
+  if (!isBigGerm(battle, p))
+    return `${swarmName(others[0])} is already engulfing ${germName(p.kind)}`;
   return pairLoadProblem(battle, [...others, swarm.id], p);
 }
 
@@ -161,7 +166,7 @@ function engulfProblem(
   targeted: ReadonlyMap<GermId, readonly SwarmId[]>,
 ): { reason: string | null; path: Coord[] | null } {
   const fail = (reason: string) => ({ reason, path: null });
-  if (swarm.busyTurns > 0) return fail(`${swarm.id} is busy`);
+  if (swarm.busyTurns > 0) return fail(`${swarmName(swarm.id)} is busy`);
   // Hidden and missing read the same, so a rejection never leaks a hidden germ.
   const p = battle.germs.find((q) => q.id === order.germId);
   if (!p || p.hidden) return fail(`no germ ${order.germId}`);
@@ -175,7 +180,7 @@ function engulfProblem(
   }
   const end = order.from ?? swarm.at;
   if (!isAdjacent(end, p.at)) {
-    return fail(`${p.id} is not next to ${key(end)}`);
+    return fail(`${germName(p.kind)} is not next to ${key(end)}`);
   }
   return { reason: null, path };
 }
@@ -185,10 +190,11 @@ export const WALL_OFF_IS_THE_BODYS = "the body walls off on its own here";
 
 function wallOffProblem(battle: BattleState, swarm: Swarm): string | null {
   if (!battle.settings.wallOffOrder) return WALL_OFF_IS_THE_BODYS;
-  if (swarm.busyTurns > 0) return `${swarm.id} is busy`;
-  if (swarm.load.length === 0) return `${swarm.id} has nothing to wall off`;
+  if (swarm.busyTurns > 0) return `${swarmName(swarm.id)} is busy`;
+  if (swarm.load.length === 0)
+    return `${swarmName(swarm.id)} has nothing to wall off`;
   if (battle.granulomas.some((g) => sameCoord(g.at, swarm.at))) {
-    return `${swarm.id} already stands on a granuloma`;
+    return `${swarmName(swarm.id)} already stands on a granuloma`;
   }
   return null;
 }
@@ -225,7 +231,8 @@ export function validateOrders(
     });
     const swarm = battle.swarms.find((s) => s.id === order.swarmId);
     if (!swarm) return fail(`no swarm ${order.swarmId}`);
-    if (seen.has(swarm.id)) return fail(`two orders for ${swarm.id}`);
+    if (seen.has(swarm.id))
+      return fail(`two orders for ${swarmName(swarm.id)}`);
     seen.add(swarm.id);
     if (order.type === "wallOff") {
       return { order, reason: wallOffProblem(battle, swarm), path: null };

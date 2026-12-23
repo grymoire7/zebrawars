@@ -81,7 +81,7 @@ describe("chargeOrderProblem", () => {
       "no strong charge left",
     );
     expect(chargeOrderProblem(b, [], kill("antifungal", "p1"))).toBe(
-      "antifungal does not work on Streptococcus p1",
+      "antifungal does not work on Streptococcus",
     );
     expect(chargeOrderProblem(b, [], kill("antibacterial", "p9"))).toBe(
       "no germ p9",
@@ -91,13 +91,13 @@ describe("chargeOrderProblem", () => {
       germs: b.germs.map((p) => (p.id === "p2" ? { ...p, size: 3 } : p)),
     };
     expect(chargeOrderProblem(big, [], kill("antifungal", "p2"))).toBe(
-      "p2 is too big for antifungal (size 3, max 2)",
+      "Aspergillus is too big for antifungal (size 3, max 2)",
     );
     expect(chargeOrderProblem(b, [engulfP2], kill("antifungal", "p2"))).toBe(
-      "s3 is already engulfing p2",
+      "Swarm 3 is already engulfing Aspergillus",
     );
     expect(chargeOrderProblem(b, [], clear("antifungal", "s1"))).toBe(
-      "s1 carries nothing",
+      "Swarm 1 carries nothing",
     );
     expect(chargeOrderProblem(b, [], clear("antifungal", "s9"))).toBe(
       "no swarm s9",
@@ -105,7 +105,7 @@ describe("chargeOrderProblem", () => {
     const l = loaded();
     expect(chargeOrderProblem(l, [], clear("antifungal", "s3"))).toBeNull();
     expect(chargeOrderProblem(l, [], clear("antibacterial", "s3"))).toBe(
-      "antibacterial cannot clear what s3 carries",
+      "antibacterial cannot clear what Swarm 3 carries",
     );
     expect(
       chargeOrderProblem(
@@ -113,7 +113,7 @@ describe("chargeOrderProblem", () => {
         [{ type: "wallOff", swarmId: "s3" }],
         clear("antifungal", "s3"),
       ),
-    ).toBe("s3 is walling off");
+    ).toBe("Swarm 3 is walling off");
     const spent = {
       ...b,
       meds: {
@@ -131,7 +131,7 @@ describe("chargeOrderProblem", () => {
       turnProblems(b, [{ type: "hold", swarmId: "s9" }], kill("strong", "p1")),
     ).toEqual(["no swarm s9", "no strong charge left"]);
     expect(() => resolveTurn(b, [], kill("antifungal", "p1"))).toThrow(
-      /antifungal does not work on Streptococcus p1/,
+      /antifungal does not work on Streptococcus/,
     );
   });
 });
@@ -278,7 +278,7 @@ describe("charge order previews", () => {
     });
     expect(
       chargeOrderPreview(b, [engulfP2], kill("antifungal", "p2"))?.reason,
-    ).toBe("s3 is already engulfing p2");
+    ).toBe("Swarm 3 is already engulfing Aspergillus");
     expect(
       chargeOrderPreview(loaded(), [], clear("antifungal", "s3")),
     ).toMatchObject({

@@ -27,6 +27,7 @@ import {
   waitingOnSwallowedOnly,
   type InflammationPreview,
 } from "../sim/battle/resolve";
+import { swarmName } from "../sim/names";
 import { shapeNoun, germName, germSub } from "../sim/germNames";
 import {
   DIGEST_AHEAD_LINE,
@@ -46,6 +47,7 @@ import { createPlayback, type Playback, type Speed } from "../render/playback";
 import type { StageControls } from "./stageControls";
 import { playedOutAnnouncement, turnAnnouncement } from "./turnAnnouncement";
 import type {
+  Germ,
   BattleOutcome,
   BattleState,
   ChargeKind,
@@ -106,10 +108,14 @@ export function chargeOrderAt(
   return battle.swarms.find((s) => s.id === chargeOrder.swarmId)?.at ?? null;
 }
 
-export function describeChargeOrder(o: ChargeOrder): string {
-  return o.target === "germ"
-    ? `${o.charge} -> ${o.germId}`
-    : `${o.charge} -> ${o.swarmId} load`;
+/** A germ by name and tile, which tells two of a kind apart: "Streptococcus at 3,4". */
+const germAt = (g: Germ): string => `${germName(g.kind)} at ${xy(g.at)}`;
+
+/** What a charge order hits: "Streptococcus at 3,4", or "Swarm 1's load"; "" if it is gone. */
+export function chargeOrderTarget(battle: BattleState, o: ChargeOrder): string {
+  if (o.target === "load") return `${swarmName(o.swarmId)}'s load`;
+  const g = battle.germs.find((q) => q.id === o.germId);
+  return g ? germAt(g) : "";
 }
 
 /** A charge order preview, ready for the HUD. */
@@ -153,7 +159,7 @@ export function chargeOrderCardFor(
   } else {
     const after = pv.loadAfter?.length ?? 0;
     text =
-      `Clears ${germName(pv.kills.kind)} from ${chargeOrder.swarmId}'s load, no dice. Load ${after}/${PARAMS.loadCap}. ` +
+      `Clears ${germName(pv.kills.kind)} from ${swarmName(chargeOrder.swarmId)}'s load, no dice. Load ${after}/${PARAMS.loadCap}. ` +
       `${moveRangeLine(
         swarmMoveRange(
           battle,
@@ -163,10 +169,7 @@ export function chargeOrderCardFor(
       )} ${left}`;
   }
   return {
-    title:
-      chargeOrder.target === "germ"
-        ? `${CHARGE_LABEL[pv.charge]} charge on ${germName(pv.kills.kind)} ${chargeOrder.germId}`
-        : `${CHARGE_LABEL[pv.charge]} charge on ${chargeOrder.swarmId}'s load`,
+    title: `${CHARGE_LABEL[pv.charge]} charge on ${chargeOrderTarget(battle, chargeOrder)}`,
     text,
     pending,
     valid: pv.reason === null,
@@ -309,32 +312,10 @@ export function swarmByNumber(
   return swarmIds.includes(id) ? id : null;
 }
 
-export function describeOrder(o: Order): string {
-  switch (o.type) {
-    case "move":
-      return `${o.swarmId} -> ${xy(o.to)}`;
-    case "hold":
-      return `${o.swarmId} hold`;
-    case "wallOff":
-      return `${o.swarmId} wall off`;
-    case "engulf":
-      return o.from
-        ? `${o.swarmId} -> ${xy(o.from)}, engulf ${o.germId}`
-        : `${o.swarmId} engulf ${o.germId}`;
-  }
-}
-
-export interface PendingEntry {
-  readonly swarmId: SwarmId;
-  readonly text: string;
-  readonly hasOrder: boolean;
-  readonly selected: boolean;
-}
-
 /** One engulf's odds, ready for the HUD. */
 export interface OddsEntry {
   readonly swarmId: SwarmId;
-  /** Generic label, e.g. "bacteria p2". */
+  /** The germ and its tile: "Streptococcus at 3,4". */
   readonly title: string;
   /** Germ name, for the secondary line and tooltip. */
   readonly germ: string;
@@ -383,9 +364,9 @@ export function oddsFor(
     text = biteOddsText(pv.sizeAfter, bigSize);
   else if (pv.outcome === "kills") text = "Kills it.";
   else if (pv.outcome === "loads") {
-    text = `Loads ${lead} (can't kill it). Residual kill chance ${pct(pv.killChance)}.${loadRange}`;
+    text = `Loads ${swarmName(lead)} (can't kill it). Residual kill chance ${pct(pv.killChance)}.${loadRange}`;
   } else {
-    text = `Loads ${lead} unless the residual kill succeeds. Residual kill chance ${pct(pv.killChance)}.${loadRange}`;
+    text = `Loads ${swarmName(lead)} unless the residual kill succeeds. Residual kill chance ${pct(pv.killChance)}.${loadRange}`;
   }
   if (pv.reason === null && pv.fight === "pair") {
     const others = pv.pair.filter((id) => id !== swarmId);
@@ -395,7 +376,7 @@ export function oddsFor(
   if (pv.reason === null && pv.busyTurns > 0) text += ` ${DIGEST_AHEAD_LINE}`;
   return {
     swarmId,
-    title: `${germName(p.kind)} ${p.id}`,
+    title: germAt(p),
     germ: germSub(p.kind),
     text,
     killChance: pv.killChance,
@@ -488,8 +469,6 @@ export interface Controller extends StageControls {
   dose(): { targets: Coord[]; queued: Coord | null };
   /** Telegraph marks as they will resolve with the pending orders. */
   marks(): TelegraphMark[];
-  /** Order list plus the selected swarm if it has no order yet. */
-  pending(): PendingEntry[];
   /** Why the last Play Turn was refused; cleared by any order change. */
   problems(): readonly string[];
   select(id: SwarmId | null): void;
@@ -749,23 +728,6 @@ export function createController(
       playing() && last
         ? telegraph(last.before, last.orders, last.chargeOrder)
         : telegraph(state, ui.orders, ui.chargeOrder),
-    pending() {
-      const list = ui.orders.map((o) => ({
-        swarmId: o.swarmId,
-        text: describeOrder(o),
-        hasOrder: true,
-        selected: o.swarmId === ui.selected,
-      }));
-      if (ui.selected && !ui.orders.some((o) => o.swarmId === ui.selected)) {
-        list.push({
-          swarmId: ui.selected,
-          text: `${ui.selected} (no order)`,
-          hasOrder: false,
-          selected: true,
-        });
-      }
-      return list;
-    },
     problems: () => problems,
     select: (id) => set({ ...ui, selected: id, charge: null }),
     pickNumber(n) {

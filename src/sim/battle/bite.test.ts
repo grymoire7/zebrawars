@@ -247,7 +247,9 @@ describe("a bite needs no free load slot", () => {
 
   it("still stops a full swarm engulfing a small sealed germ", () => {
     const battle = fullS3(quiet({ p2: 2 }));
-    expect(orderProblems(battle, [engulfP2])).toEqual(["s3 is full (2/2)"]);
+    expect(orderProblems(battle, [engulfP2])).toEqual([
+      "Swarm 3 is full (2/2)",
+    ]);
     expect(engulfTargets(battle, "s3")).toEqual([]);
   });
 });

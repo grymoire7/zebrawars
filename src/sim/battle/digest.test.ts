@@ -54,7 +54,9 @@ describe("the digest turn", () => {
       busyReason: "digesting",
     });
     expect(validateBattle(state)).toEqual([]);
-    expect(orderProblems(state, [move("s1", 1, 4)])).toEqual(["s1 is busy"]);
+    expect(orderProblems(state, [move("s1", 1, 4)])).toEqual([
+      "Swarm 1 is busy",
+    ]);
 
     const next = resolveTurn(state, []).state;
     expect(next.swarms[0]).toMatchObject({ busyTurns: 0 });
@@ -69,8 +71,10 @@ describe("the digest turn", () => {
     expect(s3).toMatchObject({ busyTurns: 1, busyReason: "digesting" });
     expect(s3.load).toHaveLength(1);
     expect(validateBattle(state)).toEqual([]);
-    expect(orderProblems(state, [move("s3", 5, 4)])).toEqual(["s3 is busy"]);
-    expect(orderProblems(state, [wallOff("s3")])).toEqual(["s3 is busy"]);
+    expect(orderProblems(state, [move("s3", 5, 4)])).toEqual([
+      "Swarm 3 is busy",
+    ]);
+    expect(orderProblems(state, [wallOff("s3")])).toEqual(["Swarm 3 is busy"]);
     expect(orderProblems(state, [engulf("s1", "p1", { x: 1, y: 3 })])).toEqual(
       [],
     );
@@ -89,7 +93,7 @@ describe("the digest turn", () => {
     expect(p2).toBeDefined();
     const nextTo = { x: p2!.at.x, y: p2!.at.y + 1 };
     expect(orderProblems(state, [engulf("s1", "p2", nextTo)])).toEqual([
-      "s1 is busy",
+      "Swarm 1 is busy",
     ]);
   });
 

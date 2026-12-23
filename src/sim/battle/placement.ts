@@ -1,4 +1,5 @@
 import { isAdjacent, sameCoord } from "../board";
+import { swarmName } from "../names";
 import { PARAMS } from "../params";
 import type {
   BattleState,
@@ -15,12 +16,13 @@ const xy = (c: Coord) => `${c.x},${c.y}`;
 /** What can be wrong with a placement, as placementProblems words it. */
 export const PLACEMENT_PROBLEM = {
   notPlacing: "the battle is not in its placement stage",
-  missing: (id: SwarmId) => `${id} is not placed`,
-  notVessel: (id: SwarmId, at: Coord) => `${id}: ${xy(at)} is not a vessel`,
+  missing: (id: SwarmId) => `${swarmName(id)} is not placed`,
+  notVessel: (id: SwarmId, at: Coord) =>
+    `${swarmName(id)}: ${xy(at)} is not a vessel`,
   shared: (id: SwarmId, at: Coord) =>
-    `${id}: another swarm is on the vessel at ${xy(at)}`,
+    `${swarmName(id)}: another swarm is on the vessel at ${xy(at)}`,
   taken: (id: SwarmId, at: Coord) =>
-    `${id}: something stands on the vessel at ${xy(at)}`,
+    `${swarmName(id)}: something stands on the vessel at ${xy(at)}`,
 } as const;
 
 /** Something already stands on this tile at the start: a germ or a granuloma. */

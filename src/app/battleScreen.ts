@@ -3,7 +3,6 @@ import { createBoardView } from "../render/boardView";
 import { createFxView } from "../render/fxView";
 import { createGranulomaView } from "../render/granulomaView";
 import { createOrderView } from "../render/orderView";
-import { germName } from "../sim/germNames";
 import { createGermView } from "../render/germView";
 import type { Playback } from "../render/playback";
 import { clientToNdc, hitPlane } from "../render/launch";
@@ -83,7 +82,7 @@ import { skirmishFromBattle } from "../sim/skirmish";
 import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
 import { createOutcomeOverlay, OUTCOME_BUTTONS } from "../ui/outcome";
-import { describeChargeOrder, type Controller } from "./controller";
+import { chargeOrderTarget } from "./controller";
 import { createBattleStages, type StageView } from "./battleStages";
 import {
   busyHint,
@@ -93,6 +92,7 @@ import {
   orderCount,
   risingCounts,
   waitingHint,
+  wallOffLines,
 } from "./info";
 import { placementHint } from "./placementModel";
 import {
@@ -561,18 +561,6 @@ export function mountBattle(
   let playing: Playback | null = null;
   let seen: Playback | null = null;
   let shown: typeof state | null = null;
-  const wallLines = (w: NonNullable<ReturnType<Controller["wallCard"]>>) => {
-    const n = w.contents.length;
-    const what = w.contents.map((c) => germName(c.kind)).join(", ");
-    return [
-      n > 0
-        ? `Seals what ${w.swarmId} carries (${what}) into a granuloma on this tile.`
-        : `${w.swarmId} carries nothing to seal.`,
-      `The tile is blocked for good and heats up to at least ${w.inflammation}` +
-        (w.tissuePerTurn > 0 ? ` (-${w.tissuePerTurn} tissue a turn).` : "."),
-      `${w.swarmId} is busy for ${w.busyTurns} more turn after this one.`,
-    ];
-  };
   function refresh() {
     // What to show, from whichever stage is on (placement or the fight).
     const v = stages.view();
@@ -785,7 +773,7 @@ export function mountBattle(
       noTargets: v.noTargets,
       chargeOrder: chargeOrder && {
         charge: chargeOrder.charge,
-        detail: describeChargeOrder(chargeOrder).replace(/^\w+ /, ""),
+        detail: `-> ${chargeOrderTarget(s, chargeOrder)}`,
         problem: chargeOrderCard?.valid === false ? chargeOrderCard.text : null,
       },
       chargeOrderCard,
@@ -816,7 +804,7 @@ export function mountBattle(
             swarmId: wall.swarmId,
             queued: wall.queued,
             reason: wall.reason,
-            lines: wallLines(wall),
+            lines: wallOffLines(wall.swarmId, wall),
           },
       forecast: forecast && forecastLine(forecast),
       coachTarget: mark?.target ?? null,

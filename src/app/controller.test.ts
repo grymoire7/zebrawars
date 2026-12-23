@@ -260,7 +260,7 @@ describe("a bite in the engulf odds (#92)", () => {
 
   it("words a small germ as today", () => {
     const small = { ...big, settings: { ...big.settings, bigGermSize: null } };
-    expect(odds(small)?.text).toMatch(/^Loads s3/);
+    expect(odds(small)?.text).toMatch(/^Loads Swarm 3/);
   });
 });
 
@@ -312,7 +312,9 @@ describe("a pair in the controller (#93)", () => {
 
   it("words joining a pair: who loads it, and the fight heat", () => {
     const o = oddsFor(pairBoard(3), [engulfP2("s2")], "s3", "p2", null, false);
-    expect(o?.text).toMatch(new RegExp(`^${pairOddsLine(["s2"])} Loads s2`));
+    expect(o?.text).toMatch(
+      new RegExp(`^${pairOddsLine(["s2"])} Loads Swarm 2`),
+    );
     expect(o?.text).toContain(fightHeatLine(1));
     expect(o?.valid).toBe(true);
   });

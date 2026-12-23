@@ -4,10 +4,12 @@ import {
   carriedKillChance,
   isBigGerm,
   swarmMoveRange,
+  type WallOffPreview,
 } from "../sim/battle/orders";
 import { PARAMS } from "../sim/params";
 import { bodyWallsOffNow } from "../sim/battle/carried";
 import { germName, germSub } from "../sim/germNames";
+import { joinNames, swarmName } from "../sim/names";
 import { germKind } from "../sim/germs";
 import { sameCoord } from "../sim/board";
 import { arrivalCard, arrivalId, isDue } from "./arrivalModel";
@@ -104,13 +106,9 @@ export const bigGermKeyText = (bigGermSize: number, fightHeat: number) =>
 /** The engulf preview's text for a lone engulf on a big germ: it bites it to `sizeAfter`. */
 export const biteOddsText = (sizeAfter: number, bigGermSize: number) =>
   `Bites it to size ${sizeAfter}. Big germ: ${NEEDS_PAIR(bigGermSize)}.`;
-const joinSwarms = (ids: readonly SwarmId[]) =>
-  ids.length <= 1
-    ? (ids[0] ?? "")
-    : `${ids.slice(0, -1).join(", ")} and ${ids[ids.length - 1]}`;
 /** The engulf preview's opening when the engulf joins a pair fight (#93) with `others`. */
 export const pairOddsLine = (others: readonly SwarmId[]) =>
-  `Pair fight with ${joinSwarms(others)}.`;
+  `Pair fight with ${joinNames(others.map(swarmName))}.`;
 /** The engulf preview's fight heat (#93): what the pair adds to the germ's tile. */
 export const fightHeatLine = (heat: number) =>
   `Fight heat: its tile heats up ${heat} more.`;
@@ -122,7 +120,7 @@ export const waitingForPairText = (sizeAfter: number) =>
   `Waiting for a pair: order a second swarm to engulf it too, or this swarm bites it to size ${sizeAfter}.`;
 /** On a germ's card: its telegraphed spread or spore will not happen, a bite leaves it too small. */
 export const biteCancelsLine = (swarmId: SwarmId, act: "spread" | "spore") =>
-  `nothing, ${swarmId} bites it too small to ${act}`;
+  `nothing, ${swarmName(swarmId)} bites it too small to ${act}`;
 /** On a swarm's card: how far it can move this turn. */
 export const movesUpToLine = (tiles: number) => `Moves up to ${tiles} tiles`;
 
@@ -205,7 +203,7 @@ const BUSY_DOING: Record<BusyReason, string> = {
 
 /** Beside Play Turn when a busy swarm is selected (#102): why it takes no order. */
 export const BUSY_HINT = (id: SwarmId, reason: BusyReason, turns: number) =>
-  `(${id} is ${BUSY_DOING[reason]}: wait ${turns === 1 ? "a turn" : `${turns} turns`})`;
+  `(${swarmName(id)} is ${BUSY_DOING[reason]}: wait ${turns === 1 ? "a turn" : `${turns} turns`})`;
 
 /** Why a swarm cannot take orders this turn, or null if it is free. */
 export const busyReasonOf = (s: Swarm): BusyReason | null =>
@@ -236,7 +234,8 @@ export function waitingHint(battle: BattleState): string {
 
 const nextTurn = (m: TelegraphMark | undefined): string => {
   if (!m) return "nothing planned";
-  if (m.cancelledBy) return `nothing, ${m.cancelledBy} engulfs it first`;
+  if (m.cancelledBy)
+    return `nothing, ${swarmName(m.cancelledBy)} engulfs it first`;
   if (m.cancelledByBite)
     return biteCancelsLine(
       m.cancelledByBite,
@@ -251,7 +250,7 @@ const nextTurn = (m: TelegraphMark | undefined): string => {
   const dest = xy(m.to);
   if (m.blockedBy) {
     const verb = m.type === "spore" ? "send a spore" : "spread";
-    return `${verb} to ${dest}, but ${m.blockedBy} blocks it`;
+    return `${verb} to ${dest}, but ${swarmName(m.blockedBy)} blocks it`;
   }
   return m.type === "spore"
     ? `send a spore to ${dest} (new size ${m.childSize})`
@@ -276,7 +275,7 @@ export function infoFor(
     const mark = marks.find((m) => m.germId === p.id);
     const bigSize = battle.settings.bigGermSize;
     return {
-      title: `${germName(p.kind)} ${p.id}`,
+      title: germName(p.kind),
       sub: germSub(p.kind),
       lines: [
         `Size ${p.size}`,
@@ -314,7 +313,26 @@ export function infoFor(
   if (s.busyTurns > 0 && s.busyReason === "digesting")
     lines.push(DIGESTING_LINE);
   if (bodyWallsOffNow(battle, s)) lines.push(WALLS_OFF_LINE);
-  return { title: `Swarm ${s.id}`, sub: "Neutrophils", lines };
+  return { title: swarmName(s.id), sub: "Neutrophils", lines };
+}
+
+/** What the wall-off card says walling off `id`'s load does. */
+export function wallOffLines(
+  id: SwarmId,
+  w: Pick<
+    WallOffPreview,
+    "contents" | "inflammation" | "tissuePerTurn" | "busyTurns"
+  >,
+): string[] {
+  const what = w.contents.map((c) => germName(c.kind)).join(", ");
+  return [
+    w.contents.length > 0
+      ? `Seals what ${swarmName(id)} carries (${what}) into a granuloma on this tile.`
+      : `${swarmName(id)} carries nothing to seal.`,
+    `The tile is blocked for good and heats up to at least ${w.inflammation}` +
+      (w.tissuePerTurn > 0 ? ` (-${w.tissuePerTurn} tissue a turn).` : "."),
+    `${swarmName(id)} is busy for ${w.busyTurns} more turn after this one.`,
+  ];
 }
 
 export interface HeatKey {
@@ -378,8 +396,8 @@ export const slowedText = (
 ): string =>
   hedged(
     "Slowed",
-    sure.length > 0 ? sure.join(", ") : null,
-    maybe.length > 0 ? maybe.join(", ") : null,
+    sure.length > 0 ? sure.map(swarmName).join(", ") : null,
+    maybe.length > 0 ? maybe.map(swarmName).join(", ") : null,
   );
 
 /** How many forecast tiles are sure to heat up, and how many only if a swallowed germ survives. */

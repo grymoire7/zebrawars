@@ -298,6 +298,7 @@
   - function exposurePreview: (life) => WeekPreview
   - interface ActivityPreview
   - interface WeekPreview
+- `src/sim/names.ts` — function joinNames, function swarmName
 - `src/sim/params.ts`
   - function placementOn
   - function turnLimit

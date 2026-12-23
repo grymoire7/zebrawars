@@ -6,6 +6,7 @@ import {
   germScientific,
   germShort,
 } from "../sim/germNames";
+import { swarmName } from "../sim/names";
 import { germKind, type GermKindId } from "../sim/germs";
 import type { Arrival, BattleState, Coord } from "../sim/types";
 
@@ -128,8 +129,8 @@ export function arrivalCard(
   if (m.blocked) {
     lines.push(
       def.wall === "leaky"
-        ? `${mark.blockedBy} is standing on this door: the germ would meet it there and be cleared.`
-        : `${mark.blockedBy} is standing on this door: the germ is held off and tries again next turn at a free door.`,
+        ? `${swarmName(mark.blockedBy!)} is standing on this door: the germ would meet it there and be cleared.`
+        : `${swarmName(mark.blockedBy!)} is standing on this door: the germ is held off and tries again next turn at a free door.`,
     );
   } else {
     lines.push(`Stand a swarm on ${xy(mark.from)} to meet it at the door.`);

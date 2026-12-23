@@ -83,15 +83,15 @@ describe("wall off validation", () => {
       validateOrders(loaded, [wallOff("s1"), wallOff("s2")]).map(
         (c) => c.reason,
       ),
-    ).toEqual([null, "s2 has nothing to wall off"]);
+    ).toEqual([null, "Swarm 2 has nothing to wall off"]);
     const busy = withSwarm(loaded, "s1", { busyTurns: 1 });
-    expect(orderProblems(busy, [wallOff("s1")])).toEqual(["s1 is busy"]);
+    expect(orderProblems(busy, [wallOff("s1")])).toEqual(["Swarm 1 is busy"]);
     const onGranuloma: BattleState = {
       ...loaded,
       granulomas: [{ id: "g9", at: { x: 1, y: 6 }, contents: [MOLD] }],
     };
     expect(orderProblems(onGranuloma, [wallOff("s1")])).toEqual([
-      "s1 already stands on a granuloma",
+      "Swarm 1 already stands on a granuloma",
     ]);
   });
 
@@ -118,7 +118,7 @@ describe("wall off validation", () => {
       busyTurns: PARAMS.wallOffBusyTurns,
     });
     expect(wallOffPreview(loaded, "s2")?.reason).toBe(
-      "s2 has nothing to wall off",
+      "Swarm 2 has nothing to wall off",
     );
     expect(wallOffPreview(loaded, "s9")).toBeNull();
   });
@@ -145,7 +145,9 @@ describe("wall off resolution", () => {
     expect(validateBattle(state)).toEqual([]);
 
     // Busy for the next turn: no move, engulf or wall-off, and no move options.
-    expect(orderProblems(state, [move("s1", 1, 5)])).toEqual(["s1 is busy"]);
+    expect(orderProblems(state, [move("s1", 1, 5)])).toEqual([
+      "Swarm 1 is busy",
+    ]);
     expect(moveOptions(state, "s1")).toEqual([]);
     expect(engulfTargets(state, "s1")).toEqual([]);
     const next = resolveTurn(state, []).state;

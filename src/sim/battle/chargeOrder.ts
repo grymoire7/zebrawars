@@ -1,5 +1,6 @@
 import { PARAMS } from "../params";
 import { germName } from "../germNames";
+import { swarmName } from "../names";
 import { germKind, type GermKindId } from "../germs";
 import type {
   BattleState,
@@ -73,20 +74,21 @@ export function chargeOrderProblem(
     const p = battle.germs.find((q) => q.id === chargeOrder.germId);
     if (!p || p.hidden) return `no germ ${chargeOrder.germId}`;
     if (!chargeCovers(charge, p.kind)) {
-      return `${charge} does not work on ${germName(p.kind)} ${p.id}`;
+      return `${charge} does not work on ${germName(p.kind)}`;
     }
     const max = chargeMaxSize(charge);
     if (p.size > max)
-      return `${p.id} is too big for ${charge} (size ${p.size}, max ${max})`;
+      return `${germName(p.kind)} is too big for ${charge} (size ${p.size}, max ${max})`;
     const engulf = validEngulfs(battle, orders).find((e) => e.germ.id === p.id);
-    if (engulf) return `${engulf.order.swarmId} is already engulfing ${p.id}`;
+    if (engulf)
+      return `${swarmName(engulf.order.swarmId)} is already engulfing ${germName(p.kind)}`;
     return null;
   }
   const swarm = battle.swarms.find((s) => s.id === chargeOrder.swarmId);
   if (!swarm) return `no swarm ${chargeOrder.swarmId}`;
-  if (swarm.load.length === 0) return `${swarm.id} carries nothing`;
+  if (swarm.load.length === 0) return `${swarmName(swarm.id)} carries nothing`;
   if (loadIndex(swarm.load, charge) < 0) {
-    return `${charge} cannot clear what ${swarm.id} carries`;
+    return `${charge} cannot clear what ${swarmName(swarm.id)} carries`;
   }
   const walling = validateOrders(battle, orders).some(
     (c) =>
@@ -94,7 +96,7 @@ export function chargeOrderProblem(
       c.order.type === "wallOff" &&
       c.order.swarmId === swarm.id,
   );
-  if (walling) return `${swarm.id} is walling off`;
+  if (walling) return `${swarmName(swarm.id)} is walling off`;
   return null;
 }
 

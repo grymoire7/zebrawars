@@ -83,18 +83,18 @@ describe("order checks for a pair", () => {
   it("refuses a second engulf on a small germ, as today", () => {
     expect(
       orderProblems(board({ p2: 2 }), [engulf("s2", "p2"), engulf("s3", "p2")]),
-    ).toEqual(["s2 is already engulfing p2"]);
+    ).toEqual(["Swarm 2 is already engulfing Aspergillus"]);
   });
 
   it("rejects a pair on a big sealed germ when its first swarm is full", () => {
     const battle = withFull(board({ p2: 3 }), "s2");
     expect(
       orderProblems(battle, [engulf("s2", "p2"), engulf("s3", "p2")]),
-    ).toEqual(["s2 is full (2/2), so a pair can't load p2"]);
+    ).toEqual(["Swarm 2 is full (2/2), so a pair can't load Aspergillus"]);
     // Listed the other way round, the order that makes the pair is still the one refused.
     expect(
       orderProblems(battle, [engulf("s3", "p2"), engulf("s2", "p2")]),
-    ).toEqual(["s2 is full (2/2), so a pair can't load p2"]);
+    ).toEqual(["Swarm 2 is full (2/2), so a pair can't load Aspergillus"]);
   });
 
   it("lets a full second swarm join a pair: only the first swarm loads", () => {

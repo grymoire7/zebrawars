@@ -67,6 +67,17 @@ for (const vp of VIEWPORTS) {
       expect(box?.width).toBeLessThanOrEqual(1);
       expect(box?.height).toBeLessThanOrEqual(1);
       await expect(page.getByText("What happened")).toHaveCount(0);
+
+      // With a swarm picked, the bar and the side panel call it "Swarm 1", never by its id.
+      await page.keyboard.press("1");
+      const text = await page.locator("body").innerText();
+      const all = await page.locator("body").evaluate((e) => {
+        const copy = e.cloneNode(true) as HTMLElement;
+        for (const s of copy.querySelectorAll("script, style")) s.remove();
+        return copy.textContent ?? "";
+      });
+      expect(all).toContain("Swarm 1");
+      expect(`${text} ${all}`).not.toMatch(/(?<![a-z])[sp][1-9]\b/);
     });
   });
 }
