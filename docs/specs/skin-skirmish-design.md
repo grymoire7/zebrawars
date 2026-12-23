@@ -152,7 +152,7 @@ one reply ahead does much better than the bot's numbers suggest. The skin number
 careless player, not what a careful one sees.
 
 Decided in December 2026 (#104): the skin skirmish stays as it is, easy for a player who looks
-ahead. In the campaign (`src/sim/skirmishLookahead.balance.test.ts`, report only) the lookahead
+ahead. In the campaign (`mise run report:skirmish`, which asserts nothing) the lookahead
 player clears 97-98% of skirmishes on full-meds weeks in both games, so skin is no easier than lung
 for a thoughtful player; only a player who doesn't look ahead finds it harder (the ullage bot clears
 63-75%, the lung thoughtful player 83-92%). Why it stays:

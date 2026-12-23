@@ -1,30 +1,56 @@
 #!/bin/sh
 # Nothing runs on push to main (CI only runs on a version tag), so this is the gate before a
-# change leaves the machine. The balance suites are slow and depend only on src/sim/ and the
-# toolchain, so they run only when the push touches those. The deploy workflow always runs the
-# full check. ZW_SKIP_BALANCE_TESTS=1 skips them regardless.
+# change leaves the machine. The balance suites are slow and seeded, so they run once per version
+# of their inputs: each pass is recorded by fingerprint in .git/balance-passed. The deploy workflow
+# does not run them. ZW_SKIP_BALANCE_TESTS=1 skips them and records nothing, so the next push
+# without it runs them.
 inputs="src/sim package.json package-lock.json vite.config.ts mise.toml tsconfig.json"
 zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+passed=$(git rev-parse --git-path balance-passed)
+
+# A commit's balance inputs as one hash. The project's own version number (once in package.json,
+# the first two in the lockfile) is left out, so a release bump does not count as a change.
+fingerprint() {
+  {
+    git ls-tree -r "$1" -- src/sim vite.config.ts mise.toml tsconfig.json
+    git show "$1:package.json" | awk '/"version":/ && n++ < 1 { next } { print }'
+    git show "$1:package-lock.json" | awk '/"version":/ && n++ < 2 { next } { print }'
+  } | git hash-object --stdin
+}
+
+has_passed() {
+  [ -f "$passed" ] && grep -qxF "$(fingerprint "$1")" "$passed"
+}
+
+# The suites test the working tree, so a pass says something about HEAD only when they match.
+inputs_clean() {
+  # shellcheck disable=SC2086
+  [ -z "$(git status --porcelain --untracked-files=all -- $inputs)" ]
+}
 
 # Git passes one line per pushed ref: <local ref> <local sha> <remote ref> <remote sha>.
 needs_balance() {
-  while read -r _ local_sha _ remote_sha; do
+  while read -r _ local_sha _ _; do
     [ "$local_sha" = "$zero" ] && continue # deleting a ref
-    base=$remote_sha
-    # New branch or tag: compare with what main already has on the remote.
-    [ "$base" = "$zero" ] && base=$(git merge-base origin/main "$local_sha")
-    # shellcheck disable=SC2086
-    git diff --quiet "$base" "$local_sha" -- $inputs || return 0 # changed, or can't tell
+    has_passed "$local_sha^{commit}" || return 0
   done
   return 1
 }
 
-task=check
 if [ "$ZW_SKIP_BALANCE_TESTS" = 1 ]; then
   echo "pre-push: skipping balance suites (ZW_SKIP_BALANCE_TESTS=1)"
-  task=check:fast
+  exec mise run check:fast
 elif ! needs_balance; then
-  echo "pre-push: skipping balance suites (no changes to src/sim or the toolchain)"
-  task=check:fast
+  echo "pre-push: skipping balance suites (already passed on these inputs)"
+  exec mise run check:fast
 fi
-exec mise run "$task"
+
+head=$(git rev-parse HEAD)
+clean=no
+inputs_clean && clean=yes
+mise run check || exit
+if [ "$clean" = yes ] && inputs_clean && [ "$(git rev-parse HEAD)" = "$head" ]; then
+  has_passed "$head" || fingerprint "$head" >>"$passed"
+else
+  echo "pre-push: balance pass not recorded (the working tree differs from HEAD)"
+fi

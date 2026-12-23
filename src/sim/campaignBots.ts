@@ -172,8 +172,7 @@ export type SkirmishPolicy = SkirmishGame;
 
 /**
  * The skin player: the strongest skin bot, as thoughtfulPlay is the strongest lung player. The
- * lookahead player (#85) is stronger still; skirmishLookahead.balance.test.ts runs it report-only
- * (#104).
+ * lookahead player (#85) is stronger still; `mise run report:skirmish` compares them (#104).
  */
 const SKIN_PLAYER: SkinTier = "ullage";
 

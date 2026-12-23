@@ -11,12 +11,22 @@ on:
   workflow_dispatch:
 
 jobs:
-  deploy:
+  # The balance suites are not here: the pre-push hook runs them whenever their inputs change.
+  check:
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+
+      - name: Check tag matches package.json version
+        if: github.ref_type == 'tag'
+        run: |
+          pkg_version="$(jq -r .version package.json)"
+          if [ "${GITHUB_REF_NAME}" != "v${pkg_version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${pkg_version}"
+            exit 1
+          fi
 
       # Installs the Node version pinned in mise.toml.
       - name: Setup mise
@@ -25,40 +35,68 @@ jobs:
       - name: Install dependencies
         run: mise exec -- npm ci
 
-      - name: Check tag matches package.json version
-        if: github.ref_type == 'tag'
-        run: |
-          pkg_version="$(mise exec -- node -p "require('./package.json').version")"
-          if [ "${GITHUB_REF_NAME}" != "v${pkg_version}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${pkg_version}"
-            exit 1
-          fi
-
-      # Typecheck, lint, format, test and build; the static bundle lands in dist/.
+      # Typecheck, lint, format, unit tests and build; the static bundle lands in dist/.
       - name: Check and build
-        run: mise run check
+        run: mise run check:fast
 
-      # The browser smoke tests (e2e/) run against the dist/ built above, so a release cannot ship
-      # with a screen that fails to boot. They are not part of `mise run check`.
-      - name: Cache the Playwright browser
-        uses: actions/cache@v4
+      - name: Keep dist/ for the deploy job
+        uses: actions/upload-artifact@v4
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          name: dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
 
+  # The browser smoke tests (e2e/), so a release cannot ship with a screen that fails to boot. They
+  # are slow with software WebGL, so they are split over four runners. Each builds its own dist/
+  # rather than wait for the check job's; the commit and the lockfile are the same.
+  browser:
+    name: browser (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup mise
+        uses: jdx/mise-action@v2
+
+      - name: Install dependencies
+        run: mise exec -- npm ci
+
+      # No typecheck here: the check job does it.
+      - name: Build
+        run: mise exec -- npx vite build
+
+      # Not cached: a cache saved by one tag's run cannot be read by the next tag's.
       - name: Install the Playwright browser
         run: mise exec -- npx playwright install --with-deps chromium
 
       - name: Browser smoke tests
-        run: mise exec -- npm run test:e2e
+        run: mise exec -- npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       - name: Keep the browser traces of a failed run
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results
+          name: playwright-test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
+
+  deploy:
+    needs: [check, browser]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Fetch the checked dist/
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
 
       - name: Deploy dist/ to DreamHost via SFTP
         uses: wlixcc/SFTP-Deploy-Action@v1.2.6

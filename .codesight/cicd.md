@@ -4,7 +4,23 @@
 
 | Workflow | Triggers | Jobs | Deploy | Environments |
 |---|---|---|---|---|
-| Deploy to DreamHost | push, workflow_dispatch | 1 | — | — |
+| Deploy to DreamHost | push, workflow_dispatch | 3 | — | — |
+
+### Deploy to DreamHost
+
+> `.github/workflows/deploy.yml`
+
+- **check** on `ubuntu-latest` — 6 steps
+  - `actions/checkout@v5`
+  - `jdx/mise-action@v2`
+  - `actions/upload-artifact@v4`
+- **browser** on `ubuntu-latest` — 7 steps
+  - `actions/checkout@v5`
+  - `jdx/mise-action@v2`
+  - `actions/upload-artifact@v4`
+- **deploy** on `ubuntu-latest` — 2 steps (needs: check, browser)
+  - `actions/download-artifact@v4`
+  - `wlixcc/SFTP-Deploy-Action@v1.2.6`
 
 ### Secrets
 

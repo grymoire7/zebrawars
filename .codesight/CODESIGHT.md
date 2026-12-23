@@ -3,8 +3,8 @@
 > **Stack:** raw-http | none | unknown | typescript
 
 > 0 routes | 0 models | 0 components | 89 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~6,700 tokens. Without it, AI exploration would cost ~33,200 tokens. **Saves ~26,400 tokens per conversation.**
-> **Last scanned:** 2026-12-23 19:56 — re-run after significant changes
+> **Token savings:** this file is ~6,900 tokens. Without it, AI exploration would cost ~33,200 tokens. **Saves ~26,300 tokens per conversation.**
+> **Last scanned:** 2026-12-23 20:37 — re-run after significant changes
 
 ---
 
@@ -569,7 +569,23 @@
 
 | Workflow | Triggers | Jobs | Deploy | Environments |
 |---|---|---|---|---|
-| Deploy to DreamHost | push, workflow_dispatch | 1 | — | — |
+| Deploy to DreamHost | push, workflow_dispatch | 3 | — | — |
+
+### Deploy to DreamHost
+
+> `.github/workflows/deploy.yml`
+
+- **check** on `ubuntu-latest` — 6 steps
+  - `actions/checkout@v5`
+  - `jdx/mise-action@v2`
+  - `actions/upload-artifact@v4`
+- **browser** on `ubuntu-latest` — 7 steps
+  - `actions/checkout@v5`
+  - `jdx/mise-action@v2`
+  - `actions/upload-artifact@v4`
+- **deploy** on `ubuntu-latest` — 2 steps (needs: check, browser)
+  - `actions/download-artifact@v4`
+  - `wlixcc/SFTP-Deploy-Action@v1.2.6`
 
 ### Secrets
 

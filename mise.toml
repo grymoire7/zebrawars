@@ -14,7 +14,7 @@ description = "Serve the built dist/ locally (run build first)"
 run = "npm run preview"
 
 [tasks.test]
-description = "Run the fast Vitest suite once (everything except the balance suites; under 10s)"
+description = "Run the fast Vitest suite once (everything except the balance suites and reports)"
 run = "npm test"
 
 [tasks."test:e2e"]
@@ -24,6 +24,10 @@ run = "npm run build && npm run test:e2e"
 [tasks."test:balance"]
 description = "Run the balance suites, which simulate whole campaigns (about 80s)"
 run = "npm run test:balance"
+
+[tasks."report:skirmish"]
+description = "Print skirmish clears by player strength (#104); asserts nothing, so no suite runs it"
+run = "npm run report:skirmish"
 
 [tasks.typecheck]
 description = "Typecheck the app and the sim project"
@@ -46,7 +50,7 @@ description = "check without the balance suites: typecheck, lint, format:check, 
 depends = ["typecheck", "lint", "format:check", "test", "build"]
 
 [tasks.check]
-description = "Everything CI-like: check:fast plus test:balance"
+description = "The full local check: check:fast plus test:balance (the deploy workflow runs only check:fast)"
 depends = ["check:fast", "test:balance"]
 
 [tasks.demo]

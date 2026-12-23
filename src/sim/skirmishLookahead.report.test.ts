@@ -13,8 +13,8 @@ import type { SkinPlayer } from "./skin/bots";
 // player replaying the same openings, skin by the ullage bot (the campaign's own) and by the skin
 // lookahead player (#85), each in its own skin campaigns. A lost skin skirmish opens week 2 with an
 // aftermath, so the two skin runs' week-2 skirmishes are not the same weeks, and each prints its
-// own n. See the table with
-// `npx vitest run src/sim/skirmishLookahead.balance.test.ts --silent=false`.
+// own n. It asserts nothing, so no suite, hook or workflow runs it: print the table with
+// `mise run report:skirmish`.
 //
 // Measured at 200 seeds: the lookahead player clears 97-98% of skirmishes in both games; the
 // campaign's own players clear 83-92% of lung skirmishes and 63-75% of skin skirmishes.
