@@ -6,16 +6,16 @@
 
 ## Scale
 
-84 library files · 3 middleware layers · 1 environment variables
+85 library files · 3 middleware layers · 1 environment variables
 
-**Libraries:** 84 files — see [libraries.md](./libraries.md)
+**Libraries:** 85 files — see [libraries.md](./libraries.md)
 
 ## High-Impact Files
 
 Changes to these files have the widest blast radius across the codebase:
 
-- `src/sim/params.ts` — imported by **95** files
-- `src/sim/types.ts` — imported by **75** files
+- `src/sim/params.ts` — imported by **96** files
+- `src/sim/types.ts` — imported by **76** files
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/germs.ts` — imported by **32** files
 - `src/sim/rng.ts` — imported by **31** files
@@ -26,4 +26,4 @@ Changes to these files have the widest blast radius across the codebase:
 - `CI` — `playwright.config.ts`
 
 ---
-_Back to [index.md](./index.md) · Generated 2026-12-21_
+_Back to [index.md](./index.md) · Generated 2026-12-23_

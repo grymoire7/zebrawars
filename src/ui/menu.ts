@@ -4,6 +4,7 @@ import {
   type TitleScene,
 } from "./titleScene";
 import type { MenuItem, MenuModel } from "./menuModel";
+import { createCardTab } from "./cardTab";
 import { setItalicText } from "./italics";
 
 export type { MenuItem, MenuModel } from "./menuModel";
@@ -44,16 +45,13 @@ export function createMenu(root: HTMLElement): Menu {
   card.tabIndex = -1;
   backdrop.append(card);
   // The tab that brings an over-the-board card back after looking at the board.
-  const tab = el("button", "zw-btn zw-btn--touch zw-tab zw-menu-tab");
-  tab.type = "button";
-  tab.style.display = "none";
+  const tab = createCardTab("", () => setCollapsed(false));
   root.append(backdrop, tab);
   const setCollapsed = (collapsed: boolean) => {
     backdrop.style.display = collapsed ? "none" : "flex";
     tab.style.display = collapsed ? "" : "none";
     (collapsed ? tab : card).focus();
   };
-  tab.addEventListener("click", () => setCollapsed(false));
 
   const button = (
     label: string,

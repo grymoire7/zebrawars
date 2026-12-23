@@ -2,8 +2,8 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **95** files
-- `src/sim/types.ts` — imported by **75** files
+- `src/sim/params.ts` — imported by **96** files
+- `src/sim/types.ts` — imported by **76** files
 - `src/sim/battle/setup.ts` — imported by **35** files
 - `src/sim/germs.ts` — imported by **32** files
 - `src/sim/rng.ts` — imported by **31** files
@@ -15,8 +15,8 @@
 - `src/sim/battle/intents.ts` — imported by **24** files
 - `src/sim/life/loadout.ts` — imported by **24** files
 - `src/sim/germNames.ts` — imported by **23** files
+- `src/app/arcs.ts` — imported by **22** files
 - `src/sim/life/activities.ts` — imported by **22** files
-- `src/app/arcs.ts` — imported by **21** files
 - `src/sim/campaign.ts` — imported by **21** files
 - `src/sim/life/calendar.ts` — imported by **21** files
 - `src/sim/validate.ts` — imported by **21** files
@@ -25,8 +25,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts`, `src/app/arcs.ts` +90 more
-- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +70 more
+- `src/sim/params.ts` ← `e2e/card-return.spec.ts`, `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `src/app/arcModel.test.ts`, `src/app/arcModel.ts` +91 more
+- `src/sim/types.ts` ← `e2e/card-return.spec.ts`, `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts` +71 more
 - `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/controller.test.ts` +30 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.ts` +27 more
 - `src/sim/rng.ts` ← `src/app/coachCoverage.test.ts`, `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts`, `src/sim/battle/bots.ts` +26 more

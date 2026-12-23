@@ -1438,7 +1438,7 @@ button.zw-life-alt:hover:not(:disabled) {
   --zw-coach-band: 78px;
 }
 #coachBand {
-  --coach-left: 60px;
+  --coach-left: calc(var(--zw-menu-right) + 8px);
   --coach-right: 84px;
   position: absolute;
   z-index: 1;
@@ -1545,14 +1545,11 @@ button.zw-life-alt:hover:not(:disabled) {
   }
 }
 
-/* A roomy board (not a landscape phone): past the wide Menu button ("☰ Menu"), a line or two of
-   bigger text, so the band can be shorter than his head; the board's top corners are empty. */
+/* A roomy board (not a landscape phone): a line or two of bigger text, so the band can be
+   shorter than his head; the board's top corners are empty. */
 @media (min-width: 900px) and (min-height: 600px) {
   :root {
     --zw-coach-band: 74px;
-  }
-  #coachBand {
-    --coach-left: 116px;
   }
   .zw-coach-bubble {
     top: 8px;
@@ -1604,13 +1601,12 @@ button.zw-life-alt:hover:not(:disabled) {
   flex-direction: column;
   gap: 10px;
 }
-/* The tab that brings a dialog back after looking at the board. translate, not transform, so
-   .zw-btn's hover and press still move it. */
-/* Top left, in the board's empty corner: centred it sat on Zoreo's head (#98 playtest). */
+/* The tab that brings a card back after looking at the board. Beside the Menu button (#114), in the
+   coach band's empty space: centred it sat on Zoreo's head (#98 playtest). */
 .zw-tab {
   position: absolute;
-  left: 8px;
-  top: 8px;
+  left: calc(var(--zw-menu-right) + 8px);
+  top: max(8px, env(safe-area-inset-top));
   pointer-events: auto;
 }
 
@@ -1643,11 +1639,6 @@ button.zw-life-alt:hover:not(:disabled) {
   gap: 12px;
   line-height: 1.4;
   outline: none;
-}
-/* The tab (.zw-tab) that brings an over-the-board card back. */
-.zw-menu-tab {
-  font: inherit;
-  font-weight: 700;
 }
 .zw-menu-title {
   margin: 0;
@@ -1906,6 +1897,10 @@ button.zw-life-alt:hover:not(:disabled) {
 
 /* ==== Game menu (src/ui/gameMenu.ts): the corner button and the dialog it opens ==== */
 
+/* Where the Menu button ends, on :root so .zw-tab and the coach bubble can sit beside it: its left inset plus its width. */
+:root {
+  --zw-menu-right: calc(max(8px, env(safe-area-inset-left)) + 44px);
+}
 /* Above the screen overlays (outcome, interlude, brought strip), under the dialogs. */
 .zw-gm-trigger {
   position: absolute;
@@ -1931,6 +1926,10 @@ button.zw-life-alt:hover:not(:disabled) {
   display: none;
 }
 @media (min-width: 900px) {
+  /* "☰ Menu" is about 84px wide; the rest is slack for the system font. */
+  :root {
+    --zw-menu-right: calc(max(8px, env(safe-area-inset-left)) + 100px);
+  }
   .zw-gm-word {
     display: block;
   }

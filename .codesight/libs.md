@@ -391,6 +391,7 @@
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
   - interface BroughtStrip
+- `src/ui/cardTab.ts` — function createCardTab: (label, onClick) => void
 - `src/ui/coachBubble.ts` — function createCoachBubble: (root, onDismiss) => void, interface CoachBubble
 - `src/ui/debugPanel.ts`
   - function createDebugPanel: (root, opts) => DebugPanel

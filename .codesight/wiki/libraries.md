@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**84 library files** across 6 modules
+**85 library files** across 6 modules
 
 ## Sim (41 files)
 
@@ -57,7 +57,7 @@
 - `src/render/skinPieceView.ts` — createSkinPieceView, SkinPieceView
 - `src/render/motion.ts` — calm
 
-## Ui (19 files)
+## Ui (20 files)
 
 - `src/ui/hud.ts` — swarmKeyRows, offeredCharges, dockPrompt, createHud, chargeSetText, endTurnLabel, …
 - `src/ui/outcome.ts` — skirmishCard, outcomeHeading, outcomeCardView, onEscape, createOutcomeOverlay, TISSUE_LEFT, …
@@ -78,6 +78,7 @@
 - `src/ui/menu.ts` — createMenu, Menu
 - `src/ui/probe.ts` — createProbe, Probe
 - `src/ui/zoreoCorner.ts` — createZoreoCorner, ZoreoCorner
+- `src/ui/cardTab.ts` — createCardTab
 
 ## Docs (1 files)
 

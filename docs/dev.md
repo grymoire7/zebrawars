@@ -48,7 +48,8 @@ by area. Colours come from the `--zw-*` custom properties, which
   for example `el.style.setProperty("--w", ...)`.
 - A dialog over the board uses `.zw-dialog` (backdrop) and `.zw-dialog-card`.
   Its own class sets what differs, mostly through `--dialog-scrim`, `--dialog-z`,
-  `--dialog-w` and `--dialog-pad`. A tab that brings it back adds `.zw-tab`.
+  `--dialog-w` and `--dialog-pad`. A tab that brings it back comes from
+  `createCardTab` (`src/ui/cardTab.ts`) and sits beside the Menu button.
   The over-the-board menu card is the exception: it sits on `.zw-menu--over`,
   and `.zw-menu-card`, which follows, sets its width and gap.
 - A `.zw-btn` with the standard 16px side padding adds `.zw-btn--touch` for the

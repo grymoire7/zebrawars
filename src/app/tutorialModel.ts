@@ -98,6 +98,8 @@ export function partAResult(
 
 export const STORY_TITLE = "The day it got a name";
 export const STORY_BUTTON = "See what changes";
+/** Brings the story card back after looking at the board. */
+export const STORY_SHOW = "Show the story";
 
 /** Part A's story card paragraphs; the germ names are filled in from germList(). */
 export const STORY_COPY = {

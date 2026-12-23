@@ -57,6 +57,7 @@ import {
   partBSummary,
   readingsBlock,
   SKIPPED_LINE,
+  STORY_SHOW,
   type PartAReadings,
   type TutorialPart,
 } from "./tutorialModel";
@@ -78,7 +79,7 @@ import { weekChoices } from "../sim/score";
 import { skirmishFromBattle } from "../sim/skirmish";
 import { outcomeExtraFor } from "./outcomeExtra";
 import { battleStatusModel, type BattleStatusInput } from "./battleModel";
-import { createOutcomeOverlay } from "../ui/outcome";
+import { createOutcomeOverlay, OUTCOME_BUTTONS } from "../ui/outcome";
 import { describeChargeOrder, type Controller } from "./controller";
 import { createBattleStages, type StageView } from "./battleStages";
 import {
@@ -670,7 +671,7 @@ export function mountBattle(
           storyMenu.show({
             title: card.title,
             paragraphs: card.paragraphs,
-            overBoard: { look: "Look at the board", show: "Show the story" },
+            overBoard: { look: OUTCOME_BUTTONS.peek, show: STORY_SHOW },
             buttons: [
               { label: card.button, primary: true, onClick: arcEnd.onDone },
             ],

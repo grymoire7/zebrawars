@@ -1,6 +1,7 @@
 import { germName, germSub } from "../sim/germNames";
 import { canReplay, type SkirmishOutcome } from "../sim/skirmish";
 import type { BattleGrade, BattleOutcome, BattleStatus } from "../sim/types";
+import { createCardTab } from "./cardTab";
 import { setItalicText } from "./italics";
 
 export interface OutcomeHandlers {
@@ -332,13 +333,9 @@ export function createOutcomeOverlay(
   backdrop.append(card);
 
   // A small tab to bring the card back after looking at the final board.
-  const tab = button(
-    OUTCOME_BUTTONS.showResults,
-    () => setCollapsed(false),
-    true,
+  const tab = createCardTab(OUTCOME_BUTTONS.showResults, () =>
+    setCollapsed(false),
   );
-  tab.classList.add("zw-tab");
-  tab.style.display = "none";
   root.append(backdrop, tab);
 
   /** Fills a section, hiding it when empty: an empty child would still take a gap in the card's column. */
