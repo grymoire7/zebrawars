@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 89 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~6,900 tokens. Without it, AI exploration would cost ~33,200 tokens. **Saves ~26,300 tokens per conversation.**
-> **Last scanned:** 2026-12-25 21:30 — re-run after significant changes
+> **Last scanned:** 2026-12-25 22:13 — re-run after significant changes
 
 ---
 
@@ -534,12 +534,12 @@
 - `src/sim/life/loadout.ts` — imported by **25** files
 - `src/sim/germNames.ts` — imported by **25** files
 - `src/app/arcs.ts` — imported by **24** files
+- `src/sim/life/calendar.ts` — imported by **24** files
 - `src/sim/life/activities.ts` — imported by **24** files
-- `src/sim/life/calendar.ts` — imported by **23** files
 - `src/ui/italics.ts` — imported by **22** files
+- `src/app/run.ts` — imported by **22** files
 - `src/sim/campaign.ts` — imported by **22** files
 - `src/sim/validate.ts` — imported by **22** files
-- `src/app/run.ts` — imported by **21** files
 
 ## Import Map (who imports what)
 

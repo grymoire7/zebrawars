@@ -16,12 +16,12 @@
 - `src/sim/life/loadout.ts` — imported by **25** files
 - `src/sim/germNames.ts` — imported by **25** files
 - `src/app/arcs.ts` — imported by **24** files
+- `src/sim/life/calendar.ts` — imported by **24** files
 - `src/sim/life/activities.ts` — imported by **24** files
-- `src/sim/life/calendar.ts` — imported by **23** files
 - `src/ui/italics.ts` — imported by **22** files
+- `src/app/run.ts` — imported by **22** files
 - `src/sim/campaign.ts` — imported by **22** files
 - `src/sim/validate.ts` — imported by **22** files
-- `src/app/run.ts` — imported by **21** files
 
 ## Import Map (who imports what)
 

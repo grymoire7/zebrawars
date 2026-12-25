@@ -18,7 +18,13 @@ import { epilogue, initEpilogue } from "./epilogue";
 import { mountMenu } from "./menuScreens";
 import { parseStart, screenAfterWeek } from "./arcModel";
 import { planRoute, type RouteDeps } from "./router";
-import { clearHeld, heldRun, holdRun } from "./heldRun";
+import {
+  clearHeld,
+  heldRun,
+  holdRun,
+  restoreHeld,
+  saveHeldOnLeave,
+} from "./heldRun";
 import {
   DEFAULT_OPTIONS,
   loadoutFor,
@@ -81,7 +87,17 @@ const guard = createHistoryGuard(
 );
 window.addEventListener("popstate", guard.onPopState);
 
-// A reload or tab close would lose the held summer or the arc fight in play.
+// A phone may drop a hidden page without another word, so both are a last chance to save.
+const onLeave = () => {
+  screen?.leave?.();
+  saveHeldOnLeave();
+};
+window.addEventListener("pagehide", onLeave);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") onLeave();
+});
+
+// A reload or tab close would lose the arc fight in play. It still asks about a held summer too (#72 removes it).
 window.addEventListener("beforeunload", (e) => {
   if (shouldWarnOnLeave({ held: heldRun() !== null, arcFightInPlay })) {
     e.preventDefault();
@@ -229,6 +245,8 @@ function mount(req: ScreenRequest) {
       return;
   }
 }
+// Before the first route, so the title can offer Continue.
+restoreHeld();
 const start = parseStart(params);
 if (start.kind === "title") go({ mode: "title" });
 else if (start.kind === "arcs") go({ mode: "arcs", variant: start.variant });

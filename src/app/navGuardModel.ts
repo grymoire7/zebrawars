@@ -14,8 +14,8 @@ export function backAction(s: {
 }
 
 /**
- * Whether a reload or tab close should ask "Leave site?". Only when something would be lost: a
- * summer held for Continue, or an arc fight in play (neither is saved). The title with nothing
+ * Whether a reload or tab close should ask "Leave site?": with a summer held for Continue (now
+ * saved, so #72 removes the prompt) or an arc fight in play (not saved). The title with nothing
  * held, a finished summer and the debug entries ask nothing.
  */
 export function shouldWarnOnLeave(s: {

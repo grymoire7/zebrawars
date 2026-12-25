@@ -1,5 +1,6 @@
 import { BEST_KEY } from "./bestScores";
 import { COACH_KEY } from "./coachStore";
+import { SUMMER_KEY } from "./summerStore";
 import { HELP_SEEN_KEYS } from "../ui/help";
 
 /** Facilitator mode is on for the page session when the URL says `?facilitator=1`. */
@@ -64,10 +65,11 @@ export interface ClearStorage {
   removeItem(key: string): void;
 }
 
-/** Every localStorage key a new player should not inherit: best scores, the help-seen flags and the coach. */
+/** Every localStorage key a new player should not inherit: best scores, the coach, the held summer and the help-seen flags. */
 export const NEW_PLAYER_KEYS: readonly string[] = [
   BEST_KEY,
   COACH_KEY,
+  SUMMER_KEY,
   ...HELP_SEEN_KEYS,
 ];
 

@@ -69,6 +69,14 @@ _Avoid_: scenario (the internal name for a battle setup)
 **Campaign**:
 The run of weeks played inside an arc. Only Arc 2 has one; Arc 1 is two short fights with no weeks.
 
+**Held summer**:
+The Arc 2 campaign in progress that waits for the player when they leave it for the title. The game holds one at a time and saves it in the browser, so it survives a reload or a closed tab. It is let go when the summer finishes, a new one replaces it, or the game is reset for a new player. A save from another version of the game is dropped.
+_Avoid_: saved game, save slot (there is only one), waiting run
+
+**Continue**:
+The title's way back into the held summer. A week is picked up as it was left; a fight left partway starts over from turn 1.
+_Avoid_: resume (in player-facing text), load
+
 ## Planning
 
 **Day**:

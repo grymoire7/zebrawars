@@ -1,4 +1,5 @@
 import { isDebugStart } from "./arcModel";
+import { browserStorage } from "./browserStorage";
 import { clearNewPlayerData, parseFacilitator } from "./facilitatorModel";
 import { clearHeld, heldRun } from "./heldRun";
 
@@ -17,13 +18,7 @@ export function initFacilitator(params: URLSearchParams): void {
 /** Clears best scores, first-time help and the held summer. Returns whether a summer was held. */
 export function resetForNewPlayer(): boolean {
   const hadHeld = heldRun() !== null;
-  let storage: Storage | null;
-  try {
-    storage = window.localStorage;
-  } catch {
-    storage = null;
-  }
-  clearNewPlayerData(storage);
+  clearNewPlayerData(browserStorage());
   clearHeld();
   return hadHeld;
 }

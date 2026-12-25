@@ -9,6 +9,7 @@ import {
   type CoachMarkId,
   type CoachState,
 } from "./coachModel";
+import { browserStorage } from "./browserStorage";
 import type { CoachSession } from "./screen";
 
 export const COACH_KEY = "zebrawars.coach";
@@ -30,15 +31,6 @@ export interface SavedCoach {
 const FRESH: SavedCoach = { seen: START_COACH.seen, on: START_COACH.on };
 
 const KNOWN = new Set<string>(COACH_CATALOGUE.map((m) => m.id));
-
-/** The browser's storage, looked up on use because even reading the property can throw. */
-function browserStorage(): CoachStorage | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 /** The stored coach; fresh when storage is missing, throws or holds something malformed. */
 export function loadCoach(

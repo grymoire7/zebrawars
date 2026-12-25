@@ -7,6 +7,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A summer in progress (Arc 2) now survives a reload or a closed tab: the title offers "Continue
+  your summer", and a fight left partway starts over from turn 1. A new version of the game starts
+  fresh.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added

@@ -124,6 +124,8 @@ export interface Run {
   probe(turn: number, note: string): void;
   ui(action: string, detail: string): void;
   exportJson(): string;
+  /** Calls `listener` after each change to the run, in place of any earlier listener; null stops. */
+  onChange(listener: (() => void) | null): void;
 }
 
 /** What a run starts from: a new campaign's first step, or a saved one as it was left. */
@@ -181,13 +183,16 @@ function startRun(
   const t0 = now();
   const elapsed = () => start.elapsed + Math.max(0, Math.round(now() - t0));
   let { campaign, events, log } = start;
+  let changed: (() => void) | null = null;
   const add = (e: SessionEntry) => {
     log = appendEntry(log, e);
+    changed?.();
   };
   const take = (step: CampaignStep): CampaignStep => {
     campaign = step.state;
     events = step.events;
     log = logStep(log, step, elapsed());
+    changed?.();
     return step;
   };
   let pick = start.skirmishPick;
@@ -209,10 +214,15 @@ function startRun(
     skirmishPick: () => pick,
     setSkirmishPick(p) {
       pick = p;
+      changed?.();
     },
     weekView: () => (view?.cycle === campaign.cycle ? view : null),
     setWeekView(v) {
-      view = { ...v, cycle: campaign.cycle };
+      const next = { ...v, cycle: campaign.cycle };
+      // The screen hands its view back on every draw, mostly the same one.
+      if (JSON.stringify(next) === JSON.stringify(view)) return;
+      view = next;
+      changed?.();
     },
     startSkin: () => take(startSkin(campaign)),
     resolveSkin: (grade, moves) => take(resolveSkin(campaign, grade, moves)),
@@ -261,5 +271,8 @@ function startRun(
       add({ t: elapsed(), type: "ui", action, detail });
     },
     exportJson: () => exportSessionLog(log),
+    onChange(listener) {
+      changed = listener;
+    },
   };
 }

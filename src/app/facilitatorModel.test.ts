@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BEST_KEY } from "./bestScores";
 import { COACH_KEY } from "./coachStore";
+import { SUMMER_KEY } from "./summerStore";
 import {
   NEW_PLAYER_KEYS,
   RESET_CONFIRM,
@@ -49,17 +50,18 @@ describe("what shows when", () => {
 });
 
 describe("clearNewPlayerData", () => {
-  it("removes best scores, both help flags and the coach, and leaves other keys", () => {
+  it("removes best scores, both help flags, the coach and the held summer, and leaves other keys", () => {
     const data = new Map<string, string>([
       [BEST_KEY, "{}"],
       [COACH_KEY, "{}"],
+      [SUMMER_KEY, "{}"],
       ["zebrawars.help.seen", "1"],
       ["zebrawars.help.life.seen", "1"],
       ["other", "keep"],
     ]);
     clearNewPlayerData({ removeItem: (k) => void data.delete(k) });
     expect([...data.keys()]).toEqual(["other"]);
-    expect(NEW_PLAYER_KEYS).toHaveLength(4);
+    expect(NEW_PLAYER_KEYS).toHaveLength(5);
   });
   it("survives missing or blocked storage", () => {
     expect(() => clearNewPlayerData(null)).not.toThrow();

@@ -157,6 +157,7 @@ note on why.
 
 ## If something goes wrong in the room
 
-- Page frozen: reload it (Cmd+R). The run is lost, so note where it happened.
+- Page frozen: reload it (Cmd+R). An Arc 2 summer comes back with Continue on the title; an Arc 1
+  fight is lost. Note where it happened.
 - The game feels off to them: stop and ask, don't push through.
 - They're tired: stop after Arc 1 and the first week. A short good session beats a long bad one.

@@ -59,6 +59,11 @@ export interface Screen {
    * screens where Back should simply behave as the browser does.
    */
   back?(): void;
+  /**
+   * The page is going away, perhaps for good, and nothing will dispose the screen: hand the run
+   * whatever it has not been told yet. The screen may also be shown again and play on.
+   */
+  leave?(): void;
   dispose(): void;
 }
 

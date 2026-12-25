@@ -339,7 +339,7 @@ export function mountBattle(
         const b = battle();
         if (b?.mode() === "playback") {
           if (turnLog) turnLog.skipped = true;
-          run?.ui("skip", `turn ${turnLog?.turn ?? "?"}`);
+          run?.ui("skip", `turn ${shownTurn()}`);
         }
         b?.skip();
       },
@@ -347,7 +347,7 @@ export function mountBattle(
         const b = battle();
         if (b?.canReplay()) {
           if (turnLog) turnLog.replays++;
-          run?.ui("replay", `turn ${turnLog?.turn ?? "?"}`);
+          run?.ui("replay", `turn ${shownTurn()}`);
         }
         b?.replay();
       },
@@ -381,6 +381,8 @@ export function mountBattle(
     skippedAhead: boolean;
   }
   let turnLog: TurnLog | null = null;
+  /** The turn on show, for the log: leaving the page logs a turn early, so `turnLog` may be gone. */
+  const shownTurn = () => turnLog?.turn ?? active().state().turn - 1;
   const flushTurn = () => {
     if (!run || !turnLog) return;
     const t = turnLog;
@@ -944,6 +946,7 @@ export function mountBattle(
   shell.own(flushTurn);
 
   return {
+    leave: flushTurn,
     setStats: (text) => debug?.setStats(text),
     tick(dt) {
       battle()?.tick(dt);

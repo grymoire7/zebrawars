@@ -4,6 +4,7 @@
 // the game depends on.
 
 import type { DifficultyId } from "../sim/difficulty";
+import { browserStorage } from "./browserStorage";
 
 export const BEST_KEY = "zebrawars.best";
 const FORMAT = 1;
@@ -60,15 +61,6 @@ export const bestId = (k: BestKey) =>
 /** The difficulty an id was saved under; ids without the suffix are standard. */
 export const idDifficulty = (id: string): DifficultyId =>
   id.split("|")[4] === "harder" ? "harder" : "standard";
-
-/** The browser's storage, looked up on use because even reading the property can throw. */
-function browserStorage(): BestStorage | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 const isNum = (n: unknown): n is number =>
   typeof n === "number" && Number.isFinite(n);
