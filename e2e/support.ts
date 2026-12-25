@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
+import { BEGIN_LABEL } from "../src/app/arcs";
 import { COACH_COPY } from "../src/app/coachModel";
+import { MENU_LABEL } from "../src/app/gameMenuModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { PARAMS } from "../src/sim/params";
@@ -134,6 +136,23 @@ export async function expectSettled(page: Page): Promise<void> {
     );
     await new Promise((resolve) => requestAnimationFrame(resolve));
   });
+}
+
+/** A time slot on the week's calendar: day from 0, then 0 for daytime or 1 for evening. */
+export const timeSlot = (page: Page, day: number, time: number): Locator =>
+  page.locator(`[data-key="slot-${day}-${time}"]`);
+
+/**
+ * Arc 2 from its intro card: the first week's life screen, held for Continue and with the
+ * game menu. The standalone `?mode=` screens have neither. The first-visit help card is open;
+ * Escape closes it.
+ */
+export async function startSummer(page: Page): Promise<void> {
+  await page.goto("./?arc=2");
+  await expectSettled(page);
+  await page.getByRole("button", { name: BEGIN_LABEL }).click();
+  await expect(page.getByRole("button", { name: MENU_LABEL })).toBeVisible();
+  await expectSettled(page);
 }
 
 /**

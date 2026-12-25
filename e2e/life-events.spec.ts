@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { EVENT_IDS, eventDef } from "../src/sim/life/events";
-import { watchErrors } from "./support";
+import { timeSlot, watchErrors } from "./support";
 
 const VIEWPORTS = [
   { label: "1280x800", width: 1280, height: 800 },
@@ -11,11 +11,8 @@ const VIEWPORTS = [
 async function startLife(page: Page, event: string): Promise<void> {
   await page.goto(`./?mode=life&event=${event}`);
   await page.getByRole("button", { name: "Got it" }).click();
-  await expect(page.locator('[data-key="slot-0-0"]')).toBeVisible();
+  await expect(timeSlot(page, 0, 0)).toBeVisible();
 }
-
-const slot = (page: Page, day: number, slotIndex: number) =>
-  page.locator(`[data-key="slot-${day}-${slotIndex}"]`);
 
 for (const vp of VIEWPORTS) {
   test.describe(`life events at ${vp.label}`, () => {
@@ -68,7 +65,7 @@ for (const vp of VIEWPORTS) {
       const table = await page.locator("table").first().boundingBox();
       for (const day of [0, 1, 2]) {
         for (const s of [0, 1]) {
-          const c = await slot(page, day, s).boundingBox();
+          const c = await timeSlot(page, day, s).boundingBox();
           expect(c!.x).toBeGreaterThanOrEqual(table!.x - 1);
           expect(c!.x + c!.width).toBeLessThanOrEqual(
             table!.x + table!.width + 1,
@@ -86,13 +83,13 @@ for (const vp of VIEWPORTS) {
     }) => {
       const problems = watchErrors(page);
       await startLife(page, "familyDinner");
-      const dinner = slot(page, 0, 1);
+      const dinner = timeSlot(page, 0, 1);
       await expect(dinner).toHaveAccessibleName(
         `Day 1 evening: taken by ${eventDef("familyDinner").title}`,
       );
       await expect(dinner).toBeDisabled();
       // An open cell for contrast: it is a button the player can use.
-      await expect(slot(page, 0, 0)).toBeEnabled();
+      await expect(timeSlot(page, 0, 0)).toBeEnabled();
 
       // Pick an activity, then try the blocked cell. Nothing is placed.
       await page.locator('[data-key="activity-band"]').click();

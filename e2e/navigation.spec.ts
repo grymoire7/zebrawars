@@ -10,6 +10,7 @@ import {
   expectSettled,
   expectColourfulBackdrop,
   mainButton,
+  startSummer,
   watchErrors,
 } from "./support";
 
@@ -23,19 +24,6 @@ const keepButton = (page: Page) =>
 async function expectClean(page: Page, problems: () => string[]) {
   expect(problems()).toEqual([]);
   await expectColourfulBackdrop(page);
-}
-
-/**
- * Arc 2 from its intro card: the first week's life screen, with the game menu. The standalone
- * `?mode=` screens have no game menu, so the Escape and Back wiring is reached this way. The
- * first-visit help card is open; Escape closes it.
- */
-async function startSummer(page: Page) {
-  await page.goto("./?arc=2");
-  await expectSettled(page);
-  await page.getByRole("button", { name: BEGIN_LABEL }).click();
-  await expect(menuButton(page)).toBeVisible();
-  await expectSettled(page);
 }
 
 test("the title leads to the arc picker and Back returns", async ({ page }) => {
