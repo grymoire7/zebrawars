@@ -160,6 +160,38 @@ describe("leaving the page while another tab has the same summer", () => {
   });
 });
 
+describe("a summer brought back and not played on", () => {
+  /** Holds a summer, then opens a new page and counts what that page writes. */
+  const reopened = () => {
+    holdRun(make());
+    const run = reload() as Run;
+    writes = 0;
+    return run;
+  };
+
+  it("leaves the save exactly as it was, as a debug start or a look at the title should", () => {
+    holdRun(make());
+    const stored = data.get(SUMMER_KEY);
+    const run = reload();
+    run?.elapsed();
+    saveHeldOnLeave();
+    expect(data.get(SUMMER_KEY)).toBe(stored);
+  });
+
+  it("is not written by coming back or by leaving again", () => {
+    reopened();
+    saveHeldOnLeave();
+    expect(writes).toBe(0);
+  });
+
+  it("is saved again once Continue picks it up", () => {
+    const run = reopened();
+    run.resume("life");
+    expect(writes).toBeGreaterThan(0);
+    expect(reload()?.log()).toEqual(run.log());
+  });
+});
+
 describe("what is not saved", () => {
   it("a run that is not held", () => {
     const run = make();

@@ -14,6 +14,7 @@ import {
   withCoachItems,
 } from "./gameMenuModel";
 import { backAction } from "./navGuardModel";
+import { heldRun } from "./heldRun";
 import type { Run } from "./run";
 import type { ScreenEnv } from "./screen";
 import { sessionOptions } from "./sessionOptions";
@@ -185,7 +186,12 @@ export function runMenuActions(
   return {
     // A new run with the same seed, held in place of this one (as the arc picker starts it).
     restartSummer: () => {
-      if (run) env.go(restartRequest(run));
+      if (!run) return;
+      const held = heldRun();
+      // A debug campaign starts over as one: as arc play it would replace the summer held meanwhile.
+      if (held && held !== run)
+        env.go({ mode: "campaign", seed: run.seed, variant: run.variant });
+      else env.go(restartRequest(run));
     },
     ...leaveActions(env, run, variant),
   };

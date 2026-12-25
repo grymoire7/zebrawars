@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameMenu, GameMenuOptions } from "../ui/gameMenu";
-import type { Run } from "./run";
+import { clearHeld, holdRun } from "./heldRun";
+import { createRun, type Run } from "./run";
 import {
   dismissCoach,
   setCoachOn,
@@ -545,6 +546,18 @@ describe("runMenuActions", () => {
       seed: 42,
       introSeen: true,
       difficulty: "harder",
+    });
+  });
+
+  it("starts a debug campaign over as one, so the summer held meanwhile is kept", () => {
+    const go = vi.fn();
+    holdRun(createRun({ seed: 1, now: () => 0 }));
+    runMenuActions({ go }, summerRun("harder").run, "ar").restartSummer();
+    clearHeld();
+    expect(go).toHaveBeenCalledWith({
+      mode: "campaign",
+      seed: 42,
+      variant: "ar",
     });
   });
 

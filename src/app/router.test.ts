@@ -305,7 +305,7 @@ describe("planRoute: skin", () => {
 });
 
 describe("planRoute: campaign", () => {
-  it("clears the held run, sets seed and variant, drops mode, and creates a run", () => {
+  it("keeps the held run, sets seed and variant, drops mode, and creates a run", () => {
     const p = mountPlan(
       { mode: "campaign", seed: 8, variant: "ar" },
       `${JUNK}&mode=campaign&seed=1&variant=xl`,
@@ -315,7 +315,7 @@ describe("planRoute: campaign", () => {
       seed: "8",
       variant: "ar",
     });
-    expect(p.held).toEqual({ kind: "clear" });
+    expect(p.held).toEqual({ kind: "keep" });
     expect(p.screen).toEqual({
       kind: "life",
       create: runOptionsFromQuery(p.url.searchParams, {
@@ -421,7 +421,7 @@ describe("planRoute: runs in progress", () => {
     expect(p.screen).toEqual({ kind: "life", run: solo });
     expect(params(p).mode).toBe("life");
   });
-  it("standalone life clears, creates a standalone run and sets mode=life", () => {
+  it("standalone life keeps the held run, creates a standalone run and sets mode=life", () => {
     const given = urlOf(`${JUNK}&seed=5&variant=ar&mode=life`);
     const p = planRoute({ mode: "life" }, given, deps());
     if (p.kind !== "mount") throw new Error("mount");
@@ -443,7 +443,7 @@ describe("planRoute: runs in progress", () => {
       variant: "ar",
       mode: "life",
     });
-    expect(p.held).toEqual({ kind: "clear" });
+    expect(p.held).toEqual({ kind: "keep" });
   });
   it("battle with a run drops mode and keeps the held run", () => {
     const p = mountPlan({ mode: "battle", run }, `${JUNK}&mode=battle`);
@@ -453,7 +453,7 @@ describe("planRoute: runs in progress", () => {
     expect(p.gaze).toBe("board");
     expect(p.arcFightInPlay).toBe(false);
   });
-  it("battle without a run sets mode=battle and clears the held run", () => {
+  it("battle without a run sets mode=battle and keeps the held run", () => {
     const p = mountPlan({ mode: "battle" }, JUNK);
     expect(p.screen).toEqual({
       kind: "battle",
@@ -464,7 +464,7 @@ describe("planRoute: runs in progress", () => {
       ...Object.fromEntries(urlOf(JUNK).searchParams),
       mode: "battle",
     });
-    expect(p.held).toEqual({ kind: "clear" });
+    expect(p.held).toEqual({ kind: "keep" });
   });
   for (const mode of ["summary", "epilogue"] as const) {
     it(`${mode} mounts the interlude and drops mode`, () => {

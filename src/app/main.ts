@@ -164,8 +164,7 @@ function mount(req: ScreenRequest) {
   };
   guard.setUrl(plan.url);
   const { held, screen: s } = plan;
-  if (held.kind === "clear") clearHeld();
-  else if (held.kind === "clearRun") clearHeld(held.run);
+  if (held.kind === "clearRun") clearHeld(held.run);
   // Before the fight builds its Key and coach bubble, which show them.
   if (s.kind === "battle" || s.kind === "arcFight")
     takePieceIcons(ctx.renderer);

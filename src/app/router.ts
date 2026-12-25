@@ -41,12 +41,9 @@ export type RouteScreen =
     }
   | { kind: "interlude"; run: Run; mode: InterludeMode };
 
-/** What happens to the held run: nothing, hold the run this plan creates, clear all, or clear one. */
+/** What happens to the held run: nothing, hold the run this plan creates, or clear one. */
 export type HeldEffect =
-  | { kind: "keep" }
-  | { kind: "hold" }
-  | { kind: "clear" }
-  | { kind: "clearRun"; run: Run };
+  { kind: "keep" } | { kind: "hold" } | { kind: "clearRun"; run: Run };
 
 /** Mount `screen` at `url`. Every field is the final word: redirect chains are already resolved. */
 export interface RoutePlan {
@@ -234,7 +231,7 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
           standalone: false,
         });
         setMode(null);
-        return done({ kind: "life", create }, { held: { kind: "clear" } });
+        return done({ kind: "life", create });
       }
     case "skinWeek": {
       // Played for the run in progress, so no debug query goes in the address.
@@ -251,22 +248,17 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
         return done({ kind: "life", run: req.run });
       }
       setMode("life");
-      return done(
-        {
-          kind: "life",
-          create: runOptionsFromQuery(current.searchParams, {
-            standalone: true,
-          }),
-        },
-        { held: { kind: "clear" } },
-      );
+      return done({
+        kind: "life",
+        create: runOptionsFromQuery(current.searchParams, {
+          standalone: true,
+        }),
+      });
     case "battle":
-      // Only arc play is held; the debug entries start runs that Continue never offers.
+      // Only arc play is held; the debug entries start runs that Continue never offers, and leave
+      // the held summer waiting.
       setMode(req.run ? null : "battle");
-      return done(
-        { kind: "battle", battle: req.battle, run: req.run },
-        req.run ? {} : { held: { kind: "clear" } },
-      );
+      return done({ kind: "battle", battle: req.battle, run: req.run });
     case "summary":
       setMode(null);
       return done(
