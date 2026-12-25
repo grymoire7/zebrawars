@@ -37,7 +37,7 @@ obvious control, and needs leaving to be safe: nothing scary, nothing lost by ac
 | Keep playing (close the menu) | player | The safe default of every menu and confirm. |
 | How to play | player | Already exists; stays on "?" and is also in the menu. |
 | Back to the title | player | "I want out". Also how to switch disease or arc. |
-| Continue (from the title) | player | Makes leaving safe: the run waits while the page stays open. |
+| Continue (from the title) | player | Makes leaving safe: the run waits, also across a reload or a closed tab. |
 | Start this fight over | player | Already exists as Reset; moves into the menu with a confirm. |
 | Start this summer over | player | Same as the summary's Replay, reachable mid-run. |
 | Session switches, log export | facilitator | Already exist in Debug; must leave the patient's view. |
@@ -50,7 +50,7 @@ obvious control, and needs leaving to be safe: nothing scary, nothing lost by ac
   undoable (take an activity off the calendar). It also needs a week-start snapshot. (my call)
 - **Settings, sound, text options.** There is no audio. Text scale and reduced motion belong to B7
   and follow the browser (`prefers-reduced-motion`, browser zoom); the plan keeps Settings out.
-- **Save across reload or a closed tab.** See section 5.
+- **Save across reload or a closed tab.** Built since (2026-12-25). See section 5.
 - **Quit or exit.** A browser tab has no "quit"; the title is the exit.
 
 ## 3. Where each control lives
@@ -165,8 +165,8 @@ title**. Replay should start through `arcPlay`, not the debug `campaign` path.
   had it (the stopgap Help only traps on one button; the menu needs a real cycle).
 - Browser Back (and the Android back gesture) **opens the menu** during play instead of leaving the
   site; on the picker it goes to the title. Cost: push one history entry on entering play, answer
-  `popstate`. While a run is held, `beforeunload` asks the browser's own "Leave site?" on reload or
-  close (laptop only in practice; phones mostly ignore it).
+  `popstate`. Reload and close ask nothing: a held summer is saved (section 5), and Arc 1 is short
+  enough to start again.
 
 ## 4. Confirms, and what is kept or lost
 
@@ -176,12 +176,12 @@ button comes first, is bold, and takes focus; the question is read with it.
 | Action | Confirm | Kept | Lost |
 | --- | --- | --- | --- |
 | Keep playing, How to play | none | everything | nothing |
-| Back to the title | **none** (with Continue) | the whole run, in memory, while the page is open | a fight in progress restarts from its first turn on Continue |
+| Back to the title | **none** (with Continue) | the whole run, saved in the browser | a fight in progress restarts from its first turn on Continue |
 | Start this fight over | "Start this fight from turn 1? The moves you made in it will be undone." [Keep playing] [Start over] | the week, the score so far | this fight's turns |
 | Start this summer over | "Start your summer again from day 1? It will be the same summer, with a fresh start." [Keep playing] [Start over] | best scores | this run and its log (facilitator: export first) |
 | Start a new arc while a summer is held (picker) | "You have a summer going (week 2). Start a new one?" [Keep my summer] [Start a new one] | best scores | the held run |
 | Reset for a new player (facilitator) | "Clear best scores and first-time help for a new player?" [Cancel] [Clear] | nothing | best scores, help-seen flags, the held run |
-| Reload or close the tab | the browser's own prompt | best scores | the run |
+| Reload or close the tab | none | best scores, the held summer (Continue on the title) | a fight in progress restarts from its first turn on Continue; an Arc 1 fight starts again |
 
 With the facilitator flag on, every confirm that loses a run adds one line and a button: "The
 session log for this run has not been saved." [Export log].
@@ -195,18 +195,23 @@ the week resumes where it was. A fight resumes at its first turn (the campaign h
 it started). The implementer should confirm both, plus that banners and the week's notes re-mount
 cleanly. Arc 1 is one short fight and is not held; going back to it starts it fresh.
 
-## 5. Save and load: challenge, and cost
+## 5. Save and load
 
-The plan says no save/load. For navigation the real need is narrower: leaving to the title must not
-lose the run. **Holding the run in memory for the page session** (Continue) gives that for about
-3 hours and no storage format. I recommend it.
+**Decided 2026-12-25 (#68): the summer in progress is saved.** It replaces the first design, which
+held the run in memory only and asked "Leave site?" before a reload or close. That prompt could not
+say what would be lost, and phones mostly skipped it.
 
-A **real save** (the campaign written to `localStorage`, resumed after a reload or the next day)
-would also cover an accidental reload and a patient who stops mid-summer. Cost: about 6 to 10
-hours (serialize the campaign and log, a version key, a recovery path for a bad save, tests), and a
-new kind of bug a week before the demo. Arc 2 is about 20 to 30 minutes, the patient session is
-facilitated, and the back-gesture guard plus `beforeunload` cover most accidents. Not for the beta
-(my call); revisit if the patient session shows people stopping mid-run.
+- **What is saved.** The held Arc 2 summer, in `localStorage`, each time it changes and again when
+  the page is hidden. There is one save.
+- **Coming back.** After a reload, a closed tab or a tab the phone dropped, the title offers
+  Continue, as it does within a session. A fight in progress restarts from turn 1.
+- **When it goes.** The summer finishes, a new one replaces it, or the game is reset for a new
+  player. A save from another version of the game, or a broken one, is dropped without a message.
+- **What is not saved.** Arc 1, which is short and starts again, and debug starts.
+- **No prompt before leaving.** Nothing asks before a reload or close, on any screen. The Back guard
+  (section 3.3) stays: it is about Back opening the menu, not about saving.
+
+If the browser blocks storage, the summer lasts only while the page is open.
 
 ## 6. Options considered for the Menu button
 
@@ -226,7 +231,7 @@ facilitated, and the back-gesture guard plus `beforeunload` cover most accidents
 | --- | --- | --- |
 | N1 Menu button and menu | 4h | ☰ in the board corner on life and battle (phone and laptop); menu with Keep playing, How to play, Back to the title (confirm kept for now); Escape and focus behave as in 3.3; the stopgap leaves the Help dialog. |
 | N2 Continue | 3h | Leave mid-week, the title shows Continue, the week is exactly as left; leave mid-fight, the fight restarts at turn 1; picker asks before replacing a held summer; Back to the title loses its confirm. |
-| N3 Back and reload guards | 2h | Android back gesture or browser Back during play opens the menu; reload on a laptop asks first. |
+| N3 Back and reload guards | 2h | Android back gesture or browser Back during play opens the menu. (Reload on a laptop asked first until 2026-12-25; see section 5.) |
 | N4 Start over items | 2h | Reset is gone from the battle bar; Start this fight over and Start this summer over in the menu, each with its confirm. |
 | N5 Facilitator mode | 4h | Without `?facilitator=1` there is no Debug panel anywhere; with it, the menu has the facilitator section, the title offers Export log for the held run, and Reset for a new player works. |
 | N6 One ending | 1h | The Arc 2 summary has Play again, A new summer, Choose an arc, Back to the title, like arc-complete. |
@@ -246,6 +251,7 @@ NIH demo is on a phone. Debug URLs (`?seed=`, `?mode=`) keep the Debug panel for
 5. **Hide the Debug panel unless `?facilitator=1`.** Default: yes, before the patient session (B9's
    facilitator script then points at the menu section). Debug URLs keep it.
 6. **A real save across reloads.** Default: no for the beta (6 to 10 hours); revisit after B9.
+   Reversed 2026-12-25: built (section 5).
 7. **Back gesture opens the menu.** Default: yes.
 8. **Reset for a new player** in the facilitator section, for the NIH demo. Default: yes.
 9. **The Arc 2 summary becomes its arc-complete screen** (one ending, one button set). Default: yes.

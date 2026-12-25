@@ -4,7 +4,6 @@ import {
   backAction,
   historyStep,
   isGuardState,
-  shouldWarnOnLeave,
 } from "./navGuardModel";
 
 const closed = { menuOpen: false, helpOpen: false, blocked: false };
@@ -21,18 +20,6 @@ describe("backAction", () => {
   });
   it("leaves a blocking question alone", () => {
     expect(backAction({ ...closed, blocked: true })).toBe("none");
-  });
-});
-
-describe("shouldWarnOnLeave", () => {
-  it("asks for a held summer or an arc fight", () => {
-    expect(shouldWarnOnLeave({ held: true, arcFightInPlay: false })).toBe(true);
-    expect(shouldWarnOnLeave({ held: false, arcFightInPlay: true })).toBe(true);
-  });
-  it("asks nothing when nothing would be lost", () => {
-    expect(shouldWarnOnLeave({ held: false, arcFightInPlay: false })).toBe(
-      false,
-    );
   });
 });
 

@@ -13,6 +13,10 @@ and this project uses [Semantic Versioning](https://semver.org/).
   your summer", and a fight left partway starts over from turn 1. A new version of the game starts
   fresh.
 
+### Removed
+
+- The browser no longer asks "Leave site?" when you reload or close the game.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added

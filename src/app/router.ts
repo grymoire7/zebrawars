@@ -51,8 +51,6 @@ export interface RoutePlan {
   screen: RouteScreen;
   url: URL;
   held: HeldEffect;
-  /** True only while an arc fight is on screen. */
-  arcFightInPlay: boolean;
   /** Forget what part A ended on (the tutorial's intro, part A, or no part). */
   clearPartA: boolean;
   /** Where Zoreo looks, from the final screen. */
@@ -124,13 +122,12 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
   };
   const done = (
     screen: RouteScreen,
-    o: Partial<Pick<RoutePlan, "held" | "arcFightInPlay" | "clearPartA">> = {},
+    o: Partial<Pick<RoutePlan, "held" | "clearPartA">> = {},
   ): RoutePlan => ({
     kind: "mount",
     screen,
     url,
     held: { kind: "keep" },
-    arcFightInPlay: false,
     clearPartA: false,
     gaze: gazeFor(screenKindFor(req, (a) => deps.arcById(a).play.kind)),
     ...o,
@@ -197,18 +194,15 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
             scenario: req.part === "a" ? arc.play.partA : arc.play.partB,
             part: req.part,
           },
-          { arcFightInPlay: true, clearPartA },
+          { clearPartA },
         );
       }
-      return done(
-        {
-          kind: "arcFight",
-          arc: arc.id,
-          variant: req.variant,
-          scenario: arc.play.scenario,
-        },
-        { arcFightInPlay: true },
-      );
+      return done({
+        kind: "arcFight",
+        arc: arc.id,
+        variant: req.variant,
+        scenario: arc.play.scenario,
+      });
     }
     case "skin":
       // A debug start like ?mode=battle; a replay's fresh seed goes in the address so a reload keeps it.

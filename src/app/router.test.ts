@@ -61,7 +61,6 @@ describe("planRoute: menus", () => {
         epilogue: "0",
       });
       expect(p.held).toEqual({ kind: "keep" });
-      expect(p.arcFightInPlay).toBe(false);
       expect(p.clearPartA).toBe(false);
       expect(p.gaze).toBeNull();
       expect(p.continueUi).toBeUndefined();
@@ -113,7 +112,6 @@ describe("planRoute: arcPlay", () => {
     expect(params(p)).toEqual(JUNK_AFTER_MENU);
     expect(p.held).toEqual({ kind: "keep" });
     expect(p.clearPartA).toBe(false);
-    expect(p.arcFightInPlay).toBe(false);
   });
 
   it("a campaign arc with introSeen creates and holds a run, and drops mode only", () => {
@@ -145,7 +143,6 @@ describe("planRoute: arcPlay", () => {
     expect(p.held).toEqual({ kind: "hold" });
     expect(params(p)).toEqual(Object.fromEntries(q));
     expect(p.gaze).toBe("panel");
-    expect(p.arcFightInPlay).toBe(false);
     expect(p.clearPartA).toBe(false);
   });
 
@@ -183,7 +180,6 @@ describe("planRoute: arcPlay", () => {
       req: { mode: "arcIntro", arc: "tutorial", variant: "xl" },
     });
     expect(p.clearPartA).toBe(true);
-    expect(p.arcFightInPlay).toBe(false);
     expect(p.gaze).toBeNull();
     expect(params(p)).toEqual(JUNK_AFTER_MENU);
   });
@@ -202,7 +198,6 @@ describe("planRoute: arcPlay", () => {
       scenario: play.partA,
       part: "a",
     });
-    expect(p.arcFightInPlay).toBe(true);
     expect(p.clearPartA).toBe(true);
     expect(p.held).toEqual({ kind: "keep" });
     expect(p.gaze).toBe("board");
@@ -225,7 +220,6 @@ describe("planRoute: arcPlay", () => {
       scenario: play.partB,
       part: "b",
     });
-    expect(p.arcFightInPlay).toBe(true);
     expect(p.clearPartA).toBe(false);
   });
 
@@ -246,7 +240,6 @@ describe("planRoute: arcPlay", () => {
       variant: "ar",
       scenario: DEFAULT_SCENARIO,
     });
-    expect(p.arcFightInPlay).toBe(true);
     expect(p.clearPartA).toBe(false);
     expect(p.gaze).toBe("board");
     expect(params(p)).toEqual(Object.fromEntries(urlOf(JUNK).searchParams));
@@ -270,7 +263,6 @@ describe("planRoute: skin", () => {
     });
     expect(p.held).toEqual({ kind: "keep" });
     expect(p.gaze).toBe("board");
-    expect(p.arcFightInPlay).toBe(false);
   });
   it("leaves the seed alone when null", () => {
     const req: ScreenRequest = {
@@ -325,7 +317,6 @@ describe("planRoute: campaign", () => {
       }),
     });
     expect(p.gaze).toBe("panel");
-    expect(p.arcFightInPlay).toBe(false);
     expect(p.clearPartA).toBe(false);
   });
   it("without seed or variant leaves the URL's own", () => {
@@ -451,7 +442,6 @@ describe("planRoute: runs in progress", () => {
     expect(params(p)).toEqual(Object.fromEntries(urlOf(JUNK).searchParams));
     expect(p.held).toEqual({ kind: "keep" });
     expect(p.gaze).toBe("board");
-    expect(p.arcFightInPlay).toBe(false);
   });
   it("battle without a run sets mode=battle and keeps the held run", () => {
     const p = mountPlan({ mode: "battle" }, JUNK);
@@ -475,7 +465,6 @@ describe("planRoute: runs in progress", () => {
         mode === "summary" ? { kind: "clearRun", run } : { kind: "keep" },
       );
       expect(p.gaze).toBeNull();
-      expect(p.arcFightInPlay).toBe(false);
     });
   }
   it("a hidden epilogue ends in the summary, which clears its run", () => {

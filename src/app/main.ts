@@ -31,7 +31,7 @@ import {
   parseLoadoutParams,
 } from "./loadoutOptions";
 import { parseMode, type Screen, type ScreenRequest } from "./screen";
-import { GUARD_STATE, shouldWarnOnLeave } from "./navGuardModel";
+import { GUARD_STATE } from "./navGuardModel";
 import { createHistoryGuard } from "./historyGuard";
 import { applyCssTokens } from "../theme/palette";
 import { createBoardBackdrop } from "../ui/titleScene";
@@ -66,7 +66,6 @@ const ctx = createScene(
 let screen: Screen | null = null;
 let root: THREE.Scene | null = null;
 
-let arcFightInPlay = false;
 /** Arc 1: what part A ended on, kept in memory for part B's table. Nothing is stored. */
 let partA: PartAReadings | undefined;
 /** The coach's state (#106, #108): every fight shares it, and its seen marks and switch are stored. */
@@ -97,14 +96,6 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") onLeave();
 });
 
-// A reload or tab close would lose the arc fight in play. It still asks about a held summer too (#72 removes it).
-window.addEventListener("beforeunload", (e) => {
-  if (shouldWarnOnLeave({ held: heldRun() !== null, arcFightInPlay })) {
-    e.preventDefault();
-    e.returnValue = "";
-  }
-});
-
 /** Mounts the requested screen, then makes the history match it. */
 function go(req: ScreenRequest) {
   mount(req);
@@ -120,7 +111,7 @@ const routeDeps: RouteDeps = {
 /**
  * Tears down the current screen and mounts the requested one. The campaign loop drives this.
  * `planRoute` decides everything (the screen, the URL, the held run); this carries it out. The
- * order is: record a Continue, reset the arc flags, point Zoreo, dispose the old screen, set the
+ * order is: record a Continue, forget part A if told to, point Zoreo, dispose the old screen, set the
  * address, apply the held-run effect, then build the screen. The address is set before the screen
  * is built for every screen. The old code built some screens first, but the only mount-time read of
  * `window.location` is `mountBattle`'s (scenario, seed, loadout), and the plan only ever changes
@@ -144,7 +135,6 @@ function mount(req: ScreenRequest) {
     // Logged on the run (a fight left mid-play restarts), so it is an effect and stays here.
     plan.continueUi.run.resume(plan.continueUi.target);
   }
-  arcFightInPlay = plan.arcFightInPlay;
   if (plan.clearPartA) partA = undefined;
   corner.set(plan.gaze);
   screen?.dispose();

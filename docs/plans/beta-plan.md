@@ -15,7 +15,7 @@ status table below is the only place that tracks slices.
 - **Title screen and Zoreo (2026-11-14):** merged and released as v0.2.0. Tracy checked Zoreo's behaviour on a phone in portrait and landscape (looks good).
 - **Next:** (1) set the secrets, push `main`, tag `v0.1.0` so a remote reviewer can play and send feedback; (2) B8 demo build is done. The demo devices are this dev laptop and Tracy's phone (hosted DreamHost site over cellular; the venue has cell signal and clinic wi-fi); simulating mobile in the browser is the backup, no hotspot; (3) B9 patient session; (4) B10. B7 accessibility is designed (`../specs/b7-accessibility-design.md`, Opus, 2026-11-13) but deferred past the demo (2026-11-13: about 7 dev days left, no known accessibility needs in the audience); only the debug-readout hide, M1 reduced motion and a 20-minute grayscale check run before the demo. After the demo: K1 and K2 first (about 5h). Deferred, possibly for good: shrink the title and Zoreo SVGs with svgo as a build-only Vite plugin (keep the source files; turn off id cleanup, group collapsing and unknown-attribute removal; compare screenshots), about 10 to 15 KB gzip.
 - **Checked on a real phone 2026-11-14 (v0.2.0, live site):** the Android back gesture works as expected, and landscape phone is fine.
-- **Still unchecked on real devices:** the "Leave site?" dialog; the new life-screen pieces (Exposure cell, preview hint, luck line, This week block, summary headline) and the Arc 2 intro and ending and epilogue on a phone; Arc 1 Part B "All clear" card seen by eye.
+- **Still unchecked on real devices:** a summer that outlives its tab (on a phone, background the tab and let it be discarded, or kill the browser, then reopen: Continue is offered); the new life-screen pieces (Exposure cell, preview hint, luck line, This week block, summary headline) and the Arc 2 intro and ending and epilogue on a phone; Arc 1 Part B "All clear" card seen by eye.
 - **Open questions waiting on people:** clinician items 1 to 31 (A-priority: 1, 2, 9, 20, 23, 24, 27, 28); week difficulty (seeded weekly event) and careless backup rate wait for the patient session; End Turn "won't click until all swarms move" was not reproducible; stray "the week is not over" error once seen during scripted testing, not reproduced.
 - **Workflow:** coordinator (me) delegates code to Sonnet subagents with REQUIRED verification lists, design to Opus (design only), runs `mise run check` and browser checks myself, commits one slice at a time with conventional commits, and updates the table below. Format only edited files with Prettier.
 
@@ -91,7 +91,8 @@ life-to-battle link, always a fight). The beta is about onboarding, content, pla
 
 Wilson's gameplay, other arcs (summer is the only main arc), the rare-site surprise battle, age scaling,
 a Settings screen (backlog: toggle labels), audio and music, accounts, backend, analytics, save/load
-beyond the current run (my call), localization, steroids and the gut map.
+beyond the current run (my call; the summer in progress is now saved, decision 9), localization,
+steroids and the gut map.
 
 ## 3. Tasks (each one sitting; order matters)
 
@@ -121,8 +122,8 @@ Five parts, in this order:
      "how it went", not a verdict.
 
    The overall score is the sum, shown with a per-week breakdown. Best score per variant (CGD XL, AR) and
-   seed kept in `localStorage` (the one exception to "no save/load", try/catch around it; the game plays
-   fine without it). Seeded replay (`?seed=`) lets a player retry the same dice. Add a "play again" path
+   seed kept in `localStorage` (at the time the one exception to "no save/load", see decision 9;
+   try/catch around it; the game plays fine without it). Seeded replay (`?seed=`) lets a player retry the same dice. Add a "play again" path
    from the arc-complete screen. Tone: infections happen whatever you do, the score measures how well you
    pushed the odds.
 5. *Organic board.* Keep the square logic grid (hexes change adjacency, telegraphs, heat forecast and
@@ -233,20 +234,25 @@ only the diagnosed part with the aura contrast).
 2. Draft epilogue in the beta, flagged "pending clinical review". Agreed.
 3. Demo device: a laptop for sure; a phone is also possible; no tablet. Phone support therefore
    matters for the demo (B1 real-device pass); tablet layout is a nice-to-have only.
-4. Save/load: none (each run starts fresh). Agreed.
+4. Save/load: none (each run starts fresh). Agreed. Reversed by decision 9.
 5. (2026-11-02) Visual and status feedback: add B1a. No invented "Happiness" stat; life points already
    cover it. An overall score is wanted for replay value and learning: players know infections happen
    regardless, so a score will not read as a judgment. Score is split into luck-free "Choices" and
    luck-included "Outcome". Organic board by rendering only; hex grid deferred past the beta.
 6. (2026-11-02) `localStorage` may hold game stats (best scores per variant and seed). They must be
    surfaced in the UI (title/hub and arc-complete screen), or they mean nothing. Still no save/load of
-   a run in progress.
+   a run in progress (reversed by decision 9).
 
 7. (2026-11-03) Battle depth: build Option A plus the medicine half of B before B1; pay for it by cutting
    the epilogue (B6) if needed. Terrain lanes (Option C) are post-beta.
 8. (2026-11-04) Week phase: build Option A before B1. Missed doses come from routine breaking (an unpacked
    sleepover, a late night), never from a player choice; the dose toggle is gone. More card variety is
    wanted and is backlog.
+9. (2026-12-25) Save the summer in progress (#68). Reverses decision 4 and the last line of decision 6:
+   the held Arc 2 summer is kept in `localStorage`, so it survives a reload, a closed tab or a phone
+   dropping the tab, and the title offers Continue. A fight restarts from turn 1, and a save from another
+   version is dropped. Arc 1 is short and is not saved. The "Leave site?" popup is gone everywhere.
+   Details in `../specs/navigation-design.md` section 5.
 
 ## 9. Resuming after a break
 

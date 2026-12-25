@@ -13,18 +13,6 @@ export function backAction(s: {
   return "openMenu";
 }
 
-/**
- * Whether a reload or tab close should ask "Leave site?": with a summer held for Continue (now
- * saved, so #72 removes the prompt) or an arc fight in play (not saved). The title with nothing
- * held, a finished summer and the debug entries ask nothing.
- */
-export function shouldWarnOnLeave(s: {
-  readonly held: boolean;
-  readonly arcFightInPlay: boolean;
-}): boolean {
-  return s.held || s.arcFightInPlay;
-}
-
 /** The marker on the one history entry the guard keeps above the page's own. */
 export const GUARD_STATE = { zebrawarsBackGuard: 1 } as const;
 
