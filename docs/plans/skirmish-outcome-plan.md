@@ -17,7 +17,7 @@
 3. Sim shape first, then one consumer per commit. The type change is compile-forced, so Task 2 carries the minimal compile fixes in the app and ui files; Tasks 3 to 6 then swap each consumer's `game` branch for a helper.
 4. Name: **Skirmish outcome** (`GLOSSARY.md`). `BattleOutcome` stays for full battles and for the live battle's `gradeOutcome`.
 5. `CycleResult` splits into three variants. Both skirmish games share one `SkirmishOutcome`.
-6. Session log: `game` is written on every skirmish. A skirmish entry with no `game` reads as `"lung"`. No migration. (A held campaign lives in memory only, in `src/app/heldRun.ts`, so no stored campaign changes shape.)
+6. Session log: `game` is written on every skirmish. A skirmish entry with no `game` reads as `"lung"`. No migration. (A held campaign lives in memory only, in `src/app/heldRun.ts`, so no stored campaign changes shape (true then; the held summer is saved since #68).)
 7. The behaviour answers are small sim functions next to `SkirmishOutcome`. The `"skinNext"` resume target disappears.
 8. The outcome card gets its own skirmish entry that takes a `SkirmishOutcome`. Narrowing `show`'s six arguments for full battles stays out of scope.
 

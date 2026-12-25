@@ -13,7 +13,7 @@
 ## Decisions settled with Tracy
 
 1. A sim step `startSkin(c)` moves the campaign from `life` to a new `skin` mode. `resolveSkin` expects `skin` mode, not `life`.
-2. `CampaignMode` gains `"skin"`. `Campaign` gains `skin: WeekSkin | null` (next to `battle`) and `lastSkinBoard: string | null`. `schema: 1` stays: a held run is in memory only and nothing is saved between sessions. `lastSkinBoard` lives in the campaign so the "never the same board twice in a row" rule is tested with the rest of the policy.
+2. `CampaignMode` gains `"skin"`. `Campaign` gains `skin: WeekSkin | null` (next to `battle`) and `lastSkinBoard: string | null`. `schema: 1` stays: a held run is in memory only and nothing is saved between sessions (true then; the held summer is saved since #68). `lastSkinBoard` lives in the campaign so the "never the same board twice in a row" rule is tested with the rest of the policy.
 3. `skirmishPick` (the highlighted Lungs/Skin button) stays in `Run` and the UI. Only the committed choice reaches the sim.
 4. `BattleStarted` (with `game: "skin"`) is logged when the skin week starts, not at the end. A skin week left mid-game now leaves a start with no end, as a lung skirmish does. Say so in the commit.
 5. `skinForWeek`, `skinTierFor` and `WeekSkin` move to `src/sim/skin/` with tests. `src/app/skinModel.ts` keeps only the view-model functions.
