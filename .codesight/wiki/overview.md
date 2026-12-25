@@ -14,11 +14,11 @@
 
 Changes to these files have the widest blast radius across the codebase:
 
-- `src/sim/params.ts` — imported by **96** files
-- `src/sim/types.ts` — imported by **80** files
+- `src/sim/params.ts` — imported by **97** files
+- `src/sim/types.ts` — imported by **81** files
 - `src/sim/germs.ts` — imported by **38** files
-- `src/sim/battle/setup.ts` — imported by **35** files
-- `src/sim/battle/testSupport.ts` — imported by **32** files
+- `src/sim/battle/setup.ts` — imported by **36** files
+- `src/sim/battle/testSupport.ts` — imported by **33** files
 - `src/sim/battle/resolve.ts` — imported by **32** files
 
 ## Required Environment Variables
@@ -26,4 +26,4 @@ Changes to these files have the widest blast radius across the codebase:
 - `CI` — `playwright.config.ts`
 
 ---
-_Back to [index.md](./index.md) · Generated 2026-12-23_
+_Back to [index.md](./index.md) · Generated 2026-12-25_

@@ -334,8 +334,8 @@
   - function entriesFor: (step, t) => SessionEntry[]
   - function logStep: (log, step, t) => SessionLog
   - function exportSessionLog: (log) => string
-  - function parseSessionLog: (text) => SessionLog
-  - _...4 more_
+  - function readSessionLog: (data) => SessionLog
+  - _...5 more_
 - `src/sim/skin/boards.ts`
   - function blockedOf: (board) => number[]
   - function isConnected: (board) => boolean

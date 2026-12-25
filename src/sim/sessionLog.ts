@@ -370,8 +370,11 @@ function readLegacyChargeOrder(e: SessionEntry): SessionEntry {
 }
 
 /** Reads an exported log back. Throws on anything that is not one. */
-export function parseSessionLog(text: string): SessionLog {
-  const data: unknown = JSON.parse(text);
+export const parseSessionLog = (text: string): SessionLog =>
+  readSessionLog(JSON.parse(text));
+
+/** Reads a log from data already parsed from JSON. Throws on anything that is not one. */
+export function readSessionLog(data: unknown): SessionLog {
   const log = data as SessionLog;
   if (
     typeof data !== "object" ||

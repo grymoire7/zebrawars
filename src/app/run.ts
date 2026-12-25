@@ -26,6 +26,7 @@ import { PARAMS } from "../sim/params";
 import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
 import type { SkirmishPick } from "./lifeWeek";
+import type { SavedRun } from "./savedRun";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 import { resumeTarget, type ResumeTarget } from "./arcModel";
 
@@ -88,7 +89,7 @@ export interface Run {
   /** Events of the latest step (a fresh week's opening symptoms, for one). */
   lastEvents(): readonly CampaignEvent[];
   log(): SessionLog;
-  /** Milliseconds since the run began. */
+  /** Milliseconds since the run began; a rebuilt run counts on from its saved time. */
   elapsed(): number;
   life(step: (l: LifeState) => LifeStep): CampaignStep;
   endWeek(): CampaignStep;
@@ -120,10 +121,14 @@ export interface Run {
   exportJson(): string;
 }
 
+/** What a run starts from: a new campaign's first step, or a saved one as it was left. */
+interface RunStart extends Omit<SavedRun, "version" | "seed" | "difficulty"> {
+  readonly standalone: boolean;
+  readonly events: readonly CampaignEvent[];
+}
+
+/** A new run, from week 1 (or the debug start the options ask for). */
 export function createRun(opts: RunOptions): Run {
-  const now = opts.now ?? (() => performance.now());
-  const t0 = now();
-  const elapsed = () => Math.max(0, Math.round(now() - t0));
   const variant = opts.variant ?? "xl";
   const first = createCampaign({
     seed: opts.seed,
@@ -136,13 +141,40 @@ export function createRun(opts: RunOptions): Run {
     week: opts.week,
     doses: opts.med === undefined ? undefined : dosesForMed(opts.med),
   });
-  let campaign = first.state;
-  let events: readonly CampaignEvent[] = first.events;
-  let log = logStep(
-    createSessionLog(opts.seed, campaign.cycles, 0, difficultyOf(campaign)),
-    { state: campaign, events: first.events },
-    0,
+  const { seed, cycles } = first.state;
+  return startRun(
+    {
+      standalone: opts.standalone ?? false,
+      arc: opts.arc ?? "summer",
+      variant,
+      campaign: first.state,
+      events: first.events,
+      log: logStep(
+        createSessionLog(seed, cycles, 0, difficultyOf(first.state)),
+        first,
+        0,
+      ),
+      skirmishPick: "lung",
+      elapsed: 0,
+    },
+    opts.now,
   );
+}
+
+/**
+ * A saved run (savedRun.ts), working again: same campaign and log, its clock carrying on from the
+ * saved time. The latest step's events are not saved, so `lastEvents` is empty until the next step.
+ */
+export const rebuildRun = (saved: SavedRun, now?: () => number): Run =>
+  startRun({ ...saved, standalone: false, events: [] }, now);
+
+function startRun(
+  start: RunStart,
+  now: () => number = () => performance.now(),
+): Run {
+  const t0 = now();
+  const elapsed = () => start.elapsed + Math.max(0, Math.round(now() - t0));
+  let { campaign, events, log } = start;
   const add = (e: SessionEntry) => {
     log = appendEntry(log, e);
   };
@@ -152,13 +184,13 @@ export function createRun(opts: RunOptions): Run {
     log = logStep(log, step, elapsed());
     return step;
   };
-  let pick: SkirmishPick = "lung";
+  let pick = start.skirmishPick;
   return {
-    standalone: opts.standalone ?? false,
-    seed: opts.seed,
-    arc: opts.arc ?? "summer",
-    variant,
-    difficulty: difficultyOf(first.state),
+    standalone: start.standalone,
+    seed: campaign.seed,
+    arc: start.arc,
+    variant: start.variant,
+    difficulty: difficultyOf(campaign),
     campaign: () => campaign,
     lastEvents: () => events,
     log: () => log,
