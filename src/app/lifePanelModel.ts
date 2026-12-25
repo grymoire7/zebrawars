@@ -42,6 +42,7 @@ import {
   type SkirmishPick,
   type StopBanner,
 } from "./lifeWeek";
+import type { WeekView } from "./weekView";
 
 const L = PARAMS.life;
 
@@ -83,7 +84,7 @@ export interface LifePanelInput {
   readonly message: string;
   readonly banner: StopBanner | null;
   readonly bookNote: string;
-  readonly beats: { day: string; lines: string[] }[];
+  readonly beats: WeekView["beats"];
   /** The version the player chose for each offered activity not yet placed. */
   readonly chosen: ReadonlyMap<OfferedActivityId, ActivityId>;
   readonly standalone: boolean;

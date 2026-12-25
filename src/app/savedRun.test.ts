@@ -8,6 +8,7 @@ import type { BattleKind, BattleState } from "../sim/types";
 import { resumeTarget, type ResumeTarget } from "./arcModel";
 import { createRun, rebuildRun, type Run } from "./run";
 import { readSavedRun, savedRunOf } from "./savedRun";
+import type { WeekView } from "./weekView";
 
 /** A clock the test moves by hand. */
 function clock(start = 0) {
@@ -307,5 +308,73 @@ describe("readSavedRun", () => {
     expect(readSavedRun(altered({ elapsed: 99 }, run))).toBeNull();
     const entries = [...log.entries, { ...log.entries[0], t: 50 }];
     expect(readSavedRun(altered({ log: { ...log, entries } }, run))).toBeNull();
+  });
+});
+
+describe("the week screen's view", () => {
+  const view: Omit<WeekView, "cycle"> = {
+    beats: [{ day: "Day 1", lines: ["You went to the lake."] }],
+    banner: {
+      kind: "symptom",
+      day: 1,
+      symptoms: ["a low fever"],
+      text: "A low fever showed up.",
+    },
+    bookNote: "No free slot.",
+    chosen: [["lake", "beach"]],
+  };
+  const viewed = () => {
+    const run = createRun({ seed: 1 });
+    run.setWeekView(view);
+    return run;
+  };
+
+  it("is nothing until the screen has shown the week", () => {
+    const run = createRun({ seed: 1 });
+    expect(run.weekView()).toBeNull();
+    expect(reload(run).weekView()).toBeNull();
+  });
+
+  it("comes back with the rebuilt run, Try instead picks and all", () => {
+    expect(reload(viewed()).weekView()).toEqual({ cycle: 1, ...view });
+  });
+
+  it("is not applied to a later week, before or after a reload", () => {
+    const run = skinOutcome();
+    run.setWeekView(view);
+    const back = reload(run);
+    for (const r of [run, back]) {
+      expect(r.weekView()).not.toBeNull();
+      r.next();
+      expect(r.campaign().cycle).toBe(2);
+      expect(r.weekView()).toBeNull();
+    }
+    const stale = { ...savedRunOf(run), weekView: { cycle: 1, ...view } };
+    const read = readSavedRun(JSON.stringify(stale));
+    expect(read && rebuildRun(read).weekView()).toBeNull();
+  });
+
+  it.each<[string, unknown]>([
+    ["missing", undefined],
+    ["not a view", "week 1"],
+    ["empty", {}],
+    ["without a cycle", view],
+    ["with broken beats", { cycle: 1, ...view, beats: [{ day: "Day 1" }] }],
+    ["with a broken banner", { cycle: 1, ...view, banner: { day: 1 } }],
+    ["with a broken note", { cycle: 1, ...view, bookNote: null }],
+    ["with broken picks", { cycle: 1, ...view, chosen: [null] }],
+    [
+      "picking an unknown activity",
+      { cycle: 1, ...view, chosen: [["moon", "moon"]] },
+    ],
+    [
+      "picking another activity's version",
+      { cycle: 1, ...view, chosen: [["lake", "woodDry"]] },
+    ],
+  ])("is let go when %s, and the summer is kept", (_, weekView) => {
+    const run = viewed();
+    const read = readSavedRun(JSON.stringify({ ...savedRunOf(run), weekView }));
+    expect(read?.campaign).toEqual(run.campaign());
+    expect(read && rebuildRun(read).weekView()).toBeNull();
   });
 });

@@ -51,22 +51,10 @@ import {
 import { oddsText, particleCount } from "./lifeOdds";
 import { createStatusStrip } from "../ui/statusStrip";
 import type { Screen, ScreenEnv } from "./screen";
+import type { WeekView } from "./weekView";
 import { createScreenShell, runMenuActions } from "./screenShell";
 
 const L = PARAMS.life;
-
-/**
- * What the week screen shows that the Run does not hold, kept when the screen is left so Continue
- * finds the week as it was. A picked activity or slot is not kept (a pick is easy to redo).
- */
-interface KeptView {
-  readonly cycle: number;
-  readonly beats: { day: string; lines: string[] }[];
-  readonly banner: StopBanner | null;
-  readonly bookNote: string;
-  readonly chosen: readonly [OfferedActivityId, ActivityId][];
-}
-const kept = new WeakMap<Run, KeptView>();
 
 /** The calendar screen: the body inset on the board canvas, the week planner in the side panel. */
 export function mountLife(env: ScreenEnv, run: Run): Screen {
@@ -76,12 +64,11 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
   let pending: Pending = NO_PENDING;
   let hover: ActivityId | null = null;
   let message = "";
-  const back = kept.get(run);
-  const restore = back && back.cycle === run.campaign().cycle ? back : null;
+  const restore = run.weekView();
   let banner: StopBanner | null = restore?.banner ?? null;
   let bookNote = restore?.bookNote ?? "";
   const opening = weekOpening(run.lastEvents());
-  let beats: { day: string; lines: string[] }[] = restore
+  let beats: WeekView["beats"] = restore
     ? restore.beats
     : run.campaign().cycle > 1 || opening.length > 0
       ? [
@@ -143,13 +130,6 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     onOther: () => {},
   });
   shell.own(() => {
-    kept.set(run, {
-      cycle: run.campaign().cycle,
-      beats,
-      banner,
-      bookNote,
-      chosen: [...chosen],
-    });
     document.getElementById("app")?.classList.remove("life");
   });
   shell.own(help);
@@ -394,6 +374,8 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     run.campaign().history.reduce((n, h) => n + h.score.total, 0);
 
   function draw() {
+    // Every change to the view ends in a draw, so the run always holds the week as it looks.
+    run.setWeekView({ beats, banner, bookNote, chosen: [...chosen] });
     strip.update(
       lifeStatusModel(
         life,

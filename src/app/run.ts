@@ -27,6 +27,7 @@ import { dosesForMed } from "./campaignModel";
 import type { ArcId, VariantId } from "./arcs";
 import type { SkirmishPick } from "./lifeWeek";
 import type { SavedRun } from "./savedRun";
+import type { WeekView } from "./weekView";
 import { difficultyOf, type DifficultyId } from "../sim/difficulty";
 import { resumeTarget, type ResumeTarget } from "./arcModel";
 
@@ -99,6 +100,10 @@ export interface Run {
   /** Where the week-end card sends a skirmish; kept for the rest of the run. */
   skirmishPick(): SkirmishPick;
   setSkirmishPick(pick: SkirmishPick): void;
+  /** How the week screen last showed the current week; null when it has not shown it yet. */
+  weekView(): WeekView | null;
+  /** Keeps the week screen's view, for the current week only. */
+  setWeekView(view: Omit<WeekView, "cycle">): void;
   /** Commits the week to its skin skirmish; the campaign decides the board, tier and seed. */
   startSkin(): CampaignStep;
   /** Hands back the skin skirmish played, as a skirmish outcome. */
@@ -155,6 +160,7 @@ export function createRun(opts: RunOptions): Run {
         0,
       ),
       skirmishPick: "lung",
+      weekView: null,
       elapsed: 0,
     },
     opts.now,
@@ -185,6 +191,7 @@ function startRun(
     return step;
   };
   let pick = start.skirmishPick;
+  let view = start.weekView;
   return {
     standalone: start.standalone,
     seed: campaign.seed,
@@ -202,6 +209,10 @@ function startRun(
     skirmishPick: () => pick,
     setSkirmishPick(p) {
       pick = p;
+    },
+    weekView: () => (view?.cycle === campaign.cycle ? view : null),
+    setWeekView(v) {
+      view = { ...v, cycle: campaign.cycle };
     },
     startSkin: () => take(startSkin(campaign)),
     resolveSkin: (grade, moves) => take(resolveSkin(campaign, grade, moves)),

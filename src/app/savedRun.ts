@@ -17,6 +17,7 @@ import { validateBattle, validateCampaign } from "../sim/validate";
 import { ARCS, VARIANTS, type ArcId, type VariantId } from "./arcs";
 import type { SkirmishPick } from "./lifeWeek";
 import type { Run } from "./run";
+import { readWeekView, type WeekView } from "./weekView";
 
 // A held summer as plain data, and the reader that takes it back from stored text. `rebuildRun`
 // (run.ts) makes a working Run of it. Nothing here touches storage.
@@ -29,6 +30,8 @@ export interface SavedRun {
   readonly variant: VariantId;
   readonly difficulty: DifficultyId;
   readonly skirmishPick: SkirmishPick;
+  /** The week screen as it was left; null before it shows, or when what was saved is broken. */
+  readonly weekView: WeekView | null;
   /** Milliseconds played so far; the rebuilt run counts on from here. */
   readonly elapsed: number;
   readonly campaign: Campaign;
@@ -42,6 +45,7 @@ export const savedRunOf = (run: Run): SavedRun => ({
   variant: run.variant,
   difficulty: run.difficulty,
   skirmishPick: run.skirmishPick(),
+  weekView: run.weekView(),
   elapsed: run.elapsed(),
   campaign: run.campaign(),
   log: run.log(),
@@ -142,7 +146,12 @@ export function readSavedRun(text: string | null): SavedRun | null {
     if (typeof data !== "object" || data === null) return null;
     const saved = data as SavedRun;
     if (saved.version !== version) return null;
-    const read = { ...saved, log: readSessionLog(saved.log) };
+    const read = {
+      ...saved,
+      log: readSessionLog(saved.log),
+      // Only how the week looked: a broken one goes without taking the summer with it.
+      weekView: readWeekView(saved.weekView),
+    };
     return isSound(read) ? read : null;
   } catch {
     return null;
