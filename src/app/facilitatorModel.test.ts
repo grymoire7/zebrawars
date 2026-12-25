@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BEST_KEY } from "./bestScores";
 import { COACH_KEY } from "./coachStore";
-import { SUMMER_KEY } from "./summerStore";
+import { SUMMER_KEY } from "./summerKey";
 import {
   NEW_PLAYER_KEYS,
   RESET_CONFIRM,

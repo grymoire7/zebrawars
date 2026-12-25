@@ -5,8 +5,7 @@
 import { browserStorage } from "./browserStorage";
 import type { Run } from "./run";
 import { readSavedRun, savedRunOf, type SavedRun } from "./savedRun";
-
-export const SUMMER_KEY = "zebrawars.summer";
+import { SUMMER_KEY } from "./summerKey";
 
 /** The text this page last stored; null when it stored none, cleared it, or the last save failed. */
 let written: string | null = null;

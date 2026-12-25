@@ -10,7 +10,7 @@ import {
   saveHeldOnLeave,
 } from "./heldRun";
 import { createRun, type Run } from "./run";
-import { SUMMER_KEY } from "./summerStore";
+import { SUMMER_KEY } from "./summerKey";
 
 const make = (seed = 1) => createRun({ seed, now: () => 0 });
 

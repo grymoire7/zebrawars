@@ -1,6 +1,6 @@
 import { BEST_KEY } from "./bestScores";
 import { COACH_KEY } from "./coachStore";
-import { SUMMER_KEY } from "./summerStore";
+import { SUMMER_KEY } from "./summerKey";
 import { HELP_SEEN_KEYS } from "../ui/help";
 
 /** Facilitator mode is on for the page session when the URL says `?facilitator=1`. */
