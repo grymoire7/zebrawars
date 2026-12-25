@@ -18,7 +18,7 @@ description = "Run the fast Vitest suite once (everything except the balance sui
 run = "npm test"
 
 [tasks."test:e2e"]
-description = "Browser smoke tests against the built game (about 30s; not part of check)"
+description = "Browser smoke tests against the built game (about 2 minutes; not part of check)"
 run = "npm run build && npm run test:e2e"
 
 [tasks."test:balance"]
