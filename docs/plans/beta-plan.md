@@ -1,14 +1,19 @@
 # Zebra Wars: beta plan (target 2026-11-21)
 
+> **Historical since 2026-12-26.** The demo and the patient sessions have taken place. Work is tracked in
+> GitHub issues now, not here: accessibility in #126 to #129, replayability in #130 to #132, the
+> epilogue in #133 and the feedback form in #38. The rest of this file is kept as a record, including
+> "Resume here", which describes November 2026.
+
 Builds on `prototype-plan.md` (Milestones 1-2 are done; merged to `main` on 2026-11-02).
 Clinical corrections in `../specs/fodder.md` still win. Open clinical questions live in `../specs/clinician-brief-nih.md`.
 Items marked **(my call)** are defaults I picked; change them freely.
 
 **How the docs split.** `docs/specs/` says what a feature is and why (designs, rules, clinical notes); a
 spec does not carry the schedule. This plan says what is done, in which order, and in which commit. The
-status table below is the only place that tracks slices.
+status table below tracked slices until the move to GitHub issues.
 
-## Resume here (updated 2026-11-13)
+## Resume here (as of 2026-11-13, historical)
 
 - **State:** B0 to B6 and BN, BO are done and merged to `main` (the GitHub remote is `origin`, repo `grymoire7/zerbrawars`). Commit hashes in the table below are from before a 2026-11-13 history rewrite that redacted patient-tester health details from two docs, so they no longer match `git log`; match by message instead. A `backup/pre-rewrite` branch holds the old history locally (delete it once nothing needs it, and never push it).
 - **Deploy:** `.github/workflows/deploy.yml` (see "Releasing" in `AGENTS.md`). Needs the four `DREAMHOST_*` secrets before the first tag; first release is `v0.1.0` (package.json is already 0.1.0). v0.1.1 shipped 2026-11-14 (reduced motion, the WebGL message, `mise run demo`, the landscape panel and scroll glow, the one-time battle guide); see `CHANGELOG.md`. The first v0.1.1 deploy failed on slow CI test timeouts, so the tag was moved to the fix.
@@ -37,11 +42,11 @@ status table below is the only place that tracks slices.
 | BO outcomes and danger meter (O1 Part A result and Part B compare, O2 Exposure cell, O3 before/after, O4 luck line and week block, O5 summary) | O1 to O5 done | | `outcomes-and-risk-design.md` (all eleven defaults accepted 2026-11-08) |
 | B5 Arc 2 framing and ending | done (ending lives on the summer summary; epilogue button waits for B6) | | |
 | B6 Epilogue draft | done (flag `?epilogue=0`; copy awaiting clinician items 14-17) | | |
-| B7 accessibility | designed; deferred past the demo except M1, the readout hide and a grayscale check | | `b7-accessibility-design.md` (owner questions 1-9 still to answer; Q7: no known needs) |
+| B7 accessibility | M1, the readout hide, freed Tab and number keys done; the rest moved to #126 (K2), #127 (V1), #128 (K1, K3) and #129 (S1) | | `b7-accessibility-design.md` |
 | B8 demo build (D1 `mise run demo`, D2 WebGL message, D3 clean profile, D4 offline rehearsal, D5 one-page sheet) | done (D4 rehearsed offline on 2026-11-14: fast start, played Arc 1 and a week; sheet in `docs/demo-sheet.md`, hosted address still to be filled in by hand) | | |
 | Title screen and Zoreo (T1 mocks and pieces, T2 tokens, T3 pure model, T4 corner head, T5 title scene, T6 small screens, T7 opening beat and blinks) | done, merged to `main`, released as v0.2.0 (2026-11-14); Zoreo behaviour checked on a phone in portrait and landscape | match by message: "add the pure Zoreo model", "add Zoreo's corner head", "bright pop-up title scene", "opening pop-up and volley beat" | `title-zoreo-design.md`, plan `title-zoreo-plan.md` |
-| B9 patient session | facilitator guide written (`docs/patient-session.md`); session itself pending | | |
-| B10 | clinician question handout written (`clinician-brief-nih.md`, grouped by topic in two parts, for a clinician to answer on paper; researched answers in `clinician-research-notes.md`); polish and tuning open | | |
+| B9 patient session | done; guide in `docs/patient-session.md` | | |
+| B10 | clinician question handout written (`clinician-brief-nih.md`, grouped by topic in two parts, for a clinician to answer on paper; researched answers in `clinician-research-notes.md`); closed with this plan, later polish and tuning tracked in issues | | |
 
 Open after B1d: the week goal is now 13 points (Tracy preferred it to 12 after playing both: a little
 more battle, but neither felt noticeably harder or more fun; `?goal=N` still overrides). The smarter bot

@@ -1,6 +1,6 @@
 # Full battle strategy depth
 
-> Status: measured (step 1 of #84). The design (step 2) is the spec in #87: big germs that need a pair or a bite, fight heat, and swarm placement at fixed vessels. A sim spike sets its starting values next.
+> Status: built. Section 1 is the measurement (step 1 of #84). The design is the spec in #87: big germs that need a pair or a bite, fight heat, and swarm placement at fixed vessels. It is on in every battle since #98. Section 2 covers walling off (#112).
 
 Tracy's playtest read: in the full battle, the obvious strategy (spread out and attack) is enough, and losing more often to the dice wouldn't fix that. This file starts with the numbers behind that read. The design pass will add its sections below.
 

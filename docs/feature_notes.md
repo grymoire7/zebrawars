@@ -5,7 +5,7 @@ feature that unblocks it and, where there is one, the test that fails first when
 When the feature is planned, move its entries into that plan and delete them here. Anything that
 can be done now belongs in a GitHub issue instead.
 
-## The draw (spec 6.2, step 4)
+## The draw (spec 6.2, step 4; #130)
 
 - Once a seed changes the hand: widen the solvability and hand-legality tests past seeds 1..3 and
   1..20 (they repeat one case today; see the comments there), and rewrite the later-week draw test,

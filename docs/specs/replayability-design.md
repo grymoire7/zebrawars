@@ -1,7 +1,8 @@
 # Replayability: staying engaged for weeks
 
-Status: proposal, 2026-11-26. Nothing here is built. Slices and schedule go in `../plans/beta-plan.md` (or a new
-plan) once the open questions in section 9 are answered, not in this spec.
+Status: partly built (proposal of 2026-11-26). Steps 1 to 3 of section 10 are built: the variant line, the
+harder mode, the skin skirmish and the life-event deck. The rest is tracked in GitHub issues: step 4 in #130,
+step 5 in #131 and step 6 in #132. Section 3 describes the game before any of this was built.
 
 ## 1. Intent
 
@@ -357,9 +358,9 @@ Order and dependencies only. Hours and slices belong in the plan.
    and one harder mode as a parameter set (6.7).
    - 2a, the harder mode: built (less energy in week 1, a one-turn shorter full fight; the
      week-2 recovery lever was dropped).
-   - 2b, the skirmish objective: plan 1 built (the standalone skin game behind `?mode=skin`; see
-     `docs/specs/skin-skirmish-design.md`). Plan 2, the campaign wiring, is still to write.
-3. Add the life-event deck (6.4). It works with the authored hands, it is the fix for the easy week
+   - 2b, the skirmish objective: built as the skin skirmish, offered in the campaign on skirmish
+     weeks; see `docs/specs/skin-skirmish-design.md`.
+3. Add the life-event deck (6.4): built. It works with the authored hands, it is the fix for the easy week
    that the beta plan already names, and the later hand enumeration needs it in place.
 4. Grow the card pool toward the 6.3 target, tag it by role, and build the slot-role draw with the
    banded, enumerated hands and the seed code (6.2, 6.7), all together. Tagging the existing nine
