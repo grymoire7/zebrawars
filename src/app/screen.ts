@@ -80,6 +80,8 @@ export type ScreenRequest =
   | { readonly mode: "summary"; run: Run }
   | { readonly mode: "epilogue"; run: Run }
   | { readonly mode: "title" }
+  /** The About card, opened from the title. */
+  | { readonly mode: "about" }
   | { readonly mode: "arcs"; variant: VariantId }
   | {
       readonly mode: "arcPlay";

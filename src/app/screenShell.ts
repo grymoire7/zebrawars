@@ -3,6 +3,7 @@ import {
   type GameMenu,
   type GameMenuOptions,
 } from "../ui/gameMenu";
+import { ABOUT } from "./about";
 import type { ArcId, VariantId } from "./arcs";
 import { restartRequest, screenAfterWeek } from "./arcModel";
 import { restartCoach, setCoachOn, type CoachState } from "./coachModel";
@@ -40,8 +41,8 @@ export interface ShellMenuConfig {
   readonly arc: ArcId;
   /** The items to offer, asked each time the menu opens. */
   readonly items: () => readonly MenuItem[];
-  /** What each item does. The two start-over items default to doing nothing (a screen that never offers them). */
-  readonly on: Partial<Record<MenuItem, () => void>> & {
+  /** What each item but About does. The two start-over items default to doing nothing (a screen that never offers them). */
+  readonly on: Partial<GameMenuOptions["on"]> & {
     readonly help: () => void;
   };
   /** A small line under the leave items (a finished summer). */
@@ -88,7 +89,7 @@ export interface ScreenShell {
   nextWeek(): void;
   /** One Escape: closes the menu, cancels a pick, opens the menu, or hands the result back. */
   handleEscape(e: ShellKeyEvent): void;
-  /** Browser Back: closes the menu or help, opens the menu, or does nothing. */
+  /** Browser Back: steps back in the menu, closes help, opens the menu, or does nothing. */
   handleBack(): void;
   /** Adds the window keydown for Escape, removed on dispose. The only part that touches the DOM. */
   listen(): void;
@@ -127,6 +128,7 @@ export function gameMenuOptions(
       chooseArc: cfg.on.chooseArc ?? none,
       changeDisease: cfg.on.changeDisease ?? none,
     },
+    about: ABOUT,
     facilitator: facilitatorOn
       ? {
           session: run ? sessionOptions(run) : undefined,
@@ -264,7 +266,7 @@ export function createScreenShell(
           (options.helpOpen?.() ?? false),
         pick: options.pick(),
       });
-      if (act === "closeMenu") menu?.close();
+      if (act === "closeMenu") menu?.back();
       else if (act === "openMenu") menu?.open();
       else if (act === "cancelPick") options.onPickCancel();
       else options.onOther(act);
@@ -277,7 +279,7 @@ export function createScreenShell(
         blocked: options.blocked?.() ?? false,
       });
       if (act === "openMenu") menu.open();
-      else if (act === "closeMenu") menu.close();
+      else if (act === "closeMenu") menu.back();
       else if (act === "closeHelp") options.closeHelp?.();
     },
     listen() {

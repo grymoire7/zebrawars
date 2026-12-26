@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { version } from "../../package.json";
 import type { GameMenu, GameMenuOptions } from "../ui/gameMenu";
+import { ABOUT_COPY } from "./aboutModel";
 import { clearHeld, holdRun } from "./heldRun";
 import { createRun, type Run } from "./run";
 import {
@@ -67,6 +69,9 @@ function fakeMenu(open = false) {
     close: vi.fn(() => {
       isOpen = false;
     }),
+    back: vi.fn(() => {
+      isOpen = false;
+    }),
     isOpen: () => isOpen,
     dispose: vi.fn(),
   };
@@ -110,10 +115,10 @@ function build(
 }
 
 describe("handleEscape", () => {
-  it("closes an open menu", () => {
+  it("steps back in an open menu", () => {
     const { shell, menu } = build({}, fakeMenu(true));
     shell.handleEscape(key());
-    expect(menu?.close).toHaveBeenCalledTimes(1);
+    expect(menu?.back).toHaveBeenCalledTimes(1);
     expect(menu?.open).not.toHaveBeenCalled();
   });
 
@@ -179,10 +184,10 @@ describe("handleEscape", () => {
 });
 
 describe("handleBack", () => {
-  it("closes the menu when it is open", () => {
+  it("steps back in the menu when it is open", () => {
     const { shell, menu } = build({}, fakeMenu(true));
     shell.handleBack();
-    expect(menu?.close).toHaveBeenCalledTimes(1);
+    expect(menu?.back).toHaveBeenCalledTimes(1);
   });
 
   it("closes help when help is open and the menu is not", () => {
@@ -193,14 +198,14 @@ describe("handleBack", () => {
     expect(menu?.open).not.toHaveBeenCalled();
   });
 
-  it("closes the menu before help when both are open", () => {
+  it("steps back in the menu before help when both are open", () => {
     const closeHelp = vi.fn();
     const { shell, menu } = build(
       { helpOpen: () => true, closeHelp },
       fakeMenu(true),
     );
     shell.handleBack();
-    expect(menu?.close).toHaveBeenCalledTimes(1);
+    expect(menu?.back).toHaveBeenCalledTimes(1);
     expect(closeHelp).not.toHaveBeenCalled();
   });
 
@@ -218,7 +223,7 @@ describe("handleBack", () => {
     );
     shell.handleBack();
     expect(menu?.open).not.toHaveBeenCalled();
-    expect(menu?.close).not.toHaveBeenCalled();
+    expect(menu?.back).not.toHaveBeenCalled();
     expect(closeHelp).not.toHaveBeenCalled();
   });
 
@@ -238,6 +243,10 @@ describe("the menu", () => {
     expect(shell.menu).toBe(menu);
     shell.dispose();
     expect(menu?.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives every screen's About the version in package.json", () => {
+    expect(build().seen()?.about.lines).toContain(ABOUT_COPY.version(version));
   });
 
   it("leaves the start-over items as no-ops when the screen does not give them", () => {

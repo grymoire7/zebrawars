@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { ABOUT_COPY } from "../src/app/aboutModel";
 import { arcById, BEGIN_LABEL, VARIANTS } from "../src/app/arcs";
 import { BACK_LABEL, TITLE } from "../src/app/arcModel";
 import {
@@ -13,6 +15,13 @@ import {
   startSummer,
   watchErrors,
 } from "./support";
+
+/** Read as a file: Node cannot import package.json the way the build does. */
+const VERSION = (
+  JSON.parse(
+    readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+  ) as { version: string }
+).version;
 
 const dialog = (page: Page) => page.getByRole("dialog");
 const menuButton = (page: Page) =>
@@ -124,5 +133,44 @@ test("browser Back from a play screen opens the menu, not the previous page", as
   await page.goBack();
   await expect(keepButton(page)).toBeHidden();
   await expect(menuButton(page)).toBeVisible();
+  await expectClean(page, problems);
+});
+
+test("About shows the released version from the title and the game menu, and closes back", async ({
+  page,
+}) => {
+  const problems = watchErrors(page);
+  const about = page.getByRole("button", {
+    name: MENU_LABELS.about,
+    exact: true,
+  });
+  const shown = page.getByText(ABOUT_COPY.version(VERSION), { exact: true });
+  const back = page.getByRole("button", { name: BACK_LABEL, exact: true });
+  await page.goto("./");
+  await expectSettled(page);
+  const waysBack = [
+    () => back.click(),
+    () => page.keyboard.press("Escape"),
+    () => page.goBack(),
+  ];
+  for (const goBack of waysBack) {
+    await about.click();
+    await expect(shown).toBeVisible();
+    await expectColourfulBackdrop(page);
+    await goBack();
+    await expect(shown).toHaveCount(0);
+    await expect(dialog(page)).toContainText(TITLE);
+  }
+
+  await startSummer(page);
+  await page.keyboard.press("Escape"); // closes the first-visit help card
+  await page.keyboard.press("Escape");
+  for (const goBack of waysBack) {
+    await about.click();
+    await expect(shown).toBeVisible();
+    await goBack();
+    await expect(shown).toHaveCount(0);
+    await expect(keepButton(page)).toBeVisible();
+  }
   await expectClean(page, problems);
 });

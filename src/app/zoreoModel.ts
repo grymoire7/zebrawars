@@ -31,6 +31,7 @@ export function screenKindFor(
       return req.introSeen ? "life" : "menu";
     }
     case "title":
+    case "about":
     case "arcs":
     case "arcComplete":
     case "arcIntro":

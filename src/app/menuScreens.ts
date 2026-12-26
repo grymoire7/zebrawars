@@ -6,6 +6,7 @@ import {
   logFileName,
   titleExport,
 } from "./facilitatorModel";
+import { ABOUT } from "./about";
 import { createMenu, type Menu, type MenuModel } from "../ui/menu";
 import { heldRun } from "./heldRun";
 import { arcById, variantById, type VariantId } from "./arcs";
@@ -25,7 +26,10 @@ import {
   titleFor,
 } from "./arcModel";
 import { IS_BETA } from "./beta";
+import { MENU_LABELS } from "./gameMenuModel";
 import { introCardFor, partAfterIntro } from "./tutorialModel";
+import { onEscape } from "../ui/outcome";
+import type { MenuRequest } from "./router";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv, ScreenRequest } from "./screen";
 
@@ -33,11 +37,6 @@ const arcsRequest = (variant: VariantId): ScreenRequest => ({
   mode: "arcs",
   variant,
 });
-
-type MenuRequest = Extract<
-  ScreenRequest,
-  { mode: "title" | "arcs" | "arcComplete" | "arcIntro" }
->;
 
 function modelFor(
   req: MenuRequest,
@@ -81,9 +80,21 @@ function modelFor(
             sub,
             ...(to && { onClick: () => go(to) }),
           })),
+          {
+            label: MENU_LABELS.about,
+            small: true,
+            onClick: () => go({ mode: "about" }),
+          },
         ],
       };
     }
+    case "about":
+      return {
+        title: ABOUT.title,
+        paragraphs: ABOUT.lines,
+        scene: { wordmark: false },
+        buttons: [{ label: BACK_LABEL, onClick: () => go({ mode: "title" }) }],
+      };
     case "arcs": {
       const held = heldRun();
       return {
@@ -154,7 +165,7 @@ function saveLog(run: Run): string {
   return SAVED_LINE;
 }
 
-/** The title, arc picker and arc-complete screens: a menu card over an empty board. */
+/** The title, About, arc picker and arc-complete screens: a menu card over an empty board. */
 export function mountMenu(env: ScreenEnv, req: MenuRequest): Screen {
   const menu = createMenu(env.ui);
   let confirming = false;
@@ -172,12 +183,16 @@ export function mountMenu(env: ScreenEnv, req: MenuRequest): Screen {
     env.go(to);
   };
   show();
+  const ac = new AbortController();
+  // Only About closes on Escape: the other cards are steps of their own, not opened over one.
+  if (req.mode === "about")
+    onEscape(window, () => env.go({ mode: "title" }), ac.signal);
   return {
     tick: () => {},
     setStats: () => {},
     // Browser Back steps up one screen: the question to the card it came from, the intro and the
-    // arc-complete card to the picker, the picker to the title. The title has none, so Back there
-    // is the browser's own.
+    // arc-complete card to the picker, the picker and About to the title. The title has none, so
+    // Back there is the browser's own.
     ...(req.mode === "title"
       ? {}
       : {
@@ -185,13 +200,14 @@ export function mountMenu(env: ScreenEnv, req: MenuRequest): Screen {
             if (confirming) show();
             else
               env.go(
-                req.mode === "arcs"
+                req.mode === "arcs" || req.mode === "about"
                   ? { mode: "title" }
                   : arcsRequest(req.variant),
               );
           },
         }),
     dispose() {
+      ac.abort();
       menu.dispose();
       env.ui.replaceChildren();
     },

@@ -2328,6 +2328,7 @@ button.zw-zoreo-repeat:hover:not(:disabled) {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
   min-height: 56px;
   padding: 11px 18px;

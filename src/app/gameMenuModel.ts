@@ -33,6 +33,7 @@ export const MENU_LABEL = "Menu";
 /** The items of the in-game menu below Keep playing, in order. */
 export type MenuItem =
   | "help"
+  | "about"
   | "restartFight"
   | "restartSummer"
   | "coachOff"
@@ -43,6 +44,7 @@ export type MenuItem =
 
 export const MENU_LABELS: Record<MenuItem, string> = {
   help: "How to play",
+  about: "About",
   restartFight: "Start this fight over",
   restartSummer: "Start this summer over",
   coachOff: "Turn off Zoreo's coaching",
@@ -69,6 +71,7 @@ export function menuItems(c: {
     c.screen !== "interlude" && arcById(c.arc).play.kind === "campaign";
   return [
     "help",
+    "about",
     ...(c.screen === "battle" && !c.fightOver ? ["restartFight" as const] : []),
     ...(summer ? ["restartSummer" as const] : []),
     "chooseArc",

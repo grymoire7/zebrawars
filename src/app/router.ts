@@ -13,7 +13,9 @@ import { gazeFor, screenKindFor, type Gaze } from "./zoreoModel";
 // `window`, `document` or three; the URL arrives as a `URL` and leaves as one.
 
 type Req<M extends ScreenRequest["mode"]> = Extract<ScreenRequest, { mode: M }>;
-export type MenuRequest = Req<"title" | "arcs" | "arcComplete" | "arcIntro">;
+export type MenuRequest = Req<
+  "title" | "about" | "arcs" | "arcComplete" | "arcIntro"
+>;
 export type InterludeMode = "summary" | "epilogue";
 
 /** The one screen to build, with the facts its builder needs. */
@@ -135,6 +137,7 @@ function plan(req: Plain, current: URL, deps: RouteDeps): RoutePlan {
 
   switch (req.mode) {
     case "title":
+    case "about":
     case "arcs":
     case "arcComplete":
     case "arcIntro":

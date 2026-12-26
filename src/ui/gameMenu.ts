@@ -1,3 +1,5 @@
+import type { AboutCard } from "../app/aboutModel";
+import { BACK_LABEL } from "../app/arcModel";
 import type { ArcId } from "../app/arcs";
 import { copyText, downloadText } from "./download";
 import type { SessionDebug } from "./debugPanel";
@@ -35,7 +37,9 @@ export interface GameMenuOptions {
   /** The items to offer, asked each time the menu opens (a fight that has ended drops one). */
   readonly items: () => readonly MenuItem[];
   /** What each item does; the two start-over items run only after their confirm. */
-  readonly on: Record<MenuItem, () => void>;
+  readonly on: Record<Exclude<MenuItem, "about">, () => void>;
+  /** What the About item shows, in the menu's own card. */
+  readonly about: AboutCard;
   readonly facilitator?: FacilitatorMenu;
 }
 
@@ -52,6 +56,8 @@ export interface FacilitatorMenu {
 export interface GameMenu {
   open(): void;
   close(): void;
+  /** One step back (Escape, browser Back): from About to the items, otherwise closes the menu. */
+  back(): void;
   isOpen(): boolean;
   /** Removes the button and the dialog, and the key listener. */
   dispose(): void;
@@ -89,11 +95,12 @@ function button(label: string, className: string, onClick: () => void) {
 
 /**
  * The in-game menu: a corner button and the dialog it opens (Keep playing, then the items the
- * screen offers). Starting a fight or a summer over asks first, in the card itself; choosing
- * another arc or changing disease asks nothing, since the run waits. The button is the first
- * child of `root` so it leads the tab order, and it sits above
- * the screen overlays (outcome, interlude, brought strip) but under the dialogs (help, probe, this
- * menu). While the menu is open it owns the keyboard: Escape closes it and Tab cycles inside.
+ * screen offers). About swaps in place, and one step back returns to the items. Starting a fight
+ * or a summer over asks first, in the card itself; choosing another arc or changing disease asks
+ * nothing, since the run waits. The button is the first child of `root` so it leads the tab order,
+ * and it sits above the screen overlays (outcome, interlude, brought strip) but under the dialogs
+ * (help, probe, this menu). While the menu is open it owns the keyboard: Escape steps back (`back`)
+ * and Tab cycles inside.
  */
 export function createGameMenu(
   root: HTMLElement,
@@ -139,11 +146,20 @@ export function createGameMenu(
     ...list.querySelectorAll<HTMLButtonElement>("button, input"),
   ];
 
+  let aboutOpen = false;
+  /** Where focus returns from About. */
+  let aboutItem: HTMLButtonElement | null = null;
   /** Keep playing, then the screen's items; the leave note follows the leave items. */
   const showItems = () => {
+    aboutOpen = false;
     keep = button(KEEP_PLAYING, "zw-gm-btn--strong", () => api.close());
     const rows: HTMLElement[] = [keep];
     for (const item of opts.items()) {
+      if (item === "about") {
+        aboutItem = button(MENU_LABELS.about, "", showAbout);
+        rows.push(aboutItem);
+        continue;
+      }
       const confirms = item === "restartFight" || item === "restartSummer";
       rows.push(
         button(MENU_LABELS[item], "", () => {
@@ -157,6 +173,22 @@ export function createGameMenu(
     rows.push(...facilitatorRows());
     list.replaceChildren(...rows);
     card.setAttribute("aria-describedby", "game-menu-where");
+  };
+
+  const showAbout = () => {
+    aboutOpen = true;
+    const about = document.createElement("div");
+    about.className = "zw-gm-list";
+    about.id = "game-menu-about";
+    about.append(
+      text("p", "zw-gm-p zw-gm-q", opts.about.title),
+      ...opts.about.lines.map((l) => text("p", "zw-gm-p", l)),
+    );
+    const back = button(BACK_LABEL, "zw-gm-btn--strong", () => api.back());
+    list.replaceChildren(about, back);
+    card.setAttribute("aria-describedby", about.id);
+    card.scrollTop = 0;
+    back.focus({ preventScroll: true });
   };
 
   /** A line the facilitator block reports into (saved, copied); cleared when the list is rebuilt. */
@@ -292,6 +324,11 @@ export function createGameMenu(
       const back = returnTo?.isConnected ? returnTo : trigger;
       back.focus({ preventScroll: true });
     },
+    back() {
+      if (!aboutOpen) return api.close();
+      showItems();
+      aboutItem?.focus();
+    },
     isOpen: () => isOpen,
     dispose() {
       window.removeEventListener("keydown", onKey, true);
@@ -311,7 +348,7 @@ export function createGameMenu(
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopImmediatePropagation();
-      api.close();
+      api.back();
     } else if (e.key === "Tab") {
       e.preventDefault();
       e.stopImmediatePropagation();

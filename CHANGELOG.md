@@ -9,6 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- "About" on the title screen and in the menu shows the version number, to include when you report
+  a problem, and says what the beta means.
 - A summer in progress (Arc 2) now survives a reload or a closed tab: the title offers "Continue
   your summer", and a fight left partway starts over from turn 1. A new version of the game starts
   fresh.

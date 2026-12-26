@@ -42,6 +42,7 @@ const runIn = (c: Partial<Campaign>): Run =>
 describe("planRoute: menus", () => {
   const menus: ScreenRequest[] = [
     { mode: "title" },
+    { mode: "about" },
     { mode: "arcs", variant: "xl" },
     { mode: "arcComplete", arc: "tutorial", variant: "ar" },
     { mode: "arcIntro", arc: "summer", variant: "xl", seed: 3 },
