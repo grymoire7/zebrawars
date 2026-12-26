@@ -1,4 +1,4 @@
-import type { Campaign, CampaignEvent, CycleRecord } from "../sim/campaign";
+import type { Campaign, CampaignEvent } from "../sim/campaign";
 import { activityDef } from "../sim/life/activities";
 import type { CarriedReservoir } from "../sim/life/loadout";
 import { germName } from "../sim/germNames";
@@ -312,50 +312,4 @@ export function dosesForMed(level: number, week = 1): Dose[] {
     taken: i >= missed,
     cause: i >= missed ? ("default" as const) : ("skipped" as const),
   }));
-}
-
-export interface WeekLine {
-  readonly week: number;
-  readonly livingPoints: string;
-  readonly result: string;
-  readonly doctor: string;
-  readonly carried: string;
-}
-
-const SKIRMISH_TEXT = {
-  cleared: "skirmish: cleared",
-  notCleared: "skirmish: something still stirring",
-} as const;
-
-const GRADE_TEXT = {
-  cleared: "battle: all clear",
-  contained: "battle: contained",
-  neededBackup: "battle: backup arrived",
-} as const;
-
-/** One row of the end-of-campaign summary. */
-export function weekLine(h: CycleRecord): WeekLine {
-  const result =
-    h.result.kind === "skirmish"
-      ? SKIRMISH_TEXT[h.result.outcome.grade]
-      : GRADE_TEXT[h.result.outcome.grade];
-  const doctor = h.doctor
-    ? h.doctor.finding === "reservoir"
-      ? `doctor visit (${h.doctor.timing}): found something`
-      : `doctor visit (${h.doctor.timing}): it was a virus`
-    : h.symptoms.length > 0
-      ? "symptoms, no visit"
-      : "no doctor visit";
-  const carried =
-    h.carried.length === 0
-      ? "nothing carried over"
-      : "carried: " +
-        h.carried.map((r) => `${germName(r.kind)} (size ${r.size})`).join(", ");
-  return {
-    week: h.week,
-    livingPoints: `${h.points} of ${h.goalTarget} living points${h.goalMet ? " (goal met)" : ""}`,
-    result,
-    doctor,
-    carried,
-  };
 }

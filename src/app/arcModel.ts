@@ -275,8 +275,9 @@ export const COMPLETE_LABELS = {
 } as const;
 
 /**
- * How an arc ends, the same for every arc: Replay (the same game, with `seed` when it has one),
+ * How an arc ends: Replay (the same game, with `seed` when it has one),
  * New game (arcs that play a seeded campaign), Choose another arc, Change disease.
+ * The summary shows only the ones that play on; its game menu has the rest.
  */
 export const completeButtons = (
   arc: ArcId,

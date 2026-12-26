@@ -1,136 +1,75 @@
-import type {
-  CampaignSummary,
-  CycleRecord,
-  CycleResult,
-} from "../sim/campaign";
+import type { CycleRecord, CycleResult } from "../sim/campaign";
+import { germName } from "../sim/germNames";
 import type { LifeState } from "../sim/life/types";
-import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
 import type { CampaignScore, WeekScore } from "../sim/score";
 import { showsTissue } from "../sim/skirmish";
-import type { ScoreCardModel } from "../ui/interlude";
-import type { RecordResult } from "./bestScores";
+import type {
+  ScoreBadge,
+  ScoreRow,
+  SummaryCardModel,
+  WeekTile,
+  WeekTileLine,
+} from "../ui/interlude";
 import type { ArcDef } from "./arcs";
+import type { RecordResult } from "./bestScores";
 import { oddsLabel, type WeekOdds } from "./lifeOdds";
+import {
+  CHOICES_LABEL,
+  CHOICES_SCORE_LABEL,
+  OUTCOME_LABEL,
+  OUTCOME_SCORE_LABEL,
+} from "./scoreLabels";
 
 // The campaign-complete score view (docs/specs/b1a-design.md 1.6). Plain and non-blaming:
-// Choices is "what you chose", Outcome is "how it went"; nothing is subtracted or shamed.
+// Choices is what you control, Outcome includes the dice; nothing is subtracted or shamed.
 
 /** The summary card's title: the Reflect beat of Plan, Battle, Reflect (GLOSSARY.md). */
 export const SUMMARY_TITLE = "Reflect";
 
-/** The summary card's lead and notes; the counts are filled in by `summaryText`. */
+/** The summary card's words. The lines are short: each sits beside a small picture. */
 export const SUMMARY_COPY = {
-  lead: (
-    points: number,
-    weeks: number,
-    battles: number,
-    skirmishes: number,
-  ): string =>
-    `${points} living points across ${weeks} weeks. ` +
-    `${battles} ${battles === 1 ? "battle" : "battles"}, ${skirmishes} ${skirmishes === 1 ? "skirmish" : "skirmishes"}.`,
-  battles: (cleared: number, contained: number, neededBackup: number): string =>
-    `Battles: ${cleared} all clear, ${contained} contained, ${neededBackup} needed backup. `,
-  skirmishes: (cleared: number, notCleared: number): string =>
-    `Skirmishes: ${cleared} cleared, ${notCleared} left something stirring. `,
-  doctorVisits: (visits: number, early: number): string =>
-    `Doctor visits: ${visits}${early > 0 ? ` (${early} early)` : ""}. `,
-  carried: (left: number): string =>
-    `${left} still carried over at the end, and could show up as symptoms.`,
-  nothingCarried: "Nothing carried over at the end.",
-  /** A week's group heading on the card. */
-  weekHead: (week: number, livingPoints: string): string =>
-    `Week ${week}: ${livingPoints}`,
+  goals: (met: number, of: number): string => `${met} of ${of} goals`,
+  week: (n: number): string => `Week ${n}`,
+  /** What each picture stands for, read out before its line. */
+  lineLabels: {
+    lived: "Living points",
+    odds: "Odds",
+    fight: "Fight",
+    tissue: "Tissue health",
+    where: "Where",
+    doctor: "Doctor",
+    carried: "Carried over",
+  },
+  odds: (value: string, exposed: boolean): string =>
+    `${value}, ${exposed ? "exposed" : "not exposed"}`,
+  /** A skin skirmish has no tissue health. */
+  onSkin: "On the skin",
+  visits: { early: "Early visit", late: "Late visit", none: "No visit" },
+  carried: (n: number): string =>
+    n === 0 ? "None carried" : `${n} carried over`,
+  total: "Score",
+  choicesCaption: "what you control",
+  outcomeCaption: "including dice",
+  newBest: "New best!",
+  best: (total: number): string => `Best: ${total}`,
+  bestChoices: "Best choices yet!",
+  details: "How the score adds up",
+  detailsBack: "Back",
+  /** The details' rows under each part of the score. */
+  parts: {
+    living: "Living",
+    dodged: "Odds pushed",
+    meds: "Routine kept",
+    doctorVisited: "Doctor visited",
+    goalMet: "Goal met",
+    tissue: "Tissue",
+    fight: "Fight",
+    clear: "Clear",
+  },
+  framing: `Infections happen whatever you do. The ${CHOICES_SCORE_LABEL} is the part you control. The ${OUTCOME_SCORE_LABEL} includes the dice.`,
 } as const;
 
-/** The parts of the campaign summary the card's text reads. */
-export type SummaryCounts = Pick<
-  CampaignSummary,
-  | "weeks"
-  | "points"
-  | "grades"
-  | "skirmishes"
-  | "doctorVisits"
-  | "earlyVisits"
-  | "reservoirsLeft"
->;
-
-/** The summary card's lead line and notes for a finished summer. */
-export function summaryText(sum: SummaryCounts): {
-  lead: string;
-  notes: string[];
-} {
-  const g = sum.grades;
-  const sk = sum.skirmishes;
-  return {
-    lead: SUMMARY_COPY.lead(
-      sum.points,
-      sum.weeks,
-      g.cleared + g.contained + g.neededBackup,
-      sk.cleared + sk.notCleared,
-    ),
-    notes: [
-      SUMMARY_COPY.battles(g.cleared, g.contained, g.neededBackup) +
-        SUMMARY_COPY.skirmishes(sk.cleared, sk.notCleared) +
-        SUMMARY_COPY.doctorVisits(sum.doctorVisits, sum.earlyVisits) +
-        (sum.reservoirsLeft > 0
-          ? SUMMARY_COPY.carried(sum.reservoirsLeft)
-          : SUMMARY_COPY.nothingCarried),
-    ],
-  };
-}
-
-export const SCORE_FRAMING = `Infections happen whatever you do. The ${CHOICES_SCORE_LABEL} is what you chose, and the part you control. The ${OUTCOME_SCORE_LABEL} is how it went, and includes the dice.`;
-
-/** The summer's headline (outcomes design 4.3): goals met, said as a fact with no judgement. */
-export function goalsHeadline(met: number, of: number): string {
-  const word =
-    met >= of
-      ? "You lived it fully."
-      : met === 0
-        ? "A quieter summer."
-        : met === 1
-          ? "One goal met."
-          : `${met} goals met.`;
-  return `Goals met: ${met} of ${of}. ${word}`;
-}
-
-/**
- * The summary's closing lines for the summer arc, from how many goals were met: warm either way,
- * matching the headline above it. The saved line is added only when the best score was written.
- */
-export function summerEnding(
-  arc: ArcDef,
-  met: number,
-  of: number,
-  saved: boolean,
-): string[] {
-  const play = arc.play;
-  if (play.kind !== "campaign") return [];
-  const line =
-    met >= of ? play.endAll : met === 0 ? play.endNone : play.endSome;
-  return saved ? [line, play.endSaved] : [line];
-}
-
-/** One week's Odds row for the summer: the odds, whether you were exposed, and how the fight went. */
-export function summerOddsRow(h: CycleRecord): string {
-  const { value } = oddsLabel(h.exposure);
-  const { result } = h;
-  const exposed = result.reasons.includes("exposure");
-  const happened = exposed ? "you were exposed" : "you were not exposed";
-  return `Odds ${value}, ${happened}. ${capital(fightWord(result))}.`;
-}
-
 const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-
-/** Label for the doctor-visited part of a week's Choices score. */
-export const DOCTOR_VISITED_LABEL = "doctor visited";
-
-export const choicesParts = (w: WeekScore) =>
-  `living ${w.choices.living}, odds pushed ${w.choices.dodged}, routine kept ${w.choices.meds}, ${DOCTOR_VISITED_LABEL} ${w.choices.doctorVisited}` +
-  (w.choices.goalMet > 0 ? `, goal met +${w.choices.goalMet}` : "");
-
-export const outcomeScoreParts = (w: WeekScore) =>
-  `tissue ${w.outcomeScore.tissue}, fight ${w.outcomeScore.fight}, clear ${w.outcomeScore.clear}`;
 
 /** One labelled row of the outcome card's "This week" block. */
 export interface WeekRow {
@@ -192,36 +131,152 @@ export function thisWeekRows(
   ];
 }
 
-/** The best-score lines; empty when nothing could be saved. */
-export function bestLines(rec: RecordResult | null): string[] {
+/** The badges beside the total; empty when nothing could be saved. */
+export function bestBadges(rec: RecordResult | null): ScoreBadge[] {
   if (!rec || !rec.stored || !rec.entry) return [];
-  const lines: string[] = [];
-  if (rec.newBestTotal) lines.push("New best on this summer!");
-  else lines.push(`Best on this summer: ${rec.entry.total}`);
-  if (rec.newBestChoices && rec.previous)
-    lines.push("Your best choices yet on this summer.");
-  return lines;
+  if (rec.newBestTotal) return [{ text: SUMMARY_COPY.newBest, isNew: true }];
+  const best = { text: SUMMARY_COPY.best(rec.entry.total), isNew: false };
+  return rec.newBestChoices && rec.previous
+    ? [best, { text: SUMMARY_COPY.bestChoices, isNew: true }]
+    : [best];
 }
 
-export function scoreCard(
+function tissueLine(result: CycleResult): WeekTileLine {
+  const labels = SUMMARY_COPY.lineLabels;
+  if (result.kind === "skirmish" && !showsTissue(result.outcome))
+    return {
+      icon: { emoji: "✋" },
+      label: labels.where,
+      text: SUMMARY_COPY.onSkin,
+    };
+  const { health, max } = result.outcome.tissue;
+  return {
+    icon: { emoji: "🫁" },
+    label: labels.tissue,
+    text: `${health}/${max}`,
+    meter: { share: health / max, tone: "tissue" },
+  };
+}
+
+function carriedLine(carried: CycleRecord["carried"]): WeekTileLine {
+  const text = SUMMARY_COPY.carried(carried.length);
+  if (carried.length === 0)
+    return {
+      icon: { emoji: "✓" },
+      label: SUMMARY_COPY.lineLabels.carried,
+      text,
+    };
+  return {
+    icon: { germs: carried.map((r) => r.kind) },
+    label: carried.map((r) => germName(r.kind)).join(", "),
+    text,
+  };
+}
+
+/**
+ * A week in the order it was lived: the points, the odds, the fight and what it left. Always six
+ * lines: `.zw-int-weeks` in styles.css counts them to keep the weeks in step.
+ */
+function weekTile(h: CycleRecord, i: number): WeekTile {
+  const labels = SUMMARY_COPY.lineLabels;
+  return {
+    head: SUMMARY_COPY.week(i + 1),
+    total: h.score.total,
+    lines: [
+      {
+        icon: { emoji: "☀️" },
+        label: labels.lived,
+        text: `${h.points}/${h.goalTarget}`,
+        meter: { share: Math.min(1, h.points / h.goalTarget), tone: "goal" },
+      },
+      {
+        icon: { pie: h.exposure },
+        label: labels.odds,
+        text: SUMMARY_COPY.odds(
+          oddsLabel(h.exposure).value,
+          h.result.reasons.includes("exposure"),
+        ),
+      },
+      {
+        icon: { emoji: "🛡️" },
+        label: labels.fight,
+        text: capital(fightWord(h.result)),
+      },
+      tissueLine(h.result),
+      {
+        icon: { emoji: "🏥" },
+        label: labels.doctor,
+        text: SUMMARY_COPY.visits[h.doctor?.timing ?? "none"],
+      },
+      carriedLine(h.carried),
+    ],
+  };
+}
+
+/** Every part of the score, a value per week, each group under its total. */
+function scoreRows(scores: readonly WeekScore[]): ScoreRow[] {
+  const parts = SUMMARY_COPY.parts;
+  const row = (
+    label: string,
+    value: (w: WeekScore) => number,
+    group?: ScoreRow["group"],
+  ): ScoreRow => ({ label, values: scores.map(value), group });
+  return [
+    row(CHOICES_LABEL, (w) => w.choices.total, "choices"),
+    row(parts.living, (w) => w.choices.living),
+    row(parts.dodged, (w) => w.choices.dodged),
+    row(parts.meds, (w) => w.choices.meds),
+    row(parts.doctorVisited, (w) => w.choices.doctorVisited),
+    row(parts.goalMet, (w) => w.choices.goalMet),
+    row(OUTCOME_LABEL, (w) => w.outcomeScore.total, "outcome"),
+    row(parts.tissue, (w) => w.outcomeScore.tissue),
+    row(parts.fight, (w) => w.outcomeScore.fight),
+    row(parts.clear, (w) => w.outcomeScore.clear),
+  ];
+}
+
+/** The closing line from how many goals were met: warm either way. */
+function closingLine(arc: ArcDef, met: number, of: number): string {
+  const play = arc.play;
+  if (play.kind !== "campaign") return "";
+  return met >= of ? play.endAll : met === 0 ? play.endNone : play.endSome;
+}
+
+/** The finished summer at a glance, with the score's parts behind a button. */
+export function summaryCard(
+  arc: ArcDef,
   history: readonly CycleRecord[],
   cycles: number,
   totals: CampaignScore,
   rec: RecordResult | null,
-): ScoreCardModel {
+): SummaryCardModel {
+  const met = history.filter((h) => h.goalMet).length;
+  const weeks = history.map(weekTile);
   return {
-    headline: goalsHeadline(history.filter((h) => h.goalMet).length, cycles),
-    weeks: history.map((h, i) => {
-      const w = h.score;
-      return {
-        head: `Week ${i + 1}: ${w.total}`,
-        odds: summerOddsRow(h),
-        choices: `${CHOICES_SCORE_LABEL} ${w.choices.total}: ${choicesParts(w)}`,
-        outcomeScore: `${OUTCOME_SCORE_LABEL} ${w.outcomeScore.total}: ${outcomeScoreParts(w)}`,
-      };
-    }),
-    total: `Total: ${CHOICES_SCORE_LABEL} ${totals.choices} + ${OUTCOME_SCORE_LABEL} ${totals.outcomeScore} = ${totals.total}`,
-    best: bestLines(rec),
-    framing: SCORE_FRAMING,
+    goals: { met, of: cycles, text: SUMMARY_COPY.goals(met, cycles) },
+    closing: closingLine(arc, met, cycles),
+    weeks,
+    score: {
+      label: SUMMARY_COPY.total,
+      total: totals.total,
+      badges: bestBadges(rec),
+      choices: {
+        label: CHOICES_LABEL,
+        value: totals.choices,
+        caption: SUMMARY_COPY.choicesCaption,
+      },
+      outcome: {
+        label: OUTCOME_LABEL,
+        value: totals.outcomeScore,
+        caption: SUMMARY_COPY.outcomeCaption,
+      },
+    },
+    details: {
+      title: SUMMARY_COPY.details,
+      back: SUMMARY_COPY.detailsBack,
+      weeks: weeks.map((w) => w.head),
+      rows: scoreRows(history.map((h) => h.score)),
+      note: SUMMARY_COPY.framing,
+    },
   };
 }

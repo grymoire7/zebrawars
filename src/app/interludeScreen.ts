@@ -15,15 +15,8 @@ import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import { createInterlude, type InterludeModel } from "../ui/interlude";
 import { recordRun, type RecordResult } from "./bestScores";
 import { completeButtons, runBestId } from "./arcModel";
-import {
-  SUMMARY_COPY,
-  SUMMARY_TITLE,
-  scoreCard,
-  summaryText,
-  summerEnding,
-} from "./summaryModel";
+import { SUMMARY_TITLE, summaryCard } from "./summaryModel";
 import { arcById } from "./arcs";
-import { weekLine } from "./campaignModel";
 import { FINISHED_NOTE, menuItems, whereLines } from "./gameMenuModel";
 import type { Run } from "./run";
 import type { Screen, ScreenEnv } from "./screen";
@@ -90,8 +83,9 @@ export function mountInterlude(
         ...leaveActions(env, run, run.variant),
       },
     },
-    // The card owns Escape: it reads as a message to dismiss, and there is nothing under it to
-    // return to, so Escape does nothing (the menu button and Back still open the menu).
+    // The card owns Escape. The summary and the epilogue read as messages to dismiss, and there is
+    // nothing under them to return to, so there it does nothing; in the score details it goes back
+    // to the summary. The menu button and Back still open the menu.
     otherOpen: () => true,
     pick: () => false,
     helpOpen: () => help.isOpen(),
@@ -122,58 +116,42 @@ export function mountInterlude(
     model = {
       title: e.title,
       tag: e.draft,
-      lead: e.paragraphs[0] ?? "",
-      notes: e.paragraphs.slice(1),
-      groups: [],
+      paragraphs: e.paragraphs,
       // The run is kept, and its score was recorded once, so the summary comes back the same.
       buttons: [
         {
           label: EPILOGUE_BACK,
-          primary: true,
+          tone: "go",
           onClick: () => env.go({ mode: "summary", run }),
         },
       ],
     };
   } else {
-    const sum = campaignSummary(c);
-    const s = sum.score;
-    const rec = recordOnce(run, s.total, s.choices, s.outcomeScore);
-    const text = summaryText(sum);
+    const { score } = campaignSummary(c);
+    const rec = recordOnce(run, score.total, score.choices, score.outcomeScore);
     model = {
       title: SUMMARY_TITLE,
-      score: scoreCard(c.history, c.cycles, s, rec),
-      lead: text.lead,
-      notes: text.notes,
-      groups: c.history.map((h) => {
-        const w = weekLine(h);
-        return {
-          head: SUMMARY_COPY.weekHead(w.week, w.livingPoints),
-          lines: [w.result, w.doctor, w.carried],
-        };
-      }),
-      // The summer ends here (the arc-complete screen is for the battle arcs), so its closing is on this card.
-      closing: summerEnding(
-        arcById(run.arc),
-        sum.goalsMet,
-        c.cycles,
-        rec.stored && rec.entry !== null,
-      ),
+      summary: summaryCard(arcById(run.arc), c.history, c.cycles, score, rec),
       buttons: [
+        // Only the ways to play on: the game menu holds the ways out (another arc or disease).
         ...completeButtons(
           run.arc,
           run.variant,
           run.seed,
           undefined,
           run.difficulty,
-        ).map((b, i) => ({
-          label: b.label,
-          primary: i === 0,
-          onClick: () => env.go(b.to),
-        })),
+        )
+          .filter((b) => b.to.mode === "arcPlay")
+          .map((b) => ({
+            label: b.label,
+            tone: b.primary ? ("go" as const) : undefined,
+            onClick: () => env.go(b.to),
+          })),
         ...(epilogue.on
           ? [
               {
                 label: EPILOGUE_LABEL,
+                tone: "quiet" as const,
                 onClick: () => env.go({ mode: "epilogue" as const, run }),
               },
             ]

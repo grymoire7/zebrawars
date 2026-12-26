@@ -49,7 +49,7 @@ The game's tagline for the rhythm of play: plan the week, battle in the body, th
 _Avoid_: reflect (as a name for the outcome card or any screen other than the summary)
 
 **Summary**:
-The screen at the end of a campaign, with the score, the goals met and a line for each week. Its title is Reflect.
+The screen at the end of a campaign, with the score, the goals met and a tile for each week. Its title is Reflect.
 _Avoid_: week summary (no such screen)
 
 **Aftermath**:

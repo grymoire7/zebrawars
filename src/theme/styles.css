@@ -1881,6 +1881,244 @@ button.zw-zoreo-repeat:hover:not(:disabled) {
   font-weight: 700;
 }
 
+/* ==== Interlude cards (src/ui/interlude.ts): the summary, its score details and the epilogue ==== */
+
+/* A .zw-dialog that starts below the Menu button, which stays in reach; interlude.ts toggles it. */
+.zw-int {
+  --dialog-scrim: 55%;
+  padding-top: 60px;
+}
+/* The card itself never scrolls: .zw-int-body does, over the pinned buttons in .zw-int-foot. */
+.zw-int-card {
+  --dialog-w: 520px;
+  --dialog-pad: 0;
+  gap: 0;
+  overflow: hidden;
+  line-height: 1.4;
+}
+.zw-int-body {
+  outline: none; /* focused when the card opens, only so the keys scroll it */
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.zw-int-foot {
+  flex: none;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--zw-line-strong);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 8px;
+}
+/* Follows .zw-btn, whose font a button does not inherit. */
+.zw-int-btn {
+  font-family: inherit;
+  font-size: inherit;
+}
+/* An odd button out takes the whole row. */
+.zw-int-btn:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.zw-int-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+.zw-int-title {
+  margin: 0;
+  font: 600 24px sans-serif;
+}
+.zw-int-goals {
+  display: flex;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--zw-goal);
+}
+.zw-int-tag {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1px dashed var(--zw-line-strong);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.zw-int-p {
+  margin: 0;
+}
+.zw-int-weeks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+/* The weeks share their rows (a heading and six lines), so a line that wraps in one keeps the other
+   in step. */
+.zw-int-weeks > .zw-int-box {
+  grid-row: span 7;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.zw-int-box {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--zw-control);
+  font-size: 14px;
+}
+.zw-int-weekhead {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font: 700 15px sans-serif;
+}
+.zw-int-lines {
+  grid-row: span 6;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-rows: subgrid;
+}
+.zw-int-line {
+  position: relative; /* holds its .zw-sr-only label, so that never scrolls the card */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.25;
+}
+.zw-int-icon {
+  flex: none;
+  min-width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.zw-int-icon > .zw-icon {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+/* A second germ tucks in beside the first. */
+.zw-int-icon > .zw-icon + .zw-icon {
+  margin-left: -6px;
+}
+.zw-int-pie {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--zw-heat) calc(var(--share) * 100%),
+    var(--zw-bg) 0
+  );
+}
+.zw-int-meter {
+  --tone: var(--zw-goal);
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(var(--tone), var(--tone)) no-repeat left /
+    calc(var(--share) * 100%) 100% var(--zw-bg);
+}
+.zw-int-meter--tissue {
+  --tone: var(--zw-tissue);
+}
+.zw-int-scoretop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.zw-int-total {
+  margin-right: auto;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.zw-int-badge {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--zw-bg);
+  font-size: 13px;
+  font-weight: 700;
+}
+.zw-int-badge--new {
+  background: var(--zw-goal);
+  color: var(--zw-primary-ink);
+}
+.zw-int-split {
+  display: flex;
+  height: 14px;
+  margin: 6px 0;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--zw-bg);
+}
+/* Each side grows by its points (set in interlude.ts). */
+.zw-int-part {
+  flex: 0 1 0;
+}
+.zw-int-part--choices {
+  background: var(--zw-primary);
+}
+.zw-int-part--outcome {
+  background: var(--zw-tissue);
+}
+.zw-int-sides {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.zw-int-sides > :last-child {
+  text-align: right;
+}
+.zw-int-side {
+  font-weight: 700;
+}
+.zw-int-side--choices {
+  color: var(--zw-primary);
+}
+.zw-int-side--outcome {
+  color: var(--zw-tissue);
+}
+.zw-int-caption {
+  font-size: 13px;
+  color: var(--zw-text-muted);
+}
+/* Reads as a link; its box is still a 44px touch target. */
+.zw-int-link {
+  align-self: flex-start;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--zw-primary);
+  font: 14px sans-serif;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* Keeps the plain button's hover face (the reset at the top) off it. */
+button.zw-int-link:hover:not(:disabled) {
+  background: none;
+}
+.zw-int-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.zw-int-table th,
+.zw-int-table td {
+  padding: 4px 6px 4px 0;
+  text-align: left;
+}
+.zw-int-table tbody tr:not(.zw-int-side) th {
+  font-weight: 400;
+}
+
 /* ==== You brought strip (src/ui/broughtStrip.ts): how the week shaped this fight ==== */
 
 /* broughtStrip.ts toggles its display (none or flex). It stops short of Zoreo's corner head

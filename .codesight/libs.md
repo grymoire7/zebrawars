@@ -439,9 +439,12 @@
   - type InfoTipFactory
 - `src/ui/interlude.ts`
   - function createInterlude: (root) => Interlude
-  - interface ScoreCardModel
-  - interface InterludeModel
-  - interface Interlude
+  - interface WeekTileLine
+  - interface WeekTile
+  - interface ScoreBadge
+  - interface ScoreSide
+  - interface ScoreRow
+  - _...5 more_
 - `src/ui/italics.ts`
   - function italicRuns: (text) => TextRun[]
   - function italicNodes: (text) => Node[]

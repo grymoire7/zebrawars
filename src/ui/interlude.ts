@@ -1,41 +1,91 @@
+import type { GermKindId } from "../sim/germs";
+import { icon } from "./icons";
 import { setItalicText } from "./italics";
 
-/** The campaign score: a card per week, a total line, the best lines and a framing line. */
-export interface ScoreCardModel {
-  /** "Goals met: 2 of 2. You lived it fully." */
-  readonly headline: string;
-  readonly weeks: readonly {
-    readonly head: string;
-    readonly odds: string;
-    readonly choices: string;
-    readonly outcomeScore: string;
-  }[];
-  readonly total: string;
-  readonly best: readonly string[];
-  readonly framing: string;
+/** The small picture that leads a line: an emoji, a pie filled to a share (0..1), or germs. */
+export type TileIcon =
+  | { readonly emoji: string }
+  | { readonly pie: number }
+  | { readonly germs: readonly GermKindId[] };
+
+/** One short line of a week, read at a glance. */
+export interface WeekTileLine {
+  readonly icon: TileIcon;
+  /** What the picture stands for, for screen readers. */
+  readonly label: string;
+  readonly text: string;
+  /** A bar before the text, filled to `share` (0..1). */
+  readonly meter?: { readonly share: number; readonly tone: "goal" | "tissue" };
+}
+
+export interface WeekTile {
+  readonly head: string;
+  readonly total: number;
+  readonly lines: readonly WeekTileLine[];
+}
+
+export interface ScoreBadge {
+  readonly text: string;
+  /** Something to celebrate, so it stands out. */
+  readonly isNew: boolean;
+}
+
+/** One side of the total, named in its colour under the bar. */
+export interface ScoreSide {
+  readonly label: string;
+  readonly value: number;
+  readonly caption: string;
+}
+
+/** A row of the details table; `group` marks a total, in that side's colour. */
+export interface ScoreRow {
+  readonly label: string;
+  readonly values: readonly number[];
+  readonly group?: "choices" | "outcome";
+}
+
+/** The finished campaign at a glance; the score's parts wait behind a button. */
+export interface SummaryCardModel {
+  readonly goals: {
+    readonly met: number;
+    readonly of: number;
+    readonly text: string;
+  };
+  readonly closing: string;
+  readonly weeks: readonly WeekTile[];
+  readonly score: {
+    /** Names the total for screen readers. */
+    readonly label: string;
+    readonly total: number;
+    readonly badges: readonly ScoreBadge[];
+    readonly choices: ScoreSide;
+    readonly outcome: ScoreSide;
+  };
+  readonly details: {
+    /** The details' title, and the label of the button that opens them. */
+    readonly title: string;
+    readonly back: string;
+    readonly weeks: readonly string[];
+    readonly rows: readonly ScoreRow[];
+    readonly note: string;
+  };
+}
+
+export interface InterludeButton {
+  readonly label: string;
+  /** `go` is the main action, `quiet` the least of them. */
+  readonly tone?: "go" | "quiet";
+  readonly onClick: () => void;
 }
 
 export interface InterludeModel {
   readonly title: string;
   /** A small marker under the title (the epilogue's draft note). */
   readonly tag?: string;
-  readonly lead: string;
-  /** The campaign summary's score block, under the lead. */
-  readonly score?: ScoreCardModel;
-  /** Paragraphs under the lead. */
-  readonly notes: readonly string[];
-  /** Closing paragraphs after everything else, just above the buttons. */
-  readonly closing?: readonly string[];
-  /** Titled groups of short lines (a week each, in the summary). */
-  readonly groups: readonly {
-    readonly head: string;
-    readonly lines: readonly string[];
-  }[];
-  readonly buttons: readonly {
-    readonly label: string;
-    readonly primary?: boolean;
-    readonly onClick: () => void;
-  }[];
+  readonly paragraphs?: readonly string[];
+  readonly summary?: SummaryCardModel;
+  /** Always in view, under whatever scrolls. */
+  readonly buttons: readonly InterludeButton[];
 }
 
 export interface Interlude {
@@ -43,126 +93,221 @@ export interface Interlude {
   dispose(): void;
 }
 
-function scoreView(s: ScoreCardModel): HTMLElement[] {
-  const line = (text: string, css = "") => {
-    const d = document.createElement("div");
-    d.style.cssText = css;
-    setItalicText(d, text);
-    return d;
-  };
-  const box = (css: string, ...kids: HTMLElement[]) => {
-    const b = document.createElement("div");
-    b.style.cssText =
-      "padding:8px 10px;border-radius:6px;background:var(--zw-control);display:flex;flex-direction:column;gap:2px;font-size:14px;" +
-      css;
-    b.append(...kids);
-    return b;
-  };
-  const headline = line(s.headline, "font-weight:700;");
-  const weeks = s.weeks.map((w) =>
-    box(
-      "",
-      line(w.head, "font-weight:600;"),
-      line(w.odds),
-      line(w.choices),
-      line(w.outcomeScore),
-    ),
-  );
-  const total = box("", line(s.total, "font-weight:700;"));
-  const best = s.best.map((t, i) =>
-    line(t, i === 0 ? "font-weight:700;" : "opacity:0.9;"),
-  );
-  const framing = line(s.framing, "font-size:13px;opacity:0.8;");
-  return [headline, ...weeks, total, ...best, framing];
+// Styles are classes in src/theme/styles.css ("Interlude cards").
+const el = <K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = "",
+  text?: string,
+): HTMLElementTagNameMap[K] => {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) setItalicText(e, text);
+  return e;
+};
+
+const hidden = <T extends Element>(e: T): T => {
+  e.setAttribute("aria-hidden", "true");
+  return e;
+};
+
+function iconView(i: TileIcon): HTMLElement {
+  const box = hidden(el("span", "zw-int-icon"));
+  if ("emoji" in i) setItalicText(box, i.emoji);
+  else if ("germs" in i) box.append(...i.germs.map(icon));
+  else {
+    const pie = el("span", "zw-int-pie");
+    pie.style.setProperty("--share", String(i.pie));
+    box.append(pie);
+  }
+  return box;
 }
 
-/** A calm card over the body view: the campaign summary and the epilogue. */
+function lineView(l: WeekTileLine): HTMLElement {
+  const row = el("li", "zw-int-line");
+  row.append(iconView(l.icon), el("span", "zw-sr-only", `${l.label}: `));
+  if (l.meter) {
+    const meter = hidden(
+      el("span", `zw-int-meter zw-int-meter--${l.meter.tone}`),
+    );
+    meter.style.setProperty("--share", String(l.meter.share));
+    row.append(meter);
+  }
+  row.append(el("span", "", l.text));
+  return row;
+}
+
+function weekView(w: WeekTile): HTMLElement {
+  const box = el("section", "zw-int-box");
+  const head = el("h3", "zw-int-weekhead");
+  head.append(el("span", "", w.head), el("span", "", String(w.total)));
+  const lines = el("ul", "zw-int-lines");
+  lines.append(...w.lines.map(lineView));
+  box.append(head, lines);
+  return box;
+}
+
+function scoreView(s: SummaryCardModel["score"]): HTMLElement {
+  const box = el("section", "zw-int-box");
+  const top = el("div", "zw-int-scoretop");
+  top.append(
+    el("span", "zw-sr-only", `${s.label}: `),
+    el("span", "zw-int-total", String(s.total)),
+    ...s.badges.map((b) =>
+      el(
+        "span",
+        "zw-int-badge" + (b.isNew ? " zw-int-badge--new" : ""),
+        b.text,
+      ),
+    ),
+  );
+  const bar = hidden(el("div", "zw-int-split"));
+  const sides = el("div", "zw-int-sides");
+  for (const [name, side] of [
+    ["choices", s.choices],
+    ["outcome", s.outcome],
+  ] as const) {
+    const part = el("span", `zw-int-part zw-int-part--${name}`);
+    part.style.flexGrow = String(side.value);
+    bar.append(part);
+    const text = el("div");
+    text.append(
+      el(
+        "div",
+        `zw-int-side zw-int-side--${name}`,
+        `${side.label} ${side.value}`,
+      ),
+      el("div", "zw-int-caption", side.caption),
+    );
+    sides.append(text);
+  }
+  box.append(top, bar, sides);
+  return box;
+}
+
+function detailsTable(d: SummaryCardModel["details"]): HTMLElement {
+  const table = el("table", "zw-int-table");
+  const headRow = table.createTHead().insertRow();
+  headRow.append(el("td"));
+  for (const w of d.weeks) {
+    const th = el("th", "", w);
+    th.scope = "col";
+    headRow.append(th);
+  }
+  const body = table.createTBody();
+  for (const r of d.rows) {
+    const row = body.insertRow();
+    if (r.group) row.className = `zw-int-side zw-int-side--${r.group}`;
+    const th = el("th", "", r.label);
+    th.scope = "row";
+    row.append(th, ...r.values.map((v) => el("td", "", String(v))));
+  }
+  return table;
+}
+
+function goalsView(g: SummaryCardModel["goals"]): HTMLElement {
+  const box = el("div", "zw-int-goals");
+  const stars = "★".repeat(g.met) + "☆".repeat(Math.max(0, g.of - g.met));
+  box.append(hidden(el("span", "", stars)), el("span", "", g.text));
+  return box;
+}
+
+/**
+ * A calm card over the body view: the campaign summary and the epilogue. Its buttons are pinned
+ * under the part that scrolls, so they are in view however long the card is (#26).
+ */
 export function createInterlude(root: HTMLElement): Interlude {
-  const backdrop = document.createElement("div");
-  backdrop.style.cssText =
-    "position:absolute;inset:0;display:none;align-items:center;justify-content:center;" +
-    "padding:60px 12px 12px;box-sizing:border-box;background:color-mix(in srgb,var(--zw-scrim) 55%,transparent);pointer-events:auto;" +
-    "font:15px sans-serif;color:var(--zw-text);";
-  const card = document.createElement("div");
+  const backdrop = el("div", "zw-dialog zw-int");
+  backdrop.style.display = "none";
+  const card = el("div", "zw-dialog-card zw-int-card");
   card.setAttribute("role", "dialog");
   card.setAttribute("aria-modal", "true");
   card.setAttribute("aria-labelledby", "interlude-title");
-  card.tabIndex = -1;
-  card.style.cssText =
-    "background:var(--zw-raised);border:1px solid var(--zw-line-strong);border-radius:10px;padding:18px 20px;" +
-    "width:min(100%,520px);max-height:100%;overflow:auto;box-sizing:border-box;" +
-    "display:flex;flex-direction:column;gap:10px;line-height:1.4;";
   backdrop.append(card);
   root.append(backdrop);
+  // A press beside the card must not take the focus, and with it Escape and the scroll keys, away.
+  backdrop.addEventListener("mousedown", (e) => {
+    if (e.target === backdrop) e.preventDefault();
+  });
+  // Takes the focus when a card opens, so the arrow and page keys scroll it at once.
+  const body = el("div", "zw-int-body");
+  body.tabIndex = -1;
+  const foot = el("div", "zw-int-foot");
+  card.append(body, foot);
+  /** Leaves the score details; null while the card itself is up. */
+  let leaveDetails: (() => void) | null = null;
+  card.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !leaveDetails) return;
+    e.preventDefault();
+    leaveDetails();
+  });
+
+  const titleView = (text: string) => {
+    const title = el("h2", "zw-int-title", text);
+    title.id = "interlude-title";
+    return title;
+  };
+  const fill = (
+    content: readonly HTMLElement[],
+    buttons: readonly InterludeButton[],
+  ) => {
+    body.replaceChildren(...content);
+    body.scrollTop = 0;
+    foot.replaceChildren();
+    for (const b of buttons) {
+      const btn = el(
+        "button",
+        "zw-btn zw-btn--touch zw-int-btn" +
+          (b.tone ? ` zw-btn--${b.tone}` : ""),
+        b.label,
+      );
+      btn.type = "button";
+      btn.addEventListener("click", b.onClick);
+      foot.append(btn);
+    }
+  };
+
+  const showDetails = (m: InterludeModel, d: SummaryCardModel["details"]) => {
+    leaveDetails = () => showCard(m)?.focus();
+    fill(
+      [titleView(d.title), detailsTable(d), el("p", "zw-int-p", d.note)],
+      [{ label: d.back, tone: "go", onClick: leaveDetails }],
+    );
+    body.focus();
+  };
+
+  /** Draws the card; returns the button that opens the score details, if it has one. */
+  const showCard = (m: InterludeModel): HTMLButtonElement | null => {
+    leaveDetails = null;
+    const head = el("div", "zw-int-head");
+    head.append(titleView(m.title));
+    const content: HTMLElement[] = [head];
+    if (m.tag) content.push(el("div", "zw-int-tag", m.tag));
+    content.push(...(m.paragraphs ?? []).map((t) => el("p", "zw-int-p", t)));
+    let open: HTMLButtonElement | null = null;
+    if (m.summary) {
+      const s = m.summary;
+      head.append(goalsView(s.goals));
+      const weeks = el("div", "zw-int-weeks");
+      weeks.append(...s.weeks.map(weekView));
+      open = el("button", "zw-int-link", s.details.title);
+      open.type = "button";
+      open.addEventListener("click", () => showDetails(m, s.details));
+      content.push(
+        el("p", "zw-int-p", s.closing),
+        weeks,
+        scoreView(s.score),
+        open,
+      );
+    }
+    fill(content, m.buttons);
+    return open;
+  };
 
   return {
     show(m) {
-      const title = document.createElement("h2");
-      title.id = "interlude-title";
-      title.style.cssText = "margin:0;font:600 24px sans-serif;";
-      setItalicText(title, m.title);
-      const tag = m.tag ? [document.createElement("div")] : [];
-      if (m.tag && tag[0]) {
-        tag[0].style.cssText =
-          "align-self:flex-start;padding:2px 8px;border-radius:6px;font-size:13px;font-weight:600;border:1px dashed var(--zw-line-strong);";
-        setItalicText(tag[0], m.tag);
-      }
-      const lead = document.createElement("p");
-      lead.style.cssText = "margin:0;";
-      setItalicText(lead, m.lead);
-      const scoreBlock = m.score ? scoreView(m.score) : [];
-      const notes = m.notes.map((t) => {
-        const p = document.createElement("p");
-        p.style.cssText = "margin:0;opacity:0.9;";
-        setItalicText(p, t);
-        return p;
-      });
-      const groups = m.groups.map((g) => {
-        const box = document.createElement("div");
-        box.style.cssText =
-          "padding:8px 10px;border-radius:6px;background:var(--zw-control);display:flex;flex-direction:column;gap:2px;font-size:14px;";
-        const h = document.createElement("div");
-        h.style.fontWeight = "600";
-        setItalicText(h, g.head);
-        box.append(h);
-        for (const l of g.lines) {
-          const d = document.createElement("div");
-          setItalicText(d, l);
-          box.append(d);
-        }
-        return box;
-      });
-      const closing = (m.closing ?? []).map((t) => {
-        const p = document.createElement("p");
-        p.style.cssText = "margin:0;";
-        setItalicText(p, t);
-        return p;
-      });
-      const row = document.createElement("div");
-      row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;";
-      for (const b of m.buttons) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "zw-btn" + (b.primary ? " zw-btn--go" : "");
-        setItalicText(btn, b.label);
-        btn.style.cssText =
-          "min-height:44px;min-width:44px;padding:0 16px;font:inherit;flex:1 1 auto;" +
-          (b.primary ? "font-weight:700;" : "");
-        btn.addEventListener("click", b.onClick);
-        row.append(btn);
-      }
-      card.replaceChildren(
-        title,
-        ...tag,
-        lead,
-        ...scoreBlock,
-        ...notes,
-        ...groups,
-        ...closing,
-        row,
-      );
+      showCard(m);
       backdrop.style.display = "flex";
-      card.focus();
+      body.focus();
     },
     dispose: () => backdrop.remove(),
   };

@@ -67,8 +67,7 @@ by area. Colours come from the `--zw-*` custom properties, which
   `:hover:not(:disabled)`, as the life panel's calendar cells do.
   `button:disabled` sets opacity the same way, so a disabled button's own
   opacity needs a `button.` selector.
-- Two files still set static styles inline: `src/ui/interlude.ts`, whose cards are
-  being redesigned, and the dev-only `src/ui/debugPanel.ts`.
+- One file still sets static styles inline: the dev-only `src/ui/debugPanel.ts`.
 
 ## Deploy
 

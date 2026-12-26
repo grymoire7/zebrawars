@@ -1,6 +1,13 @@
 import glossary from "../../GLOSSARY.md?raw";
 import { ARCS } from "./arcs";
-import { CHOICES_SCORE_LABEL, OUTCOME_SCORE_LABEL } from "./scoreLabels";
+import {
+  CHOICES_LABEL,
+  CHOICES_SCORE_LABEL,
+  OUTCOME_LABEL,
+  OUTCOME_SCORE_LABEL,
+} from "./scoreLabels";
+import { EXPOSURE_COPY } from "./lifeOdds";
+import { germName } from "../sim/germNames";
 import { skinSkirmish } from "../sim/skirmish";
 import { describe, expect, it } from "vitest";
 import type { WeekScore } from "../sim/score";
@@ -8,15 +15,10 @@ import type { RecordResult } from "./bestScores";
 import type { CycleRecord, CycleResult } from "../sim/campaign";
 import type { LifeState } from "../sim/life/types";
 import {
-  DOCTOR_VISITED_LABEL,
-  bestLines,
-  goalsHeadline,
-  summerEnding,
-  SUMMARY_TITLE,
-  scoreCard,
-  summerOddsRow,
+  bestBadges,
   SUMMARY_COPY,
-  summaryText,
+  SUMMARY_TITLE,
+  summaryCard,
   thisWeekRows,
 } from "./summaryModel";
 
@@ -49,14 +51,13 @@ const record = (
 ): CycleRecord =>
   ({
     score,
+    points: 14,
+    goalTarget: 13,
     goalMet: false,
     exposure: 0.35,
-    result: {
-      kind: "skirmish",
-      game: "lung",
-      reasons: [],
-      outcome: { grade: "cleared" },
-    },
+    doctor: null,
+    carried: [],
+    result: battle("skirmish", "cleared", false),
     ...over,
   }) as unknown as CycleRecord;
 const battle = (
@@ -68,7 +69,11 @@ const battle = (
     kind: battleKind === "full" ? "battle" : "skirmish",
     ...(battleKind === "full" ? { battleKind } : { game: "lung" }),
     reasons: exposed ? ["exposure"] : [],
-    outcome: { grade },
+    outcome: {
+      grade,
+      game: "lung",
+      tissue: { health: 19, max: 20, lost: 1 },
+    },
   }) as unknown as CycleResult;
 
 describe("thisWeekRows", () => {
@@ -173,176 +178,178 @@ describe("thisWeekRows", () => {
   });
 });
 
-describe("a met goal", () => {
-  const met: WeekScore = {
-    ...week,
-    choices: { ...week.choices, goalMet: 40, total: 255 },
-    total: 355,
-  };
-  it("shows the +40 on the summary", () => {
-    expect(
-      scoreCard(
-        [record(met)],
-        2,
-        { choices: 255, outcomeScore: 100, total: 355 },
-        null,
-      ).weeks[0].choices,
-    ).toContain("goal met +40");
-  });
-});
-
-describe("bestLines", () => {
-  it("says New best when it is one", () => {
-    expect(bestLines(rec({ newBestTotal: true }))).toEqual([
-      "New best on this summer!",
+describe("bestBadges", () => {
+  it("says New best, and nothing else, when it is one", () => {
+    expect(bestBadges(rec({ newBestTotal: true }))).toEqual([
+      { text: SUMMARY_COPY.newBest, isNew: true },
     ]);
   });
   it("otherwise names the best", () => {
-    expect(bestLines(rec({}))).toEqual(["Best on this summer: 600"]);
+    expect(bestBadges(rec({}))).toEqual([
+      { text: SUMMARY_COPY.best(600), isNew: false },
+    ]);
   });
-  it("adds the best-choices line only when a previous best exists", () => {
-    expect(bestLines(rec({ newBestChoices: true }))).toHaveLength(2);
+  it("adds the best choices only when a previous best exists", () => {
+    expect(bestBadges(rec({ newBestChoices: true }))).toEqual([
+      { text: SUMMARY_COPY.best(600), isNew: false },
+      { text: SUMMARY_COPY.bestChoices, isNew: true },
+    ]);
     expect(
-      bestLines(rec({ newBestChoices: true, previous: null })),
+      bestBadges(rec({ newBestChoices: true, previous: null })),
     ).toHaveLength(1);
   });
   it("is empty without a saved record", () => {
-    expect(bestLines(null)).toEqual([]);
-    expect(bestLines(rec({ stored: false, entry: null }))).toEqual([]);
+    expect(bestBadges(null)).toEqual([]);
+    expect(bestBadges(rec({ stored: false, entry: null }))).toEqual([]);
   });
 });
 
-describe("scoreCard", () => {
+describe("summaryCard", () => {
+  const summer = ARCS[1]!;
+  const totals = { choices: 430, outcomeScore: 200, total: 630 };
+  const card = (...weeks: CycleRecord[]) =>
+    summaryCard(summer, weeks, 2, totals, null);
+  const texts = (r: CycleRecord) => card(r).weeks[0]!.lines.map((l) => l.text);
+
   it("is titled as GLOSSARY.md says: Reflect, the third beat of Plan, Battle, Reflect", () => {
     expect(glossary).toContain(`Its title is ${SUMMARY_TITLE}.`);
   });
-  it("lists every part per week and a total row", () => {
-    const card = scoreCard(
-      [record(week), record(week)],
-      2,
-      { choices: 430, outcomeScore: 200, total: 630 },
-      null,
-    );
-    expect(card.weeks).toHaveLength(2);
-    expect(card.weeks[0]).toEqual({
-      head: "Week 1: 315",
-      odds: "Odds 35%, you were not exposed. All quiet.",
-      choices: `${CHOICES_SCORE_LABEL} 215: living 120, odds pushed 65, routine kept 30, ${DOCTOR_VISITED_LABEL} 0`,
-      outcomeScore: `${OUTCOME_SCORE_LABEL} 100: tissue 40, fight 40, clear 20`,
-    });
-    expect(card.total).toBe(
-      `Total: ${CHOICES_SCORE_LABEL} 430 + ${OUTCOME_SCORE_LABEL} 200 = 630`,
-    );
-    expect(card.best).toEqual([]);
-    expect(card.headline).toBe("Goals met: 0 of 2. A quieter summer.");
-  });
-  it("counts the met goals in the headline", () => {
-    const met = record(week, { goalMet: true });
-    expect(
-      scoreCard(
-        [met, met],
-        2,
-        { choices: 430, outcomeScore: 200, total: 630 },
-        null,
-      ).headline,
-    ).toBe("Goals met: 2 of 2. You lived it fully.");
-  });
-});
 
-describe("goalsHeadline", () => {
-  it("reads 2, 1 and 0 of 2 plainly", () => {
-    expect(goalsHeadline(2, 2)).toBe("Goals met: 2 of 2. You lived it fully.");
-    expect(goalsHeadline(1, 2)).toBe("Goals met: 1 of 2. One goal met.");
-    expect(goalsHeadline(0, 2)).toBe("Goals met: 0 of 2. A quieter summer.");
-  });
-});
-
-describe("summerOddsRow", () => {
-  const row = (exposure: number, result: CycleResult) =>
-    summerOddsRow(record(week, { exposure, result }));
-  it("says each full-battle grade, exposed or not", () => {
-    expect(row(0.35, battle("full", "cleared", false))).toBe(
-      "Odds 35%, you were not exposed. All clear.",
+  it("shows a battle week as six short lines", () => {
+    const c = card(
+      record(week, {
+        exposure: 0.75,
+        result: battle("full", "contained", true),
+        carried: [{ kind: "staph", size: 1, hidden: true }],
+      }),
     );
-    expect(row(0.7, battle("full", "contained", true))).toBe(
-      "Odds 70%, you were exposed. Contained.",
-    );
-    expect(row(0.7, battle("full", "neededBackup", true))).toBe(
-      "Odds 70%, you were exposed. Backup arrived.",
-    );
-    expect(row(0.35, battle("full", "contained", false))).toBe(
-      "Odds 35%, you were not exposed. Contained.",
-    );
-  });
-  it("uses All quiet and Still stirring for a skirmish", () => {
-    expect(row(0.02, battle("skirmish", "cleared", false))).toBe(
-      "Odds under 5%, you were not exposed. All quiet.",
-    );
-    expect(row(0.35, battle("skirmish", "notCleared", false))).toBe(
-      "Odds 35%, you were not exposed. Still stirring.",
-    );
-  });
-  it("never blames", () => {
-    const all = [
-      goalsHeadline(0, 2),
-      goalsHeadline(1, 2),
-      row(0.7, battle("full", "neededBackup", true)),
-      row(0.35, battle("skirmish", "notCleared", false)),
-    ].join(" ");
-    expect(all).not.toMatch(/lost|failed|defeat|fault/i);
-  });
-});
-
-describe("summerEnding", () => {
-  const summer = ARCS[1]!;
-  it("picks the line from goals met, warm for each", () => {
-    const none = summerEnding(summer, 0, 2, false);
-    const one = summerEnding(summer, 1, 2, false);
-    const all = summerEnding(summer, 2, 2, false);
-    expect(none).toHaveLength(1);
-    expect(new Set([none[0], one[0], all[0]]).size).toBe(3);
-    expect(none[0]).toMatch(/quieter summer/);
-    for (const l of [...none, ...one, ...all])
-      expect(l).not.toMatch(/lost|fail|defeat|your fault/i);
-  });
-  it("adds the saved line only when the best score was saved", () => {
-    expect(summerEnding(summer, 1, 2, true)).toEqual([
-      summerEnding(summer, 1, 2, false)[0],
-      "Your best score is saved.",
+    expect(c.weeks[0]).toMatchObject({ head: "Week 1", total: 315 });
+    expect(c.weeks[0]!.lines.map((l) => l.text)).toEqual([
+      "14/13",
+      SUMMARY_COPY.odds("75%", true),
+      "Contained",
+      "19/20",
+      SUMMARY_COPY.visits.none,
+      SUMMARY_COPY.carried(1),
     ]);
   });
-  it("is empty for an arc that is not the summer", () => {
-    expect(summerEnding(ARCS[0]!, 2, 2, true)).toEqual([]);
-  });
-});
 
-describe("summaryText", () => {
-  const sum = {
-    weeks: 3,
-    points: 240,
-    grades: { cleared: 1, contained: 1, neededBackup: 1 },
-    skirmishes: { cleared: 0, notCleared: 2 },
-    doctorVisits: 0,
-    earlyVisits: 0,
-    reservoirsLeft: 0,
-  };
-  it("counts every battle grade and every skirmish in the lead", () => {
-    expect(summaryText(sum).lead).toBe(SUMMARY_COPY.lead(240, 3, 3, 2));
+  it("shows every carried germ, and names them for screen readers", () => {
+    const carried = (["staph", "aspergillus"] as const).map((kind) => ({
+      kind,
+      size: 1,
+      hidden: true,
+    }));
+    const line = card(record(week, { carried })).weeks[0]!.lines.at(-1)!;
+    expect(line.icon).toEqual({ germs: ["staph", "aspergillus"] });
+    expect(line.label).toContain(germName("staph"));
+    expect(line.label).toContain(germName("aspergillus"));
   });
-  it("says what is still carried over at the end, or that nothing is", () => {
-    const none = summaryText(sum).notes.join(" ");
-    const two = summaryText({ ...sum, reservoirsLeft: 2 }).notes.join(" ");
-    expect(none).toContain(SUMMARY_COPY.nothingCarried);
-    expect(none).not.toContain(SUMMARY_COPY.carried(0));
-    expect(two).toContain(SUMMARY_COPY.carried(2));
-    expect(two).not.toContain(SUMMARY_COPY.nothingCarried);
+
+  it("says each grade in the glossary's words, exposed or not", () => {
+    const said = (result: CycleResult, exposure = 0.35) =>
+      texts(record(week, { exposure, result })).slice(1, 3);
+    expect(said(battle("full", "cleared", false))).toEqual([
+      SUMMARY_COPY.odds("35%", false),
+      "All clear",
+    ]);
+    expect(said(battle("full", "neededBackup", true), 0.7)).toEqual([
+      SUMMARY_COPY.odds("70%", true),
+      "Backup arrived",
+    ]);
+    expect(said(battle("skirmish", "cleared", false), 0.02)).toEqual([
+      SUMMARY_COPY.odds(EXPOSURE_COPY.under5, false),
+      "All quiet",
+    ]);
+    expect(said(battle("skirmish", "notCleared", false))[1]).toBe(
+      "Still stirring",
+    );
   });
-  it("counts the early doctor visits only when there was one", () => {
-    const notes = (doctorVisits: number, earlyVisits: number) =>
-      summaryText({ ...sum, doctorVisits, earlyVisits }).notes.join(" ");
-    expect(notes(2, 1)).toContain(SUMMARY_COPY.doctorVisits(2, 1));
-    expect(notes(2, 0)).toContain(SUMMARY_COPY.doctorVisits(2, 0));
-    expect(SUMMARY_COPY.doctorVisits(2, 1)).toContain("(1 early)");
-    expect(SUMMARY_COPY.doctorVisits(2, 0)).not.toContain("early");
+
+  it("gives a skin skirmish no tissue reading, and keeps its line so the weeks line up", () => {
+    const skin = {
+      kind: "skirmish",
+      game: "skin",
+      reasons: [],
+      outcome: skinSkirmish("notCleared", 6),
+    } as CycleResult;
+    const tissue = card(record(week, { result: skin })).weeks[0]!.lines[3]!;
+    expect(tissue.text).toBe(SUMMARY_COPY.onSkin);
+    expect(tissue.meter).toBeUndefined();
+  });
+
+  it("says when the doctor was visited", () => {
+    const visit = (timing: "early" | "late") =>
+      texts(
+        record(week, {
+          doctor: { timing, finding: "viral" } as CycleRecord["doctor"],
+        }),
+      )[4];
+    expect(visit("early")).toBe(SUMMARY_COPY.visits.early);
+    expect(visit("late")).toBe(SUMMARY_COPY.visits.late);
+  });
+
+  it("counts the goals met and closes warmly for none, one and both", () => {
+    const met = record(week, { goalMet: true });
+    const not = record(week);
+    const all = [card(not, not), card(met, not), card(met, met)];
+    expect(all.map((c) => c.goals.met)).toEqual([0, 1, 2]);
+    expect(all.map((c) => c.goals.text)).toEqual([
+      SUMMARY_COPY.goals(0, 2),
+      SUMMARY_COPY.goals(1, 2),
+      SUMMARY_COPY.goals(2, 2),
+    ]);
+    expect(new Set(all.map((c) => c.closing)).size).toBe(3);
+  });
+
+  it("splits the total into what you control and what includes the dice", () => {
+    expect(card(record(week), record(week)).score).toEqual({
+      label: SUMMARY_COPY.total,
+      total: 630,
+      badges: [],
+      choices: {
+        label: CHOICES_LABEL,
+        value: 430,
+        caption: SUMMARY_COPY.choicesCaption,
+      },
+      outcome: {
+        label: OUTCOME_LABEL,
+        value: 200,
+        caption: SUMMARY_COPY.outcomeCaption,
+      },
+    });
+  });
+
+  it("keeps every part of the score in the details, a column per week", () => {
+    const met: WeekScore = {
+      ...week,
+      choices: { ...week.choices, goalMet: 40, total: 255 },
+      total: 355,
+    };
+    const { parts } = SUMMARY_COPY;
+    const d = card(record(week), record(met)).details;
+    expect(d.weeks).toEqual(["Week 1", "Week 2"]);
+    expect(d.rows.map((r) => [r.label, ...r.values])).toEqual([
+      [CHOICES_LABEL, 215, 255],
+      [parts.living, 120, 120],
+      [parts.dodged, 65, 65],
+      [parts.meds, 30, 30],
+      [parts.doctorVisited, 0, 0],
+      [parts.goalMet, 0, 40],
+      [OUTCOME_LABEL, 100, 100],
+      [parts.tissue, 40, 40],
+      [parts.fight, 40, 40],
+      [parts.clear, 20, 20],
+    ]);
+  });
+
+  it("never blames", () => {
+    const worst = record(week, {
+      result: battle("full", "neededBackup", true),
+      carried: [{ kind: "staph", size: 1, hidden: true }],
+    });
+    expect(JSON.stringify(card(worst, worst))).not.toMatch(
+      /lost|fail|defeat|fault/i,
+    );
   });
 });

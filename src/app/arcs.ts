@@ -55,8 +55,6 @@ export type ArcPlay =
       readonly endNone: string;
       readonly endSome: string;
       readonly endAll: string;
-      /** Added when the best score could be saved. */
-      readonly endSaved: string;
     };
 
 /** An arc is data: the screens around it come from here, the play is one of two existing flows. */
@@ -136,12 +134,9 @@ export const ARCS: readonly ArcDef[] = [
         "If anything does come home, your body defends itself in a battle afterwards. Your medicine and your routine help.",
       ],
       begin: BEGIN_LABEL,
-      endNone:
-        "A quieter summer, and that is a fine way to spend one. You came through it, and there is another to try whenever you like.",
-      endSome:
-        "A summer with a lot in it. Try a different mix of plans next time and see what changes.",
-      endAll: "Both weeks went the way you hoped. That is a summer well lived.",
-      endSaved: "Your best score is saved.",
+      endNone: "A quieter summer, and that is a fine way to spend one.",
+      endSome: "A summer with a lot in it.",
+      endAll: "Both weeks went the way you hoped.",
     },
   },
 ];
