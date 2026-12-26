@@ -147,11 +147,18 @@ export function createGameMenu(
   ];
 
   let aboutOpen = false;
+  /** About takes over the card's title and hides the lines about where the player is. */
+  const setAboutOpen = (open: boolean) => {
+    aboutOpen = open;
+    setItalicText(title, open ? opts.about.title : MENU_LABEL);
+    where.hidden = open;
+    sub.hidden = open;
+  };
   /** Where focus returns from About. */
   let aboutItem: HTMLButtonElement | null = null;
   /** Keep playing, then the screen's items; the leave note follows the leave items. */
   const showItems = () => {
-    aboutOpen = false;
+    setAboutOpen(false);
     keep = button(KEEP_PLAYING, "zw-gm-btn--strong", () => api.close());
     const rows: HTMLElement[] = [keep];
     for (const item of opts.items()) {
@@ -176,14 +183,11 @@ export function createGameMenu(
   };
 
   const showAbout = () => {
-    aboutOpen = true;
+    setAboutOpen(true);
     const about = document.createElement("div");
     about.className = "zw-gm-list";
     about.id = "game-menu-about";
-    about.append(
-      text("p", "zw-gm-p zw-gm-q", opts.about.title),
-      ...opts.about.lines.map((l) => text("p", "zw-gm-p", l)),
-    );
+    about.append(...opts.about.lines.map((l) => text("p", "zw-gm-p", l)));
     const back = button(BACK_LABEL, "zw-gm-btn--strong", () => api.back());
     list.replaceChildren(about, back);
     card.setAttribute("aria-describedby", about.id);

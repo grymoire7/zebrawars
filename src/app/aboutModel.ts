@@ -2,7 +2,7 @@
 // them in Node, which cannot load package.json.
 
 export const ABOUT_COPY = {
-  title: "About Zebra Wars",
+  title: "About",
   version: (version: string): string => `Version ${version}`,
   beta: "This is a beta: the game is still being tested, and your feedback helps make it better.",
   report: "If you report a problem, please include the version number.",

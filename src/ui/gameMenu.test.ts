@@ -2,8 +2,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ABOUT_COPY, aboutCard } from "../app/aboutModel";
 import { BACK_LABEL } from "../app/arcModel";
-import { KEEP_PLAYING, MENU_LABELS } from "../app/gameMenuModel";
+import { KEEP_PLAYING, MENU_LABEL, MENU_LABELS } from "../app/gameMenuModel";
 import { createGameMenu, type GameMenu } from "./gameMenu";
+
+const WHERE = { line: "Week 1 of 2", sub: "XL" };
+const ABOUT = aboutCard("0.98.7", true);
 
 describe("About in the game menu", () => {
   let menu: GameMenu | null = null;
@@ -18,7 +21,7 @@ describe("About in the game menu", () => {
     document.body.append(root);
     const none = vi.fn();
     menu = createGameMenu(root, {
-      where: { line: "Week 1 of 2", sub: "XL" },
+      where: WHERE,
       arc: "summer",
       items: () => ["help", "about"],
       on: {
@@ -31,7 +34,7 @@ describe("About in the game menu", () => {
         chooseArc: none,
         changeDisease: none,
       },
-      about: aboutCard("0.98.7", true),
+      about: ABOUT,
     });
     const button = (label: string) =>
       [...root.querySelectorAll("button")].find((b) => b.textContent === label);
@@ -45,6 +48,17 @@ describe("About in the game menu", () => {
     expect(root.textContent).toContain("0.98.7");
     expect(root.textContent).toContain(ABOUT_COPY.beta);
     expect(document.activeElement?.textContent).toBe(BACK_LABEL);
+  });
+
+  it("is titled About, with none of the menu's own heading, until Back", () => {
+    const { root, menu } = openAbout();
+    const seen = () =>
+      [...root.querySelectorAll<HTMLElement>("h2, p")]
+        .filter((e) => !e.hidden)
+        .map((e) => e.textContent);
+    expect(seen()).toEqual([ABOUT_COPY.title, ...ABOUT.lines]);
+    menu.back();
+    expect(seen()).toEqual([MENU_LABEL, WHERE.line, WHERE.sub]);
   });
 
   const waysBack = {
