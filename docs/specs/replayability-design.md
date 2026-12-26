@@ -220,8 +220,10 @@ offline enumeration has to cover hands with events, which is a reason to build e
 draw.
 
 The event deck's balance does not use an adaptive bot's goal rate, which stays near 95% by
-solvability. It uses solvability, a fixed-shape plan's miss rate and the risky bot's goal rate. The
-hand band (9.9) should not repeat the adaptive-rate measure either.
+solvability. It uses solvability, how many events break a memorised plan (at least one in week 1, at
+least two in week 2; the fixed week-1 shape also needs one) and the risky bot's goal rate. The count
+is per event, so it does not move with how often each event is drawn. The hand band (9.9) should not
+repeat the adaptive-rate measure either.
 
 ### 6.5 Battle variety
 
