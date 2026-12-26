@@ -39,13 +39,14 @@ describe("epilogueCard", () => {
     ])
       expect(text.toLowerCase()).not.toContain(w);
   });
-  it("uses only the allowed numbers", () => {
-    const nums = (text.match(/\d+/g) ?? []).map(Number).sort();
-    expect(nums).toEqual([20, 30, 70]);
+  it("says the options exist and keep changing", () => {
+    expect(text).toMatch(/bone marrow transplant and gene therapy/i);
+    expect(text).toMatch(/keep changing/);
   });
-  it("hedges the gene therapy figures", () => {
-    expect(text).toMatch(/early results/);
-    expect(text).toMatch(/one recent patient/);
+  it("gives no figures or claims about results, which go out of date", () => {
+    expect(text).not.toMatch(
+      /\d|percent|results|cells|prophylaxis|conditioning/i,
+    );
   });
 });
 

@@ -1,7 +1,8 @@
 /**
  * The epilogue: a short, hopeful information screen about curative options, reached from the
- * Arc 2 summary. The claims come only from the pitch ("Curative treatments") and clinician
- * questions 14-17. It is a draft until a clinician has reviewed it, and one flag hides it.
+ * Arc 2 summary. Therapies change often, so it keeps to general points and leaves figures and
+ * outcomes to the care team (#133). It is a draft until a clinician has reviewed it, and one flag
+ * hides it.
  */
 
 /** The one switch: false hides the epilogue (no button, no screen). `?epilogue=0|1` overrides it. */
@@ -27,10 +28,9 @@ export const EPILOGUE_DRAFT = "Draft: pending clinical review";
 export const EPILOGUE_BACK = "Back to your summary";
 
 const PARAGRAPHS: readonly string[] = [
-  "Bone marrow transplant and gene therapy are real options for CGD. They keep changing, and the choice is made together with your care team.",
-  "After one of them works, there is no more prophylaxis medicine, restrictions ease to what anyone else has, and the immune response is about normal.",
-  "The conditioning process can be arduous, the recovery long and filled with side effects, and it looks different for each person.",
-  "Gene therapy does not have to correct every cell. In early results, roughly 20 to 30 percent corrected cells looked like enough, and one recent patient reached over 70 percent.",
+  "Bone marrow transplant and gene therapy are real options for CGD, and both aim to be curative.",
+  "These options keep changing, so anything you read about them, here or elsewhere, may be out of date.",
+  "Whether one of them is right for you, and when, is a choice you make together with your care team.",
   "This is information, not medical advice. Your care team knows your situation, so talk with them about anything here.",
 ];
 

@@ -15,6 +15,12 @@ and this project uses [Semantic Versioning](https://semver.org/).
   your summer", and a fight left partway starts over from turn 1. A new version of the game starts
   fresh.
 
+### Changed
+
+- The closing screen, "What comes next", is shorter. It says that curative options exist and keep
+  changing, and to talk with your care team. The figures and the details of treatment are gone,
+  since they go out of date.
+
 ### Removed
 
 - The browser no longer asks "Leave site?" when you reload or close the game.
