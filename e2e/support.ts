@@ -1,9 +1,15 @@
+import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { PNG } from "pngjs";
+import { CONTINUE_LABEL } from "../src/app/arcModel";
 import { BEGIN_LABEL } from "../src/app/arcs";
 import { COACH_COPY } from "../src/app/coachModel";
 import { MENU_LABEL } from "../src/app/gameMenuModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
+import type { SavedRun } from "../src/app/savedRun";
+import { SUMMER_KEY } from "../src/app/summerKey";
+import type { Campaign } from "../src/sim/campaign";
+import { createSessionLog } from "../src/sim/sessionLog";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { PARAMS } from "../src/sim/params";
 import type { Coord } from "../src/sim/types";
@@ -121,7 +127,8 @@ export const mainButton = (page: Page): Locator =>
  * this flakes.
  */
 export async function expectSettled(page: Page): Promise<void> {
-  await expect(mainButton(page)).toBeVisible();
+  // Two fights loading side by side with software WebGL can each pass the default 5 seconds.
+  await expect(mainButton(page)).toBeVisible({ timeout: 20_000 });
   await page.evaluate(async () => {
     await Promise.all(
       document
@@ -153,6 +160,39 @@ export async function startSummer(page: Page): Promise<void> {
   await page.getByRole("button", { name: BEGIN_LABEL }).click();
   await expect(page.getByRole("button", { name: MENU_LABEL })).toBeVisible();
   await expectSettled(page);
+}
+
+/**
+ * The title with `campaign` (one made with the xl variant) held as the browser's save, then
+ * Continue. The caller waits for the screen it opens.
+ */
+export async function continueSummer(
+  page: Page,
+  campaign: Campaign,
+): Promise<void> {
+  const { seed, cycles } = campaign;
+  const { version } = JSON.parse(readFileSync("package.json", "utf8")) as {
+    version: string;
+  };
+  const save: SavedRun = {
+    version,
+    seed,
+    arc: "summer",
+    variant: "xl",
+    difficulty: "standard",
+    skirmishPick: "lung",
+    weekView: null,
+    elapsed: 0,
+    campaign,
+    log: createSessionLog(seed, cycles, 0, "standard"),
+  };
+  await page.addInitScript(
+    ([key, text]) => localStorage.setItem(key!, text!),
+    [SUMMER_KEY, JSON.stringify(save)],
+  );
+  await page.goto("./");
+  await expectSettled(page);
+  await page.getByRole("button", { name: CONTINUE_LABEL }).click();
 }
 
 /**

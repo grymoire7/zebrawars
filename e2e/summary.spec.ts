@@ -1,16 +1,13 @@
-import { readFileSync } from "node:fs";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { COMPLETE_LABELS, CONTINUE_LABEL } from "../src/app/arcModel";
+import { COMPLETE_LABELS } from "../src/app/arcModel";
 import { EPILOGUE_BACK, EPILOGUE_LABEL } from "../src/app/epilogue";
 import { MENU_LABEL } from "../src/app/gameMenuModel";
-import type { SavedRun } from "../src/app/savedRun";
 import { SUMMARY_COPY, SUMMARY_TITLE } from "../src/app/summaryModel";
-import { SUMMER_KEY } from "../src/app/summerKey";
 import type { Campaign } from "../src/sim/campaign";
 import { CAMPAIGN_BOTS, playCampaign } from "../src/sim/campaignBots";
 import { PARAMS } from "../src/sim/params";
-import { createSessionLog } from "../src/sim/sessionLog";
 import {
+  continueSummer,
   expectColourfulBackdrop,
   expectPrimaryReachable,
   expectSettled,
@@ -37,31 +34,9 @@ function finishedSummer({ bot, skirmish }: (typeof SUMMERS)[number]): Campaign {
   });
 }
 
-/** The title with `campaign` held, then Continue to its summary. */
+/** Continue from the title to the summary of `campaign`. */
 async function openSummary(page: Page, campaign: Campaign): Promise<void> {
-  const { seed, cycles } = campaign;
-  const { version } = JSON.parse(readFileSync("package.json", "utf8")) as {
-    version: string;
-  };
-  const save: SavedRun = {
-    version,
-    seed,
-    arc: "summer",
-    variant: "xl",
-    difficulty: "standard",
-    skirmishPick: "lung",
-    weekView: null,
-    elapsed: 0,
-    campaign,
-    log: createSessionLog(seed, cycles, 0, "standard"),
-  };
-  await page.addInitScript(
-    ([key, text]) => localStorage.setItem(key!, text!),
-    [SUMMER_KEY, JSON.stringify(save)],
-  );
-  await page.goto("./");
-  await expectSettled(page);
-  await page.getByRole("button", { name: CONTINUE_LABEL }).click();
+  await continueSummer(page, campaign);
   await expect(card(page, SUMMARY_TITLE)).toBeVisible();
   await expectSettled(page);
 }
