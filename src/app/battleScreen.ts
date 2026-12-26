@@ -265,8 +265,8 @@ export function mountBattle(
     closeHelp: () => help.close(),
     blocked: () => probe.isOpen(),
     onPickCancel: () => active().select(null),
-    // Clear a selected swarm or charge, also under the outcome card or with no menu; but not while
-    // help or a probe is open, or in a text field.
+    // Clear a selected swarm or charge under the outcome card too; but not while help or a probe is
+    // open, or in a text field.
     onOther: () => {
       if (help.isOpen() || probe.isOpen() || typing()) return;
       active().select(null);

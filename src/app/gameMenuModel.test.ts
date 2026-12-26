@@ -176,7 +176,12 @@ describe("startOverConfirm", () => {
 });
 
 describe("escapeAction", () => {
-  const base = { menuOpen: false, otherOpen: false, pick: false };
+  const base = {
+    hasMenu: true,
+    menuOpen: false,
+    otherOpen: false,
+    pick: false,
+  };
   it("closes an open menu first", () => {
     expect(escapeAction({ ...base, menuOpen: true, pick: true })).toBe(
       "closeMenu",
@@ -188,6 +193,11 @@ describe("escapeAction", () => {
   it("cancels a pick before opening the menu", () => {
     expect(escapeAction({ ...base, pick: true })).toBe("cancelPick");
     expect(escapeAction(base)).toBe("openMenu");
+  });
+  it("still cancels a pick with no menu, and then does nothing", () => {
+    const bare = { ...base, hasMenu: false };
+    expect(escapeAction({ ...bare, pick: true })).toBe("cancelPick");
+    expect(escapeAction(bare)).toBe("none");
   });
 });
 

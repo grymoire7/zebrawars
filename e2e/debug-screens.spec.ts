@@ -28,8 +28,7 @@ async function openPastHelp(page: Page, url: string): Promise<void> {
   await expect(page.getByRole("button", { name: MENU_LABEL })).toHaveCount(0);
 }
 
-// #125: Escape leaves the pick as it is when the week screen has no menu.
-test.fixme("?mode=life: Escape closes help, then cancels a pick, then does nothing", async ({
+test("?mode=life: Escape closes help, then cancels a pick, then does nothing", async ({
   page,
 }) => {
   const problems = watchErrors(page);

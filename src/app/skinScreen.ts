@@ -125,10 +125,10 @@ export function mountSkin(
     pick: () => started && lit !== null,
     helpOpen: () => help?.isOpen() ?? false,
     closeHelp: () => help?.close(),
-    // Escape clears the highlight first; with nothing to clear the shell opens the menu.
+    // Escape clears the highlight first; with nothing to clear the shell opens the menu, if any.
     onPickCancel: () => clearLit(),
-    // Not opened by the shell (help or the outcome card up, or no menu): the old handler still
-    // cleared the highlight, but never under help and never before Start.
+    // Not opened by the shell (help or the outcome card up, or no menu to open): the old handler
+    // still cleared the highlight, but never under help and never before Start.
     onOther: () => {
       if (help?.isOpen() || !started) return;
       clearLit();

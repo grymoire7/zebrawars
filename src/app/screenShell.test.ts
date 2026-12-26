@@ -175,11 +175,28 @@ describe("handleEscape", () => {
     expect(options.onOther).toHaveBeenCalledWith("none");
   });
 
-  it("a null menu with a pick pending still reports 'none', as the screens do today", () => {
+  it("cancels a pending pick when there is no menu", () => {
     const { shell, options } = build({ pick: () => true }, null);
     shell.handleEscape(key());
-    expect(options.onOther).toHaveBeenCalledWith("none");
+    expect(options.onPickCancel).toHaveBeenCalledTimes(1);
+    expect(options.onOther).not.toHaveBeenCalled();
+  });
+
+  it("with no menu, leaves a pick alone while help is open", () => {
+    const { shell, options } = build(
+      { pick: () => true, helpOpen: () => true },
+      null,
+    );
+    shell.handleEscape(key());
     expect(options.onPickCancel).not.toHaveBeenCalled();
+    expect(options.onOther).toHaveBeenCalledWith("none");
+  });
+
+  it("with no menu, leaves a pick alone on the Escape that closed help", () => {
+    const { shell, options } = build({ pick: () => true }, null);
+    shell.handleEscape(key("Escape", true));
+    expect(options.onPickCancel).not.toHaveBeenCalled();
+    expect(options.onOther).toHaveBeenCalledWith("none");
   });
 });
 

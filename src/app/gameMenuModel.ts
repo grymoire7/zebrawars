@@ -158,6 +158,8 @@ export function startOverConfirm(
 export type EscapeAction = "closeMenu" | "cancelPick" | "openMenu" | "none";
 
 export function escapeAction(s: {
+  /** Whether the screen has the game menu; without one, Escape only cancels a pick. */
+  readonly hasMenu: boolean;
   readonly menuOpen: boolean;
   /** Help, a probe or an outcome card is open: they own Escape. */
   readonly otherOpen: boolean;
@@ -165,7 +167,8 @@ export function escapeAction(s: {
 }): EscapeAction {
   if (s.menuOpen) return "closeMenu";
   if (s.otherOpen) return "none";
-  return s.pick ? "cancelPick" : "openMenu";
+  if (s.pick) return "cancelPick";
+  return s.hasMenu ? "openMenu" : "none";
 }
 
 /** Where Tab goes inside a dialog of `count` controls: wraps at both ends. */

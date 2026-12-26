@@ -258,10 +258,10 @@ export function createScreenShell(
     handleEscape(e) {
       if (e.key !== "Escape") return;
       const act = escapeAction({
+        hasMenu: menu !== null,
         menuOpen: menu?.isOpen() ?? false,
         otherOpen:
           e.defaultPrevented ||
-          menu === null ||
           options.otherOpen() ||
           (options.helpOpen?.() ?? false),
         pick: options.pick(),
