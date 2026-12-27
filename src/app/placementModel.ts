@@ -8,11 +8,15 @@ import type { BattleState, Coord, Placement, SwarmId } from "../sim/types";
 // The placement stage's player-facing copy and tap rules (#89). The engine checks a placement
 // (sim/battle/placement); this decides what a tap does while the player is still choosing.
 
+const placementPrompt = (verb: "tap" | "choose") =>
+  `Place each of your ${PARAMS.swarmCount} neutrophil swarms on one of the highlighted vessel entry points, then ${verb} Place.`;
 /**
  * The battle bar's instruction while the swarms are placed (Tracy's wording, #87). The button it
  * names is PLACE_LABEL.
  */
-export const PLACEMENT_PROMPT = `Place each of your ${PARAMS.swarmCount} neutrophil swarms on one of the highlighted vessel entry points, then tap Place.`;
+export const PLACEMENT_PROMPT = placementPrompt("tap");
+/** The same, when the last input was a key. */
+export const PLACEMENT_PROMPT_KEYS = placementPrompt("choose");
 
 /** The Key's line for the vessel picture. */
 export const VESSEL_KEY_TEXT =

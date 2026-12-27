@@ -246,7 +246,7 @@ for (const vp of GERM_MARK_VIEWPORTS) {
       await page.keyboard.press("1");
       const text = bubble.locator(".zw-coach-text");
       await expect(text).toHaveText(
-        plainText(COACH_COPY.swallow("Click", "burkholderia")),
+        plainText(COACH_COPY.swallow("Choose", "burkholderia")),
       );
       await bubble.evaluate((el) =>
         Promise.all(el.getAnimations().map((a) => a.finished)),
@@ -332,7 +332,7 @@ for (const vp of GERM_MARK_VIEWPORTS) {
       await expect(bubble).toHaveCount(0);
       expect(await stored()).toBe(before);
 
-      // By keyboard, focus goes between the two, so Enter never falls through to Play Turn.
+      // By keyboard, focus goes to the tip he shows again, then to the board (#135).
       await zoreo.focus();
       await page.keyboard.press("Enter");
       await expect(text).toHaveText(last);
@@ -341,7 +341,7 @@ for (const vp of GERM_MARK_VIEWPORTS) {
       ).toBeFocused();
       await page.keyboard.press("Enter");
       await expect(bubble).toHaveCount(0);
-      await expect(zoreo).toBeFocused();
+      await expect(page.locator("#scene")).toBeFocused();
       expect(problems()).toEqual([]);
     });
   });
@@ -403,15 +403,19 @@ test("Tab leaves the swarms alone; a number key picks one", async ({
   await toFirstMark(page);
   const region = page.locator("#coach");
   await expect(region).toContainText(PICK_SWARM);
-  // Tab moves focus, so picking a swarm is still the job to do.
+  // Tab moves focus, so picking a swarm is still the job to do, in a keyboard player's words.
+  const pickByKey = COACH_COPY.pickSwarm("Choose", {
+    hello: false,
+    explain: false,
+  });
   await page.keyboard.press("Tab");
-  await expect(region).toContainText(PICK_SWARM);
+  await expect(region).toContainText(pickByKey);
   // Focus is on a button now; 2 still picks swarm s2, which finishes the "pick a swarm" mark.
   expect(await page.evaluate(() => document.activeElement?.tagName)).toBe(
     "BUTTON",
   );
   await page.keyboard.press("2");
-  await expect(region).not.toContainText(PICK_SWARM);
+  await expect(region).not.toContainText(pickByKey);
 });
 
 test.describe("calm mode", () => {

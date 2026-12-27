@@ -1427,11 +1427,11 @@ describe("coachMode", () => {
 
 describe("COACH_COPY, Zoreo's lines", () => {
   /** What each germ is: the longest lines. */
-  const germLines = (["Tap", "Click"] as const).flatMap((v) =>
+  const germLines = (["Tap", "Click", "Choose"] as const).flatMap((v) =>
     GERM_KIND_IDS.map((kind) => COACH_COPY.swallow(v, kind)),
   );
-  // Every line with its longest arguments: the longest germ names, every charge button, both verbs.
-  const otherLines = (["Tap", "Click"] as const).flatMap((v) => [
+  // Every line with its longest arguments: the longest germ names, every charge button, every verb.
+  const otherLines = (["Tap", "Click", "Choose"] as const).flatMap((v) => [
     COACH_COPY.vessels(v),
     COACH_COPY.placeSwarm,
     COACH_COPY.pickUp(v),
@@ -1479,8 +1479,15 @@ describe("COACH_COPY, Zoreo's lines", () => {
       expect(width(line), line).toBeLessThanOrEqual(90);
   });
 
+  it("says Choose, not Tap or Click, when the last input was a key", () => {
+    expect(textOf(START_COACH, input(A(), {}, { pointer: "key" }))).toBe(
+      COACH_COPY.pickSwarm("Choose", { hello: true, explain: true }),
+    );
+    expect(COACH_COPY.placeCharge("Choose", "mold")).toContain("Now choose");
+  });
+
   it("has no line longer than the Burkholderia, which e2e/coach.spec.ts fits in a phone's bubble", () => {
-    const longest = width(COACH_COPY.swallow("Click", "burkholderia"));
+    const longest = width(COACH_COPY.swallow("Choose", "burkholderia"));
     for (const line of longLines)
       expect(width(line), line).toBeLessThanOrEqual(longest);
   });

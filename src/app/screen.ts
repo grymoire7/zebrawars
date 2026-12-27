@@ -41,8 +41,6 @@ export interface ZoreoRepeat {
    * picture he lets clicks through to the board.
    */
   offerRepeat(onAsk: ((byKeyboard: boolean) => void) | null): void;
-  /** Moves focus to his button, if he is one. */
-  focus(): void;
 }
 
 /** The session's one coach state: a battle screen reads it and writes it back. */

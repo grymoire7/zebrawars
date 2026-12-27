@@ -31,6 +31,25 @@ describe("the battle bar's prompt", () => {
     expect(dockPrompt({ ...model, placing: true })).toBe(PLACEMENT_PROMPT);
   });
 
+  it("says Choose, not Tap, when the last input was a key", () => {
+    const swarm = { swarmId: "s1", label: "", ready: false, idle: false };
+    const picked = { charge: "strong", label: "", count: 1, selected: true };
+    const keys = { ...model, byKey: true };
+    const prompts = [
+      dockPrompt({ ...keys, placing: true }),
+      dockPrompt({ ...keys, charges: [picked] }),
+      dockPrompt(keys),
+      dockPrompt({
+        ...keys,
+        orders: [{ ...swarm, busy: false, selected: true }],
+      }),
+    ];
+    for (const p of prompts) {
+      expect(p).toMatch(/\bchoose\b/i);
+      expect(p).not.toMatch(/\b(tap|click)\b/i);
+    }
+  });
+
   it("asks for orders once the fight is on", () => {
     expect(dockPrompt({ ...model, placing: false })).not.toBe(PLACEMENT_PROMPT);
   });

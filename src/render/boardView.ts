@@ -173,6 +173,8 @@ export interface BoardView {
   pick(pointer: { x: number; y: number }, camera: THREE.Camera): Coord | null;
   setHover(coord: Coord | null): void;
   setSelected(coord: Coord | null): void;
+  /** The board cursor's frame (GLOSSARY), or none with null. */
+  setCursor(coord: Coord | null): void;
   /** Marks legal destination tiles for the selected swarm. */
   setOptions(coords: readonly Coord[]): void;
   /** Marks the vessel tiles while the swarms are placed (empty clears them). */
@@ -372,6 +374,34 @@ export function createBoardView(
   selectedEdge.visible = false;
   group.add(selectedEdge);
 
+  // The board cursor (#135): a white frame wider than the hover's and the selection's, between dark
+  // edges, drawn over tokens and rings, so it is found by weight and not by colour.
+  const cursorRings = outlines.map((o) => ringGeometry(o, 0.86, 1.2));
+  const cursorEdges = outlines.map((o) => ringGeometry(o, 0.79, 1.27));
+  const makeCursorMesh = (
+    geo: THREE.BufferGeometry | undefined,
+    color: number,
+    order: number,
+  ) => {
+    const mesh = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        color,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    mesh.position.y = 0.02;
+    mesh.renderOrder = order;
+    mesh.visible = false;
+    group.add(mesh);
+    return mesh;
+  };
+  const cursorEdge = makeCursorMesh(cursorEdges[0], hex("mark-halo"), 12);
+  const cursorFrame = makeCursorMesh(cursorRings[0], hex("white"), 13);
+
   const optionMarks: THREE.Group[] = [];
   const discGeo = new THREE.CircleGeometry(0.2, 20);
   const ringGeo = new THREE.RingGeometry(0.3, 0.37, 24);
@@ -523,6 +553,11 @@ export function createBoardView(
       place(selectedFrame, selected, selectedRings);
       place(selectedEdge, selected, selectedEdges);
     },
+    setCursor(coord) {
+      const at = coord && inBounds(board, coord) ? coord : null;
+      place(cursorFrame, at, cursorRings);
+      place(cursorEdge, at, cursorEdges);
+    },
     setOptions(coords) {
       while (optionMarks.length < coords.length) {
         optionMarks.push(makeOptionMark());
@@ -612,6 +647,8 @@ export function createBoardView(
         ...hoverRings,
         ...selectedRings,
         ...selectedEdges,
+        ...cursorRings,
+        ...cursorEdges,
       ]);
       const mats = new Set<THREE.Material>([
         pickMat,

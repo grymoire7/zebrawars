@@ -18,6 +18,7 @@ import {
 import {
   PLACE_LABEL,
   PLACEMENT_PROMPT,
+  PLACEMENT_PROMPT_KEYS,
   ENTERED_AT_VESSELS_KEY_TEXT,
   placementKeyText,
   VESSEL_KEY_TEXT,
@@ -151,6 +152,8 @@ export interface HudModel {
   readonly placing?: boolean;
   /** The last placement change or what the last turn did, spoken to screen readers ("" for none). */
   readonly announcement?: string;
+  /** The last input was a key: the prompts say "Choose" instead of "Tap". */
+  readonly byKey?: boolean;
 }
 
 export interface Hud {
@@ -224,6 +227,12 @@ export const endTurnLabel = (m: {
     : m.over
       ? PLAY_TURN_LABEL
       : `${PLAY_TURN_LABEL} ${Math.min(m.turn, m.maxTurns)} of ${m.maxTurns}`;
+/** The key that does what the main button does (#135), and the button's tooltip, which names it. */
+export const PLAY_KEY = "P";
+export const playTitle = (placing: boolean): string =>
+  `${placing ? PLACE_LABEL : PLAY_TURN_LABEL} (${PLAY_KEY})`;
+export const WALL_OFF_LABEL = "Wall off";
+export const CANCEL_WALL_OFF_LABEL = "Cancel wall off";
 /** The side panel's swarm list heading, while placing and once the fight is on. */
 export const swarmsPlacedHeading = (placed: number, total: number): string =>
   `Swarms placed: ${placed} of ${total}`;
@@ -286,29 +295,46 @@ export function offeredCharges(
 
 export const BUSY_PROMPT = "This swarm takes no order this turn.";
 
+const dockPrompts = (verb: "Tap" | "Choose", place: string) => ({
+  charge: `${verb} a green diamond on the board.`,
+  order: `${verb} a tile to move, or a germ to engulf.`,
+  pick: `${verb} a swarm to give it an order.`,
+  place,
+});
+/** The prompts that ask for a tile, by what the player last used. */
+const DOCK_PROMPT = {
+  pointer: dockPrompts("Tap", PLACEMENT_PROMPT),
+  key: dockPrompts("Choose", PLACEMENT_PROMPT_KEYS),
+} as const;
+
+/** What a charge's button says while it can be picked, put back or is spent, and its tooltip. */
+export const CHARGE_TEXT = {
+  ready: (label: string, count: number) => `${label} x${count}`,
+  putBack: (label: string) => `Put back ${label}`,
+  used: (label: string) => `${label} used`,
+  title: "Use this charge on a germ or a carried load",
+} as const;
+
 /** What the battle bar's prompt says for this model: the instruction for the current step. */
 export function dockPrompt(
   m: Pick<
     HudModel,
     "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
-    Pick<HudModel, "placing">,
+    Pick<HudModel, "placing" | "byKey">,
 ): string {
   const w = m.wall;
+  const say = DOCK_PROMPT[m.byKey ? "key" : "pointer"];
   const wallBlocked = w && !w.queued && w.reason !== null ? w.reason : "";
   if (m.playback.playing) return "Watch the turn play out.";
   if (m.charges.some((c) => c.selected))
-    return m.noTargets
-      ? "Nothing this charge can hit right now."
-      : "Tap a green diamond on the board.";
+    return m.noTargets ? "Nothing this charge can hit right now." : say.charge;
   if (wallBlocked) return `Cannot wall off: ${wallBlocked}.`;
   if (m.over) return "";
-  if (m.placing) return PLACEMENT_PROMPT;
+  if (m.placing) return say.place;
   const selected = m.orders.find((o) => o.selected);
   if (selected?.busy) return BUSY_PROMPT;
-  return selected
-    ? "Tap a tile to move, or a germ to engulf."
-    : "Tap a swarm to give it an order.";
+  return selected ? say.order : say.pick;
 }
 
 /** Order labels whose chip has a muted rim instead of the order colour. */
@@ -329,6 +355,16 @@ type GlyphInk =
   | "badge"
   | "white"
   | "med";
+
+/** Makes `kids` the children of `parent`, leaving those already in place alone, so they keep focus. */
+function setChildren(parent: HTMLElement, kids: readonly HTMLElement[]) {
+  for (const c of [...parent.children])
+    if (!kids.includes(c as HTMLElement)) c.remove();
+  kids.forEach((k, i) => {
+    const there = parent.children[i];
+    if (there !== k) parent.insertBefore(k, there ?? null);
+  });
+}
 
 /** Arc 1 teaches less: no wall off button, and the Key starts collapsed. */
 export interface HudOptions {
@@ -404,6 +440,7 @@ export function createHud(
   const endLabel = el("span", "zw-endturn-label", PLAY_TURN_LABEL);
   const endHint = el("span", "zw-endturn-hint");
   endTurn.append(endLabel, endHint);
+  endTurn.setAttribute("aria-keyshortcuts", PLAY_KEY);
   const row = el("div", "zw-dockrow");
   const skipAhead = button(
     SKIP_AHEAD_LABEL,
@@ -412,7 +449,7 @@ export function createHud(
   );
   skipAhead.title = SKIP_AHEAD_TITLE;
   const wallOff = button(
-    "Wall off (W)",
+    WALL_OFF_LABEL,
     handlers.onWallOff,
     "zw-b-wall zw-dock-flex1 zw-dock-shrink",
   );
@@ -587,32 +624,99 @@ export function createHud(
     return c;
   };
 
-  const orderRow = (o: HudOrder) => {
-    const r = el("div", "zw-hud-orderrow");
-    r.classList.toggle("zw-hud-orderrow--picked", o.selected);
+  // The rows and charge buttons are made once and updated in place: a new button would drop focus
+  // to the page body, and the next Enter there plays the turn (#135).
+  const orderRows = new Map<string, ReturnType<typeof makeOrderRow>>();
+  const makeOrderRow = (swarmId: string) => {
+    const root = el("div", "zw-hud-orderrow");
     const pick = el("button", "zw-btn zw-hud-pick") as HTMLButtonElement;
     pick.type = "button";
-    pick.setAttribute("aria-pressed", String(o.selected));
-    pick.append(el("strong", "", swarmName(o.swarmId)), chip(o.label, o.ready));
-    pick.addEventListener("click", () => handlers.onSelect(o.swarmId));
-    r.append(pick);
-    return r;
+    pick.append(el("strong", "", swarmName(swarmId)));
+    pick.addEventListener("click", () => handlers.onSelect(swarmId));
+    root.append(pick);
+    let status: HTMLElement | null = null;
+    let shown = "";
+    return {
+      root,
+      update(o: HudOrder) {
+        root.classList.toggle("zw-hud-orderrow--picked", o.selected);
+        pick.setAttribute("aria-pressed", String(o.selected));
+        const now = `${o.label}|${o.ready}`;
+        if (now === shown) return;
+        shown = now;
+        status?.remove();
+        status = chip(o.label, o.ready);
+        pick.append(status);
+      },
+    };
+  };
+  const orderRow = (o: HudOrder) => {
+    let r = orderRows.get(o.swarmId);
+    if (!r) orderRows.set(o.swarmId, (r = makeOrderRow(o.swarmId)));
+    r.update(o);
+    return r.root;
   };
 
+  const chargeButtons = new Map<string, ReturnType<typeof makeChargeButton>>();
+  const makeChargeButton = (charge: string) => {
+    const b = button(
+      "",
+      () => handlers.onPickCharge(charge),
+      "zw-b-med zw-dock-flex1 zw-dock-shrink",
+    );
+    b.dataset.key = `charge-${charge}`;
+    b.title = CHARGE_TEXT.title;
+    let shown = "";
+    return {
+      root: b,
+      /** `c` is null once the charge is spent. */
+      update(label: string, c: HudCharge | null, pulse: boolean) {
+        const text = !c
+          ? CHARGE_TEXT.used(label)
+          : c.selected
+            ? CHARGE_TEXT.putBack(label)
+            : CHARGE_TEXT.ready(label, c.count);
+        if (text !== shown) setItalicText(b, (shown = text));
+        b.classList.toggle("zw-picked", !!c?.selected);
+        b.classList.toggle("zw-coach-pulse", pulse);
+        b.disabled = !c;
+        b.setAttribute("aria-pressed", String(c?.selected ?? false));
+      },
+    };
+  };
+  const chargeButton = (
+    charge: string,
+    label: string,
+    c: HudCharge | null,
+    pulse: boolean,
+  ) => {
+    let b = chargeButtons.get(charge);
+    if (!b) chargeButtons.set(charge, (b = makeChargeButton(charge)));
+    b.update(label, c, pulse);
+    return b.root;
+  };
+  const clearCharge = button(
+    "",
+    handlers.onClearChargeOrder,
+    "zw-b-med zw-picked zw-dock-flex2 zw-dock-shrink",
+  );
+  clearCharge.dataset.key = "dose-clear";
+  let clearChargeText = "";
+
+  const chargeRow = el("div", "zw-hud-orderrow");
+  const chargeRowInfo = el("div", "zw-hud-orderinfo");
+  const chargeRowClear = button("Clear", handlers.onClearChargeOrder);
+  chargeRowClear.setAttribute("aria-label", CLEAR_CHARGE_LABEL);
+  chargeRow.append(chargeRowInfo, chargeRowClear);
   const chargeOrderRow = (sp: HudChargeOrder) => {
-    const r = el("div", "zw-hud-orderrow");
-    const info = el("div", "zw-hud-orderinfo");
     const charge = el("span", "zw-hud-chip zw-hud-chip--med", sp.charge);
     charge.classList.toggle("zw-hud-chip--problem", !!sp.problem);
-    info.append(
+    chargeRowInfo.replaceChildren(
       el("strong", "", CHARGE_ROW_LABEL),
       charge,
       el("span", "zw-hud-mono", sp.detail),
     );
-    const clear = button("Clear", handlers.onClearChargeOrder);
-    clear.setAttribute("aria-label", CLEAR_CHARGE_LABEL);
-    r.append(info, clear);
-    return r;
+    return chargeRow;
   };
 
   /** A preview card: a solid rim in `rim`'s colour while its order is set, dashed before. */
@@ -684,10 +788,10 @@ export function createHud(
           ? swarmsPlacedHeading(ready, m.orders.length)
           : swarmOrdersHeading(ready, m.orders.length),
       );
-      ordersList.replaceChildren(
+      setChildren(ordersList, [
         ...m.orders.map(orderRow),
         ...(m.chargeOrder ? [chargeOrderRow(m.chargeOrder)] : []),
-      );
+      ]);
       const say = m.announcement ?? "";
       if (spoken.textContent !== say) setItalicText(spoken, say);
 
@@ -697,35 +801,17 @@ export function createHud(
       if (pb.playing) {
         // The speed and skip buttons take the bar while a turn plays.
       } else if (m.chargeOrder) {
-        const b = button(
-          chargeSetText(m.chargeOrder.charge),
-          handlers.onClearChargeOrder,
-          "zw-b-med zw-picked zw-dock-flex2 zw-dock-shrink",
-        );
-        b.dataset.key = "dose-clear";
-        chips.push(b);
+        const text = chargeSetText(m.chargeOrder.charge);
+        if (text !== clearChargeText)
+          setItalicText(clearCharge, (clearChargeText = text));
+        chips.push(clearCharge);
       } else {
         for (const [charge, label] of seen) {
-          const c = m.charges.find((x) => x.charge === charge);
-          const b = button(
-            c
-              ? c.selected
-                ? `Put back ${label}`
-                : `${label} x${c.count}`
-              : `${label} used`,
-            () => handlers.onPickCharge(charge),
-            "zw-b-med zw-dock-flex1 zw-dock-shrink",
-          );
-          b.classList.toggle("zw-picked", !!c?.selected);
-          b.disabled = !c;
-          b.dataset.key = `charge-${charge}`;
-          b.setAttribute("aria-pressed", String(c?.selected ?? false));
-          b.classList.toggle("zw-coach-pulse", m.coachTarget === charge);
-          b.title = "Use this charge on a germ or a carried load";
-          chips.push(b);
+          const c = m.charges.find((x) => x.charge === charge) ?? null;
+          chips.push(chargeButton(charge, label, c, m.coachTarget === charge));
         }
       }
-      chipRow.replaceChildren(...chips);
+      setChildren(chipRow, chips);
       const w = m.wall;
       const picked = m.charges.some((c) => c.selected);
       const promptText = dockPrompt(m);
@@ -733,7 +819,7 @@ export function createHud(
       prompt.classList.toggle("zw-hud-prompt--warn", picked && m.noTargets);
       prompt.classList.toggle(
         "zw-hud-prompt--wrap",
-        promptText === PLACEMENT_PROMPT,
+        Object.values(DOCK_PROMPT).some((say) => say.place === promptText),
       );
       problems.style.display = m.problems.length > 0 ? "" : "none";
       problems.replaceChildren(...m.problems.map((t) => line(t)));
@@ -773,11 +859,12 @@ export function createHud(
       wallOff.style.display = w && !pb.playing ? "" : "none";
       setItalicText(
         wallOff,
-        w?.queued ? "Cancel wall off (W)" : "Wall off (W)",
+        w?.queued ? CANCEL_WALL_OFF_LABEL : WALL_OFF_LABEL,
       );
       wallOff.disabled = !w || (!w.queued && w.reason !== null);
       wallOff.classList.toggle("zw-coach-pulse", m.coachTarget === "wallOff");
       endTurn.disabled = !m.canEndTurn;
+      endTurn.title = playTitle(placing);
       if (skipAhead) {
         skipAhead.style.display = m.canSkipAhead && !pb.playing ? "" : "none";
       }

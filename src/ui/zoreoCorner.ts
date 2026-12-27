@@ -75,7 +75,6 @@ export function createZoreoCorner(board: HTMLElement): ZoreoCorner {
       ask = onAsk;
       button.hidden = onAsk === null;
     },
-    focus: () => button.focus(),
     mouth() {
       // The smile path's box follows the layout and the flip, so there is no art maths here.
       const r = el.querySelector('[id$="-smile"]')?.getBoundingClientRect();

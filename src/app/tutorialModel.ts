@@ -103,6 +103,8 @@ export function partAResult(
 }
 
 export const STORY_TITLE = "The day it got a name";
+/** The button that moves on from an arc fight's outcome card. */
+export const ARC_END_LABEL = "Finish";
 export const STORY_BUTTON = "Fight it again, with medicine";
 /** Brings the story card back after looking at the board. */
 export const STORY_SHOW = "Show the story";

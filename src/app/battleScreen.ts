@@ -20,7 +20,18 @@ import {
 import { battleStatus } from "../sim/battle/outcome";
 import { anyWallsOffNow } from "../sim/battle/carried";
 import { GERM_KINDS, type GermKindId } from "../sim/germs";
+import { sameCoord } from "../sim/board";
 import { setItalicText } from "../ui/italics";
+import { createBoardStop, focusLost } from "../ui/boardStop";
+import { lastInputWasKey, onInputChange } from "../ui/lastInput";
+import { onBoardFreed } from "../ui/modal";
+import {
+  arrowCursor,
+  firstInReadingOrder,
+  isArrow,
+  openingTile,
+  type BoardCursor,
+} from "./boardCursor";
 
 const GERM_ORDER = Object.keys(GERM_KINDS) as GermKindId[];
 import type {
@@ -29,6 +40,7 @@ import type {
   ChargeOrder,
   Coord,
   Order,
+  SwarmId,
 } from "../sim/types";
 import type { Screen, ScreenEnv } from "./screen";
 import { battleDueReasons } from "../sim/life/calendar";
@@ -161,9 +173,14 @@ export function mountBattle(
     );
 
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // The board cursor, and what the next settleFocus has to do: a fight opened, or a turn has played.
+  let cursor: BoardCursor = { at: { x: 0, y: 0 }, shown: false };
+  let opening = true;
+  let turnPlayed = false;
   // Each start of the fight (mounting, or starting it over) is a new fight for the coach.
   const stages = createBattleStages(
     () => {
+      opening = true;
       env.coach.set(startFight(env.coach.get()));
       return load();
     },
@@ -295,8 +312,7 @@ export function mountBattle(
     (byKeyboard) => {
       env.coach.set(closeMark(env.coach.get(), coachInput(stages.view())));
       refresh();
-      // The bubble's button may be gone: his is where the closed mark can be opened again.
-      if (byKeyboard) env.zoreo?.focus();
+      if (byKeyboard) focusBoard();
     },
     () => env.mouth?.() ?? null,
   );
@@ -317,7 +333,7 @@ export function mountBattle(
     },
     mode: coachMode(v.playback !== null && !v.playback.done, v.over, v.placing),
     events: v.playedEvents,
-    pointer: coachPointer.matches ? "tap" : "click",
+    pointer: lastInputWasKey() ? "key" : coachPointer.matches ? "tap" : "click",
     wallOffOffered: !tutorial,
     unplaced: v.unplaced,
   });
@@ -354,9 +370,15 @@ export function mountBattle(
       onSpeed: (speed) => battle()?.setSpeed(speed),
       // The debug battle keeps Reset in its bar; arc play has Start this fight over in the menu.
       onReset: shell.menu ? undefined : () => stages.reset(),
-      onSelect: (id) => active().select(id),
+      onSelect: (id) => {
+        active().select(id);
+        toSwarm(id);
+      },
       onWallOff: () => battle()?.wallOff(),
-      onPickCharge: (charge) => battle()?.pickCharge(charge as ChargeKind),
+      onPickCharge: (charge) => {
+        battle()?.pickCharge(charge as ChargeKind);
+        toChargeTarget();
+      },
       onClearChargeOrder: () => battle()?.clearChargeOrder(),
     },
     { tutorial },
@@ -364,6 +386,8 @@ export function mountBattle(
   const strip = createBroughtStrip(ui, () => {
     strip.hide();
     run?.ui("dismiss", "brought strip");
+    // Its button may have had focus, and nothing else redraws here.
+    settleFocus();
   });
   const probe = createProbe(ui);
   const probed = new Set<number>();
@@ -480,6 +504,7 @@ export function mountBattle(
       planningMs: now - planStart,
     });
     planStart = now;
+    toSwarm("s1");
   }
   /** Asks this turn's probe first if one is due, then plays (resolveTurn). */
   function playTurns(mode: PlayMode) {
@@ -563,7 +588,71 @@ export function mountBattle(
   let playing: Playback | null = null;
   let seen: Playback | null = null;
   let shown: typeof state | null = null;
+  /** The cursor on the board and what it is over; hidden while a turn plays. */
+  function syncCursor() {
+    const at = cursor.shown && !playing ? cursor.at : null;
+    view.setCursor(at);
+    const over = active().hovered();
+    if (at && !(over && sameCoord(over, at))) active().hover(at);
+  }
+  /** The keyboard takes the board: the cursor shows and the mouse's hover goes. */
+  function showCursor(next: BoardCursor = cursor) {
+    cursor = { ...next, shown: true };
+    hovered = null;
+    view.setHover(null);
+    updateReadout();
+    syncCursor();
+  }
+  /** The mouse or a finger takes the board. The cursor keeps its tile for the next arrow key. */
+  function hideCursor() {
+    if (!cursor.shown) return;
+    cursor = { ...cursor, shown: false };
+    view.setCursor(null);
+  }
+  /** Focus on the board, with the cursor on `at` if given. Only ever after a key. */
+  function focusBoard(at: Coord | null = null) {
+    if (at) cursor = { ...cursor, at };
+    if (canvas.closest("[inert]")) return;
+    stop.focus();
+    showCursor();
+  }
+  /** A swarm was picked: a keyboard player goes on to the board, on that swarm if it is there. */
+  function toSwarm(id: SwarmId) {
+    const swarm = active()
+      .displayState()
+      .swarms.find((s) => s.id === id);
+    if (lastInputWasKey()) focusBoard(swarm?.at);
+  }
+  /** A charge was picked (not put back): the same, on its first target. */
+  function toChargeTarget() {
+    const b = battle();
+    if (!lastInputWasKey() || !b?.charges().some((c) => c.selected)) return;
+    focusBoard(firstInReadingOrder(b.dose().targets));
+  }
+  /**
+   * Where focus belongs once the screen has changed (#135): on the board as a fight opens and after
+   * a turn has played, and whenever the focused control is gone. Waits while a card is open.
+   */
+  function settleFocus() {
+    if (!mounted) return;
+    if (canvas.closest("[inert]")) return;
+    // A fight that is over has its card, or the tab that brings it back, to be on.
+    const afterTurn = turnPlayed && !battle()?.over();
+    turnPlayed = false;
+    const byKey = lastInputWasKey();
+    if (opening) {
+      opening = false;
+      const s = active().displayState();
+      const at = openingTile(s.swarms, stages.view().vessels);
+      if (byKey) focusBoard(at);
+      else cursor = { at, shown: false };
+    } else if (byKey && (afterTurn || focusLost())) focusBoard();
+  }
   function refresh() {
+    draw();
+    settleFocus();
+  }
+  function draw() {
     // What to show, from whichever stage is on (placement or the fight).
     const v = stages.view();
     const a = active();
@@ -579,6 +668,7 @@ export function mountBattle(
       }
       playbackView.end();
       shown = null;
+      turnPlayed = true;
     }
     if (pb !== seen) {
       seen = pb;
@@ -590,6 +680,7 @@ export function mountBattle(
       } else if (pb) {
         // Reduced motion: the turn was skipped at once.
         snap = true;
+        turnPlayed = true;
         playbackView.summary(pb);
       }
     }
@@ -810,6 +901,7 @@ export function mountBattle(
           },
       forecast: forecast && forecastLine(forecast),
       coachTarget: mark?.target ?? null,
+      byKey: lastInputWasKey(),
       playback: {
         playing: playing !== null,
         speed: stages.speed(),
@@ -818,7 +910,11 @@ export function mountBattle(
       },
     });
     queuePlayOut();
+    syncCursor();
   }
+  const stop = createBoardStop(canvas, ui);
+  shell.own(stop);
+  let mounted = false;
   refresh();
   const debug = !facilitator.debugPanel
     ? null
@@ -874,6 +970,9 @@ export function mountBattle(
   canvas.addEventListener(
     "pointermove",
     (e) => {
+      // The browser reports a mouse at rest again when the page changes under it.
+      if (cursor.shown && e.isTrusted && !e.movementX && !e.movementY) return;
+      hideCursor();
       hovered = pickAt(e);
       view.setHover(hovered);
       updateReadout();
@@ -884,6 +983,7 @@ export function mountBattle(
   canvas.addEventListener(
     "pointerdown",
     (e) => {
+      hideCursor();
       hovered = pickAt(e);
       view.setHover(hovered);
       active().hover(hovered);
@@ -891,9 +991,24 @@ export function mountBattle(
     },
     { signal: shell.signal },
   );
-  // Number keys pick a swarm wherever focus is on the battle screen, so a keyboard player who has
-  // tabbed to Play Turn can still pick one (the board itself takes no focus yet, B7 3.4). Not in a
-  // dialog such as the menu, and not with Ctrl, Meta or Alt, so Cmd+1 still switches browser tabs.
+  // A press does not focus the board, and takes focus off whatever has it: Enter then plays the turn.
+  canvas.addEventListener(
+    "mousedown",
+    (e) => {
+      e.preventDefault();
+      (document.activeElement as HTMLElement | null)?.blur();
+    },
+    { signal: shell.signal },
+  );
+  canvas.addEventListener(
+    "focus",
+    () => {
+      if (lastInputWasKey()) showCursor();
+    },
+    { signal: shell.signal },
+  );
+  // The number keys, P and S work wherever focus is on the battle screen. Not in a dialog such as
+  // the menu, and not with Ctrl, Meta or Alt, so Cmd+1 still switches browser tabs.
   const boardKeys = (e: KeyboardEvent) =>
     !document.activeElement?.closest('[role="dialog"]') &&
     !e.ctrlKey &&
@@ -905,29 +1020,54 @@ export function mountBattle(
       if (help.isOpen() || probe.isOpen()) return;
       const t = e.target as HTMLElement | null;
       if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
-      // A focused, enabled button already turns Enter and Space into a click.
-      const onButton =
-        t?.tagName === "BUTTON" && !(t as HTMLButtonElement).disabled;
-      if ((e.key === "Enter" || e.key === " ") && !e.repeat && !onButton) {
+      const b = battle();
+      const playback = b?.mode() === "playback";
+      const onBoard = t === canvas;
+      const key = e.key.toLowerCase();
+      if (isArrow(e.key)) {
+        if (!onBoard || !boardKeys(e)) return;
         e.preventDefault();
-        const b = battle();
-        if (b?.mode() === "playback") b.skip();
+        if (!playback)
+          showCursor(arrowCursor(cursor, e.key, active().state().board));
+      } else if (e.key === "Enter" || e.key === " ") {
+        // A focused control turns Enter and Space into its own click.
+        if (t?.closest("button:not(:disabled), summary")) return;
+        const onNothing = !t || t === document.body;
+        if (!playback && !onBoard && !onNothing) return;
+        e.preventDefault();
+        if (e.repeat) return;
+        if (playback) b?.skip();
+        else if (onBoard) actOnCursor(e);
         else if (e.key === "Enter") endTurn();
-      } else if (/^[1-9]$/.test(e.key) && boardKeys(e)) {
-        // Tab follows the browser's focus order (B7 3.2), so a number key picks a swarm.
-        if (battle()?.mode() !== "playback") active().pickNumber(Number(e.key));
-      } else if (e.key === "w" || e.key === "W") {
-        battle()?.wallOff();
-      } else if ((e.key === "s" || e.key === "S") && !tutorial) {
+      } else if (!boardKeys(e) || e.repeat) {
+        return;
+      } else if (/^[1-9]$/.test(e.key)) {
+        if (playback) return;
+        active().pickNumber(Number(e.key));
+        const id = active().selected();
+        if (id === `s${e.key}`) toSwarm(id);
+      } else if (key === "p") {
+        endTurn();
+      } else if (key === "s" && !tutorial) {
         skipAhead();
+      } else {
+        return;
       }
+      settleFocus();
     },
     { signal: shell.signal },
   );
+  /** Enter or Space on the board: a tap on the cursor's tile. A cursor the mouse hid comes back first. */
+  function actOnCursor(e: KeyboardEvent) {
+    if (!boardKeys(e)) return;
+    if (cursor.shown) active().tap(cursor.at);
+    else showCursor();
+  }
   shell.listen();
   canvas.addEventListener(
     "pointerleave",
     () => {
+      if (cursor.shown) return;
       hovered = null;
       view.setHover(null);
       updateReadout();
@@ -935,6 +1075,12 @@ export function mountBattle(
     },
     { signal: shell.signal },
   );
+
+  // "Choose" or "Tap": the words follow the player. Only the words, as the input is still on its way.
+  shell.own(onInputChange(draw));
+  shell.own(onBoardFreed(settleFocus));
+  mounted = true;
+  settleFocus();
 
   shell.own(strip);
   shell.own(probe);

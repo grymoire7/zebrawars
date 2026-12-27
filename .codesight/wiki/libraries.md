@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**91 library files** across 6 modules
+**93 library files** across 6 modules
 
 ## Sim (42 files)
 
@@ -33,7 +33,7 @@
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
 - _…and 17 more files_
 
-## Ui (24 files)
+## Ui (26 files)
 
 - `src/ui/hud.ts` — swarmKeyRows, offeredCharges, dockPrompt, createHud, chargeSetText, endTurnLabel, …
 - `src/ui/outcome.ts` — skirmishCard, outcomeHeading, outcomeCardView, onEscape, createOutcomeOverlay, TISSUE_LEFT, …
@@ -42,14 +42,16 @@
 - `src/ui/lifePanel.ts` — slotAriaLabel, createLifePanel, LifeActivityModel, LifeSlotModel, LifeSummaryModel, LifePanelModel, …
 - `src/ui/activityStyle.ts` — activityAccent, activityTint, activityBadge, ActivityFamily, ACTIVITY_FAMILY, ACTIVITY_ICON
 - `src/ui/debugPanel.ts` — createDebugPanel, DebugLoadout, SessionDebug, DebugPanelOptions, DebugPanel, DebugMode
+- `src/ui/boardStop.ts` — createBoardStop, focusLost, BoardStop, BOARD_LABEL, BOARD_KEYS_TEXT
 - `src/ui/italics.ts` — italicRuns, italicNodes, setItalicText, plainText, TextRun
 - `src/ui/statusStrip.ts` — createStatusStrip, StatusCell, StatusModel, StatusStrip, StatusBar
 - `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, betaBadgeMarkup, createTitleScene, TitleScene
 - `src/ui/gameMenu.ts` — createGameMenu, GameMenuOptions, FacilitatorMenu, GameMenu
 - `src/ui/icons.ts` — setIconPicture, icon, IconName, ICON_NAMES
+- `src/ui/modal.ts` — onBoardFreed, holdModal, releaseModal, returnFocus
 - `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
 - `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
-- `src/ui/modal.ts` — holdModal, releaseModal, returnFocus
+- `src/ui/lastInput.ts` — onInputChange, trackInput, lastInputWasKey
 - `src/ui/probe.ts` — createProbe, Probe, SKIP_LABEL
 - `src/ui/coachBubble.ts` — createCoachBubble, CoachBubble
 - `src/ui/download.ts` — downloadText, copyText
@@ -58,7 +60,7 @@
 - `src/ui/spoken.ts` — spokenOnly, setSpokenText
 - `src/ui/zoreoCorner.ts` — createZoreoCorner, ZoreoCorner
 - `src/ui/cardTab.ts` — createCardTab
-- `src/ui/keyboardClick.ts` — byKeyboard
+- _…and 1 more files_
 
 ## Render (22 files)
 

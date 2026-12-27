@@ -11,7 +11,7 @@ import { mountLife } from "./lifeScreen";
 import { mountSkin } from "./skinScreen";
 import { parseSkin } from "./skinModel";
 import { createRun } from "./run";
-import { afterPart, type PartAReadings } from "./tutorialModel";
+import { afterPart, ARC_END_LABEL, type PartAReadings } from "./tutorialModel";
 import { arcById } from "./arcs";
 import { initFacilitator } from "./facilitator";
 import { epilogue, initEpilogue } from "./epilogue";
@@ -35,10 +35,12 @@ import { GUARD_STATE } from "./navGuardModel";
 import { createHistoryGuard } from "./historyGuard";
 import { applyCssTokens } from "../theme/palette";
 import { createBoardBackdrop } from "../ui/titleScene";
+import { trackInput } from "../ui/lastInput";
 import { createZoreoCorner } from "../ui/zoreoCorner";
 import { createCoachSession } from "./coachStore";
 
 applyCssTokens(document.documentElement);
+trackInput(window);
 
 createBoardBackdrop(document.getElementById("stage") as HTMLElement);
 const canvas = document.getElementById("scene") as HTMLCanvasElement;
@@ -189,13 +191,13 @@ function mount(req: ScreenRequest) {
         undefined,
         part === undefined
           ? {
-              label: "Finish",
+              label: ARC_END_LABEL,
               arc: s.arc,
               variant: s.variant,
               onDone: complete,
             }
           : {
-              label: "Finish",
+              label: ARC_END_LABEL,
               arc: s.arc,
               variant: s.variant,
               part,

@@ -59,6 +59,12 @@ export const bigGermHelp = (
   fightHeat: number,
 ): HelpLine => ["Big germs", bigGermKeyText(bigGermSize, fightHeat)];
 
+/** The battle help's last line: the keys (#135). */
+export const KEYBOARD_HELP: HelpLine = [
+  "Keyboard",
+  `Press Tab to reach the board. The arrow keys move a white frame, and Enter or Space acts on the tile it is on. P plays the turn, or confirms ${PLACE_LABEL}; Enter does too when nothing is focused. While a turn plays, Enter or Space skips to its end. 1 to 9 pick a swarm. S skips ahead when the battle bar offers it. Escape cancels a pick or opens the menu.`,
+];
+
 /** The battle help's line for orders, where the player can order a wall-off. */
 export const ORDERS_HELP: HelpLine = [
   "Orders",
@@ -127,6 +133,7 @@ export const BATTLE_LINES: HelpLines = [
     "Heat",
     "Heated tiles (dots and stripes) cost tissue every turn. A swarm that starts its turn on an inflamed tile moves 1 less. A warm glow with a small flame in a tile corner means it will heat up next turn; a faint one, only if a swallowed germ survives.",
   ],
+  KEYBOARD_HELP,
 ];
 
 /**

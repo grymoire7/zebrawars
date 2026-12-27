@@ -2,9 +2,9 @@
 
 > **Stack:** raw-http | none | unknown | typescript
 
-> 0 routes | 0 models | 0 components | 91 lib files | 1 env vars | 3 middleware | 0% test coverage
-> **Token savings:** this file is ~7,000 tokens. Without it, AI exploration would cost ~33,700 tokens. **Saves ~26,700 tokens per conversation.**
-> **Last scanned:** 2026-12-27 03:19 — re-run after significant changes
+> 0 routes | 0 models | 0 components | 93 lib files | 1 env vars | 3 middleware | 0% test coverage
+> **Token savings:** this file is ~7,100 tokens. Without it, AI exploration would cost ~34,200 tokens. **Saves ~27,100 tokens per conversation.**
+> **Last scanned:** 2026-12-27 04:49 — re-run after significant changes
 
 ---
 
@@ -209,7 +209,7 @@
   - interface Acc
 - `src/sim/board.ts`
   - function createBoard: (width, height) => Board
-  - function inBounds: (board, c) => boolean
+  - function inBounds: (board, "width" | "height">, c) => boolean
   - function tileId: (board, c) => TileId
   - function coordOf: (board, id) => Coord
   - function sameCoord: (a, b) => boolean
@@ -400,6 +400,12 @@
   - type ActivityFamily
   - const ACTIVITY_FAMILY: Readonly<Record<string, ActivityFamily>>
   - const ACTIVITY_ICON: Readonly<Record<string, string>>
+- `src/ui/boardStop.ts`
+  - function createBoardStop: (canvas, root) => BoardStop
+  - function focusLost: () => boolean
+  - interface BoardStop
+  - const BOARD_LABEL
+  - const BOARD_KEYS_TEXT
 - `src/ui/broughtStrip.ts`
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
@@ -426,17 +432,17 @@
   - function bigGermHelp
   - function granulomaHelp
   - interface Help
-  - _...13 more_
+  - _...14 more_
 - `src/ui/hud.ts`
   - function swarmKeyRows: (k, "vessels" | "placementMoveRange" | "wallsOff">) => SwarmKeyRow[]
   - function offeredCharges: (before, string>, charges, turn) => Map<string, string>
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
-    Pick<HudModel, "placing">) => string
+    Pick<HudModel, "placing" | "byKey">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - _...28 more_
+  - _...33 more_
 - `src/ui/icons.ts`
   - function setIconPicture: (name, url) => void
   - function icon: (name) => HTMLImageElement | SVGSVGElement
@@ -462,6 +468,10 @@
   - function plainText
   - interface TextRun
 - `src/ui/keyboardClick.ts` — function byKeyboard
+- `src/ui/lastInput.ts`
+  - function onInputChange: (fn) => void
+  - function trackInput: (target) => void
+  - function lastInputWasKey
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel
@@ -472,6 +482,7 @@
   - _...2 more_
 - `src/ui/menu.ts` — function createMenu: (root) => Menu, interface Menu
 - `src/ui/modal.ts`
+  - function onBoardFreed: (fn) => void
   - function holdModal: (owner) => void
   - function releaseModal: (owner) => void
   - function returnFocus: (to) => void
@@ -530,46 +541,46 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **101** files
-- `src/sim/types.ts` — imported by **81** files
+- `src/sim/params.ts` — imported by **102** files
+- `src/sim/types.ts` — imported by **83** files
 - `src/sim/germs.ts` — imported by **40** files
-- `src/sim/battle/setup.ts` — imported by **36** files
+- `src/sim/battle/setup.ts` — imported by **37** files
 - `src/sim/battle/testSupport.ts` — imported by **34** files
 - `src/sim/battle/resolve.ts` — imported by **32** files
 - `src/sim/rng.ts` — imported by **32** files
+- `src/sim/board.ts` — imported by **30** files
 - `src/sim/life/types.ts` — imported by **29** files
-- `src/sim/scenarios.ts` — imported by **27** files
+- `src/sim/scenarios.ts` — imported by **28** files
+- `src/app/arcs.ts` — imported by **27** files
 - `src/sim/germNames.ts` — imported by **27** files
-- `src/sim/board.ts` — imported by **27** files
-- `src/app/arcs.ts` — imported by **26** files
 - `src/sim/campaign.ts` — imported by **26** files
 - `src/sim/life/loadout.ts` — imported by **26** files
+- `src/ui/italics.ts` — imported by **25** files
 - `src/sim/battle/intents.ts` — imported by **25** files
 - `src/sim/life/calendar.ts` — imported by **25** files
 - `src/sim/life/activities.ts` — imported by **24** files
-- `src/ui/italics.ts` — imported by **23** files
 - `src/app/run.ts` — imported by **22** files
 - `src/sim/validate.ts` — imported by **22** files
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/placement.spec.ts`, `e2e/reload.spec.ts`, `e2e/summary.spec.ts`, `e2e/support.ts` +96 more
-- `src/sim/types.ts` ← `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts`, `src/app/campaignModel.ts` +76 more
+- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/keyboard.spec.ts`, `e2e/placement.spec.ts`, `e2e/reload.spec.ts`, `e2e/summary.spec.ts` +97 more
+- `src/sim/types.ts` ← `e2e/keyboard.spec.ts`, `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts` +78 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts` +35 more
-- `src/sim/battle/setup.ts` ← `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/controller.test.ts` +31 more
+- `src/sim/battle/setup.ts` ← `e2e/keyboard.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts` +32 more
 - `src/sim/battle/testSupport.ts` ← `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/outcomeExtra.test.ts`, `src/app/playerIds.test.ts` +29 more
 - `src/sim/battle/resolve.ts` ← `src/app/battleStages.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.test.ts` +27 more
 - `src/sim/rng.ts` ← `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/skinModel.test.ts`, `src/app/skinScreen.ts`, `src/sim/battle/bots.test.ts` +27 more
+- `src/sim/board.ts` ← `e2e/keyboard.spec.ts`, `src/app/battleScreen.ts`, `src/app/boardCursor.ts`, `src/app/controller.ts`, `src/app/info.ts` +25 more
 - `src/sim/life/types.ts` ← `src/app/arcModel.ts`, `src/app/lifeOdds.test.ts`, `src/app/lifeOdds.ts`, `src/app/lifePanelModel.test.ts`, `src/app/lifePlan.test.ts` +24 more
-- `src/sim/scenarios.ts` ← `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts`, `src/app/controller.test.ts` +22 more
-- `src/sim/germNames.ts` ← `src/app/battleStages.test.ts`, `src/app/campaignModel.ts`, `src/app/coachModel.test.ts`, `src/app/coachModel.ts`, `src/app/controller.ts` +22 more
+- `src/sim/scenarios.ts` ← `e2e/keyboard.spec.ts`, `src/app/arcs.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleStages.test.ts`, `src/app/coachModel.test.ts` +23 more
 
 ---
 
 # Test Coverage
 
 > **0%** of routes and models are covered by tests
-> 143 test files found
+> 148 test files found
 
 ---
 

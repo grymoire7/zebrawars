@@ -127,6 +127,23 @@ test("a quiet week starts on the lungs, and Enter fights there", async ({
   expect(problems()).toEqual([]);
 });
 
+test("closing the strip over a campaign fight by key goes to the board, not to Play Turn", async ({
+  page,
+}) => {
+  await openWeekOver(page, playedWeek(QUIET));
+  await expect(control(page, "skirmish-lung")).toBeFocused();
+  await page.keyboard.press("Enter");
+  // The fight's own help card is open.
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#scene")).toBeFocused();
+  const strip = page.locator(".zw-brought-close");
+  await strip.focus();
+  await page.keyboard.press("Enter");
+  await expect(strip).toBeHidden();
+  await expect(page.locator("#scene")).toBeFocused();
+});
+
 test("a quiet week can be fought on the skin", async ({ page }) => {
   const problems = watchErrors(page);
   await openWeekOver(page, playedWeek(QUIET));

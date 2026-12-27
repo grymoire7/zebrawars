@@ -67,7 +67,7 @@ describe("tapping the selected swarm's own tile", () => {
     expect(ui.selected).toBeNull();
   });
 
-  it("clears a queued wall off too, which the W key sets", () => {
+  it("clears a queued wall off too, which its button sets", () => {
     let ui = toggleWallOff(loaded, sel("s3"), "s3");
     expect(ui.orders.map((o) => o.type)).toEqual(["wallOff"]);
     ui = tapTile(loaded, ui, at);

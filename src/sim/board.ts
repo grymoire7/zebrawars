@@ -8,7 +8,10 @@ export function createBoard(width: number, height: number): Board {
   };
 }
 
-export function inBounds(board: Board, c: Coord): boolean {
+export function inBounds(
+  board: Pick<Board, "width" | "height">,
+  c: Coord,
+): boolean {
   return (
     Number.isInteger(c.x) &&
     Number.isInteger(c.y) &&

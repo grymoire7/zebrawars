@@ -6,7 +6,7 @@ import { createGameMenu } from "./gameMenu";
 import { createHelp } from "./help";
 import { createInterlude } from "./interlude";
 import { createMenu } from "./menu";
-import { holdModal, releaseModal } from "./modal";
+import { holdModal, onBoardFreed, releaseModal } from "./modal";
 import { createOutcomeOverlay, OUTCOME_BUTTONS } from "./outcome";
 import { createProbe, SKIP_LABEL } from "./probe";
 
@@ -52,6 +52,25 @@ describe("the board and side panel behind a card", () => {
     holdModal(a);
     releaseModal(a);
     expect(app.inert).toBe(false);
+  });
+
+  it("tell a listener once the last card is closed, after it has put focus back", async () => {
+    const freed = vi.fn();
+    const stop = onBoardFreed(freed);
+    const [a, b] = [0, 1].map(() => document.createElement("div"));
+    holdModal(a);
+    holdModal(b);
+    releaseModal(a);
+    await Promise.resolve();
+    expect(freed).not.toHaveBeenCalled();
+    releaseModal(b);
+    expect(freed).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(freed).toHaveBeenCalledTimes(1);
+    releaseModal(b); // held nothing
+    await Promise.resolve();
+    expect(freed).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it("leave the overlays usable", () => {

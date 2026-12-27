@@ -239,7 +239,7 @@ export function toggleWallOff(
  * - with a charge picked: a legal target queues the charge order (or clears it if already
  *   queued); any other tap puts the charge back and acts as below;
  * - own tile of the selected swarm: clear its order, or deselect it if it has none (a swarm with no
- *   order holds, so there is no hold order to queue; wall off has its own button and the W key);
+ *   order holds, so there is no hold order to queue; wall off has its own button);
  * - an option tile: queue the move, or clear it if that move is already queued;
  * - an engulf target's tile: queue the engulf, or clear it if already queued;
  * - another swarm: select it; anything else: deselect.

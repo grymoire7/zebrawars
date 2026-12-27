@@ -70,8 +70,8 @@ export interface CoachMark {
   readonly target?: CoachTarget;
 }
 
-/** The word for pressing a control: "Tap" on a coarse pointer, "Click" otherwise. */
-export type CoachVerb = "Tap" | "Click";
+/** The word for pressing a control: "Choose" after a key, else "Tap" on a coarse pointer and "Click" on a fine one. */
+export type CoachVerb = "Tap" | "Click" | "Choose";
 
 /**
  * Every coach mark's copy. Tests import these; nothing else spells the lines out. "swarm[swarm]"
@@ -192,8 +192,8 @@ export interface CoachInput {
   readonly mode: CoachMode;
   /** The events of the turn played back (#109); before the first turn, what Place revealed. */
   readonly events: readonly SimEvent[];
-  /** "Tap" on a coarse pointer, "Click" otherwise. */
-  readonly pointer: "tap" | "click";
+  /** What the player acts with: a key if that was the last input, else a coarse or fine pointer. */
+  readonly pointer: "tap" | "click" | "key";
   /** The battle bar offers Wall off (Arc 1's does not). */
   readonly wallOffOffered: boolean;
   /** Swarms not on a vessel yet while placing; 0 once the fight is on. */
@@ -231,8 +231,12 @@ const hasOrder = (i: CoachInput) =>
 const chargeChosen = (i: CoachInput) =>
   i.ui.charge !== null || i.ui.chargeOrder !== null;
 
-const verb = (i: CoachInput): CoachVerb =>
-  i.pointer === "tap" ? "Tap" : "Click";
+const VERB = {
+  tap: "Tap",
+  click: "Click",
+  key: "Choose",
+} as const satisfies Record<CoachInput["pointer"], CoachVerb>;
+const verb = (i: CoachInput): CoachVerb => VERB[i.pointer];
 
 const medicated = (i: CoachInput) => i.battle.meds.glow > 0;
 

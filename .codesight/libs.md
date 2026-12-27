@@ -199,7 +199,7 @@
   - interface Acc
 - `src/sim/board.ts`
   - function createBoard: (width, height) => Board
-  - function inBounds: (board, c) => boolean
+  - function inBounds: (board, "width" | "height">, c) => boolean
   - function tileId: (board, c) => TileId
   - function coordOf: (board, id) => Coord
   - function sameCoord: (a, b) => boolean
@@ -390,6 +390,12 @@
   - type ActivityFamily
   - const ACTIVITY_FAMILY: Readonly<Record<string, ActivityFamily>>
   - const ACTIVITY_ICON: Readonly<Record<string, string>>
+- `src/ui/boardStop.ts`
+  - function createBoardStop: (canvas, root) => BoardStop
+  - function focusLost: () => boolean
+  - interface BoardStop
+  - const BOARD_LABEL
+  - const BOARD_KEYS_TEXT
 - `src/ui/broughtStrip.ts`
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
@@ -416,17 +422,17 @@
   - function bigGermHelp
   - function granulomaHelp
   - interface Help
-  - _...13 more_
+  - _...14 more_
 - `src/ui/hud.ts`
   - function swarmKeyRows: (k, "vessels" | "placementMoveRange" | "wallsOff">) => SwarmKeyRow[]
   - function offeredCharges: (before, string>, charges, turn) => Map<string, string>
   - function dockPrompt: (m, "playback" | "charges" | "noTargets" | "wall" | "over" | "orders"
   > &
-    Pick<HudModel, "placing">) => string
+    Pick<HudModel, "placing" | "byKey">) => string
   - function createHud: (mounts, handlers, options) => Hud
   - function chargeSetText
   - function endTurnLabel
-  - _...28 more_
+  - _...33 more_
 - `src/ui/icons.ts`
   - function setIconPicture: (name, url) => void
   - function icon: (name) => HTMLImageElement | SVGSVGElement
@@ -452,6 +458,10 @@
   - function plainText
   - interface TextRun
 - `src/ui/keyboardClick.ts` — function byKeyboard
+- `src/ui/lastInput.ts`
+  - function onInputChange: (fn) => void
+  - function trackInput: (target) => void
+  - function lastInputWasKey
 - `src/ui/lifePanel.ts`
   - function slotAriaLabel: (s, name) => string
   - function createLifePanel: (mounts, h) => LifePanel
@@ -462,6 +472,7 @@
   - _...2 more_
 - `src/ui/menu.ts` — function createMenu: (root) => Menu, interface Menu
 - `src/ui/modal.ts`
+  - function onBoardFreed: (fn) => void
   - function holdModal: (owner) => void
   - function releaseModal: (owner) => void
   - function returnFocus: (to) => void
