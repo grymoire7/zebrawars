@@ -5,6 +5,7 @@ import { PLACE_LABEL } from "../app/placementModel";
 import { PARAMS, placementOn } from "../sim/params";
 import type { BattleSettings } from "../sim/types";
 import { italicNodes, setItalicText } from "./italics";
+import { holdModal, releaseModal, returnFocus } from "./modal";
 
 export interface Help {
   open(): void;
@@ -14,7 +15,7 @@ export interface Help {
   showFirstTime(): void;
   /** Counts the guide as seen without opening it (a screen that teaches the same thing). */
   markSeen(): void;
-  /** Removes the key listener (the screen is being torn down). */
+  /** Removes the key listener and lets go of the board (the screen is being torn down). */
   dispose(): void;
 }
 
@@ -273,6 +274,7 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
       render();
       returnTo = document.activeElement as HTMLElement | null;
       backdrop.style.display = "flex";
+      holdModal(backdrop);
       close.focus({ preventScroll: true });
       card.scrollTop = 0;
     },
@@ -280,11 +282,15 @@ export function createHelp(root: HTMLElement, opts: HelpOptions = {}): Help {
       if (!isOpen) return;
       isOpen = false;
       backdrop.style.display = "none";
+      releaseModal(backdrop);
       writeSeen(seenKey);
-      returnTo?.focus?.();
+      returnFocus(returnTo);
     },
     isOpen: () => isOpen,
-    dispose: () => window.removeEventListener("keydown", onKey),
+    dispose() {
+      window.removeEventListener("keydown", onKey);
+      releaseModal(backdrop);
+    },
     showFirstTime() {
       if (!readSeen(seenKey)) api.open();
     },

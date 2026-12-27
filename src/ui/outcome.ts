@@ -4,6 +4,7 @@ import type { BattleGrade, BattleOutcome, BattleStatus } from "../sim/types";
 import { createCardTab } from "./cardTab";
 import { SHOW_LAST_TURN_LABEL } from "./hud";
 import { setItalicText } from "./italics";
+import { holdModal, releaseModal } from "./modal";
 
 export interface OutcomeHandlers {
   onPlayAgain(): void;
@@ -270,7 +271,7 @@ export function onEscape(
   );
 }
 
-/** `signal` removes the Escape listener when the screen is disposed. */
+/** `signal` removes the Escape listener and lets go of the board when the screen is disposed. */
 export function createOutcomeOverlay(
   root: HTMLElement,
   handlers: OutcomeHandlers,
@@ -349,9 +350,13 @@ export function createOutcomeOverlay(
   function setCollapsed(collapsed: boolean) {
     backdrop.style.display = open && !collapsed ? "flex" : "none";
     tab.style.display = open && collapsed ? "" : "none";
+    if (open && !collapsed) holdModal(backdrop);
+    else releaseModal(backdrop);
     if (open && !collapsed) card.focus();
     else if (open) tab.focus();
   }
+
+  signal?.addEventListener("abort", () => releaseModal(backdrop));
 
   // A tap outside the card looks at the board, like Escape.
   backdrop.addEventListener("pointerdown", (e) => {

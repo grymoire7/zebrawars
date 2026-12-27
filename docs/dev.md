@@ -52,6 +52,9 @@ by area. Colours come from the `--zw-*` custom properties, which
   `createCardTab` (`src/ui/cardTab.ts`) and sits beside the Menu button.
   The over-the-board menu card is the exception: it sits on `.zw-menu--over`,
   and `.zw-menu-card`, which follows, sets its width and gap.
+- A card over the board calls `holdModal` (`src/ui/modal.ts`) when it shows, so
+  Tab stays out of the board and side panel, and `releaseModal` when it closes,
+  collapses or is disposed.
 - A `.zw-btn` with the standard 16px side padding adds `.zw-btn--touch` for the
   44px touch target. Its own class sets only what differs.
 - Write a new translucent colour as

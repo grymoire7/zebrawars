@@ -7,6 +7,7 @@ import type { PickedActivity } from "../app/lifePlan";
 import type { SkirmishPick, WeekEndText } from "../app/lifeWeek";
 import { GERM_COLOR_WORD as KEY_COLOR } from "./hud";
 import { italicNodes, setItalicText } from "./italics";
+import { byKeyboard } from "./keyboardClick";
 
 // The calendar screen's side panel. Views are read-only: the app builds a LifePanelModel from the
 // life state and passes handlers back; the panel never touches sim state.
@@ -187,7 +188,7 @@ export function createLifePanel(
   );
   const button = (
     text: string,
-    onClick: () => void,
+    onClick: (e: MouseEvent) => void,
     className = "",
     key = "",
   ): HTMLButtonElement => {
@@ -324,8 +325,62 @@ export function createLifePanel(
     againBtn,
   );
 
-  const activeKey = () =>
-    (document.activeElement as HTMLElement | null)?.dataset?.key ?? null;
+  /** Where a keyboard pick sends focus once the panel has redrawn; null after a pointer click. */
+  let nextFocus: "timeSlot" | "activity" | null = null;
+  /** Runs a pick, whose handler redraws the panel, noting where focus goes if a key made it. */
+  const pickThen =
+    (next: "timeSlot" | "activity", pick: () => void) => (e: MouseEvent) => {
+      nextFocus = byKeyboard(e) ? next : null;
+      pick();
+      nextFocus = null;
+    };
+
+  const side = mounts.scroll.parentElement;
+  const find = (selector: string) =>
+    side?.querySelector<HTMLButtonElement>(selector) ?? null;
+  const control = (key: string) => find(`[data-key="${key}"]`);
+  /** On the page, enabled and shown (the bar's controls hide with an inline display). */
+  const usable = (b: HTMLButtonElement | null): b is HTMLButtonElement => {
+    if (!b?.isConnected || b.disabled) return false;
+    for (let e: HTMLElement | null = b; e && e !== side; e = e.parentElement)
+      if (e.style.display === "none") return false;
+    return true;
+  };
+
+  /** A way to find the focused control again after a redraw; null when focus is outside the panel. */
+  const focusedControl = (): (() => HTMLButtonElement | null) | null => {
+    const active = document.activeElement as HTMLButtonElement | null;
+    if (!active || !side?.contains(active)) return null;
+    const { key, tip } = active.dataset;
+    if (key) return () => control(key);
+    if (tip) return () => find(`[data-tip="${tip}"]`);
+    return () => active;
+  };
+
+  /** The control a keyboard pick leads to, or null when nothing was picked or nothing can take it. */
+  const pickTarget = (m: LifePanelModel): HTMLButtonElement | null => {
+    if (nextFocus === "timeSlot") {
+      const sel = m.offered.find((c) => c.selected);
+      if (!sel) return null;
+      // Rest has no target to check: it can go in any open time slot.
+      const timeSlots = m.grid
+        .flat()
+        .filter((s) => sel.base === "rest" || s.target?.ok)
+        .map((s) => control(`slot-${s.day}-${s.slot}`));
+      return timeSlots.find(usable) ?? null;
+    }
+    if (nextFocus === "activity" && m.grid.flat().some((s) => s.pending))
+      return (
+        m.offered.map((c) => control(`activity-${c.base}`)).find(usable) ?? null
+      );
+    return null;
+  };
+
+  /** Where focus goes when its control is gone, hidden or disabled: the next thing to press. */
+  const fallbackTarget = () =>
+    [bannerBox.querySelector("button"), battleBtn, playBtn, againBtn].find(
+      usable,
+    ) ?? null;
 
   function renderCalendar(m: LifePanelModel) {
     // Phone portrait with something picked: the calendar pins itself to the top of the scroll
@@ -383,7 +438,7 @@ export function createLifePanel(
         const td = el("td", "zw-life-cell");
         const b = button(
           "",
-          () => h.onSlot(s.day, s.slot),
+          pickThen("activity", () => h.onSlot(s.day, s.slot)),
           "zw-life-slot" +
             (live ? " zw-life-slot--live" : "") +
             (s.pending ? " zw-life-slot--pending" : "") +
@@ -435,7 +490,7 @@ export function createLifePanel(
       tint(box, c.version);
       const pick = button(
         "",
-        () => h.onPickActivity(c.base),
+        pickThen("timeSlot", () => h.onPickActivity(c.base)),
         "zw-life-pick",
         `activity-${c.base}`,
       );
@@ -496,6 +551,13 @@ export function createLifePanel(
           h.onPreview(c.alt?.version ?? null),
         );
         alt.addEventListener("pointerleave", () => h.onPreview(null));
+        // Only focus that shows its ring: a tap swaps the versions and leaves focus on this button,
+        // which now offers the old one, while the preview should show the one just chosen.
+        alt.addEventListener("focus", () => {
+          if (alt.matches(":focus-visible"))
+            h.onPreview(c.alt?.version ?? null);
+        });
+        alt.addEventListener("blur", () => h.onPreview(null));
         box.append(alt);
       }
       offeredBox.append(box);
@@ -533,7 +595,7 @@ export function createLifePanel(
 
   return {
     update(m) {
-      const focus = activeKey();
+      const refind = focusedControl();
       let pickFocus: string | null = null;
       eventBox.style.display = m.event ? "flex" : "none";
       eventBox.replaceChildren(
@@ -613,11 +675,15 @@ export function createLifePanel(
         }
       }
       againBtn.style.display = m.over && m.canAgain ? "" : "none";
-      if (focus) {
-        const target = mounts.scroll.parentElement?.querySelector<HTMLElement>(
-          `[data-key="${focus}"]`,
-        );
-        if (target && !(target as HTMLButtonElement).disabled) target.focus();
+      // A screen reader can click without focus, so a pick moves focus wherever it was.
+      const next = pickTarget(m);
+      if (next) {
+        // The picked activity's button is gone, and not every browser says so with a blur.
+        h.onPreview(null);
+        next.focus();
+      } else if (refind) {
+        const again = refind();
+        (usable(again) ? again : fallbackTarget())?.focus();
       }
       // The preselected place takes focus as the buttons appear, after the refocus above.
       if (pickFocus)

@@ -6,6 +6,10 @@
 
 /* ==== Base: page, buttons and focus ==== */
 
+/* The browser's own parts (inputs, checkboxes, scrollbars) in their dark form. */
+:root {
+  color-scheme: dark;
+}
 html,
 body {
   margin: 0;
@@ -104,6 +108,7 @@ button:disabled {
   opacity: 0.45;
 }
 button:focus-visible,
+input:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--zw-focus, #9fd8f0);
   outline-offset: 2px;

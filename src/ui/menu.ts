@@ -7,6 +7,7 @@ import {
 import type { MenuItem, MenuModel } from "./menuModel";
 import { createCardTab } from "./cardTab";
 import { setItalicText } from "./italics";
+import { holdModal, releaseModal } from "./modal";
 
 export type { MenuItem, MenuModel } from "./menuModel";
 
@@ -51,6 +52,8 @@ export function createMenu(root: HTMLElement): Menu {
   const setCollapsed = (collapsed: boolean) => {
     backdrop.style.display = collapsed ? "none" : "flex";
     tab.style.display = collapsed ? "" : "none";
+    if (collapsed) releaseModal(backdrop);
+    else holdModal(backdrop);
     (collapsed ? tab : card).focus();
   };
 
@@ -197,16 +200,19 @@ export function createMenu(root: HTMLElement): Menu {
       card.replaceChildren(...kids);
       tab.style.display = "none";
       backdrop.style.display = "flex";
+      holdModal(backdrop);
       const first = m.focusFirstButton ? firstButton : null;
       (first ?? card).focus();
     },
     hide() {
       backdrop.style.display = "none";
+      releaseModal(backdrop);
       tab.style.display = "none";
     },
     dispose() {
       scene?.dispose();
       scene = null;
+      releaseModal(backdrop);
       backdrop.remove();
       tab.remove();
     },

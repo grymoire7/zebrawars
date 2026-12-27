@@ -1,6 +1,7 @@
 import type { GermKindId } from "../sim/germs";
 import { icon } from "./icons";
 import { setItalicText } from "./italics";
+import { holdModal, releaseModal } from "./modal";
 
 /** The small picture that leads a line: an emoji, a pie filled to a share (0..1), or germs. */
 export type TileIcon =
@@ -304,8 +305,12 @@ export function createInterlude(root: HTMLElement): Interlude {
     show(m) {
       showCard(m);
       backdrop.style.display = "flex";
+      holdModal(backdrop);
       body.focus();
     },
-    dispose: () => backdrop.remove(),
+    dispose() {
+      releaseModal(backdrop);
+      backdrop.remove();
+    },
   };
 }

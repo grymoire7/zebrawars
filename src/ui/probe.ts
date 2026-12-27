@@ -1,4 +1,5 @@
 import { setItalicText } from "./italics";
+import { holdModal, releaseModal } from "./modal";
 
 export interface Probe {
   /** Asks the question; `done` gets the answer text, or null if skipped. */
@@ -6,6 +7,9 @@ export interface Probe {
   isOpen(): boolean;
   dispose(): void;
 }
+
+/** The button that leaves the question unanswered, as Escape does. */
+export const SKIP_LABEL = "Skip";
 
 const CHOICES = [
   "Some germs get cleared or held",
@@ -39,6 +43,7 @@ export function createProbe(root: HTMLElement): Probe {
   let done: ((a: string | null) => void) | null = null;
   const finish = (answer: string | null) => {
     backdrop.style.display = "none";
+    releaseModal(backdrop);
     const cb = done;
     done = null;
     cb?.(answer);
@@ -57,11 +62,18 @@ export function createProbe(root: HTMLElement): Probe {
   const skip = document.createElement("button");
   skip.type = "button";
   skip.className = "zw-btn zw-btn--quiet zw-probe-btn zw-probe-skip";
-  setItalicText(skip, "Skip");
+  setItalicText(skip, SKIP_LABEL);
   skip.addEventListener("click", () => finish(null));
   card.append(...choiceBtns, text, skip);
   backdrop.append(card);
   root.append(backdrop);
+  // Prevented, so the screen's own Escape (the game menu, a selection) leaves this one alone.
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "Escape" || !done || e.defaultPrevented) return;
+    e.preventDefault();
+    finish(null);
+  };
+  window.addEventListener("keydown", onKey);
 
   return {
     ask(turn, cb) {
@@ -72,9 +84,14 @@ export function createProbe(root: HTMLElement): Probe {
       );
       text.value = "";
       backdrop.style.display = "flex";
+      holdModal(backdrop);
       choiceBtns[0].focus();
     },
     isOpen: () => done !== null,
-    dispose: () => backdrop.remove(),
+    dispose() {
+      window.removeEventListener("keydown", onKey);
+      releaseModal(backdrop);
+      backdrop.remove();
+    },
   };
 }

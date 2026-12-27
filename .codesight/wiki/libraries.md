@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**90 library files** across 6 modules
+**91 library files** across 6 modules
 
 ## Sim (42 files)
 
@@ -33,7 +33,7 @@
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
 - _…and 17 more files_
 
-## Ui (23 files)
+## Ui (24 files)
 
 - `src/ui/hud.ts` — swarmKeyRows, offeredCharges, dockPrompt, createHud, chargeSetText, endTurnLabel, …
 - `src/ui/outcome.ts` — skirmishCard, outcomeHeading, outcomeCardView, onEscape, createOutcomeOverlay, TISSUE_LEFT, …
@@ -49,11 +49,12 @@
 - `src/ui/icons.ts` — setIconPicture, icon, IconName, ICON_NAMES
 - `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
 - `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
+- `src/ui/modal.ts` — holdModal, releaseModal, returnFocus
+- `src/ui/probe.ts` — createProbe, Probe, SKIP_LABEL
 - `src/ui/coachBubble.ts` — createCoachBubble, CoachBubble
 - `src/ui/download.ts` — downloadText, copyText
 - `src/ui/index.ts` — getUiRoot, getPanels
 - `src/ui/menu.ts` — createMenu, Menu
-- `src/ui/probe.ts` — createProbe, Probe
 - `src/ui/spoken.ts` — spokenOnly, setSpokenText
 - `src/ui/zoreoCorner.ts` — createZoreoCorner, ZoreoCorner
 - `src/ui/cardTab.ts` — createCardTab

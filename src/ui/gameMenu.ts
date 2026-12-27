@@ -27,6 +27,7 @@ import {
   type StartOverConfirm,
 } from "../app/gameMenuModel";
 import { setItalicText } from "./italics";
+import { holdModal, releaseModal, returnFocus } from "./modal";
 
 export interface GameMenuOptions {
   /** Under the title; `line` also describes the dialog. */
@@ -315,6 +316,7 @@ export function createGameMenu(
       const was = document.activeElement as HTMLElement | null;
       returnTo = was && was !== document.body ? was : null;
       backdrop.style.display = "flex";
+      holdModal(backdrop);
       trigger.setAttribute("aria-expanded", "true");
       showItems();
       card.scrollTop = 0;
@@ -324,9 +326,9 @@ export function createGameMenu(
       if (!isOpen) return;
       isOpen = false;
       backdrop.style.display = "none";
+      releaseModal(backdrop);
       trigger.setAttribute("aria-expanded", "false");
-      const back = returnTo?.isConnected ? returnTo : trigger;
-      back.focus({ preventScroll: true });
+      returnFocus(returnTo?.isConnected ? returnTo : trigger);
     },
     back() {
       if (!aboutOpen) return api.close();
@@ -336,6 +338,7 @@ export function createGameMenu(
     isOpen: () => isOpen,
     dispose() {
       window.removeEventListener("keydown", onKey, true);
+      releaseModal(backdrop);
       trigger.remove();
       backdrop.remove();
     },

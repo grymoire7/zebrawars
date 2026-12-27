@@ -461,6 +461,10 @@
   - interface LifePanelModel
   - _...2 more_
 - `src/ui/menu.ts` — function createMenu: (root) => Menu, interface Menu
+- `src/ui/modal.ts`
+  - function holdModal: (owner) => void
+  - function releaseModal: (owner) => void
+  - function returnFocus: (to) => void
 - `src/ui/outcome.ts`
   - function skirmishCard: (outcome, extra?) => void
   - function outcomeHeading: (grade, reason) => void
@@ -469,7 +473,10 @@
   - function createOutcomeOverlay: (root, handlers, signal?) => OutcomeOverlay
   - function TISSUE_LEFT
   - _...21 more_
-- `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
+- `src/ui/probe.ts`
+  - function createProbe: (root) => Probe
+  - interface Probe
+  - const SKIP_LABEL
 - `src/ui/spoken.ts` — function spokenOnly: (text) => HTMLElement, function setSpokenText: (el, text, spoken) => void
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip

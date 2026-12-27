@@ -6,15 +6,15 @@
 
 ## Scale
 
-90 library files · 3 middleware layers · 1 environment variables
+91 library files · 3 middleware layers · 1 environment variables
 
-**Libraries:** 90 files — see [libraries.md](./libraries.md)
+**Libraries:** 91 files — see [libraries.md](./libraries.md)
 
 ## High-Impact Files
 
 Changes to these files have the widest blast radius across the codebase:
 
-- `src/sim/params.ts` — imported by **100** files
+- `src/sim/params.ts` — imported by **101** files
 - `src/sim/types.ts` — imported by **81** files
 - `src/sim/germs.ts` — imported by **40** files
 - `src/sim/battle/setup.ts` — imported by **36** files
