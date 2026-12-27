@@ -222,9 +222,11 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-// Also either side of the width where the bubble's text gets bigger (1180px, styles.css).
+// Also either side of the width where the bubble's text gets bigger (1180px, styles.css), and
+// 1280x800 at 200% browser zoom (#127).
 const GERM_MARK_VIEWPORTS = [
   ...VIEWPORTS,
+  { label: "640x400", width: 640, height: 400 },
   { label: "900x600", width: 900, height: 600 },
   { label: "1180x820", width: 1180, height: 820 },
 ];

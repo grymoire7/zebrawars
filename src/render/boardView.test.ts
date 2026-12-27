@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBoard } from "../sim/board";
+import { hex } from "../theme/palette";
 import { createBoardView } from "./boardView";
 
 // This test may not import three.js (lint), so it reads the meshes by shape.
@@ -97,6 +98,9 @@ describe("boardView dispose", () => {
   });
 });
 
+/** A scene that takes the view and does nothing with it. */
+const scene = { add() {}, remove() {} };
+
 describe("boardView forecast flames", () => {
   interface Drawn {
     readonly visible: boolean;
@@ -104,7 +108,6 @@ describe("boardView forecast flames", () => {
     readonly position: { readonly x: number; readonly y: number };
     readonly material?: { readonly depthTest?: boolean };
   }
-  const scene = { add() {}, remove() {} };
   const flames = (view: ReturnType<typeof createBoardView>) => {
     const out: Drawn[] = [];
     view.group.traverse((o) => {
@@ -134,5 +137,51 @@ describe("boardView forecast flames", () => {
     // Without a ring it lies flat again.
     view.setForecast([{ at: { x: 0, y: 2 }, before: 0, after: 1, causes: [] }]);
     expect(flames(view).map((f) => f.renderOrder)).toEqual([-1]);
+  });
+});
+
+describe("boardView marks without colour (#127)", () => {
+  // The order colour is as light as healthy tissue, so in greyscale only a dark edge shows it.
+  const DARK_EDGE = hex("mark-halo");
+  interface Mark {
+    readonly visible: boolean;
+    readonly position: { readonly y: number };
+    readonly children: readonly Mark[];
+    readonly material?: { readonly color?: { getHex(): number } };
+  }
+  const colours = (view: ReturnType<typeof createBoardView>) => {
+    const out: number[] = [];
+    const walk = (m: Mark) => {
+      if (!m.visible) return;
+      if (m.material?.color) out.push(m.material.color.getHex());
+      m.children.forEach(walk);
+    };
+    walk(view.group as unknown as Mark);
+    return out;
+  };
+  const edges = (view: ReturnType<typeof createBoardView>) =>
+    colours(view).filter((c) => c === DARK_EDGE).length;
+  const newView = () =>
+    createBoardView(scene as never, { board: createBoard(5, 5) });
+
+  it("edges the selected swarm's frame, and not the hovered tile's", () => {
+    const view = newView();
+    view.setHover({ x: 1, y: 1 });
+    expect(edges(view)).toBe(0);
+    view.setSelected({ x: 2, y: 2 });
+    expect(edges(view)).toBe(1);
+    view.setSelected(null);
+    expect(edges(view)).toBe(0);
+  });
+
+  it("edges each tile the selected swarm can move to", () => {
+    const view = newView();
+    view.setOptions([
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+    ]);
+    expect(edges(view)).toBe(2);
+    view.setOptions([]);
+    expect(edges(view)).toBe(0);
   });
 });

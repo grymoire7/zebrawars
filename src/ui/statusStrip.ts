@@ -1,5 +1,6 @@
 import type { PaletteName } from "../theme/palette";
 import { setItalicText } from "./italics";
+import { spokenOnly } from "./spoken";
 
 // The pinned status strip (B1a design, section 2). A pure render from a StatusModel: every cell
 // has a word label, a value and a state word, so colour is never the only signal. Tapping a cell
@@ -27,11 +28,11 @@ export interface StatusCell {
   readonly id: string;
   /** The word label, e.g. "Tissue". */
   readonly label: string;
-  /** A shorter label for narrow phones (e.g. "Meds"); the full label stays in the accessible name. */
+  /** A shorter label for narrow phones (e.g. "Meds"). The accessible name uses the one on screen. */
   readonly short?: string;
   /** The value text, e.g. "18/20". */
   readonly value: string;
-  /** The state word, e.g. "healthy". Always in the accessible label. */
+  /** The state word, e.g. "healthy". Always in the accessible name. */
   readonly state: string;
   /**
    * Whether the state word is also printed in the cell. Left out (false) when the value and the bar
@@ -42,7 +43,7 @@ export interface StatusCell {
   readonly color: PaletteName;
   /** A bar colour (a hex string) that replaces `color`'s, for a bar that shades with risk. */
   readonly barTone?: string;
-  /** One plain sentence, shown when the cell is tapped and read as the accessible label. */
+  /** One plain sentence, shown when the cell is tapped and part of the accessible name. */
   readonly explain: string;
 }
 
@@ -57,9 +58,9 @@ export interface StatusStrip {
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
-/** The full sentence a screen reader gets for a cell. */
-export const cellLabel = (c: StatusCell): string =>
-  `${c.label}: ${c.value}, ${c.state}. ${c.explain}`;
+/** What a cell says after its printed words, for screen readers only. */
+const spokenRest = (c: StatusCell): string =>
+  `${c.showState === false ? `, ${c.state}` : ""}. ${c.explain}`;
 
 function buildBar(
   bar: StatusBar,
@@ -124,9 +125,11 @@ function fillCell(btn: HTMLButtonElement, c: StatusCell, open: boolean): void {
     setItalicText(state, c.state);
     value.append(" ", state);
   }
-  btn.replaceChildren(label, value);
+  // No aria-label: the button's own words are its accessible name, so it always starts with what is
+  // on screen, which someone using voice control will say (WCAG 2.5.3, #127).
+  value.append(spokenOnly(spokenRest(c)));
+  btn.replaceChildren(label, " ", value);
   if (c.bar) btn.append(buildBar(c.bar, c.color, c.barTone));
-  btn.setAttribute("aria-label", cellLabel(c));
   btn.setAttribute("aria-pressed", String(open));
 }
 

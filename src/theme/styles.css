@@ -274,7 +274,6 @@ summary:focus-visible {
 #dock .zw-endturn-hint {
   font-size: 12px;
   font-weight: 400;
-  opacity: 0.7;
 }
 /* Narrow portrait: secondary buttons on one row, Play Turn full width under them. */
 @media (max-width: 600px) and (min-height: 501px) {
@@ -381,12 +380,19 @@ summary:focus-visible {
     display: inline;
   }
 }
+/* Four in a narrow panel (a week's fight at 200% zoom): "Inflammation" would run into the next cell. */
+@container (max-width: 319px) {
+  .zw-status-grid[data-cols="4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 @media (max-width: 339px) {
   .zw-status-grid[data-cols] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .zw-cell {
+  position: relative; /* holds its .zw-sr-only words, so they never scroll the panel */
   min-height: 44px;
   min-width: 0;
   box-sizing: border-box;
@@ -622,6 +628,7 @@ summary:focus-visible {
   font-size: 15px;
 }
 .zw-hud-turnbox {
+  position: relative; /* holds its .zw-sr-only words */
   flex: 1 1 auto;
   min-width: 0;
   line-height: 1.25;
@@ -1357,14 +1364,27 @@ button.zw-life-alt:hover:not(:disabled) {
 
 /* ==== Zoreo's corner head ==== */
 
+/* His size, on :root because the coach bubble and the "You brought" strip stop short of him. */
+:root {
+  --zw-zoreo-w: 68px;
+  --zw-zoreo-h: 76px;
+}
+/* Not in a small wide window (a landscape phone, or a laptop at 200% zoom): a bigger head there
+   covers germs and leaves the bubble too narrow for its words (#127). */
+@media (min-width: 900px) {
+  :root {
+    --zw-zoreo-w: 100px;
+    --zw-zoreo-h: 112px;
+  }
+}
 /* Zoreo's corner head: the board's upper right; where he looks shows the phase. */
 #zoreo-corner {
   position: absolute;
   z-index: 1;
   top: 6px;
   right: 6px;
-  width: 68px;
-  height: 76px;
+  width: var(--zw-zoreo-w);
+  height: var(--zw-zoreo-h);
   display: none;
   pointer-events: none;
   transition: top 0.4s ease-in-out;
@@ -1381,7 +1401,7 @@ button.zw-life-alt:hover:not(:disabled) {
 }
 /* Portrait: the panel is below the board, so no flip; he slides down to the lower right. */
 #zoreo-corner[data-gaze="panel"] {
-  top: calc(100% - 76px - 6px);
+  top: calc(100% - var(--zw-zoreo-h) - 6px);
 }
 /* Covers him, only while he has a line to repeat; otherwise clicks go through him to the board. */
 .zw-zoreo-repeat {
@@ -1466,7 +1486,7 @@ button.zw-life-alt:hover:not(:disabled) {
 }
 #coachBand {
   --coach-left: calc(var(--zw-menu-right) + 8px);
-  --coach-right: 84px;
+  --coach-right: calc(var(--zw-zoreo-w) + 16px);
   position: absolute;
   z-index: 1;
   top: 0;
@@ -1590,20 +1610,22 @@ button.zw-zoreo-repeat:hover:not(:disabled) {
   #zoreo-corner,
   #zoreo-corner[data-gaze="panel"] {
     top: 8px;
-    width: 100px;
-    height: 112px;
   }
   #zoreo-corner[data-gaze="panel"] svg {
     transform: scaleX(-1);
   }
-  /* Beside the bigger head. */
-  #coachBand {
-    --coach-right: 116px;
+  /* In a small window the panel gives way to the board and Zoreo's bubble (#127). */
+  :root {
+    --zw-side: clamp(280px, 45vw, 480px);
   }
   #side {
-    flex: 0 0 clamp(340px, 45vw, 480px);
+    flex: 0 0 var(--zw-side);
     border-top: 0;
     border-left: 1px solid var(--zw-line, #3a4150);
+  }
+  /* The week's calendar and five status cells need the room more than its board does. */
+  #app.life #side {
+    flex-basis: max(340px, var(--zw-side));
   }
 }
 
@@ -2136,7 +2158,7 @@ button.zw-int-link:hover:not(:disabled) {
 }
 @media (min-width: 900px), (min-aspect-ratio: 5/4) {
   .zw-brought {
-    right: calc(clamp(340px, 45vw, 480px) + 124px);
+    right: calc(var(--zw-side) + var(--zw-zoreo-w) + 24px);
   }
 }
 /* A skirmish: lighter and friendlier. */
@@ -2575,7 +2597,6 @@ button.zw-int-link:hover:not(:disabled) {
 .zs-btn .zs-s {
   font-size: 14px;
   line-height: 1.3;
-  opacity: 0.85;
   overflow-wrap: anywhere;
 }
 .zs-btn.zs-primary .zs-l {

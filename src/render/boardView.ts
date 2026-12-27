@@ -116,9 +116,9 @@ function toShape(pts: readonly Point2[], scale = 1): THREE.Shape {
   return shape;
 }
 
-/** Cell-shaped ring: the outline minus the outline scaled by `hole`. */
-function ringGeometry(pts: readonly Point2[], hole: number) {
-  const shape = toShape(pts, 1.02);
+/** Cell-shaped ring: the outline scaled by `rim`, minus the outline scaled by `hole`. */
+function ringGeometry(pts: readonly Point2[], hole: number, rim = 1.02) {
+  const shape = toShape(pts, rim);
   shape.holes.push(new THREE.Path(toShape(pts, hole).getPoints()));
   const geo = new THREE.ShapeGeometry(shape);
   geo.rotateX(-Math.PI / 2);
@@ -358,10 +358,24 @@ export function createBoardView(
   };
   const hoverFrame = makeFrame(hex("white"), 0.006);
   const selectedFrame = makeFrame(ORDER_COLOR, 0.012);
+  // The order colour is about as light as healthy tissue, so its marks get a dark edge: without it
+  // they vanish in greyscale (#127). The selection's lies outside the swarm that covers its frame.
+  const edgeMat = new THREE.MeshBasicMaterial({
+    color: hex("mark-halo"),
+    transparent: true,
+    opacity: 0.8,
+    side: THREE.DoubleSide,
+  });
+  const selectedEdges = outlines.map((o) => ringGeometry(o, 0.93, 1.12));
+  const selectedEdge = new THREE.Mesh(selectedEdges[0], edgeMat);
+  selectedEdge.position.y = 0.014;
+  selectedEdge.visible = false;
+  group.add(selectedEdge);
 
   const optionMarks: THREE.Group[] = [];
   const discGeo = new THREE.CircleGeometry(0.2, 20);
   const ringGeo = new THREE.RingGeometry(0.3, 0.37, 24);
+  const ringEdgeGeo = new THREE.RingGeometry(0.28, 0.39, 24);
   const discMat = new THREE.MeshBasicMaterial({
     color: ORDER_COLOR,
     transparent: true,
@@ -374,12 +388,14 @@ export function createBoardView(
   });
   const makeOptionMark = () => {
     const g = new THREE.Group();
-    for (const [geo, mat] of [
-      [discGeo, discMat],
-      [ringGeo, ringMat],
+    for (const [geo, mat, y] of [
+      [discGeo, discMat, 0],
+      [ringEdgeGeo, edgeMat, 0],
+      [ringGeo, ringMat, 0.002],
     ] as const) {
       const m = new THREE.Mesh(geo, mat);
       m.rotation.x = -Math.PI / 2;
+      m.position.y = y;
       g.add(m);
     }
     g.position.y = 0.01;
@@ -505,6 +521,7 @@ export function createBoardView(
     setSelected(coord) {
       selected = coord && inBounds(board, coord) ? coord : null;
       place(selectedFrame, selected, selectedRings);
+      place(selectedEdge, selected, selectedEdges);
     },
     setOptions(coords) {
       while (optionMarks.length < coords.length) {
@@ -590,14 +607,17 @@ export function createBoardView(
         chipGeo,
         discGeo,
         ringGeo,
+        ringEdgeGeo,
         ...vesselGeos,
         ...hoverRings,
         ...selectedRings,
+        ...selectedEdges,
       ]);
       const mats = new Set<THREE.Material>([
         pickMat,
         discMat,
         ringMat,
+        edgeMat,
         vesselHalo,
         vesselMat,
         ...heatMats,

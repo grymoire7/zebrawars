@@ -7,6 +7,7 @@ import { germKeyText } from "../sim/germNames";
 import { GERM_KINDS, type GermKindDef, type GermKindId } from "../sim/germs";
 import { icon, type IconName } from "./icons";
 import { italicNodes, setItalicText } from "./italics";
+import { setSpokenText } from "./spoken";
 import {
   bigGermKeyText,
   FLAME_KEY_TEXT,
@@ -657,22 +658,20 @@ export function createHud(
       if (pb.playing) {
         setItalicText(turn, `Playing turn ${pb.turn}`);
         turn.classList.add("zw-hud-turn--live");
-        turn.removeAttribute("aria-label");
         next.style.display = "none";
       } else {
-        const line = turnText(m);
-        setItalicText(
-          turn,
-          m.over
-            ? `${m.kind === "skirmish" ? "Skirmish over" : "Finished"} after ${Math.min(m.turn - 1, m.maxTurns)} turns`
-            : line.text,
-        );
-        if (m.over) turn.removeAttribute("aria-label");
-        else turn.setAttribute("aria-label", line.aria);
+        if (m.over)
+          setItalicText(
+            turn,
+            `${m.kind === "skirmish" ? "Skirmish over" : "Finished"} after ${Math.min(m.turn - 1, m.maxTurns)} turns`,
+          );
+        else {
+          const line = turnText(m);
+          setSpokenText(turn, line.text, line.aria);
+        }
         turn.classList.remove("zw-hud-turn--live");
         next.style.display = m.over ? "none" : "";
-        setItalicText(next, m.next.text);
-        next.setAttribute("aria-label", m.next.aria);
+        setSpokenText(next, m.next.text, m.next.aria);
         progress.style.width = "0";
       }
 

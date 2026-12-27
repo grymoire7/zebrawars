@@ -470,9 +470,9 @@
   - function TISSUE_LEFT
   - _...21 more_
 - `src/ui/probe.ts` — function createProbe: (root) => Probe, interface Probe
+- `src/ui/spoken.ts` — function spokenOnly: (text) => HTMLElement, function setSpokenText: (el, text, spoken) => void
 - `src/ui/statusStrip.ts`
   - function createStatusStrip: (mount) => StatusStrip
-  - function cellLabel
   - interface StatusCell
   - interface StatusModel
   - interface StatusStrip

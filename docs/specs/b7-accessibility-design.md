@@ -1,8 +1,9 @@
 # Zebra Wars: B7 accessibility pass (design)
 
-> Status: partly built. Done: M1 (reduced motion), the hidden debug readout, and from K1 the freed Tab and
-> the number keys. The rest is tracked in GitHub issues: K2 in #126, V1 in #127, K1 and K3 in #128, S1 in
-> #129. The audit in section 1 describes the code in November 2026.
+> Status: partly built. Done: M1 (reduced motion), the hidden debug readout, from K1 the freed Tab and
+> the number keys, and V1 (the results and the updated colour table are a comment on #127). The rest is
+> tracked in GitHub issues: K2 in #126, K1 and K3 in #128, S1 in #129. The audit in section 1 describes
+> the code in November 2026.
 
 What accessibility the beta needs, how each part works, and what to build in which order. Design
 only; no code was changed. Source references are to `main` at `c877d25`. Clinical corrections in

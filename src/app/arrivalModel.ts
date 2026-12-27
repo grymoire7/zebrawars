@@ -36,7 +36,7 @@ export function arrivalBonus(a: Arrival): number {
 export interface NextArrival {
   /** Terse, for the stats row. */
   readonly text: string;
-  /** Full sentence, for aria-labels. */
+  /** Full sentence, for screen readers. */
   readonly aria: string;
 }
 

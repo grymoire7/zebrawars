@@ -27,7 +27,7 @@ async function weekShown(page: Page): Promise<Record<string, string>> {
         ),
       ].map((e) => [
         e.dataset.cell ?? e.dataset.key ?? "",
-        e.getAttribute("aria-label") ?? "",
+        e.getAttribute("aria-label") ?? e.textContent,
       ]),
     ),
   );

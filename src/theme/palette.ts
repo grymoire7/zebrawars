@@ -25,7 +25,7 @@ export const PALETTE = {
   "btn-face-low": "#92CBEA",
   "btn-ink": "#1F5575",
   "btn-lip": "#1B4A66",
-  "btn-go": "#3A7CA8",
+  "btn-go": "#36769F",
   "btn-go-low": "#2F6A8C",
   "btn-go-lip": "#173E57",
   // Dark ink for the dock's status line and the skin legend, on the pale dock.

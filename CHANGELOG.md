@@ -20,6 +20,15 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - The closing screen, "What comes next", is shorter. It says that curative options exist and keep
   changing, and to talk with your care team. The figures and the details of treatment are gone,
   since they go out of date, and so is the "Draft" marker.
+- The board is easier to read without colour: the picked swarm and the tiles it can move to have a
+  dark edge, and a germ the doctor found shows its own shape on the week screen.
+- Small text on the menu buttons and Play Turn stands out more from the button behind it.
+- Screen readers and voice control use the words you see for the numbers at the top of the panel.
+
+### Fixed
+
+- Zoreo's tips fit in their bubble, and he no longer covers germs, when the browser is zoomed to
+  200% or on a phone held sideways.
 
 ### Removed
 

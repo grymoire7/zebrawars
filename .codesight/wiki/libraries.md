@@ -2,7 +2,7 @@
 
 > **Navigation aid.** Library inventory extracted via AST. Read the source files listed here before modifying exported functions.
 
-**89 library files** across 6 modules
+**90 library files** across 6 modules
 
 ## Sim (42 files)
 
@@ -33,6 +33,32 @@
 - `src/sim/battle/placement.ts` — vesselTaken, openVessels, placementProblems, placedSwarms, placeSwarms, PLACEMENT_PROBLEM
 - _…and 17 more files_
 
+## Ui (23 files)
+
+- `src/ui/hud.ts` — swarmKeyRows, offeredCharges, dockPrompt, createHud, chargeSetText, endTurnLabel, …
+- `src/ui/outcome.ts` — skirmishCard, outcomeHeading, outcomeCardView, onEscape, createOutcomeOverlay, TISSUE_LEFT, …
+- `src/ui/help.ts` — battleHelpLines, createHelp, placementHelp, bigGermHelp, granulomaHelp, Help, …
+- `src/ui/interlude.ts` — createInterlude, WeekTileLine, WeekTile, ScoreBadge, ScoreSide, ScoreRow, …
+- `src/ui/lifePanel.ts` — slotAriaLabel, createLifePanel, LifeActivityModel, LifeSlotModel, LifeSummaryModel, LifePanelModel, …
+- `src/ui/activityStyle.ts` — activityAccent, activityTint, activityBadge, ActivityFamily, ACTIVITY_FAMILY, ACTIVITY_ICON
+- `src/ui/debugPanel.ts` — createDebugPanel, DebugLoadout, SessionDebug, DebugPanelOptions, DebugPanel, DebugMode
+- `src/ui/italics.ts` — italicRuns, italicNodes, setItalicText, plainText, TextRun
+- `src/ui/statusStrip.ts` — createStatusStrip, StatusCell, StatusModel, StatusStrip, StatusBar
+- `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, betaBadgeMarkup, createTitleScene, TitleScene
+- `src/ui/gameMenu.ts` — createGameMenu, GameMenuOptions, FacilitatorMenu, GameMenu
+- `src/ui/icons.ts` — setIconPicture, icon, IconName, ICON_NAMES
+- `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
+- `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
+- `src/ui/coachBubble.ts` — createCoachBubble, CoachBubble
+- `src/ui/download.ts` — downloadText, copyText
+- `src/ui/index.ts` — getUiRoot, getPanels
+- `src/ui/menu.ts` — createMenu, Menu
+- `src/ui/probe.ts` — createProbe, Probe
+- `src/ui/spoken.ts` — spokenOnly, setSpokenText
+- `src/ui/zoreoCorner.ts` — createZoreoCorner, ZoreoCorner
+- `src/ui/cardTab.ts` — createCardTab
+- `src/ui/keyboardClick.ts` — byKeyboard
+
 ## Render (22 files)
 
 - `src/render/playback.ts` — buildTimeline, beatProgress, createPlayback, ResolveStepSpan, Timeline, Playback, …
@@ -57,31 +83,6 @@
 - `src/render/pieceIcons.ts` — takePieceIcons, paintedSquare
 - `src/render/skinPieceView.ts` — createSkinPieceView, SkinPieceView
 - `src/render/motion.ts` — calm
-
-## Ui (22 files)
-
-- `src/ui/hud.ts` — swarmKeyRows, offeredCharges, dockPrompt, createHud, chargeSetText, endTurnLabel, …
-- `src/ui/outcome.ts` — skirmishCard, outcomeHeading, outcomeCardView, onEscape, createOutcomeOverlay, TISSUE_LEFT, …
-- `src/ui/help.ts` — battleHelpLines, createHelp, placementHelp, bigGermHelp, granulomaHelp, Help, …
-- `src/ui/interlude.ts` — createInterlude, WeekTileLine, WeekTile, ScoreBadge, ScoreSide, ScoreRow, …
-- `src/ui/lifePanel.ts` — slotAriaLabel, createLifePanel, LifeActivityModel, LifeSlotModel, LifeSummaryModel, LifePanelModel, …
-- `src/ui/activityStyle.ts` — activityAccent, activityTint, activityBadge, ActivityFamily, ACTIVITY_FAMILY, ACTIVITY_ICON
-- `src/ui/debugPanel.ts` — createDebugPanel, DebugLoadout, SessionDebug, DebugPanelOptions, DebugPanel, DebugMode
-- `src/ui/statusStrip.ts` — createStatusStrip, cellLabel, StatusCell, StatusModel, StatusStrip, StatusBar
-- `src/ui/italics.ts` — italicRuns, italicNodes, setItalicText, plainText, TextRun
-- `src/ui/titleScene.ts` — createBoardBackdrop, wordmarkMarkup, betaBadgeMarkup, createTitleScene, TitleScene
-- `src/ui/gameMenu.ts` — createGameMenu, GameMenuOptions, FacilitatorMenu, GameMenu
-- `src/ui/icons.ts` — setIconPicture, icon, IconName, ICON_NAMES
-- `src/ui/broughtStrip.ts` — createBroughtStrip, BroughtView, BroughtStrip
-- `src/ui/infoTip.ts` — createInfoTips, InfoTip, InfoTipFactory
-- `src/ui/coachBubble.ts` — createCoachBubble, CoachBubble
-- `src/ui/download.ts` — downloadText, copyText
-- `src/ui/index.ts` — getUiRoot, getPanels
-- `src/ui/menu.ts` — createMenu, Menu
-- `src/ui/probe.ts` — createProbe, Probe
-- `src/ui/zoreoCorner.ts` — createZoreoCorner, ZoreoCorner
-- `src/ui/cardTab.ts` — createCardTab
-- `src/ui/keyboardClick.ts` — byKeyboard
 
 ## Docs (1 files)
 

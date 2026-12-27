@@ -10,7 +10,7 @@
     <!-- Before #app so the Menu button (the first thing in #ui) leads the tab order; #ui is fixed. -->
     <div id="ui"></div>
     <div id="app">
-      <div id="stage">
+      <main id="stage">
         <div id="board">
           <canvas id="scene"></canvas>
           <!-- The coach bubble's band: kept clear of the board's tiles while a fight is on. -->
@@ -26,7 +26,7 @@
           </div>
         </div>
         <div id="dock" role="group" aria-label="Battle controls"></div>
-      </div>
+      </main>
       <aside id="side" aria-label="Orders and information">
         <div id="status"></div>
         <div id="sideScroll"></div>

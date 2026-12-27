@@ -39,6 +39,8 @@ export interface InsetView {
 const MAX_DOTS = 40;
 const DOT = 0.11;
 const RIM_COLOR = hex("sealed-rim");
+/** A reservoir marker next to a preview dot of the same shape (their geometry is about 1 across). */
+const MARKER_SCALE = 0.35;
 const GLOW_RATE = 0.35;
 const DRIFT_SPEED = 0.22;
 const SPREAD = 0.8;
@@ -237,7 +239,9 @@ export function createInsetView(
           opacity: r.hidden ? 0.28 : 0.85,
           depthWrite: false,
         });
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 8), mat);
+        // The preview's shapes, so a found germ is told by its form as well as its colour.
+        const m = new THREE.Mesh(bodies[r.kind].geometry, mat);
+        m.scale.setScalar(MARKER_SCALE);
         m.position.copy(board3.tilePosition(at)).setY(0.25);
         const ring = new THREE.Mesh(
           new THREE.TorusGeometry(0.4, 0.04, 6, 24).rotateX(Math.PI / 2),
