@@ -2,7 +2,8 @@
 
 > Status: partly built. Done: M1 (reduced motion), the hidden debug readout, from K1 the freed Tab and
 > the number keys, and V1 (the results and the updated colour table are a comment on #127). The rest is
-> tracked in GitHub issues: K2 in #126, K1 and K3 in #128, S1 in #129. The audit in section 1 describes
+> tracked in GitHub issues: K2 in #126, K1 in #135, K3 in #136, the skin board in #137
+> (all decided in #128), S1 in #129. The audit in section 1 describes
 > the code in November 2026.
 
 What accessibility the beta needs, how each part works, and what to build in which order. Design
@@ -148,6 +149,10 @@ render light on the dark UI.
 - Headings structure in the side panel, per-screen `document.title`.
 
 ## 3. Battle by keyboard
+
+> Sections 3.1 to 3.5 and 3.7, and slices K1 and K3 in section 9, are replaced by #135, #136 and #137.
+> The main changes: P plays the turn (not E), W, C, Backspace, Delete and ? are dropped, the cursor also
+> works during placement, and the skin board shares the model. Section 3.6 is still open in #129.
 
 ### 3.1 Interaction model: a board cursor that does what a tap does
 
@@ -616,9 +621,9 @@ list.
 1. **Free Tab on the battle screen; number keys pick swarms.** Default: yes. **Decided: yes. Built with #107:**
    Tab and Shift+Tab follow focus order on the battle screen, and 1 to 9 pick a swarm wherever focus is
    outside a dialog (the board takes no focus yet, 3.4). The rest of the key map (3.3) is not built yet.
-2. **On the board, Enter acts on the tile; E ends the turn.** Enter with nothing focused still ends
+2. **Decided in #128: yes, with P instead of E.** **On the board, Enter acts on the tile; E ends the turn.** Enter with nothing focused still ends
    the turn, as today. Default: yes.
-3. **A keyboard pick moves focus to the next step** (charge or swarm -> board; activity -> first
+3. **Decided: yes (week screen in #126, battle in #128).** **A keyboard pick moves focus to the next step** (charge or swarm -> board; activity -> first
    open slot; slot -> first activity). Default: yes.
 4. **Text size follows the browser and OS; no rem conversion and no in-game text control before the
    beta.** Default: yes.
