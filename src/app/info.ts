@@ -50,7 +50,7 @@ export interface SwarmStatus {
   readonly selected: boolean;
 }
 
-const STATUS_LABEL: Record<OrderStatus | PlacementStatus, string> = {
+export const STATUS_LABEL: Record<OrderStatus | PlacementStatus, string> = {
   none: "no order",
   move: "move",
   hold: "hold",

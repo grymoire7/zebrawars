@@ -25,6 +25,8 @@ export interface StageControls {
   /** A number key: select that swarm (1 is s1); a number with no swarm changes nothing. */
   pickNumber(n: number): void;
   tap(at: Coord | null): void;
+  /** The tiles worth a tap now, in the order T steps through them (#136). */
+  usefulTiles(): readonly Coord[];
   /** Pointer tile (null = off the board); only changes the odds and info panels. */
   hover(at: Coord | null): void;
   /** The pointer tile last given to hover. */

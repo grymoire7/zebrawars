@@ -19,7 +19,13 @@ import {
   sameRef,
   type InfoRef,
 } from "./info";
-import { emptyPlacement, placementIds, tapPlacement } from "./placementModel";
+import { readingOrder } from "./boardCursor";
+import {
+  emptyPlacement,
+  freeVessels,
+  placementIds,
+  tapPlacement,
+} from "./placementModel";
 import type { StageControls } from "./stageControls";
 
 /** The placement stage (#89): the swarms go on vessels before turn 1. */
@@ -96,6 +102,7 @@ export function createPlacementController(
       inspected = at ? entityAt(shown(), at) : null;
       changed();
     },
+    usefulTiles: () => readingOrder(freeVessels(battle, placement)),
     hovered: () => hovered,
     hover(at) {
       const before = hoverRef();

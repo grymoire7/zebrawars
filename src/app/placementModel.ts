@@ -1,5 +1,5 @@
 import { sameCoord } from "../sim/board";
-import { vesselTaken } from "../sim/battle/placement";
+import { openVessels } from "../sim/battle/placement";
 import { swarmIdAt } from "../sim/battle/setup";
 import { swarmName } from "../sim/names";
 import { PARAMS } from "../sim/params";
@@ -72,18 +72,12 @@ export function placedAt(placement: Placement, at: Coord): SwarmId | null {
   return i < 0 ? null : swarmIdAt(i);
 }
 
-/** A vessel nothing stands on: no placed swarm, germ or granuloma. */
-function freeVessel(
+/** The vessels nothing stands on: no placed swarm, germ or granuloma. */
+export const freeVessels = (
   battle: BattleState,
   placement: Placement,
-  at: Coord,
-): boolean {
-  return (
-    (battle.settings.vessels ?? []).some((v) => sameCoord(v, at)) &&
-    placedAt(placement, at) === null &&
-    !vesselTaken(battle, at)
-  );
-}
+): Coord[] =>
+  openVessels(battle).filter((v) => placedAt(placement, v) === null);
 
 export interface PlacementUi {
   readonly placement: Placement;
@@ -115,7 +109,8 @@ export function tapPlacement(
       said: pickedUpLine(here, at),
     };
   }
-  if (!freeVessel(battle, ui.placement, at)) return none;
+  if (!freeVessels(battle, ui.placement).some((v) => sameCoord(v, at)))
+    return none;
   const i = ui.selected
     ? ids.indexOf(ui.selected)
     : ids.findIndex((_, k) => !ui.placement[k]);

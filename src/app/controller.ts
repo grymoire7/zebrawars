@@ -44,6 +44,7 @@ import {
   type SwarmStatus,
 } from "./info";
 import { createPlayback, type Playback, type Speed } from "../render/playback";
+import { readingOrder } from "./boardCursor";
 import type { StageControls } from "./stageControls";
 import { playedOutAnnouncement, turnAnnouncement } from "./turnAnnouncement";
 import type {
@@ -294,6 +295,30 @@ export function tapTile(
     };
   }
   return { ...ui, selected: null };
+}
+
+/**
+ * The tiles worth a tap (#136), each group in reading order: the picked charge's targets; else the
+ * germs the selected swarm can engulf, then the tiles it can move to; else the swarms without an
+ * order, or all of them if each has one.
+ */
+export function usefulTiles(battle: BattleState, ui: OrderUi): Coord[] {
+  if (ui.charge)
+    return readingOrder(orderChargeOrderTargets(battle, ui).map((t) => t.at));
+  if (ui.selected) {
+    const ids = new Set(orderTargets(battle, ui).map((t) => t.germId));
+    const germs = battle.germs.filter((g) => ids.has(g.id));
+    return [
+      ...readingOrder(germs.map((g) => g.at)),
+      ...readingOrder(orderOptions(battle, ui)),
+    ];
+  }
+  const waiting = battle.swarms.filter(
+    (s) => !ui.orders.some((o) => o.swarmId === s.id),
+  );
+  return readingOrder(
+    (waiting.length > 0 ? waiting : battle.swarms).map((s) => s.at),
+  );
 }
 
 export function clearOrder(
@@ -741,6 +766,7 @@ export function createController(
       if (!playing()) inspected = at ? entityAt(state, at) : null;
       set(tapTile(state, ui, at, options.walls));
     },
+    usefulTiles: () => (playing() || over() ? [] : usefulTiles(state, ui)),
     clearOrder: (id) => set({ ...ui, orders: clearOrder(ui.orders, id) }),
     endTurn() {
       if (!c.canEndTurn()) return;

@@ -29,6 +29,7 @@ import {
   arrowCursor,
   firstInReadingOrder,
   isArrow,
+  jumpTile,
   openingTile,
   type BoardCursor,
 } from "./boardCursor";
@@ -1007,7 +1008,7 @@ export function mountBattle(
     },
     { signal: shell.signal },
   );
-  // The number keys, P and S work wherever focus is on the battle screen. Not in a dialog such as
+  // The number keys, T, P and S work wherever focus is on the battle screen. Not in a dialog such as
   // the menu, and not with Ctrl, Meta or Alt, so Cmd+1 still switches browser tabs.
   const boardKeys = (e: KeyboardEvent) =>
     !document.activeElement?.closest('[role="dialog"]') &&
@@ -1046,6 +1047,14 @@ export function mountBattle(
         active().pickNumber(Number(e.key));
         const id = active().selected();
         if (id === `s${e.key}`) toSwarm(id);
+      } else if (key === "t") {
+        const to = jumpTile(
+          cursor.at,
+          active().usefulTiles(),
+          e.shiftKey ? "previous" : "next",
+        );
+        if (!to) return;
+        focusBoard(to);
       } else if (key === "p") {
         endTurn();
       } else if (key === "s" && !tutorial) {

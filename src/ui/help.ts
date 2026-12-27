@@ -59,10 +59,10 @@ export const bigGermHelp = (
   fightHeat: number,
 ): HelpLine => ["Big germs", bigGermKeyText(bigGermSize, fightHeat)];
 
-/** The battle help's last line: the keys (#135). */
+/** The battle help's last line: the keys (#135, #136). */
 export const KEYBOARD_HELP: HelpLine = [
   "Keyboard",
-  `Press Tab to reach the board. The arrow keys move a white frame, and Enter or Space acts on the tile it is on. P plays the turn, or confirms ${PLACE_LABEL}; Enter does too when nothing is focused. While a turn plays, Enter or Space skips to its end. 1 to 9 pick a swarm. S skips ahead when the battle bar offers it. Escape cancels a pick or opens the menu.`,
+  `Press Tab to reach the board. The arrow keys move a white frame, and Enter or Space acts on the tile it is on. T jumps to the next useful tile, such as a germ in reach, and Shift+T to the previous one. P plays the turn, or confirms ${PLACE_LABEL}; Enter does too when nothing is focused. While a turn plays, Enter or Space skips to its end. 1 to 9 pick a swarm. S skips ahead when the battle bar offers it. Escape cancels a pick or opens the menu.`,
 ];
 
 /** The battle help's line for orders, where the player can order a wall-off. */

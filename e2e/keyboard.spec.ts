@@ -3,12 +3,13 @@ import { createBattleStages, type BattleStages } from "../src/app/battleStages";
 import { firstInReadingOrder } from "../src/app/boardCursor";
 import { BEGIN_LABEL, VARIANTS } from "../src/app/arcs";
 import { COACH_CLOSE_LABEL, COACH_COPY } from "../src/app/coachModel";
-import { UNPLACED_LABEL } from "../src/app/info";
+import { STATUS_LABEL, UNPLACED_LABEL } from "../src/app/info";
 import { DEFAULT_OPTIONS, loadoutFor } from "../src/app/loadoutOptions";
 import { PLACE_LABEL, PLACEMENT_PROMPT_KEYS } from "../src/app/placementModel";
 import { ARC_END_LABEL, STORY_BUTTON } from "../src/app/tutorialModel";
 import { battleFromLoadout } from "../src/sim/battle/setup";
 import { sameCoord } from "../src/sim/board";
+import { swarmName } from "../src/sim/names";
 import { PARAMS } from "../src/sim/params";
 import { defaultSeedFor, type ScenarioName } from "../src/sim/scenarios";
 import type { Coord } from "../src/sim/types";
@@ -259,6 +260,48 @@ test.describe("without playback", () => {
     await expect(board(page)).not.toBeFocused();
   });
 
+  test("T goes to the next useful tile, and 1, T, Enter orders an engulf (#136)", async ({
+    page,
+  }) => {
+    await openByKeyboard(page);
+    // The cursor starts on the first vessel; a taken vessel is off T's list, so T finds a free one.
+    await page.keyboard.press("Enter");
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("t");
+      await page.keyboard.press("Enter");
+    }
+    const row = (n: number) =>
+      page.locator(".zw-hud-pick", { hasText: swarmName(`s${n}`) });
+    for (const n of [1, 2, 3])
+      await expect(row(n)).not.toContainText(UNPLACED_LABEL);
+    await page.keyboard.press("p");
+    const playTurn = page.getByRole("button", { name: PLAY_TURN_LABEL });
+    await expect(playTurn).toBeVisible();
+
+    // Swarm 1 came in beside a germ.
+    await page.keyboard.press("1");
+    await page.keyboard.press("t");
+    await page.keyboard.press("Enter");
+    await expect(row(1)).toContainText(STATUS_LABEL.engulf);
+
+    // Ctrl, Cmd and Alt with T are the browser's; T alone brings focus back to the board.
+    await playTurn.focus();
+    await page.evaluate(() => {
+      window.addEventListener("keydown", (e) => {
+        if (e.defaultPrevented) document.body.dataset.kept = e.key;
+      });
+    });
+    for (const key of ["Control+t", "Meta+t", "Alt+t"]) {
+      await page.keyboard.press(key);
+      await expect(playTurn).toBeFocused();
+    }
+    expect(await page.evaluate(() => document.body.dataset.kept)).toBe(
+      undefined,
+    );
+    await page.keyboard.press("Shift+T");
+    await expect(board(page)).toBeFocused();
+  });
+
   test("a mouse player sees no ring, and Enter after a press on the board plays the turn", async ({
     page,
   }) => {
@@ -285,7 +328,7 @@ test.describe("without playback", () => {
   });
 });
 
-test("while a turn plays the arrows do nothing, and focus is on the board after it", async ({
+test("while a turn plays the arrows and T do nothing, and focus is on the board after it", async ({
   page,
 }) => {
   await openByKeyboard(page);
@@ -306,6 +349,7 @@ test("while a turn plays the arrows do nothing, and focus is on the board after 
   await page.keyboard.press("p");
   await expect(skip).toBeVisible();
   for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("t");
   await page.keyboard.press("Enter");
   await expect(skip).toBeHidden();
   await expect(board(page)).toBeFocused();

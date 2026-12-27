@@ -30,6 +30,25 @@ describe("placing the swarms (#89)", () => {
     expect(c.canPlace()).toBe(false);
   });
 
+  it("offers T the free vessels in reading order (#136)", () => {
+    const battle = battleFromLoadout(firstBoardLoadout(1));
+    // Listed backwards, with a germ on one of them.
+    const c = createPlacementController(
+      {
+        ...battle,
+        settings: { ...battle.settings, vessels: [V.e, V.d, V.c, V.b, V.a] },
+        germs: battle.germs.map((g, i) => (i === 0 ? { ...g, at: V.c } : g)),
+      },
+      () => {},
+    );
+    expect(c.usefulTiles()).toEqual([V.a, V.b, V.d, V.e]);
+    c.tap(V.b);
+    expect(c.usefulTiles()).toEqual([V.a, V.d, V.e]);
+    // Selecting a swarm changes nothing: it still has to go on a free vessel.
+    c.select("s1");
+    expect(c.usefulTiles()).toEqual([V.a, V.d, V.e]);
+  });
+
   it("puts the next unplaced swarm on a tapped vessel", () => {
     const c = make();
     c.tap(V.d);

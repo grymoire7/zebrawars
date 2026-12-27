@@ -5,7 +5,7 @@ import { setItalicText } from "./italics";
 
 export const BOARD_LABEL = "Battle board";
 export const BOARD_KEYS_TEXT =
-  "Arrow keys move the cursor. Enter acts on its tile. 1 to 9 pick a swarm. P plays the turn.";
+  "Arrow keys move the cursor. Enter acts on its tile. T goes to the next useful tile, and Shift+T to the previous one. 1 to 9 pick a swarm. P plays the turn.";
 
 export interface BoardStop {
   focus(): void;

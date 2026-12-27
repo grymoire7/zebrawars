@@ -141,8 +141,12 @@ One of a battle's two parts: placement, when placement is on, then the turns, fr
 _Avoid_: phase (a life phase is part of a week), mode
 
 **Board cursor**:
-The one tile a keyboard player is on. The arrow keys move it a tile at a time over the whole board, and Enter there does what a tap on that tile does, in placement, in a fight and on the skin board. It is not the selected swarm: moving it changes no order.
+The one tile a keyboard player is on. The arrow keys move it a tile at a time over the whole board, T jumps it to the next useful tile, and Enter there does what a tap on that tile does, in placement, in a fight and on the skin board. It is not the selected swarm: moving it changes no order.
 _Avoid_: highlight, selection (that is the picked swarm), focus (that is the browser's, on the board as a whole)
+
+**Useful tile**:
+A tile worth a tap now, and so a stop for T: a free vessel while placing; a target of the picked charge; a germ the selected swarm can engulf or a tile it can move to; with nothing selected, a swarm without an order (or any swarm, once each has one).
+_Avoid_: target (that is what a charge or an engulf hits), option
 
 **Digest turn**:
 The turn after an engulf in a skirmish, when the swarm that engulfed is busy. After a pair fight, every swarm in the pair is busy.

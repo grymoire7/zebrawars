@@ -3,7 +3,9 @@ import {
   arrowCursor,
   firstInReadingOrder,
   isArrow,
+  jumpTile,
   openingTile,
+  readingOrder,
   type ArrowKey,
 } from "./boardCursor";
 
@@ -73,5 +75,43 @@ describe("reading order", () => {
 
   it("is null with no tiles", () => {
     expect(firstInReadingOrder([])).toBeNull();
+  });
+});
+
+describe("jumping along a list of tiles (#136)", () => {
+  // Deliberately not in reading order: the list's own order is what counts.
+  const a = { x: 4, y: 3 };
+  const b = { x: 1, y: 1 };
+  const c = { x: 2, y: 1 };
+  const list = [a, b, c];
+
+  it("goes to the next entry, and the previous", () => {
+    expect(jumpTile(a, list, "next")).toEqual(b);
+    expect(jumpTile(c, list, "previous")).toEqual(b);
+  });
+
+  it("wraps both ways", () => {
+    expect(jumpTile(c, list, "next")).toEqual(a);
+    expect(jumpTile(a, list, "previous")).toEqual(c);
+  });
+
+  it("goes to the first entry, or the last, from a tile off the list", () => {
+    const off = { x: 0, y: 2 };
+    expect(jumpTile(off, list, "next")).toEqual(a);
+    expect(jumpTile(off, list, "previous")).toEqual(c);
+  });
+
+  it("stays on a list's only tile", () => {
+    expect(jumpTile(a, [a], "next")).toEqual(a);
+    expect(jumpTile(a, [a], "previous")).toEqual(a);
+  });
+
+  it("goes nowhere with an empty list", () => {
+    expect(jumpTile(a, [], "next")).toBeNull();
+    expect(jumpTile(a, [], "previous")).toBeNull();
+  });
+
+  it("reads row by row, left to right", () => {
+    expect(readingOrder([a, c, b])).toEqual([b, c, a]);
   });
 });

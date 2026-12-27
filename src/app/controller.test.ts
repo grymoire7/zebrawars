@@ -525,3 +525,73 @@ describe("the turn announcement (#116)", () => {
     expect(c.announcement()).toBe("");
   });
 });
+
+describe("the useful tiles T steps through (#136)", () => {
+  // Germs and swarms listed backwards, so only sorting puts them in reading order.
+  const jumbled: BattleState = {
+    ...base,
+    germs: [...base.germs].reverse(),
+    swarms: [...base.swarms].reverse(),
+  };
+  const make = (options: { reducedMotion?: boolean } = {}) =>
+    createController(
+      () => jumbled,
+      () => {},
+      options,
+    );
+  const tiles = (c: ReturnType<typeof make>) =>
+    c.usefulTiles().map((t) => `${t.x},${t.y}`);
+
+  it("with nothing selected: the swarms without an order, or all if each has one", () => {
+    const c = make();
+    expect(tiles(c)).toEqual(["1,6", "3,6", "5,6"]);
+    const order = (id: string, x: number, y: number) => {
+      c.select(id);
+      c.tap({ x, y });
+      c.select(null);
+    };
+    order("s2", 3, 5);
+    expect(tiles(c)).toEqual(["1,6", "5,6"]);
+    order("s1", 1, 5);
+    order("s3", 5, 5);
+    expect(c.orders()).toHaveLength(3);
+    expect(tiles(c)).toEqual(["1,6", "3,6", "5,6"]);
+  });
+
+  it("with a swarm selected: the germs it can engulf, then the tiles it can move to", () => {
+    const c = make();
+    c.select("s3");
+    expect(tiles(c)).toEqual([
+      ...["5,2", "6,4"],
+      ...["5,3", "4,4", "5,4", "3,5", "4,5", "5,5", "6,5", "2,6", "4,6", "6,6"],
+    ]);
+  });
+
+  it("with a charge picked: its targets, even with a swarm selected", () => {
+    const c = make();
+    c.select("s3");
+    c.pickCharge("antibacterial");
+    expect(tiles(c)).toEqual(["1,2", "6,4"]);
+  });
+
+  it("is empty for a picked charge with no target", () => {
+    const c = createController(
+      () => ({ ...base, germs: base.germs.filter((g) => g.size > 2) }),
+      () => {},
+    );
+    c.pickCharge("antibacterial");
+    expect(c.noTargets()).toBe(true);
+    expect(c.usefulTiles()).toEqual([]);
+  });
+
+  it("is empty while a turn plays, and once the fight is over", () => {
+    const playing = make();
+    playing.endTurn();
+    expect(playing.mode()).toBe("playback");
+    expect(playing.usefulTiles()).toEqual([]);
+    const c = make({ reducedMotion: true });
+    for (let i = 0; i < 12 && !c.over(); i++) c.endTurn();
+    expect(c.over()).toBe(true);
+    expect(c.usefulTiles()).toEqual([]);
+  });
+});
