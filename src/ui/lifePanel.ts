@@ -158,6 +158,12 @@ export interface LifePanel {
   update(model: LifePanelModel): void;
 }
 
+/**
+ * The very narrow layout: the calendar puts one day under another. The same query as "Very narrow
+ * layout" in styles.css, so change both together.
+ */
+export const NARROW_LAYOUT = "(max-width: 299px) and (max-aspect-ratio: 1/1)";
+
 /** The raised box every side-panel section sits in (styles.css, "Battle side panel"). */
 const PANEL = "zw-hud-panel";
 // Key order. A rank per kind, so adding a kind is a type error until it is placed.
@@ -183,6 +189,7 @@ export function createLifePanel(
     return e;
   };
   const tip = createInfoTips();
+  const NARROW = window.matchMedia(NARROW_LAYOUT);
   const PHONE = window.matchMedia(
     "(max-width: 899px) and (max-aspect-ratio: 5/4) and (min-height: 501px)",
   );
@@ -406,9 +413,12 @@ export function createLifePanel(
       "aria-label",
       "Your week: three days, daytime and evening",
     );
-    const headRow = el("tr");
-    headRow.append(el("td", "zw-life-corner"));
-    m.grid.forEach((_, i) => {
+    const row = (...cells: HTMLElement[]) => {
+      const tr = el("tr");
+      tr.append(...cells);
+      return tr;
+    };
+    const dayHead = (i: number, scope: "col" | "rowgroup") => {
       // Today is a filled pill (shape, not just colour) and a played day is muted.
       const now = m.day === i;
       const gone = m.day !== null && i < m.day;
@@ -418,63 +428,87 @@ export function createLifePanel(
       );
       th.append(el("span", now ? "zw-life-today" : "", `Day ${i + 1}`));
       if (now) th.setAttribute("aria-current", "date");
-      th.setAttribute("scope", "col");
-      headRow.append(th);
-    });
-    const thead = el("thead");
-    thead.append(headRow);
-    const tbody = el("tbody");
-    // Columns are days; rows are time slots.
-    const rows = m.grid[0].length;
-    for (let slot = 0; slot < rows; slot++) {
-      const tr = el("tr");
-      const rowHead = el("th", "zw-life-slothead", m.grid[0][slot].name);
-      rowHead.setAttribute("scope", "row");
-      tr.append(rowHead);
-      for (const day of m.grid) {
-        const s = day[slot];
-        const blocked = s.target !== null && !s.target.ok;
-        const live = s.target?.ok === true;
-        const td = el("td", "zw-life-cell");
-        const b = button(
-          "",
-          pickThen("activity", () => h.onSlot(s.day, s.slot)),
-          "zw-life-slot" +
-            (live ? " zw-life-slot--live" : "") +
-            (s.pending ? " zw-life-slot--pending" : "") +
-            (blocked ? " zw-life-slot--blocked" : "") +
-            (s.today && !s.pending ? " zw-life-slot--today" : "") +
-            (s.activity ? " zw-life-slot--act" : "") +
-            (s.played ? " zw-life-slot--played" : ""),
-          `slot-${s.day}-${s.slot}`,
+      th.setAttribute("scope", scope);
+      return th;
+    };
+    const timeSlotHead = (name: string) => {
+      const th = el("th", "zw-life-slothead", name);
+      th.setAttribute("scope", "row");
+      return th;
+    };
+    const timeSlotCell = (s: LifePanelModel["grid"][number][number]) => {
+      const blocked = s.target !== null && !s.target.ok;
+      const live = s.target?.ok === true;
+      const td = el("td", "zw-life-cell");
+      const b = button(
+        "",
+        pickThen("activity", () => h.onSlot(s.day, s.slot)),
+        "zw-life-slot" +
+          (live ? " zw-life-slot--live" : "") +
+          (s.pending ? " zw-life-slot--pending" : "") +
+          (blocked ? " zw-life-slot--blocked" : "") +
+          (s.today && !s.pending ? " zw-life-slot--today" : "") +
+          (s.activity ? " zw-life-slot--act" : "") +
+          (s.played ? " zw-life-slot--played" : ""),
+        `slot-${s.day}-${s.slot}`,
+      );
+      const name = `Day ${s.day + 1} ${s.name.toLowerCase()}`;
+      if (s.activity) {
+        tint(b, s.activity.version);
+        b.append(
+          activityBadge(s.activity.version, 24),
+          el("span", "zw-life-slotname", s.activity.label),
+          el("span", "zw-life-pts", `+${s.activity.points} living pts`),
         );
-        const name = `Day ${s.day + 1} ${s.name.toLowerCase()}`;
-        if (s.activity) {
-          tint(b, s.activity.version);
-          b.append(
-            activityBadge(s.activity.version, 24),
-            el("span", "zw-life-slotname", s.activity.label),
-            el("span", "zw-life-pts", `+${s.activity.points} living pts`),
-          );
-        } else if (s.blocked) {
-          b.append(el("span", "zw-life-strong", s.blocked));
-        } else if (s.pending) {
-          b.append(el("span", "zw-life-bold", "Chosen"));
-        } else {
-          b.append(el("span", "zw-life-faint", "Rest (+1 energy)"));
-        }
-        if (blocked && s.target) {
-          b.append(el("span", "zw-life-why", s.target.reason));
-        }
-        b.disabled = s.played || blocked || s.blocked !== null;
-        b.setAttribute("aria-pressed", String(s.pending));
-        b.setAttribute("aria-label", slotAriaLabel(s, name));
-        td.append(b);
-        tr.append(td);
+      } else if (s.blocked) {
+        b.append(el("span", "zw-life-strong", s.blocked));
+      } else if (s.pending) {
+        b.append(el("span", "zw-life-bold", "Chosen"));
+      } else {
+        b.append(el("span", "zw-life-faint", "Rest (+1 energy)"));
       }
-      tbody.append(tr);
+      if (blocked && s.target) {
+        b.append(el("span", "zw-life-why", s.target.reason));
+      }
+      b.disabled = s.played || blocked || s.blocked !== null;
+      b.setAttribute("aria-pressed", String(s.pending));
+      b.setAttribute("aria-label", slotAriaLabel(s, name));
+      td.append(b);
+      return td;
+    };
+    if (NARROW.matches) {
+      // One day under another, in the order they are read and tabbed through.
+      grid.classList.add("zw-life-grid--days");
+      grid.append(
+        ...m.grid.map((day, i) => {
+          const tbody = el("tbody");
+          tbody.append(
+            row(dayHead(i, "rowgroup")),
+            ...day.map((s) => row(timeSlotHead(s.name), timeSlotCell(s))),
+          );
+          return tbody;
+        }),
+      );
+    } else {
+      // Columns are days; rows are time slots.
+      const thead = el("thead");
+      thead.append(
+        row(
+          el("td", "zw-life-corner"),
+          ...m.grid.map((_, i) => dayHead(i, "col")),
+        ),
+      );
+      const tbody = el("tbody");
+      tbody.append(
+        ...m.grid[0].map((first, time) =>
+          row(
+            timeSlotHead(first.name),
+            ...m.grid.map((day) => timeSlotCell(day[time])),
+          ),
+        ),
+      );
+      grid.append(thead, tbody);
     }
-    grid.append(thead, tbody);
     calBox.append(grid);
   }
 

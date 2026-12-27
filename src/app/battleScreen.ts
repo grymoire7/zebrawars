@@ -966,8 +966,7 @@ export function mountBattle(
     );
   }
 
-  // Pointer events (not mouse) so touch works; the canvas must not pan or zoom on touch.
-  canvas.style.touchAction = "none";
+  // Pointer events (not mouse) so touch works.
   const pickAt = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
     return view.pick(

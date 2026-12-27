@@ -25,7 +25,11 @@ import { createHelp, LIFE_LINES, LIFE_SEEN_KEY } from "../ui/help";
 import { DOCTOR_NO_SLOT_NOTE, weekOpening } from "./campaignModel";
 import { menuItems, whereLines } from "./gameMenuModel";
 import type { Run } from "./run";
-import { createLifePanel, type LifePanelModel } from "../ui/lifePanel";
+import {
+  createLifePanel,
+  NARROW_LAYOUT,
+  type LifePanelModel,
+} from "../ui/lifePanel";
 import { lifePanelModel } from "./lifePanelModel";
 import { lifeStatusModel } from "./lifeStatus";
 import {
@@ -387,6 +391,10 @@ export function mountLife(env: ScreenEnv, run: Run): Screen {
     showInset();
   }
   draw();
+  // Zooming in or out on the week changes how its calendar is laid out.
+  window
+    .matchMedia(NARROW_LAYOUT)
+    .addEventListener("change", draw, { signal: shell.signal });
   help.showFirstTime();
 
   shell.listen();

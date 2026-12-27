@@ -34,6 +34,9 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - Zoreo's tips fit in their bubble, and he no longer covers germs, when the browser is zoomed to
   200% or on a phone held sideways.
+- A phone zoomed to 200% can play a battle: the board keeps its size and the page scrolls. The week
+  shows one day under another there, and no text is cut off on the week, battle, summary or score
+  details screens.
 
 ### Removed
 

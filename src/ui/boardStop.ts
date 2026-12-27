@@ -39,6 +39,8 @@ export function createBoardStop(
   };
   for (const [name, value] of Object.entries(attributes))
     canvas.setAttribute(name, value);
+  // A touch plays the board; it must not pan or zoom it.
+  canvas.style.touchAction = "none";
   // A press does not focus the board, and takes focus off whatever has it.
   const onPress = (e: MouseEvent) => {
     e.preventDefault();
@@ -46,9 +48,11 @@ export function createBoardStop(
   };
   canvas.addEventListener("mousedown", onPress);
   return {
-    focus: () => canvas.focus({ preventScroll: true }),
+    // Scrolls to the board where the page scrolls (the very narrow layout, styles.css).
+    focus: () => canvas.focus(),
     dispose() {
       canvas.removeEventListener("mousedown", onPress);
+      canvas.style.touchAction = "";
       canvas.blur();
       for (const name of Object.keys(attributes)) canvas.removeAttribute(name);
       keys.remove();

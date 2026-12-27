@@ -276,11 +276,7 @@ export function mountSkin(
     }, frames.length * WAVE_MS);
   };
 
-  // Pointer events (not mouse) so touch works; the canvas must not pan or zoom on touch.
-  canvas.style.touchAction = "none";
-  shell.own(() => {
-    canvas.style.touchAction = "";
-  });
+  // Pointer events (not mouse) so touch works.
   const pickAt = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
     return tileAt(

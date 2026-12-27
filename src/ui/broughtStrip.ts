@@ -35,7 +35,12 @@ export function createBroughtStrip(
   close.addEventListener("click", onDismiss);
   // Any tap dismisses, on the strip or off it (the tap still reaches whatever is under it), so
   // a thumb anywhere on the screen will do. The listener is only live while the strip shows.
-  const anyTap = () => onDismiss();
+  // One on a strip too long for the screen scrolls it instead; its button still closes it.
+  const anyTap = (e: PointerEvent) => {
+    if (box.scrollHeight > box.clientHeight && box.contains(e.target as Node))
+      return;
+    onDismiss();
+  };
   const listen = (on: boolean) => {
     if (on) document.addEventListener("pointerdown", anyTap, { capture: true });
     else document.removeEventListener("pointerdown", anyTap, { capture: true });

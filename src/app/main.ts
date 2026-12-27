@@ -140,6 +140,8 @@ function mount(req: ScreenRequest) {
   if (plan.clearPartA) partA = undefined;
   corner.set(plan.gaze);
   screen?.dispose();
+  // The very narrow layout scrolls (styles.css): a new screen opens at its top.
+  document.getElementById("app")?.scrollTo(0, 0);
   if (root) ctx.scene.remove(root);
   root = new THREE.Scene();
   ctx.scene.add(root);

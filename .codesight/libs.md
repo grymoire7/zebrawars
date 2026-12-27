@@ -471,7 +471,7 @@
   - interface LifeSlotModel
   - interface LifeSummaryModel
   - interface LifePanelModel
-  - _...2 more_
+  - _...3 more_
 - `src/ui/menu.ts` — function createMenu: (root) => Menu, interface Menu
 - `src/ui/modal.ts`
   - function onBoardFreed: (fn) => void

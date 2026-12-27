@@ -2817,3 +2817,165 @@ button.zw-int-link:hover:not(:disabled) {
     font-size: 17px;
   }
 }
+
+/* ==== Very narrow layout: a phone at 200% browser zoom (must follow every rule above) ==== */
+
+/*
+ * 180 CSS pixels for a 360px phone (#134). The screen is one page that scrolls: the board keeps a
+ * size its tiles can be tapped at, and the bar and the panel follow it at their full height.
+ * NARROW_LAYOUT in src/ui/lifePanel.ts is the same query, so change both together.
+ */
+@media (max-width: 299px) and (max-aspect-ratio: 1/1) {
+  :root {
+    --zw-zoreo-w: 44px;
+    --zw-zoreo-h: 49px;
+    /* Menu and Zoreo, then his longest tip in the full width under them. */
+    --zw-coach-band: 172px;
+  }
+  #app {
+    display: block;
+    overflow: hidden auto;
+  }
+  #stage,
+  #app.life #stage {
+    display: flow-root;
+    min-height: 0;
+  }
+  /* No band (the skin board): short enough that a finger can scroll from the bar under it. */
+  #board {
+    height: 260px;
+  }
+  /* The band may take up to half of the board (frameBoard in src/render/scene.ts). */
+  #board:has(#coachBand[data-on]) {
+    height: calc(var(--zw-coach-band) + var(--zw-fight-label-row) + 200px);
+  }
+  #app.life #board {
+    height: 190px;
+  }
+  /* The board takes every touch, so a finger scrolls the page from the band above the tiles. */
+  #coachBand {
+    pointer-events: auto;
+  }
+  #zoreo-corner[data-gaze="panel"] {
+    top: 6px;
+  }
+  .zw-coach-bubble {
+    top: 58px;
+    left: 8px;
+    right: 8px;
+  }
+
+  /* The panel scrolls with the page, so nothing in it sticks or scrolls by itself. */
+  #side,
+  #app.life #side,
+  #sideScroll,
+  #app.life #sideScroll {
+    flex: none;
+    overflow: visible;
+  }
+  #status,
+  .zw-life-cal--pinned {
+    position: static;
+  }
+  #sideScroll::after,
+  #app.life #side::after {
+    display: none;
+  }
+
+  /* The battle bar: its line wraps, and Play Turn takes a row of its own. */
+  #dock {
+    margin: 0 6px 12px;
+  }
+  #dock .zw-hud-prompt {
+    white-space: normal;
+    overflow: visible;
+  }
+  #dock .zw-dockrow {
+    flex-wrap: wrap;
+  }
+  #dock .zw-dockrow button,
+  #dock .zw-dockrow .zw-b-med {
+    flex: 1 1 40%;
+    min-height: 44px;
+    padding: 4px;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  #dock .zw-dockrow > .zw-endturn {
+    order: 9;
+    flex-basis: 100%;
+  }
+
+  /* The calendar: lifePanel.ts lays it out by days, each part here on its own line. */
+  .zw-life-grid--days,
+  .zw-life-grid--days :is(tbody, tr, th, td) {
+    display: block;
+  }
+  .zw-life-grid--days {
+    margin: 0;
+    width: 100%;
+  }
+  .zw-life-grid--days .zw-life-dayhead {
+    padding: 8px 0 2px;
+  }
+  .zw-life-grid--days .zw-life-slothead {
+    padding: 4px 0 2px;
+  }
+  .zw-life-slot,
+  .zw-life-cal--pinned .zw-life-slot {
+    min-height: 44px;
+  }
+
+  /* An activity: its badge and tip on one row, its words in the full width under them. */
+  .zw-life-actrow {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .zw-life-pick {
+    order: 1;
+    flex-basis: 100%;
+    padding: 4px 0;
+  }
+  .zw-life-alt {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* Cards: less padding, and one column where two do not fit. */
+  .zw-int-body {
+    padding: 12px 10px;
+  }
+  .zw-int-foot {
+    padding: 8px 10px 10px;
+    gap: 8px 6px;
+  }
+  .zw-int-btn {
+    padding: 0 4px;
+  }
+  .zw-int-weeks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .zw-int-sides {
+    flex-direction: column;
+    gap: 6px;
+  }
+  .zw-int-sides > :last-child {
+    text-align: left;
+  }
+  .zw-int-table {
+    font-size: 12px;
+  }
+  .zw-int-table th,
+  .zw-int-table td {
+    padding-right: 4px;
+  }
+  .zw-int-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+  /* Over the tip, which waits until the strip is closed: under it there is no room to read. */
+  .zw-brought {
+    top: 60px;
+    right: 8px;
+    max-height: calc(100% - 68px);
+  }
+}
