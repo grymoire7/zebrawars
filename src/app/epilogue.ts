@@ -1,8 +1,7 @@
 /**
  * The epilogue: a short, hopeful information screen about curative options, reached from the
  * Arc 2 summary. Therapies change often, so it keeps to general points and leaves figures and
- * outcomes to the care team (#133). It is a draft until a clinician has reviewed it, and one flag
- * hides it.
+ * outcomes to the care team (#133). One flag hides it.
  */
 
 /** The one switch: false hides the epilogue (no button, no screen). `?epilogue=0|1` overrides it. */
@@ -24,7 +23,6 @@ export function initEpilogue(params: URLSearchParams): void {
 }
 
 export const EPILOGUE_LABEL = "What comes next";
-export const EPILOGUE_DRAFT = "Draft: pending clinical review";
 export const EPILOGUE_BACK = "Back to your summary";
 
 const PARAGRAPHS: readonly string[] = [
@@ -36,14 +34,12 @@ const PARAGRAPHS: readonly string[] = [
 
 export interface EpilogueCard {
   readonly title: string;
-  readonly draft: string;
   readonly paragraphs: readonly string[];
 }
 
 export function epilogueCard(): EpilogueCard {
   return {
     title: EPILOGUE_LABEL,
-    draft: EPILOGUE_DRAFT,
     paragraphs: PARAGRAPHS,
   };
 }

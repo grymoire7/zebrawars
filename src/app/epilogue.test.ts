@@ -1,23 +1,14 @@
 import { describe, expect, it } from "vitest";
-import {
-  EPILOGUE_DRAFT,
-  EPILOGUE_ENABLED,
-  epilogueCard,
-  parseEpilogue,
-} from "./epilogue";
+import { EPILOGUE_ENABLED, epilogueCard, parseEpilogue } from "./epilogue";
 
 describe("epilogueCard", () => {
   const card = epilogueCard();
-  const text = [card.title, card.draft, ...card.paragraphs].join(" ");
+  const text = [card.title, ...card.paragraphs].join(" ");
 
   it("has 3 to 5 short paragraphs", () => {
     expect(card.paragraphs.length).toBeGreaterThanOrEqual(3);
     expect(card.paragraphs.length).toBeLessThanOrEqual(5);
     for (const p of card.paragraphs) expect(p.length).toBeLessThan(200);
-  });
-  it("carries the draft marker", () => {
-    expect(card.draft).toBe(EPILOGUE_DRAFT);
-    expect(card.draft).toMatch(/pending clinical review/);
   });
   it("says it is information and points to the care team", () => {
     expect(text).toMatch(/not medical advice/);

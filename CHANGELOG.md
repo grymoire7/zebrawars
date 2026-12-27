@@ -19,7 +19,7 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 - The closing screen, "What comes next", is shorter. It says that curative options exist and keep
   changing, and to talk with your care team. The figures and the details of treatment are gone,
-  since they go out of date.
+  since they go out of date, and so is the "Draft" marker.
 
 ### Removed
 

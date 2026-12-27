@@ -1940,14 +1940,6 @@ button.zw-zoreo-repeat:hover:not(:disabled) {
   font-weight: 700;
   color: var(--zw-goal);
 }
-.zw-int-tag {
-  align-self: flex-start;
-  padding: 2px 8px;
-  border: 1px dashed var(--zw-line-strong);
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
 .zw-int-p {
   margin: 0;
 }

@@ -80,8 +80,6 @@ export interface InterludeButton {
 
 export interface InterludeModel {
   readonly title: string;
-  /** A small marker under the title (the epilogue's draft note). */
-  readonly tag?: string;
   readonly paragraphs?: readonly string[];
   readonly summary?: SummaryCardModel;
   /** Always in view, under whatever scrolls. */
@@ -281,7 +279,6 @@ export function createInterlude(root: HTMLElement): Interlude {
     const head = el("div", "zw-int-head");
     head.append(titleView(m.title));
     const content: HTMLElement[] = [head];
-    if (m.tag) content.push(el("div", "zw-int-tag", m.tag));
     content.push(...(m.paragraphs ?? []).map((t) => el("p", "zw-int-p", t)));
     let open: HTMLButtonElement | null = null;
     if (m.summary) {

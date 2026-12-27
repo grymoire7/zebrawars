@@ -115,7 +115,6 @@ export function mountInterlude(
     const e = epilogueCard();
     model = {
       title: e.title,
-      tag: e.draft,
       paragraphs: e.paragraphs,
       // The run is kept, and its score was recorded once, so the summary comes back the same.
       buttons: [

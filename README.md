@@ -8,8 +8,7 @@ recessive.
 
 You can play it at [zebrawars.com](https://zebrawars.com).
 
-This is a beta. The medical content has not had clinical review yet, and the
-epilogue is marked as a draft.
+This is a beta. The medical content has not had clinical review yet.
 
 For developer information (running, checking, deploying), see [docs/dev.md](docs/dev.md).
 
