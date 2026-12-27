@@ -7,20 +7,24 @@ import { newGame, playMove, type SkinState } from "../sim/skin/rules";
 import { stateFrom } from "../sim/skin/testSupport";
 import { rngFromSeed } from "../sim/rng";
 import {
+  CANNOT_PLAY,
   SKIN_AIM,
   SKIN_BURST,
   SKIN_HELP_AIM_LABEL,
   SKIN_HELP_INFLAMED_LABEL,
+  SKIN_HELP_KEYBOARD_LABEL,
   SKIN_HELP_TURNS_LABEL,
   SKIN_HELP_BURST_LABEL,
   SKIN_INFLAMED_HELP,
   SKIN_INTRO_OPENER,
+  SKIN_KEYBOARD_HELP,
   SKIN_MOVE,
   SKIN_STATUS,
   boardOf,
   canPlay,
-  cycleTile,
+  cursorLine,
   parseSkin,
+  usefulTiles,
   skinBoardFor,
   skinReplay,
   statusLine,
@@ -281,46 +285,70 @@ describe("tileAt", () => {
   });
 });
 
-describe("cycleTile", () => {
+describe("usefulTiles", () => {
   // plus: tiles 7, 11, 12, 13 and 17 are blocked.
   const plus = (): SkinState => newGame(boardById("plus"));
-  it("starts at the first or last playable tile", () => {
-    expect(cycleTile(plus(), null, 1)).toBe(0);
-    expect(cycleTile(plus(), null, -1)).toBe(24);
-  });
-  it("steps in row-major order and wraps", () => {
-    expect(cycleTile(plus(), 0, 1)).toBe(1);
-    expect(cycleTile(plus(), 24, 1)).toBe(0);
-    expect(cycleTile(plus(), 0, -1)).toBe(24);
-  });
-  it("skips blocked tiles", () => {
-    expect(cycleTile(plus(), 6, 1)).toBe(8);
-    expect(cycleTile(plus(), 8, -1)).toBe(6);
-  });
-  it("skips the germ's tiles", () => {
+  it("lists the tiles the player can play, row by row, for T to step through", () => {
     const s = withTiles(plus(), {
       6: { owner: "player", dots: 1 },
       8: { owner: "germ", dots: 1 },
     });
-    expect(cycleTile(s, 6, 1)).toBe(9);
+    const tiles = usefulTiles(s);
+    expect(tiles).toHaveLength(19);
+    expect(tiles.slice(5, 8)).toEqual([
+      { x: 0, y: 1 },
+      { x: 1, y: 1 },
+      { x: 4, y: 1 },
+    ]);
   });
-  it("is null when the game is over", () => {
+  it("is empty when the game is over", () => {
     const done: SkinState = {
       ...stateFrom(["11111", "11*11", "1***1", "11*11", "11111"]),
       winner: "player",
     };
-    expect(cycleTile(done, null, 1)).toBeNull();
-    expect(cycleTile(done, 3, -1)).toBeNull();
+    expect(usefulTiles(done)).toEqual([]);
+  });
+});
+
+describe("cursorLine", () => {
+  const s = withTiles(start(), {
+    7: { owner: "player", dots: 2 },
+    8: { owner: "germ", dots: 1 },
+  });
+  it("names a tile the player can play", () => {
+    expect(cursorLine(s, { x: 1, y: 0 })).toBe("Row 1, column 2, empty");
+    expect(cursorLine(s, { x: 2, y: 1 })).toBe(
+      "Row 2, column 3, your tile, 2 of 3",
+    );
+  });
+  it("says when a tile cannot be played", () => {
+    expect(cursorLine(s, { x: 0, y: 0 })).toBe(
+      `Row 1, column 1, blocked by inflammation, ${CANNOT_PLAY}`,
+    );
+    expect(cursorLine(s, { x: 3, y: 1 })).toBe(
+      `Row 2, column 4, C. acnes tile, 1 of 4, ${CANNOT_PLAY}`,
+    );
+  });
+  it("only names the tile once the game is over", () => {
+    expect(cursorLine({ ...s, winner: "germ" }, { x: 0, y: 0 })).toBe(
+      "Row 1, column 1, blocked by inflammation",
+    );
+  });
+  it("does not call the player's own tile unplayable while the germ moves", () => {
+    expect(cursorLine({ ...s, toMove: "germ" }, { x: 2, y: 1 })).toBe(
+      "Row 2, column 3, your tile, 2 of 3",
+    );
   });
 });
 
 describe("skin rules text", () => {
-  it("the four help lines are the named labels and sentences, in order", () => {
+  it("the help lines are the named labels and sentences, in order", () => {
     expect(skinHelpLines()).toEqual([
       [SKIN_HELP_AIM_LABEL, SKIN_AIM],
       [SKIN_HELP_TURNS_LABEL, SKIN_MOVE],
       [SKIN_HELP_BURST_LABEL, SKIN_BURST],
       [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
+      [SKIN_HELP_KEYBOARD_LABEL, SKIN_KEYBOARD_HELP],
     ]);
   });
 

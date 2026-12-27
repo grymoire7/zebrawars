@@ -22,7 +22,14 @@ import { anyWallsOffNow } from "../sim/battle/carried";
 import { GERM_KINDS, type GermKindId } from "../sim/germs";
 import { sameCoord } from "../sim/board";
 import { setItalicText } from "../ui/italics";
-import { createBoardStop, focusLost } from "../ui/boardStop";
+import {
+  BOARD_KEYS_TEXT,
+  BOARD_LABEL,
+  boardKeysOn,
+  createBoardStop,
+  focusLost,
+  pointerAtRest,
+} from "../ui/boardStop";
 import { lastInputWasKey, onInputChange } from "../ui/lastInput";
 import { onBoardFreed } from "../ui/modal";
 import {
@@ -913,7 +920,10 @@ export function mountBattle(
     queuePlayOut();
     syncCursor();
   }
-  const stop = createBoardStop(canvas, ui);
+  const stop = createBoardStop(canvas, ui, {
+    label: BOARD_LABEL,
+    keys: BOARD_KEYS_TEXT,
+  });
   shell.own(stop);
   let mounted = false;
   refresh();
@@ -971,8 +981,7 @@ export function mountBattle(
   canvas.addEventListener(
     "pointermove",
     (e) => {
-      // The browser reports a mouse at rest again when the page changes under it.
-      if (cursor.shown && e.isTrusted && !e.movementX && !e.movementY) return;
+      if (cursor.shown && pointerAtRest(e)) return;
       hideCursor();
       hovered = pickAt(e);
       view.setHover(hovered);
@@ -992,15 +1001,6 @@ export function mountBattle(
     },
     { signal: shell.signal },
   );
-  // A press does not focus the board, and takes focus off whatever has it: Enter then plays the turn.
-  canvas.addEventListener(
-    "mousedown",
-    (e) => {
-      e.preventDefault();
-      (document.activeElement as HTMLElement | null)?.blur();
-    },
-    { signal: shell.signal },
-  );
   canvas.addEventListener(
     "focus",
     () => {
@@ -1008,13 +1008,8 @@ export function mountBattle(
     },
     { signal: shell.signal },
   );
-  // The number keys, T, P and S work wherever focus is on the battle screen. Not in a dialog such as
-  // the menu, and not with Ctrl, Meta or Alt, so Cmd+1 still switches browser tabs.
-  const boardKeys = (e: KeyboardEvent) =>
-    !document.activeElement?.closest('[role="dialog"]') &&
-    !e.ctrlKey &&
-    !e.metaKey &&
-    !e.altKey;
+  // The number keys, T, P and S work wherever focus is on the battle screen (boardKeysOn). A press on
+  // the board takes focus off everything, so Enter then plays the turn.
   window.addEventListener(
     "keydown",
     (e) => {
@@ -1026,7 +1021,7 @@ export function mountBattle(
       const onBoard = t === canvas;
       const key = e.key.toLowerCase();
       if (isArrow(e.key)) {
-        if (!onBoard || !boardKeys(e)) return;
+        if (!onBoard || !boardKeysOn(e)) return;
         e.preventDefault();
         if (!playback)
           showCursor(arrowCursor(cursor, e.key, active().state().board));
@@ -1040,7 +1035,7 @@ export function mountBattle(
         if (playback) b?.skip();
         else if (onBoard) actOnCursor(e);
         else if (e.key === "Enter") endTurn();
-      } else if (!boardKeys(e) || e.repeat) {
+      } else if (!boardKeysOn(e) || e.repeat) {
         return;
       } else if (/^[1-9]$/.test(e.key)) {
         if (playback) return;
@@ -1068,7 +1063,7 @@ export function mountBattle(
   );
   /** Enter or Space on the board: a tap on the cursor's tile. A cursor the mouse hid comes back first. */
   function actOnCursor(e: KeyboardEvent) {
-    if (!boardKeys(e)) return;
+    if (!boardKeysOn(e)) return;
     if (cursor.shown) active().tap(cursor.at);
     else showCursor();
   }

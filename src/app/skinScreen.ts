@@ -1,6 +1,7 @@
 import { createBoardView } from "../render/boardView";
 import { createSkinPieceView } from "../render/skinPieceView";
-import { coordOf } from "../sim/board";
+import { coordOf, tileId } from "../sim/board";
+import type { Coord } from "../sim/types";
 import { acnesName } from "../sim/germNames";
 import { setItalicText } from "../ui/italics";
 import { rngFromSeed } from "../sim/rng";
@@ -12,9 +13,24 @@ import {
   type SkinStep,
   type SkinTile,
 } from "../sim/skin/rules";
+import {
+  boardKeysOn,
+  createBoardStop,
+  focusLost,
+  pointerAtRest,
+  type BoardStop,
+} from "../ui/boardStop";
 import { createHelp } from "../ui/help";
+import { lastInputWasKey, onInputChange } from "../ui/lastInput";
 import { createMenu } from "../ui/menu";
+import { onBoardFreed } from "../ui/modal";
 import { createOutcomeOverlay } from "../ui/outcome";
+import {
+  arrowCursor,
+  isArrow,
+  jumpTile,
+  type BoardCursor,
+} from "./boardCursor";
 import { menuItems, whereLines } from "./gameMenuModel";
 import { outcomeExtraFor } from "./outcomeExtra";
 import type { Run } from "./run";
@@ -23,17 +39,19 @@ import { createScreenShell, runMenuActions } from "./screenShell";
 import {
   boardOf,
   canPlay,
-  cycleTile,
+  cursorLine,
+  usefulTiles,
   statusLine,
   stepFrames,
   tileAt,
-  tileLabel,
-  tileView,
   skinHelpLines,
   skinIntroParagraph,
   skinBoardFor,
   skinReplay,
   skinSeed,
+  SKIN_BOARD_KEYS_TEXT,
+  SKIN_BOARD_LABEL,
+  SKIN_CENTRE,
   SKIN_PLAY_AGAIN,
   SKIN_START_CUE,
 } from "./skinModel";
@@ -61,8 +79,11 @@ export function mountSkin(
   let busy = false;
   let moves = 0;
   let resolved = false;
-  /** The highlighted tile (pointer hover or keyboard), shown only while it can be played. */
+  /** The tile under the pointer, highlighted only while it can be played. */
   let lit: number | null = null;
+  let cursor: BoardCursor = { at: SKIN_CENTRE, shown: true };
+  /** The board as a Tab stop, from Start on. */
+  let stop: BoardStop | null = null;
 
   const board = boardOf(state);
   const view = createBoardView(scene, { board });
@@ -77,7 +98,7 @@ export function mountSkin(
   };
   const status = el("p", "zw-skin-status");
   status.setAttribute("role", "status");
-  // Tells a screen reader that play began, then names the highlighted tile; the board is a picture.
+  // Tells a screen reader that play began, then names the tile under the cursor; the board is a picture.
   const tileNote = el("p", "zs-sr");
   tileNote.setAttribute("aria-live", "polite");
   const row = el("div", "zw-skin-row");
@@ -122,17 +143,12 @@ export function mountSkin(
         : null,
     // The outcome card owns Escape once the game has been resolved.
     otherOpen: () => resolved,
-    pick: () => started && lit !== null,
+    // Nothing is ever picked here, so Escape always goes to the menu.
+    pick: () => false,
     helpOpen: () => help?.isOpen() ?? false,
     closeHelp: () => help?.close(),
-    // Escape clears the highlight first; with nothing to clear the shell opens the menu, if any.
-    onPickCancel: () => clearLit(),
-    // Not opened by the shell (help or the outcome card up, or no menu to open): the old handler
-    // still cleared the highlight, but never under help and never before Start.
-    onOther: () => {
-      if (help?.isOpen() || !started) return;
-      clearLit();
-    },
+    onPickCancel: () => {},
+    onOther: () => {},
   });
   shell.own(view);
   shell.own(pieces);
@@ -142,23 +158,39 @@ export function mountSkin(
   const draw = (shown: readonly SkinTile[], pop: readonly number[] = []) =>
     pieces.show(shown, pop);
 
-  /** Highlights a tile on the board when the player can play it there, and clears it otherwise. */
-  const highlight = (tile: number | null, announce = false) => {
+  /** Highlights the tile under the pointer when the player can play it, and clears it otherwise. */
+  const highlight = (tile: number | null) => {
     lit = tile;
     const playable = tile !== null && canPlay(state, tile, busy);
     view.setHover(playable ? coordOf(board, tile) : null);
-    if (announce)
-      setItalicText(
-        tileNote,
-        playable ? tileLabel(tileView(state, tile), tile) : "",
-      );
   };
 
-  /** Escape's own reaction: clear the highlight, unless focus is in a form field. */
-  const clearLit = () => {
-    const t = document.activeElement;
-    if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
-    highlight(null, true);
+  /** A click on Start leaves the cursor on the board but undrawn, until the first key. */
+  const syncCursor = () =>
+    view.setCursor(
+      started && cursor.shown && lastInputWasKey() ? cursor.at : null,
+    );
+
+  /** The keyboard takes the board: the cursor shows, its tile is named and the pointer's highlight goes. */
+  const showCursor = (next: BoardCursor = cursor) => {
+    cursor = { ...next, shown: true };
+    highlight(null);
+    syncCursor();
+    // While a move plays out `state` is the board before it, so the note would name the tile as it was.
+    setItalicText(tileNote, busy ? "" : cursorLine(state, cursor.at));
+  };
+
+  /** The mouse or a finger takes the board. The cursor keeps its tile for the next arrow key. */
+  const hideCursor = () => {
+    cursor = { ...cursor, shown: false };
+    syncCursor();
+  };
+
+  /** Focus on the board, with the cursor on `at`. */
+  const focusBoard = (at: Coord = cursor.at) => {
+    cursor = { ...cursor, at };
+    stop?.focus();
+    showCursor();
   };
 
   const play = (tile: number | null) => {
@@ -225,6 +257,8 @@ export function mountSkin(
       setItalicText(status, statusLine(state));
       draw(state.tiles);
       if (state.winner !== null) {
+        // The arrows still read the final board out.
+        busy = false;
         highlight(null);
         end();
         return;
@@ -262,7 +296,9 @@ export function mountSkin(
   canvas.addEventListener(
     "pointermove",
     (e) => {
-      if (started) highlight(pickAt(e));
+      if (!started || (cursor.shown && pointerAtRest(e))) return;
+      hideCursor();
+      highlight(pickAt(e));
     },
     { signal: shell.signal },
   );
@@ -270,6 +306,7 @@ export function mountSkin(
     "pointerdown",
     (e) => {
       if (!started) return;
+      hideCursor();
       const tile = pickAt(e);
       highlight(tile);
       play(tile);
@@ -283,29 +320,47 @@ export function mountSkin(
     },
     { signal: shell.signal },
   );
+  canvas.addEventListener(
+    "focus",
+    () => {
+      if (started && lastInputWasKey()) showCursor();
+    },
+    { signal: shell.signal },
+  );
+  // The lung board's keys (battleScreen.ts): the arrows and Enter on the board, T from anywhere.
   window.addEventListener(
     "keydown",
     (e) => {
-      if (help?.isOpen()) return;
-      if (!started) return;
-      const t = e.target as HTMLElement | null;
-      if (t && ["INPUT", "SELECT", "TEXTAREA"].includes(t.tagName)) return;
-      // A focused, enabled button already turns Enter and Space into a click.
-      const onButton =
-        t?.tagName === "BUTTON" && !(t as HTMLButtonElement).disabled;
-      if ((e.key === "Enter" || e.key === " ") && !e.repeat && !onButton) {
+      if (!started || !boardKeysOn(e)) return;
+      const onBoard = e.target === canvas;
+      if (isArrow(e.key)) {
+        if (!onBoard) return;
         e.preventDefault();
-        play(lit);
-      } else if (e.key === "Tab" && state.winner === null) {
-        // Tab stays on the board during play (the lung battle frees it; this board has no number keys), and mid-chain or while the
-        // germ thinks the highlight stays put. Before Start (the handler returns early above) and
-        // once the game ends, Tab moves focus as usual, so the card and end buttons are reachable.
+        if (!busy) showCursor(arrowCursor(cursor, e.key, board));
+      } else if (e.key === "Enter" || e.key === " ") {
+        if (!onBoard) return;
         e.preventDefault();
-        if (busy) return;
-        highlight(cycleTile(state, lit, e.shiftKey ? -1 : 1), true);
+        if (e.repeat || busy) return;
+        // A cursor the pointer hid comes back first.
+        if (cursor.shown) play(tileId(board, cursor.at));
+        else showCursor();
+      } else if (e.key.toLowerCase() === "t" && !e.repeat && !busy) {
+        const to = jumpTile(
+          cursor.at,
+          usefulTiles(state),
+          e.shiftKey ? "previous" : "next",
+        );
+        if (to) focusBoard(to);
       }
     },
     { signal: shell.signal },
+  );
+  shell.own(onInputChange(syncCursor));
+  // A card closed by key, whose way back is gone, leaves focus on the board and not on the page.
+  shell.own(
+    onBoardFreed(() => {
+      if (started && lastInputWasKey() && focusLost()) focusBoard();
+    }),
   );
 
   const intro = shell.own(createMenu(ui));
@@ -319,13 +374,20 @@ export function mountSkin(
         primary: true,
         onClick: () => {
           intro.hide();
-          // The hidden Start button would keep focus, and the keydown handler leaves Enter and
-          // Space to a focused button, so they would click it instead of placing a dot.
-          if (document.activeElement instanceof HTMLElement)
-            document.activeElement.blur();
           started = true;
-          // Tab's first highlight replaces this line, and a move clears it.
-          setItalicText(tileNote, SKIN_START_CUE);
+          // By key or by click, Enter right after Start plays the centre tile (#35).
+          stop = shell.own(
+            createBoardStop(canvas, ui, {
+              label: SKIN_BOARD_LABEL,
+              keys: SKIN_BOARD_KEYS_TEXT,
+            }),
+          );
+          focusBoard();
+          // The cursor's next step replaces this line, and a move clears it.
+          setItalicText(
+            tileNote,
+            `${SKIN_START_CUE} ${cursorLine(state, cursor.at)}`,
+          );
         },
       },
     ],

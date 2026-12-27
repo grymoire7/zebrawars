@@ -145,7 +145,7 @@ The one tile a keyboard player is on. The arrow keys move it a tile at a time ov
 _Avoid_: highlight, selection (that is the picked swarm), focus (that is the browser's, on the board as a whole)
 
 **Useful tile**:
-A tile worth a tap now, and so a stop for T: a free vessel while placing; a target of the picked charge; a germ the selected swarm can engulf or a tile it can move to; with nothing selected, a swarm without an order (or any swarm, once each has one).
+A tile worth a tap now, and so a stop for T: a free vessel while placing; a target of the picked charge; a germ the selected swarm can engulf or a tile it can move to; with nothing selected, a swarm without an order (or any swarm, once each has one). On the skin board, a tile the player can play.
 _Avoid_: target (that is what a charge or an engulf hits), option
 
 **Digest turn**:

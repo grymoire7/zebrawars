@@ -4,7 +4,7 @@
 
 > 0 routes | 0 models | 0 components | 93 lib files | 1 env vars | 3 middleware | 0% test coverage
 > **Token savings:** this file is ~7,100 tokens. Without it, AI exploration would cost ~34,200 tokens. **Saves ~27,100 tokens per conversation.**
-> **Last scanned:** 2026-12-27 18:00 — re-run after significant changes
+> **Last scanned:** 2026-12-27 18:14 — re-run after significant changes
 
 ---
 
@@ -21,7 +21,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...14 more_
+  - _...16 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -401,11 +401,13 @@
   - const ACTIVITY_FAMILY: Readonly<Record<string, ActivityFamily>>
   - const ACTIVITY_ICON: Readonly<Record<string, string>>
 - `src/ui/boardStop.ts`
-  - function createBoardStop: (canvas, root) => BoardStop
+  - function createBoardStop: (canvas, root, words) => BoardStop
   - function focusLost: () => boolean
+  - function boardKeysOn
+  - function pointerAtRest
+  - interface BoardStopWords
   - interface BoardStop
-  - const BOARD_LABEL
-  - const BOARD_KEYS_TEXT
+  - _...2 more_
 - `src/ui/broughtStrip.ts`
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView
@@ -541,8 +543,8 @@
 
 ## Most Imported Files (change these carefully)
 
-- `src/sim/params.ts` — imported by **102** files
-- `src/sim/types.ts` — imported by **83** files
+- `src/sim/params.ts` — imported by **101** files
+- `src/sim/types.ts` — imported by **84** files
 - `src/sim/germs.ts` — imported by **40** files
 - `src/sim/battle/setup.ts` — imported by **37** files
 - `src/sim/battle/testSupport.ts` — imported by **34** files
@@ -552,9 +554,9 @@
 - `src/sim/life/types.ts` — imported by **29** files
 - `src/sim/scenarios.ts` — imported by **28** files
 - `src/app/arcs.ts` — imported by **27** files
+- `src/sim/life/loadout.ts` — imported by **27** files
 - `src/sim/germNames.ts` — imported by **27** files
 - `src/sim/campaign.ts` — imported by **26** files
-- `src/sim/life/loadout.ts` — imported by **26** files
 - `src/ui/italics.ts` — imported by **25** files
 - `src/sim/battle/intents.ts` — imported by **25** files
 - `src/sim/life/calendar.ts` — imported by **25** files
@@ -564,8 +566,8 @@
 
 ## Import Map (who imports what)
 
-- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/keyboard.spec.ts`, `e2e/placement.spec.ts`, `e2e/reload.spec.ts`, `e2e/summary.spec.ts` +97 more
-- `src/sim/types.ts` ← `e2e/keyboard.spec.ts`, `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts` +78 more
+- `src/sim/params.ts` ← `e2e/coach.spec.ts`, `e2e/keyboard.spec.ts`, `e2e/placement.spec.ts`, `e2e/reload.spec.ts`, `e2e/summary.spec.ts` +96 more
+- `src/sim/types.ts` ← `e2e/keyboard.spec.ts`, `e2e/support.ts`, `src/app/arrivalModel.test.ts`, `src/app/arrivalModel.ts`, `src/app/battleModel.ts` +79 more
 - `src/sim/germs.ts` ← `src/app/arrivalModel.ts`, `src/app/battleScreen.ts`, `src/app/campaignModel.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts` +35 more
 - `src/sim/battle/setup.ts` ← `e2e/keyboard.spec.ts`, `src/app/arrivalModel.test.ts`, `src/app/battleScreen.ts`, `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts` +32 more
 - `src/sim/battle/testSupport.ts` ← `src/app/battleStages.test.ts`, `src/app/coachCoverage.test.ts`, `src/app/coachModel.test.ts`, `src/app/outcomeExtra.test.ts`, `src/app/playerIds.test.ts` +29 more

@@ -63,22 +63,28 @@ export function tileAt(coord: Coord | null): number | null {
   return y * SKIN_SIZE + x;
 }
 
-/**
- * The next tile the player can play from `from`, in row-major order (`dir` 1) or back (`dir` -1),
- * wrapping. With `from` null it starts at the first or last playable tile. Null when none is playable.
- */
-export function cycleTile(
-  state: SkinState,
-  from: number | null,
-  dir: 1 | -1,
-): number | null {
-  const n = SKIN_SIZE * SKIN_SIZE;
-  const start = from ?? (dir === 1 ? -1 : n);
-  for (let k = 1; k <= n; k++) {
-    const i = (((start + dir * k) % n) + n) % n;
-    if (canPlay(state, i, false)) return i;
-  }
-  return null;
+/** The useful tiles (GLOSSARY) T steps through: those the player can play, row by row. */
+export const usefulTiles = (state: SkinState): Coord[] =>
+  legalMoves(state, "player").map((tile) => ({
+    x: tile % SKIN_SIZE,
+    y: Math.floor(tile / SKIN_SIZE),
+  }));
+
+/** Where the board cursor is when play starts. */
+export const SKIN_CENTRE: Coord = {
+  x: Math.floor(SKIN_SIZE / 2),
+  y: Math.floor(SKIN_SIZE / 2),
+};
+
+export const CANNOT_PLAY = "cannot be played";
+
+/** What a screen reader says of the tile under the cursor. Once the game is over none can be played, so it does not say so. */
+export function cursorLine(state: SkinState, at: Coord): string {
+  const tile = at.y * SKIN_SIZE + at.x;
+  const label = tileLabel(tileView(state, tile), tile);
+  return state.winner !== null || legalMoves(state, "player").includes(tile)
+    ? label
+    : `${label}, ${CANNOT_PLAY}`;
 }
 
 /** The status line under the skin board: whose turn, the spreading beat, and the two end lines. */
@@ -184,6 +190,7 @@ export const SKIN_HELP_AIM_LABEL = "Aim";
 export const SKIN_HELP_TURNS_LABEL = "Turns";
 export const SKIN_HELP_BURST_LABEL = "Bursting";
 export const SKIN_HELP_INFLAMED_LABEL = "Inflamed tiles";
+export const SKIN_HELP_KEYBOARD_LABEL = "Keyboard";
 
 /** The aim, the move and the bursting sentences are worded the same in the help and in the intro. */
 export const SKIN_AIM = "Win by occupying every open tile.";
@@ -191,17 +198,24 @@ export const SKIN_MOVE = "Tap an empty tile or one of yours to add a cell.";
 export const SKIN_BURST =
   "A tile with more cells than open neighbors bursts, sends one cell to each, and takes them over.";
 export const SKIN_INFLAMED_HELP = "No one can play on an inflamed tile.";
+export const SKIN_KEYBOARD_HELP =
+  "Press Tab to reach the board. The arrow keys move a white frame, and Enter or Space adds a cell to the tile it is on. T jumps to the next tile you can play, and Shift+T to the previous one. Escape opens the menu.";
+
+/** The board's name and keys for a screen reader. */
+export const SKIN_BOARD_LABEL = "Skin board";
+export const SKIN_BOARD_KEYS_TEXT =
+  "Arrow keys move the cursor. Enter adds a cell to its tile. T goes to the next tile you can play, and Shift+T to the previous one.";
 
 /** The intro's first sentence: players know acne, so it leads, with the bacterium's name after. */
 export const SKIN_INTRO_OPENER = (acnesName: string): string =>
   `Your neutrophils against acne (${acnesName})!`;
 
 /**
- * Said to a screen reader when Start hides the intro. Focus falls to the page and the status line
- * already read "Your move", so nothing else announces that play began.
+ * Said to a screen reader when Start hides the intro, before the tile under the cursor. The status
+ * line already read "Your move", so nothing else announces that play began.
  */
 export const SKIN_START_CUE =
-  "Your move. Tap a tile, or press Tab to pick one and Enter to add a cell.";
+  "Your move. Tap a tile, or pick one with the arrow keys and press Enter to add a cell.";
 
 export function skinHelpLines(): readonly (readonly [string, string])[] {
   return [
@@ -209,6 +223,7 @@ export function skinHelpLines(): readonly (readonly [string, string])[] {
     [SKIN_HELP_TURNS_LABEL, SKIN_MOVE],
     [SKIN_HELP_BURST_LABEL, SKIN_BURST],
     [SKIN_HELP_INFLAMED_LABEL, SKIN_INFLAMED_HELP],
+    [SKIN_HELP_KEYBOARD_LABEL, SKIN_KEYBOARD_HELP],
   ];
 }
 

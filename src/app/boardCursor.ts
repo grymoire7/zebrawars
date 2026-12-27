@@ -1,8 +1,8 @@
 import { compareCoords, inBounds, sameCoord } from "../sim/board";
 import type { Board, Coord, SwarmId } from "../sim/types";
 
-// The board cursor (GLOSSARY): the one tile a keyboard player is on. The battle screen draws it and
-// sends its tile through the same hover and tap calls as a pointer's.
+// The board cursor (GLOSSARY): the one tile a keyboard player is on. The battle and skin
+// screens draw it; Enter there does what a tap on its tile does.
 
 export interface BoardCursor {
   readonly at: Coord;

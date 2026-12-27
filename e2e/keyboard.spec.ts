@@ -17,7 +17,7 @@ import { BOARD_LABEL } from "../src/ui/boardStop";
 import { HELP_CLOSE_LABEL } from "../src/ui/help";
 import { PLAY_TURN_LABEL, SKIP_AHEAD_LABEL } from "../src/ui/hud";
 import { plainText } from "../src/ui/italics";
-import { tilePoints, watchErrors } from "./support";
+import { pressButton, tilePoints, watchErrors } from "./support";
 
 // A whole battle with no pointer (#135): the board cursor, Enter, P, and where focus goes.
 
@@ -161,17 +161,6 @@ async function openByKeyboard(
 }
 
 const card = (page: Page) => page.getByRole("dialog");
-/** Tabs to a button and presses Enter on it. */
-async function pressButton(page: Page, name: string) {
-  const b = page.getByRole("button", { name });
-  await expect(b).toBeVisible();
-  for (let i = 0; i < 12; i++) {
-    if (await b.evaluate((e) => e === document.activeElement)) break;
-    await page.keyboard.press("Tab");
-  }
-  await expect(b).toBeFocused();
-  await page.keyboard.press("Enter");
-}
 
 test.describe("without playback", () => {
   test.use({ reducedMotion: "reduce" });

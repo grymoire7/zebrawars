@@ -3,16 +3,15 @@ import { MENU_LABEL } from "../src/app/gameMenuModel";
 import { LIFE_PANEL_COPY } from "../src/app/lifePanelModel";
 import { pct, weekEndText } from "../src/app/lifeWeek";
 import { PLACE_LABEL } from "../src/app/placementModel";
-import { createCampaign, type Campaign } from "../src/sim/campaign";
-import { CAMPAIGN_BOTS, playLifeWeek } from "../src/sim/campaignBots";
+import type { Campaign } from "../src/sim/campaign";
 import { battleDue } from "../src/sim/life/loadout";
-import { PARAMS } from "../src/sim/params";
 import {
   continueSummer,
   expectColourfulBackdrop,
   expectPrimaryReachable,
   expectSettled,
   mainButton,
+  playedWeek,
   timeSlot,
   watchErrors,
 } from "./support";
@@ -35,19 +34,6 @@ const WEEKS = [
   { name: "a risky week", bot: "risky", fight: "full", buttons: ["battle"] },
 ] as const;
 const [QUIET, RISKY] = WEEKS;
-
-function playedWeek({ bot, fight }: (typeof WEEKS)[number]): Campaign {
-  const start = createCampaign({
-    seed: 1,
-    residualKillChance: PARAMS.residualByVariant.xl,
-  }).state;
-  const played = playLifeWeek(
-    start,
-    CAMPAIGN_BOTS[bot]!(() => 0.5, start.life),
-  );
-  expect(battleDue(played.life).battleKind, "the week ends in").toBe(fight);
-  return played;
-}
 
 /** The panel for `campaign`, with the first-visit help card closed. */
 async function openWeekOver(page: Page, campaign: Campaign): Promise<void> {

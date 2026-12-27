@@ -8,7 +8,9 @@ import { MENU_LABEL } from "../src/app/gameMenuModel";
 import { PLACE_LABEL } from "../src/app/placementModel";
 import type { SavedRun } from "../src/app/savedRun";
 import { SUMMER_KEY } from "../src/app/summerKey";
-import type { Campaign } from "../src/sim/campaign";
+import { createCampaign, type Campaign } from "../src/sim/campaign";
+import { CAMPAIGN_BOTS, playLifeWeek } from "../src/sim/campaignBots";
+import { battleDue } from "../src/sim/life/loadout";
 import { createSessionLog } from "../src/sim/sessionLog";
 import { PLAY_TURN_LABEL } from "../src/ui/hud";
 import { PARAMS } from "../src/sim/params";
@@ -193,6 +195,38 @@ export async function continueSummer(
   await page.goto("./");
   await expectSettled(page);
   await page.getByRole("button", { name: CONTINUE_LABEL }).click();
+}
+
+/** A summer whose first week `bot` has just played, and which ends in `fight`. */
+export function playedWeek({
+  bot,
+  fight,
+}: {
+  readonly bot: "home" | "risky";
+  readonly fight: "skirmish" | "full";
+}): Campaign {
+  const start = createCampaign({
+    seed: 1,
+    residualKillChance: PARAMS.residualByVariant.xl,
+  }).state;
+  const played = playLifeWeek(
+    start,
+    CAMPAIGN_BOTS[bot]!(() => 0.5, start.life),
+  );
+  expect(battleDue(played.life).battleKind, "the week ends in").toBe(fight);
+  return played;
+}
+
+/** Tabs to a button and presses Enter on it. */
+export async function pressButton(page: Page, name: string) {
+  const b = page.getByRole("button", { name });
+  await expect(b).toBeVisible();
+  for (let i = 0; i < 12; i++) {
+    if (await b.evaluate((e) => e === document.activeElement)) break;
+    await page.keyboard.press("Tab");
+  }
+  await expect(b).toBeFocused();
+  await page.keyboard.press("Enter");
 }
 
 /**

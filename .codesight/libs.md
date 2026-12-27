@@ -11,7 +11,7 @@
   - function expectColourfulBackdrop: (page) => Promise<void>
   - function screenPixels: (page, locator?, style?) => Promise<Uint8Array>
   - function canvasPixels: (page) => Promise<number>
-  - _...14 more_
+  - _...16 more_
 - `src/render/boardView.ts`
   - function createBoardView: (scene, state) => BoardView
   - interface BoardView
@@ -391,11 +391,13 @@
   - const ACTIVITY_FAMILY: Readonly<Record<string, ActivityFamily>>
   - const ACTIVITY_ICON: Readonly<Record<string, string>>
 - `src/ui/boardStop.ts`
-  - function createBoardStop: (canvas, root) => BoardStop
+  - function createBoardStop: (canvas, root, words) => BoardStop
   - function focusLost: () => boolean
+  - function boardKeysOn
+  - function pointerAtRest
+  - interface BoardStopWords
   - interface BoardStop
-  - const BOARD_LABEL
-  - const BOARD_KEYS_TEXT
+  - _...2 more_
 - `src/ui/broughtStrip.ts`
   - function createBroughtStrip: (root, onDismiss) => void
   - interface BroughtView

@@ -12,6 +12,8 @@ and this project uses [Semantic Versioning](https://semver.org/).
 - A whole fight can be played from the keyboard: arrow keys move a white frame over the board,
   Enter or Space acts on its tile, T jumps to the next useful tile (Shift+T to the previous one),
   and P plays the turn or confirms Place. How to play lists the keys.
+- On the skin board the arrow keys, Enter or Space, and T work as in the lung fight. Tab now
+  reaches the Menu button during play, and one press of Escape opens the menu.
 - "About" on the title screen and in the menu shows the version number, to include when you report
   a problem, and says what the beta means.
 - A summer in progress (Arc 2) now survives a reload or a closed tab: the title offers "Continue
