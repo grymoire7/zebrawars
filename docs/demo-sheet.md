@@ -35,8 +35,8 @@ The Mac stays awake while the demo runs. Leave the Terminal window open.
   person.
 - **Arc 2, "A first summer"** is the full game: pick activities for the week,
   then fight what you caught.
-- Keyboard shortcuts in a battle: Enter plays the turn, Space skips the replay,
-  Escape clears a pick (or opens the menu), W walls off.
+- Keyboard shortcuts in a battle: P plays the turn, Space skips the replay,
+  Escape clears a pick (or opens the menu).
 - The menu button (top left) has How to play, Start this fight over, Start this
   summer over, Choose another arc and Change disease.
 
