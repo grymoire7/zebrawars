@@ -3,7 +3,8 @@
 > Status: partly built. Done: M1 (reduced motion), the hidden debug readout, from K1 the freed Tab and
 > the number keys, and V1 (the results and the updated colour table are a comment on #127). The rest is
 > tracked in GitHub issues: K2 in #126, K1 in #135, K3 in #136, the skin board in #137
-> (all decided in #128), S1 in #129. The audit in section 1 describes
+> (all decided in #128), S1 in #138 to #143
+> (decided in #129; those issues replace sections 3.6 and 8). The audit in section 1 describes
 > the code in November 2026.
 
 What accessibility the beta needs, how each part works, and what to build in which order. Design
@@ -630,7 +631,8 @@ list.
 5. **No in-game reduced-motion toggle.** A "Calm motion" switch in the facilitator section of the
    menu would cost about 45 minutes (a `motion.ts` override plus `controller.setReducedMotion`), for
    NIH visitors who cannot change the laptop's settings. Default: no.
-6. **Screen-reader support level for the beta.** Default: build S1 if time allows after K1, K2, M1,
+6. **Decided in #129: every fight and week is playable on a computer with a keyboard and screen reader;
+   phones are not supported yet.** **Screen-reader support level for the beta.** Default: build S1 if time allows after K1, K2, M1,
    K3; it is the first thing cut.
 7. **Does the patient tester, or anyone expected at NIH, have a known need** (low vision, limited
    dexterity, a screen reader, motion sensitivity)? Default: unknown; if yes, that need moves its

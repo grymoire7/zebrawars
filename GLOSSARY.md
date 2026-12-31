@@ -148,6 +148,10 @@ _Avoid_: highlight, selection (that is the picked swarm), focus (that is the bro
 A tile worth a tap now, and so a stop for T: a free vessel while placing; a target of the picked charge; a germ the selected swarm can engulf or a tile it can move to; with nothing selected, a swarm without an order (or any swarm, once each has one). On the skin board, a tile the player can play.
 _Avoid_: target (that is what a charge or an engulf hits), option
 
+**Position**:
+Where a tile is, in everything the player reads or hears, on both boards: "row 2, column 3". Row 1 is the top row and column 1 the leftmost.
+_Avoid_: coordinates, "3,4" (a bare pair does not say which number is the row)
+
 **Digest turn**:
 The turn after an engulf in a skirmish, when the swarm that engulfed is busy. After a pair fight, every swarm in the pair is busy.
 _Avoid_: rest (that is an activity), cooldown
