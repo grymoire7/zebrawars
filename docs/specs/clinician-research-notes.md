@@ -44,6 +44,10 @@ Immune Foundation) said there is no data on spores, that a fresh healthy tree is
 taken, and that the tree-stand water can harbor Burkholderia cepacia, so the patient should not
 water it. Scuba: no source found. Patient-side (2026-11-16): clinicians told CGD patients to avoid
 caves, scuba diving on a vacation off coral reefs, and live Christmas trees brought indoors.
+Reptiles and amphibians (added 2027-01-01, supplied by Tracy): not CGD-specific, but the CDC says to
+consider another pet when someone in the household has a weakened immune system. They often carry
+Salmonella, even when they look healthy, and a person can get sick without touching the animal (from its
+habitat, tank water or surfaces). So "keep the visit but don't handle it" is only part of a safer version.
 
 **A7 medicine and swallowed germs (Open).** No source on prophylaxis helping cells finish an
 organism already swallowed. Related and sourced (supports B7): TMP-SMX cut non-fungal infections
@@ -131,6 +135,7 @@ Aspergillus pneumonia (case reports). Nothing on the immunosuppression trade-off
 - Primary Immune Foundation, CGD: https://primaryimmune.org/about-primary-immunodeficiencies/specific-disease-types/chronic-granulomatous-disease-and-other-phagocytic-cell-disorders/
 - Primary Immune Foundation, live Christmas trees: https://primaryimmune.org/resources/news-articles/cgd-community-its-eternal-question-christmas-tree-or-not-tree
 - Primary Immune Foundation, traveling: https://primaryimmune.org/traveling-with-pi
+- CDC, reptiles and amphibians: https://www.cdc.gov/healthy-pets/about/reptiles-and-amphibians.html
 - CHOP, CGD: https://chop.edu/conditions-diseases/chronic-granulomatous-disease
 - Cleveland Clinic, CGD: https://my.clevelandclinic.org/health/diseases/21157-chronic-granulomatous-disease-cgd
 - NaserEddin et al., BCG complications after stem cell transplant, J Clin Immunol 2021, 41:147-162: https://doi.org/10.1007/s10875-020-00892-6 (read in full)

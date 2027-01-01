@@ -2,7 +2,8 @@
 
 Status: partly built (proposal of 2026-11-26). Steps 1 to 3 of section 10 are built: the variant line, the
 harder mode, the skin skirmish and the life-event deck. The rest is tracked in GitHub issues: step 4 was settled in
-#130 and is built through #144 to #149; step 5 in #131 and step 6 in #132. Section 3 describes the game before any of this was built.
+#130 and is built through #144 to #149; step 5 was settled in #131 and is
+designed in `class-trip-design.md`; step 6 is in #132. Section 3 describes the game before any of this was built.
 
 ## 1. Intent
 
@@ -173,13 +174,14 @@ what they think. They lean away from Aspergillus, which four of the nine already
 | Pool party at a friend's house (never a public pool) | none | Streptococcus |
 | Drive-in movie | none | Streptococcus |
 | Outdoor concert, runs late | leave before the encore | Streptococcus |
-| Catching frogs at the pond | watch from the dock | Streptococcus and Staphylococcus aureus |
+| Catching minnows at the pond | watch from the dock | Streptococcus and Staphylococcus aureus |
 | Hayride at the county fair | rides and food, no hay | Aspergillus |
 | Potting herbs with Grandma | pick and cook them instead | Aspergillus |
 
 **The clinical gate.** An activity can go ahead on a working assumption when its hazard is in the published
 guidance in `clinician-research-notes.md`, or when it is a low-risk social activity like band practice.
-Scuba, live trees, reptiles and koji wait for a clinician. Caves stay with the camping arc.
+Scuba, live trees, reptiles, amphibians and koji wait for a clinician: the CDC advises against reptiles and
+amphibians, but their germ, Salmonella, is not in the game. Caves stay with the camping arc.
 
 Each activity needs points, energy and odds tuned against 6.2, an icon and a colour (never colour alone),
 and copy that says "disease" and never "character".
@@ -222,9 +224,10 @@ use the adaptive rate either.
 Battle variety has to come from content the sim already handles well, within the clinical limits in
 section 5. In order of fit:
 
-1. **Maps with real geometry.** Lymph node, liver and skin boards from the pitch. Each should change
-   tactics, not only art: different chokepoints, different spread paths. The deferred airway terrain
-   belongs here.
+1. **Boards with real geometry.** Each should change tactics, not only art. The skin board is built, as
+   its own game. Next is the lymph node, with a channel that carries germs toward an exit
+   (`class-trip-design.md` section 4); a liver board with walls is the fallback. The deferred airway
+   terrain belongs here.
 2. **Pathogens that behave differently.** Today the difference is size plus leaky vs sealed. Candidates
    (all need a clinical story): one that spreads along edges, one that stays hidden until it grows.
 3. **Objectives beyond "clear the board".** Contain it before it reaches a marked tile, finish inside a
@@ -241,6 +244,9 @@ the best single investment for variety, and it forces the engine to generalise b
 
 Cost: each arc needs clinician answers for its hazards (camping and holidays raise several open
 items). The next arc should be chosen partly by which has the fewest open clinical questions.
+
+Settled 2027-01-01 in #131: the next arc is the class trip (`class-trip-design.md`). Camping follows it. The
+holidays and the gut flare wait for a clinician.
 
 ### 6.7 Reasons to return
 
@@ -311,8 +317,7 @@ arcade games do. Players never see seeds.
    pool grows to fifteen (6.3).
 5. **What happens to skirmishes?** Working assumption: give them a light objective rather than remove
    them, since "there is always a battle" is a standing decision.
-6. **Which arc next?** Working assumption: pick by fewest open clinical items, then by which new map it
-   brings.
+6. ~~**Which arc next?**~~ Settled 2027-01-01: the class trip (6.6).
 7. **Is a daily seed welcome to this audience?** It may feel like homework. Ask a tester before
    building it.
 8. **Which variants go on the list, and what are their parameters?** Needs a clinician, but only when
@@ -348,5 +353,5 @@ Order and dependencies only. Hours and slices belong in the plan.
    that the beta plan already names, and the later hand enumeration needs it in place.
 4. Draw each week's hand from the list of fair hands, then grow the pool to fifteen (6.2, 6.3): #144 to
    #149. The draw comes first, reversing this section's earlier order.
-5. Build the next arc with a new map and objective (6.5, 6.6).
+5. Build the class trip, starting with the spike that tests its channel (`class-trip-design.md` section 5).
 6. Revisit tuning with patient data from repeat plays, then decide on a daily seed and unlocks.

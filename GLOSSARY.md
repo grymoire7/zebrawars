@@ -57,17 +57,17 @@ What the week after a skirmish that left loose germs opens with: the player feel
 _Avoid_: symptom (it never brings the doctor), flare-up (one of its two forms, not its name)
 
 **Reservoir**:
-A hidden germ carried from a battle into the following weeks. It stays quiet until the doctor finds it or it turns active; a skirmish never creates or touches one.
+A hidden germ carried into the following weeks, from a battle or a quiet exposure. It stays quiet until the doctor finds it or it turns active; a skirmish never creates or touches one.
 _Avoid_: carry-over, carried load (a germ's load inside a swarm is a different thing)
 
 ## Campaign
 
 **Arc**:
-A self-contained story the player picks from the arc picker. Arc 1 is the tutorial, one infection fought twice, before and after the diagnosis, and Arc 2 is the summer.
+A self-contained story the player picks from the arc picker. Arc 1 is the tutorial, one infection fought twice, before and after the diagnosis, Arc 2 is the summer, and Arc 3 is the class trip (planned).
 _Avoid_: scenario (the internal name for a battle setup)
 
 **Campaign**:
-The run of weeks played inside an arc. Only Arc 2 has one; Arc 1 is two short fights with no weeks.
+The run of weeks played inside an arc. Arc 2 has one, and so will Arc 3; Arc 1 is two short fights with no weeks.
 
 **Held summer**:
 The Arc 2 campaign in progress that waits for the player when they leave it for the title. The game holds one at a time and saves it in the browser, so it survives a reload or a closed tab. It is let go when the summer finishes, a new one replaces it, or the game is reset for a new player. A save from another version of the game is dropped.
@@ -123,6 +123,18 @@ A variant of a disease, such as X-linked or autosomal recessive CGD. It changes 
 _Avoid_: form, subtype
 
 ## Battle
+
+**Board**:
+Where a fight takes place: the lung, lymph node or skin board. The lung and lymph node boards play the same fight; the skin board is a different game.
+_Avoid_: map, level
+
+**Channel**:
+The lymph node board's marked path of tiles, leading to an exit. It stands for lymph moving through the node.
+_Avoid_: airway, lane, stream
+
+**Drift**:
+A loose germ being carried one tile along the channel, after the germs act. One that drifts off the exit has left the fight.
+_Avoid_: flow, spread (a germ growing onto another tile), escape (a breakout is a different thing)
 
 **Germ**:
 What attacks the player's immune cells in a battle. A specific kind, such as Streptococcus, goes by its own name.
@@ -253,6 +265,10 @@ _Avoid_: outcome (bare, outside a score block), result score
 **Exposure**:
 The event of an activity bringing the player into contact with a germ, which may or may not happen. Each activity shows its chance of exposure; being exposed is not the same as being infected.
 _Avoid_: infection (the germ has only arrived), landed (as the verb: say "was exposed" or "no exposure"), came home
+
+**Quiet exposure**:
+An exposure that causes no fight that week. The germ goes home as a reservoir and can surface later. It is a trait of some activities, not of a germ.
+_Avoid_: latent infection, silent exposure, delayed exposure
 
 **Medication level**:
 How well the player's routine has kept up with their medication: the share of doses taken over the last three days, shown as a percentage. A missed dose lowers it for a few days.
