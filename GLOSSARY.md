@@ -90,6 +90,10 @@ _Avoid_: slot (bare: a load slot is a different thing), morning (as a name for t
 Anything the player puts in a time slot: going out, a sleepover, the doctor visit, or a rest. The side panel shows each one as an activity card.
 _Avoid_: card (bare; it also names the full-screen cards. "Activity card" is fine for the on-screen tile)
 
+**Hand**:
+The five activities a week offers, not counting the doctor visit or a rest. An internal term: player-facing text says "activities".
+_Avoid_: offer, deck (that is the life events'), cards
+
 **Doctor visit**:
 The activity that reveals hidden germs. The doctor may find the symptom was only viral, which leaves nothing to fight.
 _Avoid_: doctor card (say "activity card" for the tile), the doctor (bare)
@@ -219,6 +223,10 @@ _Avoid_: phase (bare), planning phase
 **Score**:
 The points total for a week or a campaign: the Choices score plus the Outcome score. Nothing is subtracted.
 _Avoid_: points (bare, for the total; "points" means living points), grade (a grade is a category, not a number)
+
+**High score**:
+The highest score the player has reached on an arc, kept apart for each disease variant and difficulty, whatever hands they were dealt.
+_Avoid_: best score, personal best
 
 **Living points**:
 What an activity adds toward the week's goal. They are not score, though they feed the Choices score.

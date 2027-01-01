@@ -1,8 +1,8 @@
 # Replayability: staying engaged for weeks
 
 Status: partly built (proposal of 2026-11-26). Steps 1 to 3 of section 10 are built: the variant line, the
-harder mode, the skin skirmish and the life-event deck. The rest is tracked in GitHub issues: step 4 in #130,
-step 5 in #131 and step 6 in #132. Section 3 describes the game before any of this was built.
+harder mode, the skin skirmish and the life-event deck. The rest is tracked in GitHub issues: step 4 was settled in
+#130 and is built through #144 to #149; step 5 in #131 and step 6 in #132. Section 3 describes the game before any of this was built.
 
 ## 1. Intent
 
@@ -123,77 +123,68 @@ Later option, not now: residual oxidase activity predicts severity better than i
 inheritance picker. It would need a clinician and a reason a young player could answer. Out of scope
 here.
 
-### 6.2 Hands from slot roles
+### 6.2 Hands drawn from a list of fair hands
 
-Replace authored offers (`offeredFor(week)`) with a seeded draw, one activity per **slot role**. A role is a
-job a card does in a hand. Drawing one card per role gives every hand the same shape (some risk, some
-safety, some fun), so difficulty stays in a predictable band and balance tests cover roles, not every
-possible hand.
+Settled 2026-12-31 in #130. This replaces an earlier proposal to draw one activity per role from a pool of
+24 to 30. Measuring every hand the nine existing activities can make (126) showed that the draw does not
+need a bigger pool first, and that fairness has to be checked per hand anyway, which leaves roles with
+nothing to do.
 
-| Role | Example pool |
-| --- | --- |
-| Soil or dust hazard | yard, woodworking, crawlspace (built) |
-| Water hazard | lake (built), more to write |
-| Travel or seasonal | trip (built), more to write |
-| Social, with a medicine risk | sleepover, game night (built) |
-| Safe fun | band (built), more to write |
+**What makes a hand fair.** Risk is the chance of at least one exposure from a plan's activities.
 
-Only the cards marked built exist today. Water, travel and safe fun each have one card, so most of
-the pool is still to be written. Cards that belong to a later arc (camping, the holiday tree) stay out
-of the summer pool, because 6.6 counts them as that arc's content.
+| Rule | Week 1 | Week 2 |
+| --- | --- | --- |
+| No event: smarter versions alone reach at most 12 points | at 5 energy | at 6 energy |
+| No event: some plan reaches the goal of 13 at 40% risk or less | at 5 energy | at 6 energy |
+| No event and every event: some plan reaches 13, at any risk | at 5 and 4 energy | at 6 and 5 energy |
+| At most three activities that bring Aspergillus | yes | yes |
+| The trip | never | allowed |
 
-With about six cards per role, five roles give 6^5 = 7,776 hands from about 30 cards. The tutorial
-arc has no hands and is unaffected.
+- Today's pool gives 17 fair hands for week 1 and 27 for week 2, and both authored hands are among them.
+  The risk ceiling sits above the authored hands' safest winning plans (35% and 23%).
+- Most unfair hands are too easy, not impossible: with no event, every hand can reach 13, but the smarter
+  versions alone reach it in 55 of 126 hands at 5 energy and 92 at 6.
+- 4 energy in week 1 is the harder summer. A week 2 that starts at 4 or less can still be unwinnable
+  under some events, as the authored one is.
+- The trip leaves the country, so it belongs to the last week only.
 
-**The draw must be deterministic and portable.** A seed code (6.7) only works if it reproduces the
-week for anyone.
+**The draw.**
 
-- The hand is a pure function of (seed, week, draw version, arc). The profile never changes which
-  cards can be drawn, only parameters (6.1). The player's energy, battle history and first-summer
-  status never enter the draw.
-- The draw uses its own salted stream, like `diceSalt` in `src/sim/params.ts`. If it read the
-  existing life-phase stream (`lifeRngSeed` in `src/sim/life/calendar.ts`), every current seed would
-  shift and the balance tests would break. `activityRoll` stays keyed by activity, and the chosen offer is
-  stored in `LifeState.offered`, so a held run replays correctly.
-- The draw version is part of the best-score key. `bestId` in `src/app/bestScores.ts` is
-  `scoreVersion|arc|variant|seed`, so without it an authored run and a drawn run on one seed would
-  share a best score. Existing entries migrate as draw version 0.
-- The authored hands for week 1 and week 2 stay as the default for a player's first summer, and draws
-  start on the second summer (open question 9.3).
+- A hand is a pure function of the seed and the week. Energy, variant, difficulty, battle results and past
+  play never change it. It has its own salted stream, so no existing dice move.
+- Seed 1 keeps the authored hands, and a player's first summer is seed 1. Once the browser holds a finished
+  Arc 2 score, a start from the arc picker uses a random seed.
+- Week 2 repeats at most two activities from week 1 (180 different summers from nine activities), and at
+  most one once the pool reaches fifteen.
+- The lists are generated offline and committed as data, so the browser never searches. A test fails when
+  they no longer match the rules.
+- A hand that spoils the balance goes on a short "left out" list with a reason. Existing activities keep
+  their numbers, because changing them would change the first summer.
 
-**Every hand must sit in a difficulty band, not only be solvable.** The problem in section 3 is that a
-smart week is too easy, so a check that a plan exists would only prevent impossible hands. Week 1 is
-tuned so that a plan using only the smarter versions falls just short of the goal (the enumeration
-test has the exact figure); a random hand could clear it with room to spare and make the week
-trivial.
+A held summer needs no migration: a save from another version of the game is already dropped.
 
-- A hand passes when at least one plan reaches the goal within a risk ceiling, and the all-smarter
-  plan does not reach it on its own.
-- Enumerate hands offline, in a test, and ship only hands that pass, as data. The browser then draws
-  from known-good hands and never runs a rejection loop. The enumeration lives inside
-  `score.enumeration.test.ts` today and must move into `src/sim` before anything else can reuse it.
-- This has a cost to confirm: 7,776 hands, each with every plan, and later each with every event
-  (6.4). If it is too slow, fall back to checking each role pool against a value band (points,
-  exposure, energy) and enumerate a sample of hands.
-- Placement rules and energy are part of a role's contract. Game night is evening only, and the trip
-  is day 3 only and costs more energy, so those rules shape a week more than the role does. A card
-  carries its placement rule and energy cost as data.
+### 6.3 A larger activity pool
 
-### 6.3 A larger card pool
+New activities follow the draw in two batches, from nine to fifteen, and then stop until players have said
+what they think. They lean away from Aspergillus, which four of the nine already bring.
 
-Variety is what is missing, so the pool has to grow. Target about 24 to 30 cards before the draw ships:
-five or six per role, and never fewer than four in any role (open question 9.4).
+| Activity | Smarter version | Germ |
+| --- | --- | --- |
+| Pool party at a friend's house (never a public pool) | none | Streptococcus |
+| Drive-in movie | none | Streptococcus |
+| Outdoor concert, runs late | leave before the encore | Streptococcus |
+| Catching frogs at the pond | watch from the dock | Streptococcus and Staphylococcus aureus |
+| Hayride at the county fair | rides and food, no hay | Aspergillus |
+| Potting herbs with Grandma | pick and cook them instead | Aspergillus |
 
-Each card needs: a risky and a smarter version, an exposure source and organism, points and energy
-tuned against the band in 6.2, an icon and colour (never colour alone), copy that says "disease" and
-never "character", and a clinical check. About 25 base cards is about 50 definitions, since the
-smarter version is its own definition. Bots are partly hand-specific (`fixedShapeFits` in
-`src/sim/battle/bots.ts`) and `life.test.ts` hard-codes both authored hands, so both need to learn
-about drawn hands. The clinician check is the bottleneck, so cards whose danger is uncertain wait
-(Salmonella and reptiles, koji, as already recorded in `week-activities-design.md`).
+**The clinical gate.** An activity can go ahead on a working assumption when its hazard is in the published
+guidance in `clinician-research-notes.md`, or when it is a low-risk social activity like band practice.
+Scuba, live trees, reptiles and koji wait for a clinician. Caves stay with the camping arc.
 
-Cheaper multipliers than raw cards, in order of payoff: events (6.4), arcs (6.6), then the cast. Five
-events times 20 cards is more variety than 25 more cards.
+Each activity needs points, energy and odds tuned against 6.2, an icon and a colour (never colour alone),
+and copy that says "disease" and never "character".
+
+Cheaper multipliers than more activities, in order of payoff: events (6.4), arcs (6.6), then the cast.
 
 ### 6.4 Life events (week-phase Option B)
 
@@ -216,15 +207,15 @@ extension in the same doc fits here as the one deliberate-skip event. "Skip toda
 the game lets a player choose to miss a dose, so it needs no-blame copy and an explicit decision
 against `fodder.md` before it is built.
 
-Events and the hand band (6.2) interact, because an event moves the points a hand can earn. The
+Events and the fairness rules (6.2) interact, because an event moves the points a hand can earn. The
 offline enumeration has to cover hands with events, which is a reason to build events before the
 draw.
 
 The event deck's balance does not use an adaptive bot's goal rate, which stays near 95% by
 solvability. It uses solvability, how many events break a memorised plan (at least one in week 1, at
 least two in week 2; the fixed week-1 shape also needs one) and the risky bot's goal rate. The count
-is per event, so it does not move with how often each event is drawn. The hand band (9.9) should not
-repeat the adaptive-rate measure either.
+is per event, so it does not move with how often each event is drawn. The fairness rules (6.2) do not
+use the adaptive rate either.
 
 ### 6.5 Battle variety
 
@@ -272,14 +263,11 @@ Cheap first, bigger second.
 - **Hidden content.** Rare events and rare-site surprise battles, framed as uncommon (already adopted
   in the pitch).
 
-**A seed code is tooling, not a reason to return.** A short code or URL that reproduces a hand, an
-event and the dice (the draw is a pure function of the seed, 6.2, so it costs almost nothing once the
-draw exists). Its value is for demos (reset to a known week), debugging, and issue reports ("seed
-4812" shows what a tester saw; the session log already records the seed). The social use, "try my
-week", is unproven for this audience: people with a rare disease seldom know others with the same
-one. Family, caregivers, clinicians and a facilitator replaying a tester's week are possible users,
-and nobody has asked for it, so it is not counted toward retention. The code carries the seed and
-draw version only, never a variant, a difficulty or any profile.
+**No seed code.** Nobody has asked to share a week, and `?seed=` already covers demos, debugging and issue
+reports, so a shareable code is not planned (#130).
+
+**One high score.** Each arc keeps one high score per variant and difficulty, whatever hands were dealt, as
+arcade games do. Players never see seeds.
 
 ## 7. Constraints
 
@@ -295,7 +283,7 @@ draw version only, never a variant, a difficulty or any profile.
   which campaign mode writes into the URL (`src/app/main.ts`), is a debug lever and must not become
   the shared form.
 - Sessions stay short. A new week or fight must not make the game longer to play.
-- Balance tests must cover roles and profiles, not only the two authored weeks.
+- Balance tests must cover drawn summers and profiles, not only the two authored weeks.
 
 ## 8. Evidence and its limits
 
@@ -318,10 +306,9 @@ draw version only, never a variant, a difficulty or any profile.
 2. **Does a profile change content, or only parameters?** Settled 2026-11-26: parameters first, plus a
    plain line acknowledging the tailoring. Variant-only content waits until a variant has a difference a
    patient would recognise.
-3. **Do the first-summer hands stay authored?** Working assumption: yes, so the tutorial arc and first
-   summer stay predictable, and random draws start on the second summer.
-4. **How many cards before the draw ships?** Working assumption: about 24 to 30, five or six per role,
-   and never fewer than four in any role.
+3. ~~**Do the first-summer hands stay authored?**~~ Settled 2026-12-31: yes, as seed 1 (6.2).
+4. ~~**How many cards before the draw ships?**~~ Settled 2026-12-31: the draw ships with the nine, then the
+   pool grows to fifteen (6.3).
 5. **What happens to skirmishes?** Working assumption: give them a light objective rather than remove
    them, since "there is always a battle" is a standing decision.
 6. **Which arc next?** Working assumption: pick by fewest open clinical items, then by which new map it
@@ -334,13 +321,10 @@ draw version only, never a variant, a difficulty or any profile.
    value in `residualByVariant` is itself a working assumption, and the delivered clinician brief
    already asks about it (2.1b). The brief is closed to new items while it awaits a response, so
    anything new here waits for the next contact with a clinician.
-9. **What are the hand-band thresholds?** How far below the goal the all-smarter plan must fall, and
-   the risk ceiling for the plan that reaches it. Working assumption: derive both from the current
-   week 1 and week 2 numbers, then check them against the enumeration.
-10. **How do existing best scores migrate?** Working assumption: existing entries become draw version
-    0 and are never compared with drawn runs.
-11. **Does the draw replace week 1 and week 2 for new players?** See 9.3. Working assumption: no, only
-    from the second summer.
+9. ~~**What are the hand-band thresholds?**~~ Settled 2026-12-31: see the table in 6.2.
+10. ~~**How do existing best scores migrate?**~~ Settled 2026-12-31: the highest becomes the arc's one high
+    score (6.7).
+11. ~~**Does the draw replace week 1 and week 2 for new players?**~~ Settled 2026-12-31: no (6.2).
 12. **How is engagement over weeks observed?** Working assumption: ask the two testers to keep
     playing and to share their local session log if they are willing. No analytics (section 5).
 
@@ -362,8 +346,7 @@ Order and dependencies only. Hours and slices belong in the plan.
      weeks; see `docs/specs/skin-skirmish-design.md`.
 3. Add the life-event deck (6.4): built. It works with the authored hands, it is the fix for the easy week
    that the beta plan already names, and the later hand enumeration needs it in place.
-4. Grow the card pool toward the 6.3 target, tag it by role, and build the slot-role draw with the
-   banded, enumerated hands and the seed code (6.2, 6.7), all together. Tagging the existing nine
-   cards alone leaves pools of one or two cards, so it ships nothing a player would notice.
+4. Draw each week's hand from the list of fair hands, then grow the pool to fifteen (6.2, 6.3): #144 to
+   #149. The draw comes first, reversing this section's earlier order.
 5. Build the next arc with a new map and objective (6.5, 6.6).
 6. Revisit tuning with patient data from repeat plays, then decide on a daily seed and unlocks.
